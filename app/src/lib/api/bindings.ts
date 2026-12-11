@@ -16,17 +16,24 @@ export const commands = {
 	/** Registration with an invite code or link; signs in on success. */
 	authRegister: (username: string, password: string, invite: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_register", { username, password, invite }, options),
 	authLogout: (options?: InvokeOptions) => __TAURI_INVOKE<null>("auth_logout", undefined, options),
+	/** The verified catalog (cached copy when offline). Also remembers `authServer` for sign-in. */
+	catalogGet: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogView_Serialize>("catalog_get", undefined, options),
 	/**
-	 * Installs (or verifies) vanilla `version` and starts it as the signed-in player; `server` = `host[:port]`
-	 * to join directly. Resolves with the game's exit code.
+	 * GRAJ: sync the pack and start the game. Resolves once the game has started; its exit arrives as `game-exited`.
+	 * `repair` = hash every file (F-09 "Napraw").
 	 */
-	devPlayVanilla: (version: string, server: string | null, options?: InvokeOptions) => __TAURI_INVOKE<number | null>("dev_play_vanilla", { version, server }, options),
+	packPlay: (packId: string, repair: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PlayStarted_Serialize>("pack_play", { packId, repair }, options),
+	/** Optional files of an installed pack with the player's choices (F-10). */
+	packOptionalGet: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<OptionalFile_Serialize[]>("pack_optional_get", { packId }, options),
+	/** Saves a choice; files change at the next Play. */
+	packOptionalSet: (packId: string, path: string, enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_optional_set", { packId, path, enabled }, options),
 	/** Cancels the running download job, if any. */
 	jobCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("job_cancel", undefined, options),
 };
 
 /** Events */
 export const events = {
+	gameExited: makeEvent<GameExited_Serialize, GameExited_Deserialize>("game-exited"),
 	jobProgress: makeEvent<JobProgress, JobProgress>("job-progress"),
 };
 
@@ -93,6 +100,57 @@ export type AppInfo_Serialize = {
 	os: string,
 };
 
+export type CatalogView = CatalogView_Serialize | CatalogView_Deserialize;
+
+export type CatalogView_Deserialize = {
+	packs: PackSummary_Deserialize[],
+	/**  Pack server unreachable: the cached catalog is shown. */
+	offline: boolean,
+};
+
+export type CatalogView_Serialize = {
+	packs: PackSummary_Serialize[],
+	/**  Pack server unreachable: the cached catalog is shown. */
+	offline: boolean,
+};
+
+export type ChangeView = {
+	/**  added | updated | removed | changed */
+	kind: string,
+	text: Text,
+};
+
+export type ChangelogView = ChangelogView_Serialize | ChangelogView_Deserialize;
+
+export type ChangelogView_Deserialize = {
+	version: string,
+	date: string,
+	notes?: Text | null,
+	items: ChangeView[],
+};
+
+export type ChangelogView_Serialize = {
+	version: string,
+	date: string,
+	notes: Text | null,
+	items: ChangeView[],
+};
+
+/**  The game process ended (`code` = None when killed by a signal). Crash handling (V-09) builds on this in M5. */
+export type GameExited = GameExited_Serialize | GameExited_Deserialize;
+
+/**  The game process ended (`code` = None when killed by a signal). Crash handling (V-09) builds on this in M5. */
+export type GameExited_Deserialize = {
+	packId: string,
+	code?: number | null,
+};
+
+/**  The game process ended (`code` = None when killed by a signal). Crash handling (V-09) builds on this in M5. */
+export type GameExited_Serialize = {
+	packId: string,
+	code: number | null,
+};
+
 export type JobProgress = {
 	jobId: number,
 	/**  catalog | java | game | loader | mods | launch */
@@ -100,6 +158,74 @@ export type JobProgress = {
 	done: number,
 	total: number,
 	bytesPerSec: number | null,
+};
+
+export type OptionalFile = OptionalFile_Serialize | OptionalFile_Deserialize;
+
+export type OptionalFile_Deserialize = {
+	path: string,
+	name: string,
+	description?: Text | null,
+	default: boolean,
+	enabled: boolean,
+};
+
+export type OptionalFile_Serialize = {
+	path: string,
+	name: string,
+	description: Text | null,
+	default: boolean,
+	enabled: boolean,
+};
+
+export type PackSummary = PackSummary_Serialize | PackSummary_Deserialize;
+
+export type PackSummary_Deserialize = {
+	id: string,
+	name: string,
+	summary?: Text | null,
+	version: string,
+	minecraft: string,
+	/**  fabric | neoforge | forge */
+	loader: string,
+	loaderVersion: string,
+	installedVersion?: string | null,
+	server?: string | null,
+};
+
+export type PackSummary_Serialize = {
+	id: string,
+	name: string,
+	summary: Text | null,
+	version: string,
+	minecraft: string,
+	/**  fabric | neoforge | forge */
+	loader: string,
+	loaderVersion: string,
+	installedVersion: string | null,
+	server: string | null,
+};
+
+export type PlayStarted = PlayStarted_Serialize | PlayStarted_Deserialize;
+
+export type PlayStarted_Deserialize = {
+	packId: string,
+	version: string,
+	/**  What this Play installed (empty when the pack was already up to date). */
+	changes: ChangelogView_Deserialize[],
+	downloaded: number,
+	deleted: number,
+	offline: boolean,
+};
+
+export type PlayStarted_Serialize = {
+	packId: string,
+	version: string,
+	/**  What this Play installed (empty when the pack was already up to date). */
+	changes: ChangelogView_Serialize[],
+	downloaded: number,
+	deleted: number,
+	offline: boolean,
 };
 
 /**  What the UI knows about the signed-in player (never the token). */
@@ -110,6 +236,12 @@ export type SessionInfo = {
 	authServer: string,
 	/**  Auth server unreachable at check time: single player works, servers may refuse. */
 	offline: boolean,
+};
+
+/**  Text in both UI languages (English falls back to Polish). */
+export type Text = {
+	pl: string,
+	en: string,
 };
 
 /* Tauri Specta runtime */

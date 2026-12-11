@@ -10,12 +10,16 @@ pub mod events;
 pub mod hash;
 pub mod http;
 pub mod install;
+pub mod instance;
 pub mod java;
 pub mod launch;
+pub mod loaders;
 pub mod meta;
 pub mod packs;
 pub mod paths;
 pub mod play;
+pub mod settings;
+pub mod sync;
 
 pub use error::{Error, Result};
 

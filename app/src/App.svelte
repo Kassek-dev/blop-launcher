@@ -3,7 +3,7 @@
   import { account, appInfo, CoreError, type SessionInfo } from "./lib/api/client";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import Logo from "./lib/components/Logo.svelte";
-  import DevPlay from "./lib/components/DevPlay.svelte";
+  import Packs from "./lib/components/Packs.svelte";
   import AccountForm from "./lib/components/AccountForm.svelte";
   import { errorMessage, t } from "./lib/i18n";
 
@@ -53,7 +53,7 @@
               {#if session.offline}
                 <p class="muted">{t("account.offline")}</p>
               {/if}
-              <DevPlay />
+              <Packs />
             {:else}
               {#if sessionError}
                 <p class="error">{sessionError}</p>

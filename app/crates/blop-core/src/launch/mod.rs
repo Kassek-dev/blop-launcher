@@ -104,7 +104,11 @@ pub fn build_command(spec: &LaunchSpec, paths: &Paths, env: &Env) -> Result<Comm
             }
         }
     }
-    classpath.push(client_jar(paths, &v.id).display().to_string());
+    classpath.push(
+        client_jar(paths, v.jar.as_deref().unwrap_or(&v.id))
+            .display()
+            .to_string(),
+    );
 
     let assets_root = paths.shared().join("assets");
     let asset_index = v

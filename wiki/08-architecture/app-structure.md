@@ -40,10 +40,11 @@ app/
         meta/                # version_manifest.rs, version_json.rs (scalanie inheritsFrom, rules)
         download/            # queue.rs, verify.rs (sha1/sha512/sha256), cache.rs (content-addressed)
         java/                # mojang.rs, adoptium.rs, detect.rs
-        loaders/             # mod.rs: trait Loader; fabric.rs, neoforge.rs (processors), forge.rs (po MVP)
+        loaders/             # mod.rs: install(loader) → wersja scalona; fabric.rs (M3), neoforge.rs (M4), forge.rs (po MVP)
         packs/               # catalog.rs, manifest.rs, signature.rs (ed25519, keyId → klucz), types.rs (serde, zgodne ze schemas/)
-        sync/                # planner.rs (czysta funkcja: stan + manifest → plan), executor.rs (staging → atomowe przeniesienie)
-        instances/           # instance.rs (instance.json), settings.rs (hierarchia: launcher → manifest → gracz)
+        sync.rs              # plan() (czysta funkcja: stan + manifest → plan), scan(), apply() (staging → przeniesienie)
+        instance.rs          # instance.json (stan + ustawienia gracza), zapis atomowy
+        settings.rs          # settings.json (seenCatalogSerial, domyślny RAM; nieznane pola zachowane)
         launch/              # command.rs (argumenty gry/JVM, authlib-injector), process.rs (spawn, logi, wyjście)
         status/              # server_ping.rs (Server List Ping, F-19)
         install_kind.rs      # AppImage / NSIS / pakiet systemowy → czy auto-update

@@ -34,6 +34,9 @@ pub struct VersionJson {
     pub java_version: Option<JavaVersion>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logging: Option<Logging>,
+    /// Version whose client jar is used (`versions/<jar>/<jar>.jar`); set when a loader profile is merged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jar: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -289,6 +292,7 @@ impl VersionJson {
             libraries,
             java_version: self.java_version.or(parent.java_version),
             logging: self.logging.or(parent.logging),
+            jar: self.jar.or(parent.jar).or(Some(parent.id)),
         }
     }
 }
@@ -325,6 +329,7 @@ mod tests {
         )
         .unwrap();
         let m = child.merge_onto(parent);
+        assert_eq!(m.jar.as_deref(), Some("1.21.4"));
         assert_eq!(
             m.main_class.as_deref(),
             Some("net.fabricmc.loader.impl.launch.knot.KnotClient")

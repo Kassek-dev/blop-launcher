@@ -17,8 +17,13 @@ export function setLang(lang: Lang) {
   current = lang;
 }
 
-export function t(key: Key, lang: Lang = current): string {
-  return dictionaries[lang][key] ?? dictionaries.pl[key] ?? key;
+export function t(key: Key, vars: Record<string, string | number> = {}, lang: Lang = current): string {
+  const text = dictionaries[lang][key] ?? dictionaries.pl[key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+}
+
+export function lang(): Lang {
+  return current;
 }
 
 /** Message for an AppError code from the core (app-structure: UI translates by `code`). */

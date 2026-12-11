@@ -91,3 +91,17 @@ fn examples_roundtrip() {
     assert_roundtrip::<Manifest>(&example("manifest.json"));
     assert_roundtrip::<packs::CatalogSignature>(&example("catalog.json.sig"));
 }
+
+#[test]
+fn relative_asset_urls_resolve_against_the_catalog() {
+    use blop_core::packs::resolve_url;
+    let base = "https://packs.example.com/catalog.json";
+    assert_eq!(
+        resolve_url(base, "packs/a/1.0.0/manifest.json"),
+        "https://packs.example.com/packs/a/1.0.0/manifest.json"
+    );
+    assert_eq!(
+        resolve_url(base, "https://cdn.example.com/x.png"),
+        "https://cdn.example.com/x.png"
+    );
+}

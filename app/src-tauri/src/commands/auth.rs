@@ -51,7 +51,12 @@ async fn auth_server(state: &AppState, http: &blop_core::http::Http) -> Result<S
     if let Some(url) = state.auth_server.lock().unwrap().clone() {
         return Ok(url);
     }
-    let catalog = packs::fetch_catalog(http, state.catalog_url, &state.trusted_keys, 0).await?;
+    let paths = state
+        .paths
+        .clone()
+        .ok_or_else(|| AppError::new("io", "no data folder"))?;
+    let (catalog, _) =
+        packs::load_catalog(http, &paths, state.catalog_url, &state.trusted_keys).await?;
     *state.auth_server.lock().unwrap() = Some(catalog.auth_server.clone());
     Ok(catalog.auth_server)
 }

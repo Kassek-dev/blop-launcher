@@ -26,6 +26,9 @@ na podstawie [manifestu paczki](modpack-manifest.md).
 - Gotowy profil: `GET https://meta.fabricmc.net/v2/versions/loader/<mc_version>/<loader_version>/profile/json`
   → version JSON z `inheritsFrom: <mc_version>`, `mainClass`, `libraries` (z `url` repozytorium Maven).
 - Instalacja = zapisz JSON + pobierz biblioteki. Brak processorów.
+- Sprawdzone w M3 (2026-12-11, `blop-core::loaders::fabric`, loader 0.20.1 + MC 1.21.4): profil ma 8 bibliotek z `sha1`/`size`,
+  **poza samym `net.fabricmc:fabric-loader`** (tylko `name` + `url`) — sha1 bierzemy z Mavena (`<plik>.jar.sha1`).
+  Profil scalony z vanilla musi pamiętać jar klienta wanilii (pole `jar`), bo `id` profilu to `fabric-loader-<ver>-<mc>`.
 
 ### Quilt
 - Analogicznie: `https://meta.quiltmc.org/v3/versions/loader/<mc>/<loader>/profile/json` ⚠️ do weryfikacji.

@@ -48,6 +48,81 @@ pub async fn fetch_catalog(
     verify_catalog(keys, &bytes, &sig, seen_serial)
 }
 
+/// Catalog with anti-rollback and an offline copy: on success the serial is remembered in settings.json and
+/// the signed files are cached in `<data>/cache/`; without network the cached copy is verified and returned
+/// (`offline = true`).
+pub async fn load_catalog(
+    http: &crate::http::Http,
+    paths: &crate::paths::Paths,
+    url: &str,
+    keys: &TrustedKeys,
+) -> Result<(Catalog, bool)> {
+    let mut settings = crate::settings::Settings::load(paths);
+    let cache = paths.root().join("cache");
+    let (cat_file, sig_file) = (cache.join("catalog.json"), cache.join("catalog.json.sig"));
+    let sig_url = format!("{url}.sig");
+    match tokio::try_join!(http.get_bytes(url), http.get_bytes(&sig_url)) {
+        Ok((bytes, sig)) => {
+            let mut catalog = verify_catalog(keys, &bytes, &sig, settings.seen_catalog_serial)?;
+            absolutize(&mut catalog, url);
+            crate::instance::write_atomic(&cat_file, &bytes)?;
+            crate::instance::write_atomic(&sig_file, &sig)?;
+            if catalog.serial > settings.seen_catalog_serial {
+                settings.seen_catalog_serial = catalog.serial;
+                settings.save(paths)?;
+            }
+            Ok((catalog, false))
+        }
+        Err(Error::Network(e)) if cat_file.is_file() => {
+            tracing::warn!("catalog unreachable, using cached copy: {e}");
+            let bytes = std::fs::read(&cat_file).map_err(|e| Error::io_at(&cat_file, e))?;
+            let sig = std::fs::read(&sig_file).map_err(|e| Error::io_at(&sig_file, e))?;
+            let mut catalog = verify_catalog(keys, &bytes, &sig, 0)?;
+            absolutize(&mut catalog, url);
+            Ok((catalog, true))
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Asset URLs in the catalog may be relative to `catalog.json` (catalog.schema.json `asset.url`).
+pub fn resolve_url(catalog_url: &str, url: &str) -> String {
+    if url.starts_with("https://") || url.starts_with("http://") {
+        return url.to_string();
+    }
+    let base = match catalog_url.rfind('/') {
+        Some(i) => &catalog_url[..=i],
+        None => catalog_url,
+    };
+    format!("{base}{}", url.trim_start_matches("./"))
+}
+
+/// Makes every asset URL of a verified catalog absolute.
+fn absolutize(catalog: &mut Catalog, catalog_url: &str) {
+    for p in &mut catalog.packs {
+        for asset in [Some(&mut p.manifest), p.icon.as_mut(), p.banner.as_mut()]
+            .into_iter()
+            .flatten()
+        {
+            asset.url = resolve_url(catalog_url, &asset.url);
+        }
+    }
+}
+
+/// Pack ids become folder names: `^[a-z0-9][a-z0-9-]{1,47}$` (common.schema.json).
+pub fn check_pack_id(id: &str) -> Result<()> {
+    let ok = (2..=48).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && !id.starts_with('-');
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::Invalid(format!("bad pack id {id:?}")))
+    }
+}
+
 /// Checks manifest bytes against the catalog entry (sha256 + size) and validates paths.
 pub fn verify_manifest(entry: &CatalogEntry, manifest_bytes: &[u8]) -> Result<Manifest> {
     let digest = hex::encode(Sha256::digest(manifest_bytes));

@@ -15,10 +15,16 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::auth::auth_login,
             commands::auth::auth_register,
             commands::auth::auth_logout,
-            commands::play::dev_play_vanilla,
-            commands::play::job_cancel,
+            commands::packs::catalog_get,
+            commands::packs::pack_play,
+            commands::packs::pack_optional_get,
+            commands::packs::pack_optional_set,
+            commands::packs::job_cancel,
         ])
-        .events(tauri_specta::collect_events![events::JobProgress])
+        .events(tauri_specta::collect_events![
+            events::JobProgress,
+            events::GameExited
+        ])
 }
 
 pub fn export_bindings(path: &str) {

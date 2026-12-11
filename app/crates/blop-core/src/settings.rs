@@ -1,0 +1,84 @@
+//! Launcher settings `<data>/settings.json` (schemas/launcher-settings.schema.json). Fields the core does not use
+//! are kept as they are (`extra`), so the UI and the core can evolve separately.
+
+use serde::{Deserialize, Serialize};
+
+use crate::{Result, instance::write_atomic, paths::Paths};
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Defaults {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_mb: Option<u32>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    pub schema_version: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub defaults: Option<Defaults>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_pack: Option<String>,
+    /// Anti-rollback for the catalog (ADR-0006).
+    #[serde(default)]
+    pub seen_catalog_serial: u64,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            schema_version: 1,
+            defaults: None,
+            last_pack: None,
+            seen_catalog_serial: 0,
+            extra: Default::default(),
+        }
+    }
+}
+
+impl Settings {
+    /// Missing or unreadable file → defaults (a broken settings file must not block playing).
+    pub fn load(paths: &Paths) -> Self {
+        std::fs::read(paths.settings_file())
+            .ok()
+            .and_then(|b| {
+                serde_json::from_slice(&b)
+                    .map_err(|e| tracing::warn!("settings.json ignored: {e}"))
+                    .ok()
+            })
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, paths: &Paths) -> Result<()> {
+        write_atomic(&paths.settings_file(), &serde_json::to_vec_pretty(self)?)
+    }
+
+    pub fn default_memory_mb(&self) -> u32 {
+        self.defaults
+            .as_ref()
+            .and_then(|d| d.memory_mb)
+            .unwrap_or(4096)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn example_round_trips() {
+        let text = include_str!("../../../../schemas/examples/settings.json");
+        let s: Settings = serde_json::from_str(text).unwrap();
+        assert_eq!((s.seen_catalog_serial, s.default_memory_mb()), (41, 4096));
+        let back = serde_json::to_value(&s).unwrap();
+        assert_eq!(
+            back,
+            serde_json::from_str::<serde_json::Value>(text).unwrap()
+        );
+    }
+}

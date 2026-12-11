@@ -99,7 +99,7 @@ pub fn game_downloads(paths: &Paths, version: &VersionJson, env: &Env) -> Result
     if let Some(client) = version.downloads.as_ref().and_then(|d| d.client.as_ref()) {
         files.push(Download::new(
             &client.url,
-            client_jar(paths, &version.id),
+            client_jar(paths, version.jar.as_deref().unwrap_or(&version.id)),
             client.sha1.clone(),
             client.size,
         ));
@@ -110,7 +110,7 @@ pub fn game_downloads(paths: &Paths, version: &VersionJson, env: &Env) -> Result
             crate::packs::check_rel_path(&f.path)?;
             files.push(Download::new(
                 f.url,
-                libraries.join(&f.path),
+                crate::paths::join_rel(&libraries, &f.path),
                 f.sha1,
                 f.size,
             ));

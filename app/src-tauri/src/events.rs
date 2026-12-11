@@ -17,6 +17,14 @@ pub struct JobProgress {
     pub bytes_per_sec: f64,
 }
 
+/// The game process ended (`code` = None when killed by a signal). Crash handling (V-09) builds on this in M5.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+pub struct GameExited {
+    pub pack_id: String,
+    pub code: Option<i32>,
+}
+
 pub struct TauriSink(pub AppHandle);
 
 impl EventSink for TauriSink {

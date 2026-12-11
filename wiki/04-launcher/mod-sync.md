@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-11
 depends_on: [modpack-manifest, mc-game-files]
 related: [modrinth-api, curseforge-api, instance-settings]
-sources: []
+sources: [https://docs.modrinth.com/]
 ---
 
 # Synchronizacja paczki z manifestem
@@ -52,6 +52,26 @@ Obowiązujący schemat: `schemas/instance.schema.json` (przykład w `schemas/exa
 ### Cache
 Pliki adresowane hashem (`shared/cache/<sha1>`) — ta sama wersja moda w kilku paczkach pobierana raz
 (hardlink/kopia do instancji).
+
+### Zaimplementowane w M3 (2026-12-11, `blop-core::sync`, sprawdzone na paczce `blop-test`)
+- **Planer** (`sync::plan`, czysta funkcja, 7 testów) dostaje manifest, poprzedni `instance.json`, wybory modów opcjonalnych,
+  sha1 plików na dysku i listę `mods/*.jar`; zwraca: do pobrania, do usunięcia, nowe `managedFiles`.
+- Reguły:
+  - plik paczki: brak albo inny sha1 → pobierz (to też naprawia uszkodzone pliki);
+  - mod opcjonalny wyłączony → usuń (choice gracza > `optional.default`);
+  - plik zarządzany, którego nie ma już w manifeście → usuń; usunięty override → usuń tylko, jeśli gracz go nie zmienił;
+  - **F-20**: każdy `mods/*.jar` spoza paczki → usuń; inne pliki i podfoldery `mods/` (np. configi modów) zostają;
+  - overrides: `always` — zawsze wersja z paczki; `once` — tylko gdy pliku brak; `if-unmodified` — aktualizacja tylko, gdy
+    plik na dysku = sha1 zapisany przy instalacji (zmieniony przez gracza zostaje, a w `managedFiles` zostaje stary sha1).
+- **Weryfikacja**: przy „Graj” tryb szybki (plik zarządzany o zapisanym rozmiarze uznany za poprawny; overrides zawsze hashowane),
+  „Napraw pliki” = pełne sha1 wszystkiego.
+- **Wykonanie**: pobieranie do `instances/<id>/.staging/` (sha1 + rozmiar), potem przeniesienie na miejsce, usunięcia, na końcu
+  `instance.json` i kopia manifestu (`instances/<id>/manifest.json`). Przerwanie = przy następnym „Graj” plan liczy się od nowa.
+- **Offline**: brak serwera paczek → katalog z `<data>/cache/` (znów weryfikowany podpisem) i zapisany manifest; gra startuje,
+  jeśli zainstalowana wersja = zapisany manifest; nic nie jest pobierane.
+- **Cache `shared/cache/<sha1>` — jeszcze nie** (każda instancja pobiera swoje mody); do rozważenia po MVP.
+- Pomiary (dev, Modrinth CDN): świeża instalacja paczki (Fabric + 5 modów + 2 configi) 2,1 s przy gotowej grze;
+  aktualizacja 1.1.0 → 1.2.0 (−Lithium, +FerriteCore) 1,6 s; „Graj” bez zmian ok. 1,3 s.
 
 ## Wpływ na launcher
 

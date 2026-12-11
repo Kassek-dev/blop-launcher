@@ -36,9 +36,24 @@ export const windowControls = {
   close: () => inTauri && getCurrentWindow().close(),
 };
 
-/** Dev: install + run vanilla as the signed-in player; resolves with the exit code when the game closes. */
-export function devPlayVanilla(version: string, server: string | null): Promise<number | null> {
-  return call(commands.devPlayVanilla(version, server));
+export type {
+  CatalogView_Serialize as CatalogView,
+  ChangelogView_Serialize as ChangelogView,
+  OptionalFile_Serialize as OptionalFile,
+  PackSummary_Serialize as PackSummary,
+  PlayStarted_Serialize as PlayStarted,
+  Text,
+} from "./bindings";
+
+export const packs = {
+  catalog: () => call(commands.catalogGet()),
+  play: (packId: string, repair = false) => call(commands.packPlay(packId, repair)),
+  optional: (packId: string) => call(commands.packOptionalGet(packId)),
+  setOptional: (packId: string, path: string, enabled: boolean) => call(commands.packOptionalSet(packId, path, enabled)),
+};
+
+export function onGameExited(handler: (packId: string, code: number | null) => void): Promise<() => void> {
+  return inTauri ? events.gameExited.listen((e) => handler(e.payload.packId, e.payload.code)) : Promise.resolve(() => {});
 }
 
 export const account = {

@@ -4,7 +4,22 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-11 · Etap 9 — M2 (w toku)
+## 2026-12-11 · Etap 9 — M3 (w toku)
+- `blop-core`: `loaders::fabric` (profil z meta.fabricmc.net, sha1 loadera z Mavena, cache profilu offline), pole `jar` w scalonej wersji;
+  `instance` (`instance.json`), `settings` (`seenCatalogSerial`), `sync` (planer + skan + wykonanie przez staging),
+  `packs::load_catalog` (anty-rollback, kopia offline, względne URL-e w katalogu), `play::prepare_pack` (cały „Graj”: katalog → manifest →
+  MC + Fabric → sync → RAM/JVM/auto-połączenie z manifestu i ustawień gracza → authlib-injector).
+- Aplikacja: komendy `catalog_get`, `pack_play` (zwraca changelog, wyjście gry jako zdarzenie `game-exited`), `pack_optional_get/set`,
+  `job_cancel`; lista serwerów z „Graj / Aktualizuj / Napraw”, postępem, „Co nowego” i modami opcjonalnymi. Usunięty panel dev vanilla.
+- Sprawdzone end-to-end (Linux, dev-stack): `blop-test` 1.1.0 instaluje się w 2,1 s i z 56 modami Fabric wchodzi kontem Drasl na testowy serwer;
+  pack-builder `release --minor` → 1.2.0, launcher aktualizuje (−Lithium, +FerriteCore, changelog); naprawa uszkodzonego moda, usunięcie
+  obcego jara, wyłączenie/włączenie moda opcjonalnego, zachowanie configów zmienionych przez gracza; gra offline z kopii katalogu.
+- Narzędzia dev: `--example pack -- list | play <id> [--full] [--no-launch] | optional …`.
+- Do zrobienia: test w aplikacji (właściciel), Windows; wspólny cache modów — po MVP.
+
+---
+
+## 2026-12-11 · Etap 9 — M2 ✅ (przetestowane przez właściciela)
 - `blop-core::auth`: rejestracja z kodem/linkiem zaproszenia (Drasl API v3), logowanie Yggdrasil, `validate`/`refresh`/`invalidate`,
   kody błędów `auth.invalid|invite|taken|rules|expired|rejected`; `store`: `account.json` + token w keyringu (`keyring` 3.6), fallback `account.token` 0600;
   `authlib`: authlib-injector 1.2.8 (sha1/rozmiar przypięte) + prefetch metadanych. `play::prepare_vanilla` — wspólne przygotowanie startu.
