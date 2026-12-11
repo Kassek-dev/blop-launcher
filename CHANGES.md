@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 9 — M1 (w toku)
+- `blop-core`: `http` (rustls+ring, retry), `download` (równoległe, sha1, `.part` → rename, anulowanie), `meta` (manifest v2, version JSON,
+  reguły, scalanie `inheritsFrom`, assety), `java` (runtime Mojanga z all.json, linki), `launch` (komenda, offline UUID, proces z logiem), `install`.
+- **S-4 ✅ / S-5 ✅ (Linux)**: Java 21 (137 plików) + 1.21.4 (4113 plików) w 47 s; gra startuje (dźwięk, tekstury), wyjście kodem 0; ponowna weryfikacja 3 s.
+- Aplikacja: komenda `dev_play_vanilla` + `job_cancel`, zdarzenie `job-progress`, panel DevPlay (nie klikany jeszcze ręcznie).
+- Do zrobienia: test panelu w UI, Windows, fallback Adoptium (plan B S-4), wpisy w wiki (implementation-readiness, mc-java-runtime, mc-launch-process).
+
+---
+
 ## 2026-12-11 · Etap 9 — M0 (środowisko i szkielet)
 
 ### Zrobione

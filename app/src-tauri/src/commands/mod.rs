@@ -1,5 +1,7 @@
 //! `#[tauri::command]`s — thin wrappers over blop-core. Errors cross the boundary as [`AppError`].
 
+pub mod play;
+
 use serde::Serialize;
 use specta::Type;
 use tauri::State;

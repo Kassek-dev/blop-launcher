@@ -15,5 +15,21 @@
   "error.hash": "Plik jest uszkodzony (zła suma kontrolna).",
   "error.data": "Serwer zwrócił nieprawidłowe dane.",
   "error.io": "Błąd zapisu lub odczytu na dysku.",
-  "error.unknown": "Nieznany błąd."
+  "error.unknown": "Nieznany błąd.",
+  "dev.play": "Uruchom vanilla 1.21.4 (dev, offline)",
+  "dev.cancel": "Anuluj",
+  "dev.nick": "Nick",
+  "dev.running": "Gra działa",
+  "dev.exited": "Gra zakończona, kod wyjścia",
+  "phase.catalog": "Lista serwerów",
+  "phase.java": "Pobieranie Javy",
+  "phase.game": "Pobieranie plików gry",
+  "phase.loader": "Instalacja loadera",
+  "phase.mods": "Synchronizacja modów",
+  "phase.launch": "Uruchamianie",
+  "error.network": "Brak połączenia z serwerem plików.",
+  "error.java": "Nie udało się przygotować Javy.",
+  "error.game": "Nie udało się uruchomić gry.",
+  "error.cancelled": "Anulowano.",
+  "error.busy": "Trwa już inne zadanie."
 }

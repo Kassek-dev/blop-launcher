@@ -1,9 +1,17 @@
 //! Blop Launcher core — all launcher logic, independent of the UI shell (no Tauri dependency).
 //! Layout and module plan: wiki/08-architecture/app-structure.md.
-//! M0 contains the foundations: data paths, events, errors, and the signed catalog/manifest contract (ADR-0006).
+//! M0: paths, events, errors, signed catalog/manifest contract (ADR-0006).
+//! M1: http, download, meta (version manifest/JSON, rules, assets), java (Mojang runtime), launch, install.
 
+pub mod download;
 pub mod error;
 pub mod events;
+pub mod hash;
+pub mod http;
+pub mod install;
+pub mod java;
+pub mod launch;
+pub mod meta;
 pub mod packs;
 pub mod paths;
 

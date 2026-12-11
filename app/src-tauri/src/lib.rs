@@ -1,6 +1,7 @@
 //! Tauri shell: thin commands over `blop-core`, events, plugins (wiki/08-architecture/app-structure.md).
 
 mod commands;
+mod events;
 mod state;
 
 use state::AppState;
@@ -8,7 +9,12 @@ use state::AppState;
 /// Typed command registry; in debug builds it regenerates `src/lib/api/bindings.ts`.
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
-        .commands(tauri_specta::collect_commands![commands::app_info])
+        .commands(tauri_specta::collect_commands![
+            commands::app_info,
+            commands::play::dev_play_vanilla,
+            commands::play::job_cancel,
+        ])
+        .events(tauri_specta::collect_events![events::JobProgress])
 }
 
 pub fn export_bindings(path: &str) {

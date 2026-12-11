@@ -13,6 +13,14 @@ pub enum Error {
     Hash { what: String },
     #[error("invalid data: {0}")]
     Invalid(String),
+    #[error("network: {0}")]
+    Network(String),
+    #[error("Java runtime: {0}")]
+    Java(String),
+    #[error("game: {0}")]
+    Game(String),
+    #[error("cancelled")]
+    Cancelled,
     #[error("JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error("I/O: {0}")]
@@ -26,7 +34,25 @@ impl Error {
             Error::Signature(_) | Error::Rollback { .. } => "signature",
             Error::Hash { .. } => "hash",
             Error::Invalid(_) | Error::Json(_) => "data",
+            Error::Network(_) => "network",
+            Error::Java(_) => "java",
+            Error::Game(_) => "game",
+            Error::Cancelled => "cancelled",
             Error::Io(_) => "io",
         }
+    }
+
+    pub(crate) fn io_at(path: &std::path::Path, e: std::io::Error) -> Self {
+        Error::Io(std::io::Error::new(
+            e.kind(),
+            format!("{}: {e}", path.display()),
+        ))
+    }
+}
+
+impl From<reqwest::Error> for Error {
+    fn from(e: reqwest::Error) -> Self {
+        // Without the URL query (may contain tokens in the future).
+        Error::Network(e.without_url().to_string())
     }
 }

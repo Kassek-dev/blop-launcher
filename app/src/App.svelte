@@ -3,6 +3,7 @@
   import { appInfo, CoreError } from "./lib/api/client";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import Logo from "./lib/components/Logo.svelte";
+  import DevPlay from "./lib/components/DevPlay.svelte";
   import { errorMessage, t } from "./lib/i18n";
 
   const info = appInfo();
@@ -31,6 +32,7 @@
             <dt>{t("m0.keys")}</dt>
             <dd class="mono">{i.catalogKeyIds.length ? i.catalogKeyIds.join(", ") : t("m0.noKeys")}</dd>
           </dl>
+          <DevPlay />
         {:else}
           <p class="muted">{t("m0.browser")}</p>
         {/if}

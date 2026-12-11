@@ -10,6 +10,15 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/** Basic build/runtime information (Settings → About, diagnostics). */
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo_Serialize>("app_info", undefined, options),
+	/** Installs (or verifies) vanilla `version` and starts it; resolves with the game's exit code. */
+	devPlayVanilla: (version: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<number | null>("dev_play_vanilla", { version, name }, options),
+	/** Cancels the running download job, if any. */
+	jobCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("job_cancel", undefined, options),
+};
+
+/** Events */
+export const events = {
+	jobProgress: makeEvent<JobProgress, JobProgress>("job-progress"),
 };
 
 /** Built-in Tauri events */
@@ -73,6 +82,15 @@ export type AppInfo_Serialize = {
 	catalogUrl: string,
 	catalogKeyIds: string[],
 	os: string,
+};
+
+export type JobProgress = {
+	jobId: number,
+	/**  catalog | java | game | loader | mods | launch */
+	phase: string,
+	done: number,
+	total: number,
+	bytesPerSec: number | null,
 };
 
 /* Tauri Specta runtime */

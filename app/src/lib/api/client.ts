@@ -1,6 +1,6 @@
 // Wrappers over the generated bindings: Result handling, and a browser fallback (vite dev without Tauri).
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type AppError, type AppInfo_Serialize as AppInfo, commands } from "./bindings";
+import { type AppError, type AppInfo_Serialize as AppInfo, commands, events, type JobProgress } from "./bindings";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -33,3 +33,16 @@ export const windowControls = {
   toggleMaximize: () => inTauri && getCurrentWindow().toggleMaximize(),
   close: () => inTauri && getCurrentWindow().close(),
 };
+
+/** M1 dev: install + run vanilla offline; resolves with the exit code when the game closes. */
+export function devPlayVanilla(version: string, name: string): Promise<number | null> {
+  return call(commands.devPlayVanilla(version, name));
+}
+
+export function jobCancel(): Promise<void> {
+  return call(commands.jobCancel());
+}
+
+export function onJobProgress(handler: (p: JobProgress) => void): Promise<() => void> {
+  return inTauri ? events.jobProgress.listen((e) => handler(e.payload)) : Promise.resolve(() => {});
+}
