@@ -36,6 +36,18 @@ pub fn verify_catalog(
     Ok(catalog)
 }
 
+/// Downloads `catalog.json` and `catalog.json.sig` and verifies them ([`verify_catalog`]).
+pub async fn fetch_catalog(
+    http: &crate::http::Http,
+    url: &str,
+    keys: &TrustedKeys,
+    seen_serial: u64,
+) -> Result<Catalog> {
+    let sig_url = format!("{url}.sig");
+    let (bytes, sig) = tokio::try_join!(http.get_bytes(url), http.get_bytes(&sig_url))?;
+    verify_catalog(keys, &bytes, &sig, seen_serial)
+}
+
 /// Checks manifest bytes against the catalog entry (sha256 + size) and validates paths.
 pub fn verify_manifest(entry: &CatalogEntry, manifest_bytes: &[u8]) -> Result<Manifest> {
     let digest = hex::encode(Sha256::digest(manifest_bytes));

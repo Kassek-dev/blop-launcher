@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 9 — M2 (w toku)
+- `blop-core::auth`: rejestracja z kodem/linkiem zaproszenia (Drasl API v3), logowanie Yggdrasil, `validate`/`refresh`/`invalidate`,
+  kody błędów `auth.invalid|invite|taken|rules|expired|rejected`; `store`: `account.json` + token w keyringu (`keyring` 3.6), fallback `account.token` 0600;
+  `authlib`: authlib-injector 1.2.8 (sha1/rozmiar przypięte) + prefetch metadanych. `play::prepare_vanilla` — wspólne przygotowanie startu.
+- `packs::fetch_catalog` — adres serwera kont z podpisanego katalogu.
+- Aplikacja: komendy `session_get`, `auth_login`, `auth_register`, `auth_logout`; `dev_play_vanilla(version, server)` gra kontem Blop;
+  formularz logowania/rejestracji (PL/EN); debug sam ustawia certyfikaty dev-stacku.
+- `server/dev.sh ca` tworzy też `data/dev-truststore.p12` (Java gry ufa lokalnemu CA).
+- **S-3 ✅**: klient uruchomiony przez launcher wchodzi kontem Drasla na testowy serwer. **S-8 ✅** (Linux): KWallet, a bez D-Bus plik 0600.
+- Do zrobienia: test formularza i gry na serwerze w aplikacji (właściciel), Windows (Credential Manager).
+
+---
+
 ## 2026-12-11 · Etap 9 — M1 ✅
 - `blop-core`: `http` (rustls+ring, retry), `download` (równoległe, sha1, `.part` → rename, anulowanie), `meta` (manifest v2, version JSON,
   reguły, scalanie `inheritsFrom`, assety), `java` (runtime Mojanga z all.json, linki), `launch` (komenda, offline UUID, proces z logiem), `install`.

@@ -35,7 +35,8 @@ app/
         paths.rs             # <data>, shared/, instances/ (ADR-0008)
         http.rs              # reqwest: retry, limit prędkości, User-Agent
         events.rs            # trait EventSink (postęp, logi) — implementuje src-tauri
-        auth/                # drasl_api.rs (v3: register, login), yggdrasil.rs, keyring.rs
+        auth/                # mod.rs (Drasl v3 register + Yggdrasil login/validate/refresh/invalidate), store.rs (keyring / plik 0600), authlib.rs (agent jar + argumenty)
+        play.rs              # przygotowanie startu: instalacja + authlib-injector + komenda (M2: vanilla; M3+: paczki)
         meta/                # version_manifest.rs, version_json.rs (scalanie inheritsFrom, rules)
         download/            # queue.rs, verify.rs (sha1/sha512/sha256), cache.rs (content-addressed)
         java/                # mojang.rs, adoptium.rs, detect.rs

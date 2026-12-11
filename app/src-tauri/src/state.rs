@@ -11,6 +11,8 @@ pub struct AppState {
     pub trusted_keys: TrustedKeys,
     /// The one running play/sync job (app-structure: one job at a time).
     pub job: Mutex<Option<(u64, CancellationToken)>>,
+    /// `authServer` from the verified catalog, fetched on first sign-in.
+    pub auth_server: Mutex<Option<String>>,
 }
 
 impl AppState {
@@ -22,6 +24,7 @@ impl AppState {
             // A malformed key list is a build error in practice; fall back to "no keys" (catalog refused) instead of crashing.
             trusted_keys: TrustedKeys::parse(env!("BLOP_CATALOG_PUBKEYS")).unwrap_or_default(),
             job: Mutex::new(None),
+            auth_server: Mutex::new(None),
         }
     }
 }

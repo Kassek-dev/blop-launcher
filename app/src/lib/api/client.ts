@@ -1,6 +1,8 @@
 // Wrappers over the generated bindings: Result handling, and a browser fallback (vite dev without Tauri).
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type AppError, type AppInfo_Serialize as AppInfo, commands, events, type JobProgress } from "./bindings";
+import { type AppError, type AppInfo_Serialize as AppInfo, commands, events, type JobProgress, type SessionInfo } from "./bindings";
+
+export type { SessionInfo };
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -34,10 +36,17 @@ export const windowControls = {
   close: () => inTauri && getCurrentWindow().close(),
 };
 
-/** M1 dev: install + run vanilla offline; resolves with the exit code when the game closes. */
-export function devPlayVanilla(version: string, name: string): Promise<number | null> {
-  return call(commands.devPlayVanilla(version, name));
+/** Dev: install + run vanilla as the signed-in player; resolves with the exit code when the game closes. */
+export function devPlayVanilla(version: string, server: string | null): Promise<number | null> {
+  return call(commands.devPlayVanilla(version, server));
 }
+
+export const account = {
+  get: (): Promise<SessionInfo | null> => (inTauri ? call(commands.sessionGet()) : Promise.resolve(null)),
+  login: (username: string, password: string) => call(commands.authLogin(username, password)),
+  register: (username: string, password: string, invite: string) => call(commands.authRegister(username, password, invite)),
+  logout: () => call(commands.authLogout()),
+};
 
 export function jobCancel(): Promise<void> {
   return call(commands.jobCancel());

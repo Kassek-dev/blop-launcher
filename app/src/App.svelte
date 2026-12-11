@@ -1,12 +1,24 @@
 <!-- M0 shell: title bar + diagnostics card. Views from the v2 mockups replace this in M5. -->
 <script lang="ts">
-  import { appInfo, CoreError } from "./lib/api/client";
+  import { account, appInfo, CoreError, type SessionInfo } from "./lib/api/client";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import Logo from "./lib/components/Logo.svelte";
   import DevPlay from "./lib/components/DevPlay.svelte";
+  import AccountForm from "./lib/components/AccountForm.svelte";
   import { errorMessage, t } from "./lib/i18n";
 
   const info = appInfo();
+  let session = $state<SessionInfo | null>(null);
+  let sessionError = $state("");
+  account
+    .get()
+    .then((s) => (session = s))
+    .catch((e) => (sessionError = e instanceof CoreError ? errorMessage(e.code) : String(e)));
+
+  async function logout() {
+    await account.logout();
+    session = null;
+  }
 </script>
 
 <div class="window">
@@ -32,7 +44,23 @@
             <dt>{t("m0.keys")}</dt>
             <dd class="mono">{i.catalogKeyIds.length ? i.catalogKeyIds.join(", ") : t("m0.noKeys")}</dd>
           </dl>
-          <DevPlay />
+          <div class="session">
+            {#if session}
+              <div class="who">
+                <span>{t("account.signedIn")} <strong>{session.playerName}</strong></span>
+                <button class="link" onclick={logout}>{t("account.logout")}</button>
+              </div>
+              {#if session.offline}
+                <p class="muted">{t("account.offline")}</p>
+              {/if}
+              <DevPlay />
+            {:else}
+              {#if sessionError}
+                <p class="error">{sessionError}</p>
+              {/if}
+              <AccountForm onSignedIn={(s) => (session = s)} />
+            {/if}
+          </div>
         {:else}
           <p class="muted">{t("m0.browser")}</p>
         {/if}
@@ -44,6 +72,27 @@
 </div>
 
 <style>
+  .session {
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border-subtle);
+  }
+  .who {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--color-text-secondary);
+  }
+  .who strong {
+    color: var(--color-text-primary);
+  }
+  .link {
+    background: none;
+    border: 0;
+    color: var(--color-accent-400);
+    cursor: pointer;
+    font: inherit;
+  }
   .window {
     height: 100%;
     display: flex;

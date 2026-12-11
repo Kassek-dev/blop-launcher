@@ -1,11 +1,11 @@
-<!-- M1 developer panel: install + run vanilla offline with live progress (replaced by the real GRAJ flow in M3/M5). -->
+<!-- Developer panel (M1–M2): run vanilla as the signed-in player, optionally joining a server; replaced by GRAJ in M3/M5. -->
 <script lang="ts">
   import { onDestroy } from "svelte";
   import type { JobProgress } from "../api/bindings";
   import { CoreError, devPlayVanilla, inTauri, jobCancel, onJobProgress } from "../api/client";
   import { errorMessage, t, type Key } from "../i18n";
 
-  let nick = $state("BlopDev");
+  let server = $state("localhost:25565");
   let busy = $state(false);
   let progress = $state<JobProgress | null>(null);
   let message = $state("");
@@ -23,7 +23,7 @@
     message = "";
     progress = null;
     try {
-      const run = devPlayVanilla("1.21.4", nick.trim() || "BlopDev");
+      const run = devPlayVanilla("1.21.4", server.trim() || null);
       const code = await run;
       message = `${t("dev.exited")}: ${code ?? "—"}`;
     } catch (e) {
@@ -39,8 +39,8 @@
 <section class="dev">
   <div class="row">
     <label>
-      <span>{t("dev.nick")}</span>
-      <input bind:value={nick} maxlength="16" disabled={busy} />
+      <span>{t("dev.server")}</span>
+      <input bind:value={server} disabled={busy} />
     </label>
     <button class="play t-display-md" onclick={play} disabled={busy || !inTauri}>{t("dev.play")}</button>
     {#if busy && progress?.phase !== "launch"}

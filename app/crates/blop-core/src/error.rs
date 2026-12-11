@@ -19,6 +19,11 @@ pub enum Error {
     Java(String),
     #[error("game: {0}")]
     Game(String),
+    #[error("account: {message}")]
+    Auth {
+        kind: crate::auth::AuthKind,
+        message: String,
+    },
     #[error("cancelled")]
     Cancelled,
     #[error("JSON: {0}")]
@@ -37,6 +42,7 @@ impl Error {
             Error::Network(_) => "network",
             Error::Java(_) => "java",
             Error::Game(_) => "game",
+            Error::Auth { kind, .. } => kind.code(),
             Error::Cancelled => "cancelled",
             Error::Io(_) => "io",
         }

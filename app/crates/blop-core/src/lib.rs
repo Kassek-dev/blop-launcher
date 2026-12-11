@@ -3,6 +3,7 @@
 //! M0: paths, events, errors, signed catalog/manifest contract (ADR-0006).
 //! M1: http, download, meta (version manifest/JSON, rules, assets), java (Mojang runtime), launch, install.
 
+pub mod auth;
 pub mod download;
 pub mod error;
 pub mod events;
@@ -14,6 +15,7 @@ pub mod launch;
 pub mod meta;
 pub mod packs;
 pub mod paths;
+pub mod play;
 
 pub use error::{Error, Result};
 

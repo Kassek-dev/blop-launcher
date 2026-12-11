@@ -65,6 +65,17 @@ Posiadanie gry i UUID premium potwierdza osobno `ImportExistingPlayer` + `Requir
   rejestracja tym kodem nicku z `DefaultAdmins` daje konto admina (tak robi `server/dev.sh seed`).
 - Konfiguracja 4.x: sekcja `[RegistrationUsernamePassword.CreateNewPlayer]` z `Allow` i `RequireInvite`.
 
+### Integracja w launcherze — sprawdzone w M2 (2026-12-11, `blop-core::auth`, Drasl 4.0.2)
+- Rejestracja: `POST /drasl/api/v3/users` z `playerName = username`, potem zwykłe `authenticate`. Akceptujemy kod **lub** cały link (`?invite=`).
+- Błędy API v3 to `{"message": …}` (400): „Invite not found.” / „Registration requires an invite.” → `auth.invite`,
+  „That username is taken.” → `auth.taken`, „Invalid password: must be longer than 8 characters” → `auth.rules` (domyślnie hasło **> 8 znaków**).
+- Błędy Yggdrasil: `{"error": "ForbiddenOperationException", "errorMessage": "Invalid credentials. …"}` (403) → `auth.invalid`.
+- Token dostępu to JWT (~900 znaków); w logu gry maskowany (`--accessToken ***`).
+- Sesja: `validate` (204) → w razie potrzeby `refresh`; odrzucony `refresh` → `auth.expired` (ekran logowania); brak sieci → sesja zostaje, flaga „offline”.
+- Adres serwera kont launcher bierze z **podpisanego katalogu** (`authServer`), sesja pamięta go w `account.json`.
+- Gra: `-javaagent:<shared>/authlib-injector/authlib-injector-1.2.8.jar=<BaseURL>/authlib-injector` +
+  `-Dauthlibinjector.yggdrasil.prefetched=<base64 GET /authlib-injector>`, `--userType mojang`. W dev Java musi ufać CA Caddy (truststore z `dev.sh ca`).
+
 ### Serwer gry
 authlib-injector na serwerze (MC 1.7.10+), dla vanilla 1.16+ argumenty JVM; alternatywnie Loki (wszystkie wersje).
 Sprawdzone w M0 (`server/game/compose.yaml`, itzg Fabric 1.21.4, authlib-injector 1.2.8): `-javaagent:authlib-injector.jar=<BaseURL>/authlib-injector`,

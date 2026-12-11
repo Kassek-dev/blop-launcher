@@ -11,6 +11,10 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .commands(tauri_specta::collect_commands![
             commands::app_info,
+            commands::auth::session_get,
+            commands::auth::auth_login,
+            commands::auth::auth_register,
+            commands::auth::auth_logout,
             commands::play::dev_play_vanilla,
             commands::play::job_cancel,
         ])
@@ -30,7 +34,10 @@ pub fn export_bindings(path: &str) {
 pub fn run() {
     let builder = specta_builder();
     #[cfg(debug_assertions)]
-    export_bindings_dev(&builder);
+    {
+        export_bindings_dev(&builder);
+        use_dev_stack_certificates();
+    }
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_app, _argv, _cwd| {
@@ -44,6 +51,23 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running Blop Launcher");
+}
+
+/// Debug builds talk to the local dev stack (server/dev.sh): trust Caddy's local CA in the launcher (HTTP)
+/// and in the game (Java truststore), unless the variables are already set. Files come from `server/dev.sh ca`.
+#[cfg(debug_assertions)]
+fn use_dev_stack_certificates() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../server/data");
+    for (var, file) in [
+        ("BLOP_EXTRA_CA_FILE", "caddy-root.crt"),
+        ("BLOP_JAVA_TRUSTSTORE", "dev-truststore.p12"),
+    ] {
+        let path = data.join(file);
+        if std::env::var_os(var).is_none() && path.is_file() {
+            // SAFETY: called at start-up before any other thread exists.
+            unsafe { std::env::set_var(var, path) };
+        }
+    }
 }
 
 #[cfg(debug_assertions)]

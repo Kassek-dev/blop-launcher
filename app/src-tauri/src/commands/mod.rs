@@ -1,5 +1,6 @@
 //! `#[tauri::command]`s — thin wrappers over blop-core. Errors cross the boundary as [`AppError`].
 
+pub mod auth;
 pub mod play;
 
 use serde::Serialize;
@@ -13,6 +14,15 @@ use crate::state::AppState;
 pub struct AppError {
     pub code: String,
     pub details: String,
+}
+
+impl AppError {
+    pub fn new(code: &str, details: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            details: details.into(),
+        }
+    }
 }
 
 impl From<blop_core::Error> for AppError {

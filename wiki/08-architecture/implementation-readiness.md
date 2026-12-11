@@ -41,7 +41,8 @@ Etap 8 kończy się listą „czego jeszcze nie wiemy”. Decyzje: [ADR-0006](..
 | S-1 | ✅ **Zaliczony** na Drasl 4.0.2: rejestracja z kodem bez tokenu admina, odrzucenie bez kodu i ponownego użycia kodu, Yggdrasil authenticate/validate/refresh, API login | 2026-12-11 | `server/dev.sh smoke` (też w CI) |
 | S-4 | ✅ **Zaliczony (Linux)**: runtime Mojanga `java-runtime-delta` z `all.json`; plan B Adoptium (Temurin 21, tar.gz) też działa. Windows: Mojang `javaw.exe` + Adoptium zip ✅ (workflow `spike-install`) | 2026-12-11 | `cargo run -p blop-core --example vanilla [-- --adoptium]` |
 | S-5 | ✅ **Zaliczony (Linux)**: vanilla 1.21.4 uruchomiona z Rusta (biblioteki, assety, log4j, offline), kod wyjścia 0. Windows: instalacja 23 s / weryfikacja 2,3 s ✅, samo okno gry — do sprawdzenia przez właściciela | 2026-12-11 | j.w., panel „Uruchom vanilla (dev)” w aplikacji |
-| S-3 | 🟡 **Strona serwera zaliczona**: itzg Fabric 1.21.4 + authlib-injector 1.2.8 startuje przez HTTPS z Draslem; `join` → `hasJoined` zwraca profil. Wejście prawdziwym klientem — w M2 (wymaga uruchamiania gry przez launcher) | 2026-12-11 | `server/dev.sh game`, `smoke` |
+| S-3 | ✅ **Zaliczony**: serwer itzg Fabric 1.21.4 + authlib-injector 1.2.8; klient vanilla 1.21.4 uruchomiony przez `blop-core` z kontem Drasl (`-javaagent` + prefetch metadanych) wchodzi Quick Play na `localhost:25565` — serwer loguje UUID z Drasla, „kass joined the game” | 2026-12-11 | `server/dev.sh game`, `cargo run -p blop-core --example account -- play --server localhost:25565` |
+| S-8 | ✅ **Zaliczony (Linux)**: token w Secret Service (KWallet, `keyring` 3.6, czysty Rust/zbus); bez D-Bus (`DBUS_SESSION_BUS_ADDRESS` niedostępny) zapis do `<data>/account.token` z prawami `0600`, `status`/`logout` działają. Windows: Credential Manager — do sprawdzenia w aplikacji | 2026-12-11 | `--example account` |
 
 Odkrycie przy S-3: Drasl odsyła authlib-injector (nagłówek ALI) na swój `BaseURL`, więc serwer gry musi widzieć `https://auth.<domena>`
 z zaufanym certyfikatem — na produkcji spełnione (Let's Encrypt), w dev: aliasy sieci Dockera + truststore z CA Caddy.
@@ -69,7 +70,7 @@ Drasl, serwer MC `itzg` z authlib-injector) — prawdziwa infrastruktura nie jes
 1. ✅ Szkielet monorepo: `app/` (Tauri 2 + Svelte 5 + workspace Cargo z `blop-core`), `server/`, `tools/pack-builder/`, `.github/workflows/ci.yml`.
 2. ✅ `server/compose.dev.yaml` + `dev.sh`: Caddy (lokalne CA dla `*.localhost`), Drasl 4.0.2 (RequireInvite, seed admina i kodu), serwer MC Fabric 1.21.4 z authlib-injector.
 3. ✅ pack-builder: `keygen`, `init`, `add` (Modrinth + zależności, direct), `remove`, `update`, `release`, `verify` → `public/` w dev-stacku.
-4. ✅ S-1; 🟡 S-3 (strona serwera). S-2 przy wdrożeniu na VM, przed betą.
+4. ✅ S-1, S-3, S-4, S-5, S-8 (Linux). S-2 przy wdrożeniu na VM, przed betą.
 
 ### Następny kamień: M1 — rdzeń vanilla
 `blop-core`: `http` (reqwest, retry), `download` (kolejka, hashe, cache), `meta` (version manifest, version JSON), `java` (runtime Mojanga — S-4),
@@ -81,7 +82,7 @@ Drasl, serwer MC `itzg` z authlib-injector) — prawdziwa infrastruktura nie jes
 
 ## Otwarte pytania
 
-- [ ] Wynik spike'ów S-2…S-9 — aktualizować tabelę „Wyniki spike'ów” w trakcie M1–M6 (S-1 ✅, S-3 częściowo).
+- [ ] Wynik spike'ów S-2…S-9 — aktualizować tabelę „Wyniki spike'ów” w trakcie M1–M6 (S-1, S-3, S-4, S-5, S-8 ✅).
 
 ## Powiązane
 

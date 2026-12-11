@@ -10,8 +10,17 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/** Basic build/runtime information (Settings → About, diagnostics). */
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo_Serialize>("app_info", undefined, options),
-	/** Installs (or verifies) vanilla `version` and starts it; resolves with the game's exit code. */
-	devPlayVanilla: (version: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<number | null>("dev_play_vanilla", { version, name }, options),
+	/** Restores the stored session and refreshes its token; `None` = show the sign-in screen. */
+	sessionGet: (options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo | null>("session_get", undefined, options),
+	authLogin: (username: string, password: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_login", { username, password }, options),
+	/** Registration with an invite code or link; signs in on success. */
+	authRegister: (username: string, password: string, invite: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_register", { username, password, invite }, options),
+	authLogout: (options?: InvokeOptions) => __TAURI_INVOKE<null>("auth_logout", undefined, options),
+	/**
+	 * Installs (or verifies) vanilla `version` and starts it as the signed-in player; `server` = `host[:port]`
+	 * to join directly. Resolves with the game's exit code.
+	 */
+	devPlayVanilla: (version: string, server: string | null, options?: InvokeOptions) => __TAURI_INVOKE<number | null>("dev_play_vanilla", { version, server }, options),
 	/** Cancels the running download job, if any. */
 	jobCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("job_cancel", undefined, options),
 };
@@ -91,6 +100,16 @@ export type JobProgress = {
 	done: number,
 	total: number,
 	bytesPerSec: number | null,
+};
+
+/**  What the UI knows about the signed-in player (never the token). */
+export type SessionInfo = {
+	username: string,
+	playerName: string,
+	uuid: string,
+	authServer: string,
+	/**  Auth server unreachable at check time: single player works, servers may refuse. */
+	offline: boolean,
 };
 
 /* Tauri Specta runtime */
