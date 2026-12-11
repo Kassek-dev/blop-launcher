@@ -51,7 +51,7 @@ Realizuje część [R-06](../01-project/requirements.md). Modrinth pozwala na be
 
 ## Otwarte pytania
 
-- [ ] Czy manifest przechowuje tylko `project_id` + `version_id` (launcher rozwiązuje URL), czy pełne URL + hash? (rekomendacja: oba — ID dla metadanych, URL+hash dla pobierania)
+- [x] Manifest przechowuje **oba**: `source` (projectId, versionId) + `url` + `hashes` (2026-12-11, [ADR-0006](../01-project/decisions/ADR-0006.md)).
 
 ## Powiązane
 

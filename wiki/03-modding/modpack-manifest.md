@@ -11,8 +11,9 @@ sources: []
 
 # Manifest paczki Blop Launcher (format serwera)
 
-> **TL;DR:** Propozycja formatu: `catalog.json` (lista paczek) + `packs/<id>/manifest.json` (wersja MC, loader,
-> pliki z hashami i źródłem, overrides, domyślne ustawienia). Szkic — finalizacja w etapie 8 jako ADR + JSON Schema.
+> **TL;DR:** `catalog.json` (lista serwerów, **podpisana Ed25519**) + `packs/<id>/<version>/manifest.json` (wersja MC, loader,
+> pliki z hashami i źródłem, overrides, RAM, changelog). **Format v1 przyjęty w [ADR-0006](../01-project/decisions/ADR-0006.md)**;
+> źródło prawdy: JSON Schema w `schemas/` (przykłady w `schemas/examples/`). Szkice poniżej mają wartość historyczną.
 
 ## Kontekst
 
@@ -21,7 +22,12 @@ Realizuje [R-05](../01-project/requirements.md), [R-06](../01-project/requiremen
 
 ## Szczegóły
 
-### `catalog.json` (szkic)
+### Format v1 (obowiązujący)
+Zobacz [ADR-0006](../01-project/decisions/ADR-0006.md) oraz pliki `schemas/catalog.schema.json`, `schemas/manifest.schema.json`,
+`schemas/signature.schema.json`. Zmiany względem szkicu: `serial` + `authServer` w katalogu, manifest w ścieżce wersjonowanej i wskazywany przez sha256,
+brak `env` i `visibility`, `memory.minMb/recommendedMb`, `hashes.sha1` wymagany, changelog strukturalny w manifeście, teksty PL/EN.
+
+### `catalog.json` (szkic historyczny)
 ```json
 {
   "schemaVersion": 1,
@@ -40,7 +46,7 @@ Realizuje [R-05](../01-project/requirements.md), [R-06](../01-project/requiremen
 }
 ```
 
-### `packs/<id>/manifest.json` (szkic)
+### `packs/<id>/manifest.json` (szkic historyczny)
 ```json
 {
   "schemaVersion": 1,
@@ -103,10 +109,10 @@ Realizuje [R-05](../01-project/requirements.md), [R-06](../01-project/requiremen
 
 ## Otwarte pytania
 
-- [ ] Czy manifest podpisujemy (np. minisign/ed25519), żeby launcher ufał tylko VPS właściciela? (rekomendacja: tak)
+- [x] Podpis → **tak**: Ed25519 nad `catalog.json`, manifesty przez sha256 w katalogu ([ADR-0006](../01-project/decisions/ADR-0006.md), 2026-12-11).
 - [x] Paczki prywatne → **nie** (wszyscy widzą wszystko, 2026-12-11); pole `visibility` usuwamy z formatu.
 - [x] Kanały stable/beta → **nie** na teraz (2026-12-11).
-- [ ] Jak opisywać resource packi i shadery (osobne typy czy po prostu `path`)?
+- [x] Resource packi i shadery → zwykłe pliki z `path` w `resourcepacks/` / `shaderpacks/` (2026-12-11).
 
 ## Powiązane
 
@@ -116,3 +122,4 @@ Realizuje [R-05](../01-project/requirements.md), [R-06](../01-project/requiremen
 - [Synchronizacja modów](../04-launcher/mod-sync.md) — jak launcher stosuje manifest.
 - [Ustawienia instancji](../04-launcher/instance-settings.md) — `defaults`.
 - [Serwer VPS](../08-architecture/vps-server.md) — hosting i generowanie.
+- [ADR-0006](../01-project/decisions/ADR-0006.md) — decyzja o formacie v1.

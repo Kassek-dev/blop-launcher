@@ -22,5 +22,8 @@ target/
 dist/
 build/
 
+# server runtime data (volumes, secrets)
+server/data/
+
 # local Claude settings
 .claude/settings.local.json

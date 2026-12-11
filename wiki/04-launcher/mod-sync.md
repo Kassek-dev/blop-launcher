@@ -21,7 +21,8 @@ uruchomieniu mają dokładnie ten sam zestaw modów — warunek bezproblemowej g
 
 ## Szczegóły
 
-### Stan lokalny `instance.json` (szkic)
+### Stan lokalny `instance.json`
+Obowiązujący schemat: `schemas/instance.schema.json` (przykład w `schemas/examples/instance.json`). Szkic:
 ```json
 {
   "packId": "survival-2027",
@@ -36,7 +37,7 @@ uruchomieniu mają dokładnie ten sam zestaw modów — warunek bezproblemowej g
 ```
 
 ### Algorytm (wysoki poziom)
-1. Pobierz `catalog.json` → manifest (sprawdź podpis/hash, jeśli wprowadzimy).
+1. Pobierz `catalog.json` + `.sig` → sprawdź podpis Ed25519 i `serial` → manifest (sprawdź sha256 z katalogu) — [ADR-0006](../01-project/decisions/ADR-0006.md).
 2. Jeśli `manifest.version == installedVersion` i szybka weryfikacja OK → nic do zrobienia.
 3. Zbuduj plan:
    - plik w manifeście, brak lokalnie → **pobierz**,
@@ -63,7 +64,7 @@ Pliki adresowane hashem (`shared/cache/<sha1>`) — ta sama wersja moda w kilku 
 
 - [x] Aktualizacja automatyczna czy z potwierdzeniem? → **automatycznie przy „Graj” + changelog** ([R-15](../01-project/requirements.md), 2026-12-11).
 - [x] Czy gracz może dodawać własne mody? → **nie** ([R-16](../01-project/requirements.md), 2026-12-11). Pliki niezarządzane w `mods/` → **usuwane automatycznie** (F-20, 2026-12-11); w innych folderach (np. `resourcepacks/`, `screenshots/`, `saves/`) zostają.
-- [ ] Rollback do poprzedniej wersji paczki — potrzebny?
+- [x] Rollback → **nie w MVP**; zawsze najnowsza wersja, admin publikuje poprawkę (ewentualnie `pack-builder rollback` po MVP) (2026-12-11, [ADR-0006](../01-project/decisions/ADR-0006.md)).
 
 ## Powiązane
 

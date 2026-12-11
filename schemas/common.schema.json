@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blop.invalid/schemas/common.schema.json",
+  "title": "Blop — wspólne definicje",
+  "$defs": {
+    "packId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,47}$", "description": "Identyfikator serwera/paczki: małe litery, cyfry, myślniki." },
+    "semver": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$" },
+    "relPath": {
+      "type": "string",
+      "description": "Ścieżka względna w folderze gry (.minecraft instancji), separator '/'. Bez '..', bez ścieżek absolutnych.",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))(?!.*\\\\)[^:*?\"<>|]+$",
+      "maxLength": 240
+    },
+    "httpsUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "sha1": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "sha512": { "type": "string", "pattern": "^[0-9a-f]{128}$" },
+    "hashes": {
+      "type": "object",
+      "properties": {
+        "sha1": { "$ref": "#/$defs/sha1" },
+        "sha512": { "$ref": "#/$defs/sha512" }
+      },
+      "required": ["sha1"],
+      "additionalProperties": false,
+      "description": "sha1 zawsze (Modrinth i CurseForge go podają); sha512 gdy dostępny — launcher weryfikuje najsilniejszy."
+    },
+    "loader": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["fabric", "neoforge", "forge"] },
+        "version": { "type": "string", "minLength": 1 }
+      },
+      "required": ["type", "version"],
+      "additionalProperties": false
+    },
+    "localizedText": {
+      "description": "Tekst w jednym języku albo mapa język → tekst (pl, en).",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "properties": { "pl": { "type": "string" }, "en": { "type": "string" } }, "required": ["pl"], "additionalProperties": false }
+      ]
+    },
+    "serverAddress": {
+      "type": "object",
+      "properties": {
+        "host": { "type": "string", "minLength": 1 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 25565 }
+      },
+      "required": ["host"],
+      "additionalProperties": false
+    }
+  }
+}

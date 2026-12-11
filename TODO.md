@@ -7,13 +7,12 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-1. [ ] Etap 8: architektura — ADR formatu manifestu + JSON Schema, struktura `app/` (Tauri + Svelte), struktura `server/` (docker-compose: Caddy, Drasl, pack-builder, MC), CI.
-2. [ ] M0: zbudować środowisko Docker symulujące VPS (R-19) + szkielet aplikacji.
-3. [x] ~~Pierwsza paczka do bety~~ → Fabric, najnowsza 1.21.x.
-4. [x] Etap 7: typografia v0.2 + makiety v2 wszystkich widoków (kanwa, strona „v2”; kopia `wiki/05-design/mockups/v2-views/`). 🧑 Przejrzeć i zgłosić uwagi (komentarze w artefakcie).
+1. [x] Etap 8: architektura — ADR-0006/0007/0008, `schemas/` + `tools/schemas.py`, app-structure, vps-server, pack-builder, data-flows, ci-release, implementation-readiness.
+2. [ ] M0 wg planu w `wiki/08-architecture/implementation-readiness.md`: szkielet monorepo (`app/` z `blop-core`, `server/`, `tools/pack-builder/`, `ci.yml`), `server/compose.dev.yaml`, pack-builder keygen/init/add/release, spike'i S-1…S-3.
+3. [ ] 🧑 Przygotować: subdomeny `auth.`/`packs.`, VM Debian 13 + Docker na Proxmoxie, przekierowanie TCP 80/443 przez WireGuard, klucz API CurseForge, maszynę dla serwera gry.
+4. [x] Etap 7: typografia v0.2 + makiety v2 wszystkich widoków (kanwa, strona „v2”; kopia `wiki/05-design/mockups/v2-views/`). Właściciel: bez uwag (2026-12-11).
 5. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
-6. [x] ~~Licencja projektu~~ → MIT (`LICENSE`).
-7. [ ] Spike Drasl (w lokalnym Dockerze z M0, potem VPS): instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
+6. [ ] Spike Drasl/Entra OIDC (po MVP, F-15); spike'i M0–M6 w implementation-readiness (S-1…S-10).
 - [x] ~~Wniosek do Mojang o Minecraft API~~ — niepotrzebny przy ADR-0003 (logowanie MS przez OIDC w Drasl).
 
 ---
@@ -77,11 +76,12 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] 🧑 Iteracje i akceptacja
 
 ## Etap 8 — Architektura i luki
-- [ ] ADR: finalny format manifestu + JSON Schema (`catalog`, `manifest`, `instance.json`)
-- [ ] Struktura folderów `app/` i moduły (`app-structure.md`)
-- [ ] Architektura VPS + narzędzie admina (pack builder)
-- [ ] CI/CD: build, podpis, GitHub Releases, metadane aktualizacji
-- [ ] Przegląd luk: lista brakujących rzeczy przed implementacją
+- [x] ADR-0006: format katalogu/manifestu v1 + podpis Ed25519; JSON Schema w `schemas/` (catalog, manifest, signature, instance, launcher-settings, pack-source) + `tools/schemas.py`
+- [x] Struktura folderów `app/` i moduły (`app-structure.md`)
+- [x] Architektura serwera (ADR-0007, `vps-server.md`) + narzędzie admina (`pack-builder.md`)
+- [x] CI/CD: `ci-release.md` (ADR-0008: NSIS, AppImage, .deb, AUR)
+- [x] Przepływy danych (`data-flows.md`)
+- [x] Przegląd luk: `implementation-readiness.md` (spike'i S-1…S-10 przypisane do kamieni)
 
 ## Etap 9 — Wdrożenie (kamienie z `wiki/07-product/mvp.md`)
 - [ ] M0 Środowisko: docker-compose VPS (Caddy, Drasl, pack-builder, serwer MC + authlib-injector), szkielet Tauri + Svelte, CI Win/Linux

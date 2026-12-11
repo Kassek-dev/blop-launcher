@@ -32,7 +32,7 @@ na serwerze właściciela, a ryzykowne elementy (Drasl + authlib-injector, insta
 | Granie | F-07 uruchomienie gry · F-06 RAM/JVM per paczka · F-19 status serwera na banerze |
 | UI | F-24 dashboard „Start” · F-25 (częściowo) zakładki **Przegląd, Zmiany, Ustawienia** · F-28 ustawienia launchera · F-27 PL + EN |
 | Launcher | F-08 self-update (w tle, instalacja przy restarcie) |
-| Platformy | Windows + Linux (AppImage) |
+| Platformy | Windows (NSIS) + Linux (AppImage, .deb; AUR w M6) — [ADR-0008](../01-project/decisions/ADR-0008.md) |
 | Loadery | **Fabric, NeoForge** |
 | Serwer | statyczny hosting (`catalog.json`, manifesty, pliki), **Drasl** z `RequireInvite`, **CLI pack-builder** (TS/Node), serwer gry z authlib-injector |
 | Dev | **docker-compose symulujący VPS** (R-19): hosting, Drasl, pack-builder, testowy serwer MC |
@@ -46,7 +46,8 @@ Zachowanie podczas gry w MVP: launcher się minimalizuje (bez zasobnika, bez okn
 - F-25 zakładki **Mody** i **Serwer**; F-21 znajomi online; F-22 zmiana skina (V-11).
 - F-09 naprawa instancji, F-11 auto-połączenie z serwerem, F-12 wiele kont.
 
-### Kamienie milowe (propozycja — doprecyzowanie w etapie 8)
+### Kamienie milowe
+Spike'i i niewiadome przypisane do kamieni: [implementation-readiness](../08-architecture/implementation-readiness.md).
 | # | Kamień | Zawartość | Weryfikuje |
 |---|--------|-----------|------------|
 | M0 | Środowisko | docker-compose VPS (Caddy, Drasl, pack-builder, serwer MC Fabric + authlib-injector), szkielet Tauri + Svelte, CI build Win/Linux | R-19, ADR-0002/0004 |
@@ -73,7 +74,7 @@ Zachowanie podczas gry w MVP: launcher się minimalizuje (bez zasobnika, bez okn
 ## Otwarte pytania
 
 - [x] Pierwsza paczka do bety → **Fabric, najnowsza 1.21.x** (2026-12-11) — także przykładowa paczka w Dockerze.
-- [ ] Testowy serwer MC w Dockerze: obraz (np. itzg/minecraft-server) — do ustalenia w etapie 8.
+- [x] Testowy serwer MC w Dockerze → `itzg/minecraft-server` + authlib-injector w `server/game/` (2026-12-11, [ADR-0007](../01-project/decisions/ADR-0007.md)).
 
 ## Powiązane
 

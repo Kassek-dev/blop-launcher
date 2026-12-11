@@ -2,76 +2,103 @@
 id: vps-server
 title: Serwer VPS — hosting paczek i narzędzie admina
 category: architecture
-status: stub
+status: draft
 updated: 2026-12-11
-depends_on: [modpack-manifest]
-related: [architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server, ADR-0005]
+depends_on: [modpack-manifest, ADR-0007]
+related: [architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server, pack-builder, ADR-0005, ADR-0006]
 sources: []
 ---
 
 # Serwer VPS — hosting paczek i narzędzie admina
 
-> **TL;DR:** VPS serwuje statycznie `catalog.json`, manifesty i pliki (HTTPS), a narzędzie admina generuje
-> manifesty z listy modów (rozwiązując Modrinth/CurseForge). Szczegóły w etapie 8.
+> **TL;DR:** „VPS” = maszyna wirtualna na **Proxmoxie w domu** właściciela, dostępna z internetu przez **WireGuard**.
+> `server/compose.yaml`: **Caddy** (TLS, `packs.` i `auth.`), **Drasl** (konta Blop) i **pack-builder** (uruchamiany na żądanie).
+> Serwer gry działa osobno. Lokalnie ten sam stack w `compose.dev.yaml` (R-19).
 
 ## Kontekst
 
-Realizuje [R-05](../01-project/requirements.md). Właściciel musi móc łatwo dodać/zaktualizować mod i opublikować nową wersję paczki.
+Realizuje [R-05](../01-project/requirements.md) i [R-19](../01-project/requirements.md). Topologię ustalono w [ADR-0007](../01-project/decisions/ADR-0007.md),
+format publikowanych plików w [ADR-0006](../01-project/decisions/ADR-0006.md).
 
 ## Szczegóły
 
-### Proponowany układ (szkic)
+### Topologia produkcyjna
+```mermaid
+flowchart LR
+  P[Gracz: Blop Launcher] -->|HTTPS 443| E[Publiczny punkt wejścia]
+  E -->|WireGuard, TCP 80/443 bez terminacji TLS| VM
+  subgraph VM[VM na Proxmoxie: Docker]
+    C[Caddy TLS] --> PUB[(public/: catalog, manifesty, pliki)]
+    C --> D[Drasl]
+    B[pack-builder - na żądanie] --> PUB
+  end
+  G[Serwer gry MC + authlib-injector] -->|hasJoined| C
+  P -->|gra, TCP 25565| G
 ```
-/srv/blop-launcher/
-  public/                 # serwowane przez nginx/Caddy pod https://<domena>/blop/
-    catalog.json
-    packs/<id>/manifest.json
-    packs/<id>/icon.png
-    packs/<id>/files/...  # pliki "direct" i overrides
-  src/packs/<id>/pack.toml   # źródło edytowane przez admina (lista modów: modrinth:sodium@latest, cf:12345 ...)
-  tools/pack-builder         # CLI: pack.toml → manifest.json (+ hashe, URL-e)
-  .env                       # CURSEFORGE_API_KEY, klucz podpisu manifestów
+
+### Folder `server/` w repo
+```
+server/
+  compose.yaml                # produkcja: caddy, drasl, pack-builder (profile: tools)
+  compose.dev.yaml            # dev: + minecraft (itzg), seed; domeny *.localhost, wewnętrzne CA Caddy
+  .env.example                # DOMAIN, ACME_EMAIL, DRASL_*; bez sekretów
+  caddy/Caddyfile             # auth.{$DOMAIN} → drasl:25585 ; packs.{$DOMAIN} → file_server /srv/public
+  caddy/Caddyfile.behind-proxy
+  drasl/config.toml.tmpl      # BaseURL, RequireInvite, rate limit, AllowSkins
+  game/                       # przykład serwera gry: compose + authlib-injector (także dev)
+  seed/seed.ts                # dev: admin, kod zaproszenia, przykładowy serwer
+  data/                       # (gitignore) drasl/, public/, packs-src/, secrets/
 ```
 
-### Przepływ aktualizacji paczki
-1. Admin edytuje `pack.toml` (lub komenda `pack-builder add modrinth:sodium`).
-2. `pack-builder build` → rozwiązuje wersje zgodne z MC/loaderem, pobiera hashe, generuje `manifest.json`, podbija wersję, podpisuje.
-3. Publikacja do `public/` (atomowo).
+### Dane na serwerze (`server/data/`)
+```
+packs-src/<id>/               # źródło admina (zalecane osobne prywatne repo lub kopia zapasowa)
+  pack.toml  pack.lock.json  icon.png  banner.webp  files/  overrides/  NOTES.md
+public/                       # serwowane jako https://packs.<domena>/
+  catalog.json  catalog.json.sig
+  packs/<id>/icon.png  banner.webp
+  packs/<id>/<version>/manifest.json
+  packs/<id>/<version>/overrides/...
+  packs/<id>/files/<plik-direct>.jar
+secrets/                      # (0600) catalog-signing.key (Ed25519), curseforge.key
+drasl/                        # baza SQLite Drasla, skiny
+```
 
-### Usługi aplikacyjne (poza statycznym hostingiem)
-- **Drasl** — konta Blop ([drasl-auth-server](../02-minecraft/drasl-auth-server.md)).
-- **Odbiór logów/crash reportów** ([R-17](../01-project/requirements.md)): `POST /blop/api/logs` (auth tokenem konta Blop), zapis z nickiem, paczką, wersją; odpowiedź = kod zgłoszenia. Limit rozmiaru i rate limit.
-- **Status serwera gry / znajomi online** (F-19, F-21): ping serwera MC (Server List Ping) — może robić sam launcher lub endpoint na VPS (cache).
+### Caddy
+- `packs.<domena>`: `file_server`; `Cache-Control: no-cache` + `ETag` dla `catalog.json(.sig)`,
+  `max-age=31536000, immutable` dla `packs/*/<version>/*` i plików modów; CORS niepotrzebny (Tauri pobiera z Rusta).
+- `auth.<domena>`: `reverse_proxy drasl:25585`.
+- Certyfikaty Let's Encrypt (HTTP-01); w dev `tls internal`.
 
-### Środowisko deweloperskie Docker (R-19, MVP)
-Lokalny `docker-compose` odwzorowujący VPS, żeby całość dało się rozwijać i testować bez prawdziwego serwera
-([R-19](../01-project/requirements.md), [ADR-0005](../01-project/decisions/ADR-0005.md)). Wstępny skład (do ustalenia w etapie 8):
-| Usługa | Rola |
-|--------|------|
-| `web` (Caddy) | statyczny hosting `public/` (catalog, manifesty, pliki) + reverse proxy dla Drasl i API; lokalne HTTPS |
-| `drasl` | serwer kont Blop: `RequireInvite`, admin testowy, authlib-injector API |
-| `pack-builder` | CLI w Node/TS: `pack.toml` → `manifest.json` (Modrinth/CurseForge, hashe), zapis do `public/` |
-| `minecraft` | testowy serwer gry (np. obraz `itzg/minecraft-server`) Fabric/NeoForge z authlib-injector → Drasl |
-| (później) `api` | endpoint logów (F-26), status/znajomi online |
+### Drasl (konfiguracja startowa)
+`BaseURL = https://auth.<domena>`, `[RegistrationUsernamePassword.CreateNewPlayer] Allow = true, RequireInvite = true`,
+`DefaultAdmins = ["<nick właściciela>"]`, `RateLimit` domyślny, `AllowSkins = true`, `AllowTextureFromURL = false`.
+OIDC Microsoft — po MVP (spike). API: rejestracja `POST /drasl/api/v3/users` (publiczna z kodem), zaproszenia `POST /drasl/api/v3/invites` (admin).
 
-Wymagania: wolumeny na dane (konta, paczki), `.env.example` bez sekretów, seed danych (konto admina, kod zaproszenia, przykładowa paczka),
-jedna komenda startu (`docker compose up`). Ten sam stack (z prawdziwą domeną) docelowo na VPS.
+### Serwer gry (osobna maszyna)
+Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://auth.<domena>/authlib-injector`, `online-mode=true`,
+`enforce-secure-profile=false`. Mody serwera: w MVP ręcznie lub przez `itzg` z listą Modrinth; po MVP `pack-builder export-server`.
+
+### Usługi po MVP
+- `api` (F-26 logi, F-21 znajomi online, cache statusu) pod `packs.<domena>/api` — mały serwis Node w tym samym compose.
 
 ## Wpływ na launcher
 
-- Pobieranie paczek: tylko HTTPS GET (statyczne pliki). Logi: jeden prosty endpoint POST.
-- Cache: nagłówki `ETag`/`Cache-Control` dla manifestów.
+- Adres katalogu z konfiguracji builda: `BLOP_CATALOG_URL` (np. `https://packs.<domena>/catalog.json`); adres Drasla przychodzi w katalogu (`authServer`).
+- Brak dostępu do serwera → gra na zainstalowanej wersji z ostrzeżeniem.
 
 ## Otwarte pytania
 
-- [x] Domena i Docker → **VPS ma domenę i Dockera** (2026-12-11): wdrażamy ten sam docker-compose, subdomeny np. `packs.`, `auth.` (Caddy + Let's Encrypt).
-- [ ] Jaki system na VPS i czy działa już inny reverse proxy (porty 80/443)?
-- [ ] Czy serwer gry MC działa na tym samym VPS?
-- [ ] Format źródła paczki (`pack.toml`) — inspiracja: packwiz.
+- [x] Domena i Docker → **mamy**; produkcja na Proxmoxie w domu przez WireGuard, TLS w Caddy (ADR-0007, 2026-12-11).
+- [x] System i reverse proxy → VM na Proxmoxie (rekomendacja Debian 13), Caddy przejmuje 80/443 przez tunel (2026-12-11).
+- [x] Serwer gry → **osobna maszyna z pełną kontrolą** (2026-12-11).
+- [x] Format źródła paczki → **własny `pack.toml` + lockfile** ([pack-builder](pack-builder.md), 2026-12-11).
+- [ ] Publiczny punkt wejścia: czy przekazuje TCP 80/443 bez terminacji (sprawdzić w M0 — inaczej `Caddyfile.behind-proxy`).
 
 ## Powiązane
 
-- [Manifest paczki](../03-modding/modpack-manifest.md) — co generujemy.
-- [Architektura](architecture-overview.md) — miejsce VPS w systemie.
-- [CurseForge API](../03-modding/curseforge-api.md) — klucz API na VPS.
-- [Konto offline](../02-minecraft/mc-auth-offline.md) — ewentualny serwer Yggdrasil.
+- [Manifest paczki](../03-modding/modpack-manifest.md), [ADR-0006](../01-project/decisions/ADR-0006.md) — co publikujemy.
+- [pack-builder](pack-builder.md) — jak publikujemy.
+- [Architektura](architecture-overview.md), [ADR-0007](../01-project/decisions/ADR-0007.md), [ADR-0005](../01-project/decisions/ADR-0005.md).
+- [CurseForge API](../03-modding/curseforge-api.md) — klucz API na serwerze.
+- [Drasl](../02-minecraft/drasl-auth-server.md), [Konto offline](../02-minecraft/mc-auth-offline.md).

@@ -44,7 +44,7 @@ Realizuje [R-08](../01-project/requirements.md). Różne paczki mają różne po
 
 ## Otwarte pytania
 
-- [ ] Czy właściciel może **wymusić** pewne ustawienia (np. minimalny RAM, zablokowane argumenty)?
+- [x] Wymuszanie → **tylko minimalny RAM** (`memory.minMb`, suwak nie schodzi niżej); argumenty JVM i reszta to wartości domyślne (2026-12-11, [ADR-0006](../01-project/decisions/ADR-0006.md)).
 - [x] Profile wydajności czy suwak? → **suwak RAM w GB z zaznaczoną rekomendacją właściciela**, ostrzeżeniami i „Przywróć domyślne” (2026-12-11).
 
 ## Powiązane

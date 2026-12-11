@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blop.invalid/schemas/pack-source.schema.json",
+  "title": "Blop — źródło serwera dla admina (packs/<id>/pack.toml)",
+  "description": "Plik TOML edytowany przez admina (ręcznie lub przez pack-builder add/remove). pack-builder parsuje TOML i waliduje go tym schematem. Rozwiązane wersje trafiają do pack.lock.json.",
+  "type": "object",
+  "properties": {
+    "pack": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/packId"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "summary": {
+          "$ref": "common.schema.json#/$defs/localizedText"
+        },
+        "description": {
+          "$ref": "common.schema.json#/$defs/localizedText"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/semver",
+          "description": "Ostatnio wydana wersja; podbijana przez `pack-builder release`."
+        },
+        "minecraft": {
+          "type": "string"
+        },
+        "loader": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": [
+                "fabric",
+                "neoforge",
+                "forge"
+              ]
+            },
+            "version": {
+              "type": "string",
+              "description": "Dokładna wersja albo 'latest' (rozwiązywane do lockfile)."
+            }
+          },
+          "required": [
+            "type",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "icon": {
+          "type": "string",
+          "description": "Ścieżka względna do PNG w folderze paczki."
+        },
+        "banner": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "minecraft",
+        "loader"
+      ],
+      "additionalProperties": false
+    },
+    "server": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "auto_connect": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "min_mb": {
+          "type": "integer",
+          "minimum": 1024
+        },
+        "recommended_mb": {
+          "type": "integer",
+          "minimum": 1024
+        }
+      },
+      "required": [
+        "min_mb",
+        "recommended_mb"
+      ],
+      "additionalProperties": false
+    },
+    "mods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "enum": [
+              "modrinth",
+              "curseforge",
+              "direct"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Modrinth: slug lub project id; CurseForge: project id; direct: pomijane."
+          },
+          "version": {
+            "type": "string",
+            "default": "latest",
+            "description": "'latest' (najnowsza zgodna z MC+loaderem) albo konkretne id wersji/pliku."
+          },
+          "file": {
+            "type": "string",
+            "description": "direct: ścieżka do pliku w folderze files/ paczki."
+          },
+          "path": {
+            "type": "string",
+            "description": "Folder docelowy, domyślnie mods/ (np. resourcepacks/, shaderpacks/)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "object",
+            "properties": {
+              "default": {
+                "type": "boolean"
+              },
+              "description": {
+                "$ref": "common.schema.json#/$defs/localizedText"
+              }
+            },
+            "required": [
+              "default"
+            ],
+            "additionalProperties": false
+          },
+          "replaces": {
+            "type": "string",
+            "description": "Notatka: zamiennik moda CF bez zgody na dystrybucję."
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "overrides": {
+      "type": "object",
+      "description": "Pliki z folderu overrides/ paczki (configi, options.txt).",
+      "properties": {
+        "default_policy": {
+          "enum": [
+            "always",
+            "if-unmodified",
+            "once"
+          ],
+          "default": "if-unmodified"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Ścieżka lub glob."
+              },
+              "policy": {
+                "enum": [
+                  "always",
+                  "if-unmodified",
+                  "once"
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "policy"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "jvm": {
+      "type": "object",
+      "description": "Domyślne argumenty JVM i opcjonalne nadpisanie wersji Javy.",
+      "properties": {
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "java_major": {
+          "type": "integer",
+          "minimum": 8
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "pack",
+    "memory",
+    "mods"
+  ],
+  "additionalProperties": false
+}

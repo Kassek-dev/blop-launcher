@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "id": "survival-2027",
+  "name": "Survival 2027",
+  "version": "1.4.0",
+  "released": "2026-12-10T18:00:00Z",
+  "description": {
+    "pl": "Lekki survival z technologią Create, gotowaniem, minimapą i shaderami.",
+    "en": "Light survival with Create tech, cooking, a minimap and shaders."
+  },
+  "minecraft": "1.21.4",
+  "loader": {
+    "type": "fabric",
+    "version": "0.16.9"
+  },
+  "java": {
+    "major": 21
+  },
+  "server": {
+    "host": "mc.example.com",
+    "port": 25565,
+    "autoConnect": true
+  },
+  "memory": {
+    "minMb": 4096,
+    "recommendedMb": 6144
+  },
+  "jvmArgs": [
+    "-XX:+UseG1GC"
+  ],
+  "files": [
+    {
+      "path": "mods/fabric-api-0.110.5+1.21.4.jar",
+      "name": "Fabric API",
+      "source": {
+        "type": "modrinth",
+        "projectId": "P7dR8mSH",
+        "versionId": "Xh4kx2Pq",
+        "slug": "fabric-api"
+      },
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/Xh4kx2Pq/fabric-api-0.110.5%2B1.21.4.jar",
+      "hashes": {
+        "sha1": "cfe5141c29c470a7e32c7085f2f24a106b2dae41",
+        "sha512": "b6eb8d93a8a796e84166d13d3e860b05e10ec24618e4983549cceb198a8eb9053725103ba6023dbc94f9bc526e3bf282ab3390370f74b4ffd5a0bd400b9571c2"
+      },
+      "size": 454614
+    },
+    {
+      "path": "mods/sodium-fabric-0.6.5+mc1.21.4.jar",
+      "name": "Sodium",
+      "source": {
+        "type": "modrinth",
+        "projectId": "AANobbMI",
+        "versionId": "c3YkZvne",
+        "slug": "sodium"
+      },
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/c3YkZvne/sodium-fabric-0.6.5%2Bmc1.21.4.jar",
+      "hashes": {
+        "sha1": "f67a5347fadde9e96dec4647e97f2af3f2f54513",
+        "sha512": "cae7054e6267f23a982c7a60df0ed0a65b808abb5f0d4188804186366ecc01e4317674187e0765a586ff81a66c85d0c0b7e07890240eeb0810f419aa0cc5df30"
+      },
+      "size": 494727
+    },
+    {
+      "path": "mods/jei-1.21.4-fabric-20.1.0.jar",
+      "name": "JEI",
+      "source": {
+        "type": "curseforge",
+        "projectId": 238222,
+        "fileId": 6075247
+      },
+      "url": "https://edge.forgecdn.net/files/6075/247/jei-1.21.4-fabric-20.1.0.jar",
+      "hashes": {
+        "sha1": "3f5d7285806e15ea36b1a57dddfb3988250a7be2",
+        "sha512": "d74e4a1ac389c30afb5cbac645810ea26b154a14579baf474999d4b65cffeb193076c65ad2f17a0f5ecec9b67d4b95d6c03c953d91be3cfc9194459a0fec4e31"
+      },
+      "size": 441243
+    },
+    {
+      "path": "mods/xaeros-minimap-25.0.0.jar",
+      "name": "Xaero's Minimap",
+      "source": {
+        "type": "modrinth",
+        "projectId": "1bokaNcj",
+        "versionId": "a1b2c3d4"
+      },
+      "url": "https://cdn.modrinth.com/data/1bokaNcj/versions/a1b2c3d4/xaeros-minimap-25.0.0.jar",
+      "hashes": {
+        "sha1": "3a70af00862c5f41221c202d8abd1318bc39c327",
+        "sha512": "c1bb7ece1950e0edde24c3c937493a570a2d2f7c02167ce3622e78399a5fdb9381d9e48348967722ca8741983f190a7683416dd13ef799d29f8a32e7e1bd06ff"
+      },
+      "size": 401130,
+      "optional": {
+        "default": true,
+        "description": {
+          "pl": "Minimapa w rogu ekranu",
+          "en": "Corner minimap"
+        }
+      }
+    },
+    {
+      "path": "shaderpacks/ComplementaryReimagined_r5.4.zip",
+      "name": "Complementary Reimagined",
+      "source": {
+        "type": "modrinth",
+        "projectId": "HVnmMxH1",
+        "versionId": "e5f6g7h8"
+      },
+      "url": "https://cdn.modrinth.com/data/HVnmMxH1/versions/e5f6g7h8/ComplementaryReimagined_r5.4.zip",
+      "hashes": {
+        "sha1": "231bb4217bbe10156c2a0186f30f3634b6becc21",
+        "sha512": "b8337b37a1397213520ec06611bf026968c86968e1eac57b3637c5efb50c6dbc40e402033e203943034238594e539b2e81200195853256d24b618f9442898956"
+      },
+      "size": 588324,
+      "optional": {
+        "default": false,
+        "description": "Shadery (wymaga Iris i mocnej karty)"
+      }
+    },
+    {
+      "path": "mods/blop-welcome-1.0.0.jar",
+      "name": "Blop Welcome",
+      "source": {
+        "type": "direct"
+      },
+      "url": "https://packs.example.com/packs/survival-2027/files/blop-welcome-1.0.0.jar",
+      "hashes": {
+        "sha1": "5a0e9b04a2bc503a34390eaac59c606ccb674658",
+        "sha512": "7e44d9acaf1e918762b13bfc6e34b5188382ed9db2a460566163267886f4a4dd39141fb76bdfac416a754171029f72d4df01d75a029a5120e6b4c88c0e6d2b8c"
+      },
+      "size": 361017
+    }
+  ],
+  "overrides": [
+    {
+      "path": "options.txt",
+      "url": "https://packs.example.com/packs/survival-2027/1.4.0/overrides/options.txt",
+      "hashes": {
+        "sha1": "a473a8c1ab29e55e40e14f2c8d0fe078ad9920ad"
+      },
+      "size": 4210,
+      "policy": "once"
+    },
+    {
+      "path": "config/sodium-options.json",
+      "url": "https://packs.example.com/packs/survival-2027/1.4.0/overrides/config/sodium-options.json",
+      "hashes": {
+        "sha1": "0f927dce74ec3475c7a39299e5bffab222ca665d"
+      },
+      "size": 512,
+      "policy": "if-unmodified"
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.4.0",
+      "date": "2026-12-10",
+      "items": [
+        {
+          "kind": "added",
+          "text": "Create, Farmer's Delight"
+        },
+        {
+          "kind": "updated",
+          "text": "Sodium 0.6.4 → 0.6.5"
+        },
+        {
+          "kind": "removed",
+          "text": "OptiFine"
+        }
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-11-22",
+      "notes": "Więcej RAM-u dla Create.",
+      "items": [
+        {
+          "kind": "added",
+          "text": "Xaero's Minimap (opcjonalny)"
+        },
+        {
+          "kind": "changed",
+          "text": "Zalecany RAM: 6 GB"
+        }
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-11
 depends_on: [mc-auth-offline]
 related: [ADR-0003, mc-auth-microsoft, vps-server, mc-launch-process]
-sources: [https://github.com/unmojang/drasl, https://github.com/unmojang/drasl/blob/master/doc/configuration.md, https://github.com/unmojang/drasl/blob/master/doc/release-notes.md, https://yushijinhun.github.io/authlib-injector/en/yggdrasil-server-technical-specification.html, https://yushijinhun.github.io/authlib-injector/en/launcher-technical-specification.html]
+sources: [https://github.com/unmojang/drasl, https://github.com/unmojang/drasl/blob/master/doc/configuration.md, https://github.com/unmojang/drasl/blob/master/doc/release-notes.md, https://yushijinhun.github.io/authlib-injector/en/yggdrasil-server-technical-specification.html, https://yushijinhun.github.io/authlib-injector/en/launcher-technical-specification.html, https://github.com/unmojang/drasl/blob/master/api.go, https://github.com/unmojang/drasl/blob/master/main.go, https://github.com/unmojang/drasl/blob/master/doc/usage.md]
 ---
 
 # Drasl — serwer kont Blop (Yggdrasil)
@@ -51,8 +51,12 @@ Posiadanie gry i UUID premium potwierdza osobno `ImportExistingPlayer` + `Requir
 - API Yggdrasil: `authenticate`, `refresh`, `validate`, `invalidate` (spec authlib-injector); Drasl udostępnia też
   endpoint authlib-injector pod `/authlib-injector`.
 - Launcher pobiera `authlib-injector.jar` i dodaje `-javaagent:authlib-injector.jar=<BaseURL>/authlib-injector` do JVM.
-- Drasl ma własne wersjonowane API (wersja 3 w Drasl 4.0.0; `APICreateUserRequest`, `APICreatePlayerRequest`,
-  pole `fallbackApiServer`). Dokumentacja: https://doc.drasl.unmojang.org ⚠️ ścieżki nie zweryfikowane.
+- Drasl ma własne wersjonowane API pod `/drasl/api/v3` (zweryfikowane w `api.go`/`main.go` na `master`, 2026-12-11):
+  - `POST /drasl/api/v3/users` — rejestracja **bez tokenu** (`username`, `password`, `inviteCode`, `playerName`, `skinModel`, `skinBase64`, `requestApiToken`); rate limit per IP; kod zaproszenia zużywany,
+  - `POST /drasl/api/v3/login` — `{username, password}` → `apiToken` (Bearer); nie dla kont OIDC,
+  - `PATCH /drasl/api/v3/players/{uuid}` — skin (`skinBase64`, `skinModel`, `deleteSkin`) przez właściciela,
+  - `POST /drasl/api/v3/invites` — tylko admin → `{code, url}`; link www: `/web/registration?invite=<kod>`.
+- Ścieżki Yggdrasil: `/authlib-injector/authserver/{authenticate,refresh,validate,invalidate,signout}` (aliasy `/auth/...`).
 
 ### Serwer gry
 authlib-injector na serwerze (MC 1.7.10+), dla vanilla 1.16+ argumenty JVM; alternatywnie Loki (wszystkie wersje).
@@ -69,8 +73,8 @@ authlib-injector na serwerze (MC 1.7.10+), dla vanilla 1.16+ argumenty JVM; alte
 ## Otwarte pytania
 
 - [ ] Czy Microsoft Entra (consumers) działa jako `[[RegistrationOIDC]]` w Drasl (walidacja issuer)? → spike na VPS.
-- [ ] Jak launcher loguje się do konta powiązanego z OIDC (hasło wyłączone)? Przeczytać `doc/usage.md` i API docs.
-- [ ] Rejestracja w launcherze (API) czy przekierowanie na stronę www Drasl?
+- [ ] Jak launcher loguje się do konta powiązanego z OIDC (hasło wyłączone; `POST /drasl/api/v3/login` nie działa dla kont OIDC) — po MVP, przy F-15.
+- [x] Rejestracja → **w launcherze**: `POST /drasl/api/v3/users` bez tokenu admina, z `inviteCode` (zweryfikowane w kodzie `master`; potwierdzić na 4.x — S-1) (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 - [ ] Czy import skina premium do Drasl jest możliwy (nie tylko forward)?
 - [ ] Konfiguracja serwera gry z authlib-injector dla Forge 1.12.2 / NeoForge / Fabric.
 

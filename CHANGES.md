@@ -4,6 +4,30 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 8 — architektura (3 rundy pytań)
+
+### Decyzje (ADR, accepted)
+- **ADR-0006** — format v1: podpisany Ed25519 `catalog.json` (`serial`, `authServer`) wskazujący manifesty po sha256; manifest w ścieżce wersjonowanej,
+  tylko pliki klienta, `memory.minMb` (jedyne wymuszane ustawienie), overrides z polityką, strukturalny changelog, teksty PL/EN. Brak rollbacku po stronie gracza.
+- **ADR-0007** — monorepo (`app/`, `server/`, `tools/pack-builder/`, `schemas/`); serwer Blop = VM na **Proxmoxie w domu** przez **WireGuard**,
+  TLS w naszym Caddy (`auth.`, `packs.`); serwer gry na osobnej maszynie z authlib-injector.
+- **ADR-0008** — Linux **AppImage + .deb + AUR**, Windows NSIS; Java z runtime Mojanga, fallback Adoptium; stałe foldery danych; tokeny w keyringu;
+  rejestracja w launcherze przez `POST /drasl/api/v3/users` (bez tokenu admina — zweryfikowane w kodzie Drasla `master`).
+
+### Zrobione
+- `schemas/`: 7 schematów JSON (2020-12) + przykłady (z prawdziwym podpisem Ed25519 kluczem przykładowym); `tools/schemas.py check`
+  (schematy, przykłady, sha256 manifestu, podpis — test z podmienionym katalogiem wykrywa zmianę).
+- Strony 08-architecture: `app-structure` (drzewo `app/`, `blop-core`, kontrakt komend/zdarzeń), `vps-server` (topologia, `server/`, Caddy, Drasl),
+  nowe: `pack-builder`, `data-flows`, `ci-release`, `implementation-readiness` (spike'i S-1…S-10, plan M0).
+- Zamknięte pytania w: modpack-manifest, mod-sync, instance-settings, self-update, mc-game-files, mc-java-runtime, modrinth-api, drasl-auth-server, mvp.
+- CLAUDE.md (struktura repo, kluczowe założenia), `.gitignore` (`server/data/`).
+
+### Otwarte
+- Spike'i M0: S-1 Drasl 4.x API, S-2 ingress WireGuard + Let's Encrypt, S-3 authlib-injector klient/serwer.
+- 🧑 Przygotowanie infrastruktury (subdomeny, VM, przekierowanie portów, klucz CurseForge, maszyna serwera gry).
+
+---
+
 ## 2026-12-11 · Etap 7 — typografia docelowa i makiety v2 wszystkich widoków
 
 ### Zrobione

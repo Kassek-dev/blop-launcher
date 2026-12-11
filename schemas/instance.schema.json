@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blop.invalid/schemas/instance.schema.json",
+  "title": "Blop — stan lokalnej instancji (instances/<id>/instance.json)",
+  "description": "Zapisywany przez launcher atomowo, na końcu udanej synchronizacji. Źródło prawdy o plikach zarządzanych (mod-sync).",
+  "type": "object",
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "packId": { "$ref": "common.schema.json#/$defs/packId" },
+    "installedVersion": { "$ref": "common.schema.json#/$defs/semver" },
+    "manifestSha256": { "$ref": "common.schema.json#/$defs/sha256" },
+    "minecraft": { "type": "string" },
+    "loader": { "$ref": "common.schema.json#/$defs/loader" },
+    "installedAt": { "type": "string", "format": "date-time" },
+    "lastPlayed": { "type": "string", "format": "date-time" },
+    "managedFiles": {
+      "type": "object",
+      "description": "Klucz = ścieżka względna w .minecraft instancji.",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/relPath" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "kind": { "enum": ["file", "override"] },
+          "sha1": { "$ref": "common.schema.json#/$defs/sha1" },
+          "size": { "type": "integer", "minimum": 0 },
+          "policy": { "enum": ["always", "if-unmodified", "once"] },
+          "disabled": { "type": "boolean", "description": "Mod opcjonalny wyłączony przez gracza (plik usunięty lub .disabled)." }
+        },
+        "required": ["kind", "sha1", "size"],
+        "additionalProperties": false
+      }
+    },
+    "optional": {
+      "type": "object",
+      "description": "Wybory gracza dla modów opcjonalnych: ścieżka → włączony.",
+      "additionalProperties": { "type": "boolean" }
+    },
+    "settings": { "$ref": "#/$defs/overrides" }
+  },
+  "required": ["schemaVersion", "packId", "installedVersion", "manifestSha256", "minecraft", "loader", "managedFiles"],
+  "additionalProperties": false,
+  "$defs": {
+    "overrides": {
+      "type": "object",
+      "description": "Tylko wartości nadpisane przez gracza. Brak pola = wartość z manifestu, potem z ustawień launchera.",
+      "properties": {
+        "memoryMb": { "type": "integer", "minimum": 1024 },
+        "jvmArgs": { "type": "array", "items": { "type": "string" } },
+        "javaPath": { "type": "string" },
+        "resolution": {
+          "type": "object",
+          "properties": { "width": { "type": "integer", "minimum": 320 }, "height": { "type": "integer", "minimum": 240 }, "fullscreen": { "type": "boolean" } },
+          "additionalProperties": false
+        },
+        "autoConnect": { "type": "boolean" },
+        "wrapper": { "type": "string", "description": "Linux: np. gamemoderun, prime-run." },
+        "env": { "type": "object", "additionalProperties": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,64 @@
+# Źródło serwera "Survival 2027" — edytowane przez admina (ręcznie lub `pack-builder add/remove`).
+# Rozwiązane wersje modów: pack.lock.json (generowany). Schemat: schemas/pack-source.schema.json
+
+[pack]
+id = "survival-2027"
+name = "Survival 2027"
+summary = { pl = "Lekki survival z Create i gotowaniem", en = "Light survival with Create and cooking" }
+version = "1.4.0"
+minecraft = "1.21.4"
+loader = { type = "fabric", version = "latest" }
+icon = "icon.png"
+banner = "banner.png"
+
+[server]
+host = "mc.example.com"
+auto_connect = true
+
+[memory]
+min_mb = 4096
+recommended_mb = 6144
+
+[jvm]
+args = ["-XX:+UseG1GC"]
+
+[[mods]]
+source = "modrinth"
+id = "fabric-api"
+
+[[mods]]
+source = "modrinth"
+id = "sodium"
+
+[[mods]]
+source = "modrinth"
+id = "create-fabric"
+version = "latest"
+
+[[mods]]
+source = "curseforge"
+id = 238222
+name = "JEI"
+
+[[mods]]
+source = "modrinth"
+id = "xaeros-minimap"
+optional = { default = true, description = { pl = "Minimapa w rogu ekranu", en = "Corner minimap" } }
+
+[[mods]]
+source = "modrinth"
+id = "complementary-reimagined"
+path = "shaderpacks/"
+optional = { default = false, description = "Shadery (wymaga Iris i mocnej karty)" }
+
+[[mods]]
+source = "direct"
+file = "files/blop-welcome-1.0.0.jar"
+name = "Blop Welcome"
+
+[overrides]
+default_policy = "if-unmodified"
+rules = [
+  { path = "options.txt", policy = "once" },
+  { path = "config/blop/**", policy = "always" },
+]

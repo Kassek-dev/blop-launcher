@@ -46,7 +46,7 @@ całkowicie ukryć.
 
 ## Otwarte pytania
 
-- [ ] Mojang runtime vs Adoptium — który jako domyślny? (Mojang = zgodność 1:1 z oficjalnym launcherem)
+- [x] Źródło Javy → **runtime Mojanga**, awaryjnie **Adoptium (Temurin)** (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 - [x] Czy wspieramy macOS ARM? → nie, macOS poza zakresem (2026-12-11).
 
 ## Powiązane

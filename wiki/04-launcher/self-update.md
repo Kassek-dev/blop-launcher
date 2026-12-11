@@ -42,7 +42,7 @@ launcher musi aktualizować się sam, bezpiecznie.
 - **Linux**: AppImage (z obsługą aktualizacji) lub paczki.
 
 ### Kanały
-Opcjonalnie `stable` / `beta` (pre-release na GitHub) — przełącznik w ustawieniach.
+Bez kanałów w MVP (decyzja 2026-12-11); betę realizują pre-release na GitHub. Pipeline: [ci-release](../08-architecture/ci-release.md).
 
 ## Wpływ na launcher
 
@@ -55,7 +55,7 @@ Opcjonalnie `stable` / `beta` (pre-release na GitHub) — przełącznik w ustawi
 - [x] Repo GitHub publiczne czy prywatne? → **publiczne** `Kassek-dev/blop-launcher` (2026-12-11) — release'y pobierane bez tokenu.
 - [x] Aktualizacja wymuszona czy opcjonalna? → **pobieranie w tle, instalacja przy restarcie** (pasek „Uruchom ponownie”; najpóźniej przy następnym starcie), 2026-12-11.
 - [x] Certyfikat code signing (Windows) → **nie na razie** (2026-12-11); instrukcja instalacji opisze ostrzeżenie SmartScreen. Aktualizacje podpisane kluczem Tauri (minisign).
-- [ ] Format dla Linux: AppImage (auto-update) czy też .deb/.rpm/AUR?
+- [x] Linux → **AppImage (auto-update) + .deb + AUR `blop-launcher-bin`** (te dwa: informacja o nowej wersji), Windows NSIS per-user (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 
 ## Powiązane
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blop.invalid/schemas/signature.schema.json",
+  "title": "Blop — podpis odłączony (catalog.json.sig)",
+  "description": "Podpis Ed25519 (RFC 8032) nad dokładnymi bajtami catalog.json. Klucze publiczne wbudowane w launcher, identyfikowane keyId (rotacja: launcher zna listę kluczy).",
+  "type": "object",
+  "properties": {
+    "alg": { "const": "ed25519" },
+    "keyId": { "type": "string", "pattern": "^[0-9a-f]{16}$", "description": "Pierwsze 8 bajtów sha256 klucza publicznego (hex)." },
+    "sig": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$", "description": "64 bajty podpisu, base64." }
+  },
+  "required": ["alg", "keyId", "sig"],
+  "additionalProperties": false
+}

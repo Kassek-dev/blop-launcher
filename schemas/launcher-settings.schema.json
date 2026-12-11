@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blop.invalid/schemas/launcher-settings.schema.json",
+  "title": "Blop — ustawienia launchera (<data>/settings.json)",
+  "description": "Ustawienia globalne (V-07). Sekrety (tokeny) NIE trafiają tutaj — są w magazynie systemowym (keyring).",
+  "type": "object",
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "language": { "enum": ["system", "pl", "en"], "default": "system" },
+    "afterLaunch": { "enum": ["minimize", "hide", "keep", "close"], "default": "minimize", "description": "hide (zasobnik) po MVP." },
+    "onClose": { "enum": ["quit", "tray"], "default": "quit" },
+    "autostart": { "type": "boolean", "default": false },
+    "download": {
+      "type": "object",
+      "properties": {
+        "limitKBps": { "type": "integer", "minimum": 0, "default": 0, "description": "0 = bez limitu." },
+        "parallel": { "type": "integer", "minimum": 1, "maximum": 16, "default": 6 }
+      },
+      "additionalProperties": false
+    },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "memoryMb": { "type": "integer", "minimum": 1024, "default": 4096 },
+        "java": { "enum": ["auto", "custom"], "default": "auto" },
+        "javaPath": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "lastAccount": { "type": "string", "description": "UUID gracza ostatnio zalogowanego (tokeny w keyringu)." },
+    "lastPack": { "type": "string" },
+    "seenCatalogSerial": { "type": "integer", "minimum": 0, "description": "Ochrona przed cofnięciem katalogu (ADR-0006)." }
+  },
+  "required": ["schemaVersion"],
+  "additionalProperties": false
+}

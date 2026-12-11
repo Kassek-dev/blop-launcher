@@ -15,6 +15,9 @@ graph LR
     ADR_0003["ADR-0003"]
     ADR_0004["ADR-0004"]
     ADR_0005["ADR-0005"]
+    ADR_0006["ADR-0006"]
+    ADR_0007["ADR-0007"]
+    ADR_0008["ADR-0008"]
   end
   subgraph minecraft[02-minecraft]
     drasl_auth_server["drasl-auth-server"]
@@ -53,6 +56,10 @@ graph LR
   subgraph architecture[08-architecture]
     app_structure["app-structure"]
     architecture_overview["architecture-overview"]
+    ci_release["ci-release"]
+    data_flows["data-flows"]
+    implementation_readiness["implementation-readiness"]
+    pack_builder["pack-builder"]
     vps_server["vps-server"]
   end
   ADR_0002 --> tech_stack_options
@@ -60,6 +67,10 @@ graph LR
   ADR_0004 --> ADR_0002
   ADR_0004 --> design_system
   ADR_0005 --> mvp
+  ADR_0006 --> modpack_manifest
+  ADR_0007 --> architecture_overview
+  ADR_0008 --> self_update
+  ADR_0008 --> mc_java_runtime
   requirements --> vision
   drasl_auth_server --> mc_auth_offline
   mc_game_files --> mc_version_manifest
@@ -85,7 +96,19 @@ graph LR
   mvp --> features
   views --> requirements
   app_structure --> architecture_overview
+  app_structure --> ADR_0004
+  app_structure --> ADR_0008
   architecture_overview --> vision
   architecture_overview --> modpack_manifest
+  ci_release --> ADR_0007
+  ci_release --> ADR_0008
+  data_flows --> architecture_overview
+  data_flows --> ADR_0006
+  data_flows --> ADR_0008
+  implementation_readiness --> architecture_overview
+  implementation_readiness --> mvp
+  pack_builder --> modpack_manifest
+  pack_builder --> ADR_0006
   vps_server --> modpack_manifest
+  vps_server --> ADR_0007
 ```

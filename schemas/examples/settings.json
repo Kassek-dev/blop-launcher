@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "language": "pl",
+  "afterLaunch": "minimize",
+  "onClose": "quit",
+  "autostart": false,
+  "download": {
+    "limitKBps": 0,
+    "parallel": 6
+  },
+  "defaults": {
+    "memoryMb": 4096,
+    "java": "auto"
+  },
+  "lastPack": "survival-2027",
+  "seenCatalogSerial": 41
+}

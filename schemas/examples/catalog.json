@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "serial": 42,
+  "published": "2026-12-10T18:00:05Z",
+  "authServer": "https://auth.example.com",
+  "packs": [
+    {
+      "id": "survival-2027",
+      "name": "Survival 2027",
+      "summary": {
+        "pl": "Lekki survival z technologią Create, gotowaniem, minimapą i shaderami.",
+        "en": "Light survival with Create tech, cooking, a minimap and shaders."
+      },
+      "version": "1.4.0",
+      "minecraft": "1.21.4",
+      "loader": {
+        "type": "fabric",
+        "version": "0.16.9"
+      },
+      "server": {
+        "host": "mc.example.com",
+        "port": 25565
+      },
+      "icon": {
+        "url": "packs/survival-2027/icon.png",
+        "sha256": "c2d4b446a44ce54fab8e01150e24dd24f3d850c7c14dcfe31f6321341dd86874",
+        "size": 612
+      },
+      "banner": {
+        "url": "packs/survival-2027/banner.webp",
+        "sha256": "8c7ed2d9be59e21cf7cfc7da75c6c0cb7dd751f4a870f0f9236f0f35cbaf584e",
+        "size": 184220
+      },
+      "installSize": 2741055,
+      "manifest": {
+        "url": "packs/survival-2027/1.4.0/manifest.json",
+        "sha256": "086386f2d62354a02508d8daf96a8922dc52bfd537ece847b803e675cbd51eec",
+        "size": 5624
+      },
+      "order": 1
+    }
+  ]
+}

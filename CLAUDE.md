@@ -32,8 +32,12 @@ blop-launcher/        (lokalny folder: mcblop/)
 │   ├── 06-tech/       ← wybór technologii
 │   ├── 07-product/    ← widoki, funkcjonalności, zakres MVP
 │   └── 08-architecture/ ← architektura aplikacji, serwera VPS, przepływy danych
-├── app/               ← kod launchera (powstaje w etapie 9; do tego czasu tylko README)
+├── app/               ← kod launchera: Tauri 2 + Svelte 5, crate `blop-core` (etap 9; struktura: wiki/08-architecture/app-structure.md)
+├── server/            ← stack serwera: docker compose (Caddy, Drasl, dev: serwer MC) — etap 9 (ADR-0007)
+├── schemas/           ← JSON Schema kontraktów (catalog, manifest, podpis, instance, settings, pack.toml) + examples/ (ADR-0006)
 ├── tools/wiki.py      ← narzędzie do wiki: check / index / new
+├── tools/schemas.py   ← walidacja schematów i przykładów: check
+├── tools/pack-builder/ ← CLI admina (TypeScript/Node) — etap 9
 └── .claude/
     ├── skills/wiki/            ← skill: tworzenie i aktualizacja stron wiki wg konwencji
     ├── skills/discovery-loop/  ← skill: pętla pytań i odpowiedzi (widoki, funkcje, design)
@@ -64,7 +68,8 @@ Aktualny stan i kolejne kroki: **zawsze w [TODO.md](TODO.md)**.
 3. **Na końcu sesji** (lub po zamknięciu większego kawałka pracy):
    - dopisz wpis na górze `CHANGES.md` (data, co zrobiono, decyzje, otwarte kwestie),
    - zaktualizuj `TODO.md` (odhacz, przesuń, dodaj nowe),
-   - uruchom `python3 tools/wiki.py index && python3 tools/wiki.py check` — musi przejść bez błędów.
+   - uruchom `python3 tools/wiki.py index && python3 tools/wiki.py check` — musi przejść bez błędów;
+     przy zmianach w `schemas/` także `python3 tools/schemas.py check`.
 4. **Decyzje** (technologia, format manifestu, zakres MVP itp.) zapisuj jako ADR w
    `wiki/01-project/decisions/` (szablon `wiki/_templates/adr.md`). Nie podejmuj decyzji należących do
    właściciela bez pytania — przedstaw opcje z rekomendacją.
@@ -118,4 +123,7 @@ python3 tools/wiki.py new 01-project/decisions ADR-0002 "Wybór stosu technologi
   wersjami, hashami, loaderem i domyślnymi ustawieniami (RAM, argumenty JVM).
 - Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe — automatycznie przy „Graj”, z changelogiem.
 - Ustawienia per paczka: RAM, argumenty JVM, Java, rozdzielczość itd.
-- Self-update z GitHub Releases.
+- Self-update z GitHub Releases (Windows NSIS, Linux AppImage; .deb + AUR bez auto-update) — ADR-0008.
+- Kontrakt serwer → launcher: podpisany Ed25519 `catalog.json` + manifesty po sha256; schematy w `schemas/` (ADR-0006).
+- Serwer Blop: VM na Proxmoxie w domu przez WireGuard, TLS w Caddy (`auth.`, `packs.`); serwer gry osobno z authlib-injector (ADR-0007).
+- Java: runtime Mojanga, fallback Adoptium; dane: `%APPDATA%\blop-launcher` / `~/.local/share/blop-launcher` (ADR-0008).

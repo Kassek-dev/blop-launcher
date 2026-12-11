@@ -61,7 +61,7 @@ pobierać tych samych plików dla każdej paczki.
 
 ## Otwarte pytania
 
-- [ ] Lokalizacja `<data>` per system (np. `%APPDATA%/blop-launcher`, `~/.local/share/blop-launcher`) — do ustalenia w architekturze.
+- [x] Lokalizacja `<data>` → Windows `%APPDATA%\blop-launcher`, Linux `$XDG_DATA_HOME/blop-launcher` (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 - [x] Czy pozwalamy graczowi zmienić folder danych? → **nie** (stała lokalizacja per system), 2026-12-11.
 
 ## Powiązane

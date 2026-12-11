@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blop.invalid/schemas/manifest.schema.json",
+  "title": "Blop — manifest serwera (packs/<id>/manifest.json)",
+  "description": "Pełny opis jednej wersji serwera/paczki. Generowany przez pack-builder, weryfikowany przez sha256 z podpisanego katalogu (ADR-0006). Zawiera wyłącznie pliki klienta.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/packId"
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/semver"
+    },
+    "released": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/localizedText"
+    },
+    "minecraft": {
+      "type": "string",
+      "description": "Id wersji z version_manifest_v2 Mojanga, np. 1.21.4."
+    },
+    "loader": {
+      "$ref": "common.schema.json#/$defs/loader"
+    },
+    "java": {
+      "type": "object",
+      "properties": {
+        "major": {
+          "type": "integer",
+          "minimum": 8
+        }
+      },
+      "required": [
+        "major"
+      ],
+      "additionalProperties": false,
+      "description": "Opcjonalne nadpisanie; domyślnie javaVersion.majorVersion z version JSON gry."
+    },
+    "server": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 25565
+        },
+        "autoConnect": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "minMb": {
+          "type": "integer",
+          "minimum": 1024,
+          "description": "Minimum wymuszane — suwak nie zejdzie niżej."
+        },
+        "recommendedMb": {
+          "type": "integer",
+          "minimum": 1024
+        }
+      },
+      "required": [
+        "minMb",
+        "recommendedMb"
+      ],
+      "additionalProperties": false
+    },
+    "jvmArgs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Domyślne argumenty JVM; gracz może je nadpisać."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/override"
+      }
+    },
+    "changelog": {
+      "type": "array",
+      "description": "Ostatnie wersje (najnowsza pierwsza), max ok. 10. Pozycje generowane z różnic lockfile + notatki admina.",
+      "items": {
+        "$ref": "#/$defs/changelogEntry"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "version",
+    "released",
+    "minecraft",
+    "loader",
+    "memory",
+    "files"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "modrinth"
+            },
+            "projectId": {
+              "type": "string"
+            },
+            "versionId": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "projectId",
+            "versionId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "curseforge"
+            },
+            "projectId": {
+              "type": "integer"
+            },
+            "fileId": {
+              "type": "integer"
+            },
+            "slug": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "projectId",
+            "fileId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "direct"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "common.schema.json#/$defs/relPath"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nazwa wyświetlana (np. w changelogu, liście modów)."
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "url": {
+          "$ref": "common.schema.json#/$defs/httpsUrl"
+        },
+        "hashes": {
+          "$ref": "common.schema.json#/$defs/hashes"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "optional": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "boolean"
+            },
+            "description": {
+              "$ref": "common.schema.json#/$defs/localizedText"
+            }
+          },
+          "required": [
+            "default"
+          ],
+          "additionalProperties": false,
+          "description": "Obecne = mod opcjonalny (F-10); gracz włącza/wyłącza w Ustawieniach serwera."
+        }
+      },
+      "required": [
+        "path",
+        "source",
+        "url",
+        "hashes",
+        "size"
+      ],
+      "additionalProperties": false
+    },
+    "override": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "common.schema.json#/$defs/relPath"
+        },
+        "url": {
+          "$ref": "common.schema.json#/$defs/httpsUrl"
+        },
+        "hashes": {
+          "$ref": "common.schema.json#/$defs/hashes"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policy": {
+          "enum": [
+            "always",
+            "if-unmodified",
+            "once"
+          ],
+          "description": "always: nadpisuj zawsze; if-unmodified: tylko gdy gracz nie zmienił pliku; once: tylko przy pierwszej instalacji."
+        }
+      },
+      "required": [
+        "path",
+        "url",
+        "hashes",
+        "size",
+        "policy"
+      ],
+      "additionalProperties": false
+    },
+    "changelogEntry": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "common.schema.json#/$defs/semver"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "notes": {
+          "$ref": "common.schema.json#/$defs/localizedText"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "added",
+                  "updated",
+                  "removed",
+                  "changed"
+                ]
+              },
+              "text": {
+                "$ref": "common.schema.json#/$defs/localizedText"
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "version",
+        "date",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

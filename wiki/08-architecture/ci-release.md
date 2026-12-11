@@ -1,0 +1,67 @@
+---
+id: ci-release
+title: CI/CD i wydania
+category: architecture
+status: draft
+updated: 2026-12-11
+depends_on: [ADR-0007, ADR-0008]
+related: [self-update, app-structure, pack-builder, implementation-readiness]
+sources: []
+---
+
+# CI/CD i wydania
+
+> **TL;DR:** GitHub Actions: `ci.yml` (testy i lint na każdy push/PR, filtr po ścieżkach) oraz `release.yml` (tag `v*` →
+> NSIS, AppImage, .deb, podpisy updatera, `latest.json`, szkic release → publikacja; potem AUR). Sekrety tylko w GitHub Secrets.
+
+## Kontekst
+
+Monorepo ([ADR-0007](../01-project/decisions/ADR-0007.md)), formaty i self-update ([ADR-0008](../01-project/decisions/ADR-0008.md)),
+brak certyfikatu podpisu Windows (SmartScreen — opisany w instrukcji instalacji).
+
+## Szczegóły
+
+### `ci.yml` (push, pull_request)
+| Job | Gdy zmiana w | Kroki |
+|-----|--------------|-------|
+| `docs` | `wiki/**`, `schemas/**`, `tools/*.py` | `python3 tools/wiki.py check`, `python3 tools/schemas.py check` |
+| `core` | `app/crates/**`, `schemas/**` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test -p blop-core` (Linux + Windows) |
+| `ui` | `app/src/**`, `app/package.json` | `npm ci`, `svelte-check`, `vitest`, `eslint` |
+| `app-build` | `app/**` | `tauri build --debug` na ubuntu-22.04 (zależności webkit2gtk-4.1) — test kompilacji |
+| `pack-builder` | `tools/pack-builder/**`, `schemas/**` | `npm ci`, `tsc --noEmit`, `vitest` |
+| `server` | `server/**` | `docker compose config`, `caddy validate`, smoke test dev-stacku (opcjonalnie) |
+
+### `release.yml` (tag `v*.*.*`)
+1. Sprawdzenie zgodności wersji: tag = `app/src-tauri/tauri.conf.json` = `Cargo.toml` = `package.json` (skrypt `tools/bump-version`).
+2. Macierz `tauri-apps/tauri-action`:
+   - `windows-latest` → NSIS `.exe` + `.nsis.zip.sig`,
+   - `ubuntu-22.04` → `.AppImage` + `.AppImage.sig`, `.deb`.
+   Env: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; build-time: `BLOP_CATALOG_URL`, publiczne klucze katalogu.
+3. `latest.json` (updater) dołączony do release; release jako **draft** → ręczna publikacja (beta: `prerelease`).
+4. `aur` (po publikacji, M6): aktualizacja `PKGBUILD` `blop-launcher-bin` (wersja, sha256 `.deb`) i push do AUR (`AUR_SSH_PRIVATE_KEY`).
+5. (Opcjonalnie) obraz `ghcr.io/kassek-dev/blop-pack-builder` z `tools/pack-builder`.
+
+### Sekrety
+| Sekret | Gdzie | Uwagi |
+|--------|-------|-------|
+| `TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)` | GitHub Secrets | podpis aktualizacji (minisign); klucz publiczny w `tauri.conf.json` |
+| `AUR_SSH_PRIVATE_KEY` | GitHub Secrets | M6 |
+| `catalog-signing.key` | **tylko serwer** (`server/data/secrets/`) | nigdy w CI; publiczny klucz + `keyId` w kodzie launchera |
+| `CURSEFORGE_API_KEY` | tylko serwer | pack-builder |
+
+### Wersjonowanie
+SemVer; `0.x` do bety, `1.0.0` po kryteriach z [mvp](../07-product/mvp.md). Changelog launchera w treści GitHub Release (sekcje: Nowe, Poprawki).
+
+## Wpływ na launcher
+
+- Updater wbudowany tylko w buildy z tagu (dev bez auto-update).
+- Wersja i kanał widoczne w Ustawieniach (V-07) i na ekranie powitalnym.
+
+## Otwarte pytania
+
+- [ ] Czy budować też Windows ARM64 / Linux ARM64 (raczej nie — brak graczy z ARM)?
+
+## Powiązane
+
+- [Self-update](../04-launcher/self-update.md), [Struktura aplikacji](app-structure.md), [pack-builder](pack-builder.md).
+- [Gotowość do wdrożenia](implementation-readiness.md).
