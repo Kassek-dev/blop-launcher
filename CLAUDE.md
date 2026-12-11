@@ -109,7 +109,8 @@ python3 tools/wiki.py new 01-project/decisions ADR-0002 "Wybór stosu technologi
 ## Kluczowe założenia (skrót — szczegóły w wiki)
 
 - Tylko **Java Edition**, systemy **Windows + Linux**.
-- Stos: **Tauri 2 + TypeScript (UI) + Rust (rdzeń)** — ADR-0002; framework UI wybierany po ustaleniu stylu.
+- Stos: **Tauri 2 + Svelte 5/TypeScript (UI) + Rust (rdzeń)** — ADR-0002, ADR-0004.
+- Styl: ciemny, nowoczesny z akcentem MC, akcent szmaragd `#2fd66b`, Pixelify Sans + Inter — tokeny w `wiki/05-design/design-tokens.json`.
 - Konta: **wszyscy przez konta Blop** na serwerze Drasl (VPS), rejestracja z kodem zaproszenia, opcjonalne połączenie z Microsoft przez OIDC — ADR-0003.
 - Loadery: **Fabric, Forge (od 1.12.2), NeoForge**. Launcher pokazuje **tylko paczki z VPS**.
 - Paczki modów definiowane na VPS: manifest JSON z listą modów (źródło: Modrinth / CurseForge / URL z VPS),

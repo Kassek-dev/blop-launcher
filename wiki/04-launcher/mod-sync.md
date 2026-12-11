@@ -42,7 +42,7 @@ uruchomieniu mają dokładnie ten sam zestaw modów — warunek bezproblemowej g
    - plik w manifeście, brak lokalnie → **pobierz**,
    - plik w manifeście, inny hash → **zaktualizuj**,
    - plik w `managedFiles`, brak w manifeście → **usuń** (tylko pliki zarządzane!),
-   - plik niezarządzany (dodany przez gracza) → **zostaw** (opcjonalnie: ostrzeż przy konflikcie nazw w `mods/`),
+   - plik niezarządzany w `mods/` → **usuń** (F-20); w pozostałych folderach → **zostaw**,
    - overrides wg `policy`.
 4. Pokaż podsumowanie (changelog, liczba plików, rozmiar) — opcjonalnie wymagaj potwierdzenia.
 5. Pobierz do `staging/`, zweryfikuj hashe, potem przenieś na miejsce; zaktualizuj `instance.json` na końcu.
@@ -62,7 +62,7 @@ Pliki adresowane hashem (`shared/cache/<sha1>`) — ta sama wersja moda w kilku 
 ## Otwarte pytania
 
 - [x] Aktualizacja automatyczna czy z potwierdzeniem? → **automatycznie przy „Graj” + changelog** ([R-15](../01-project/requirements.md), 2026-12-11).
-- [x] Czy gracz może dodawać własne mody? → **nie** ([R-16](../01-project/requirements.md), 2026-12-11). Pliki niezarządzane w `mods/` — do decyzji: usuwać czy ignorować.
+- [x] Czy gracz może dodawać własne mody? → **nie** ([R-16](../01-project/requirements.md), 2026-12-11). Pliki niezarządzane w `mods/` → **usuwane automatycznie** (F-20, 2026-12-11); w innych folderach (np. `resourcepacks/`, `screenshots/`, `saves/`) zostają.
 - [ ] Rollback do poprzedniej wersji paczki — potrzebny?
 
 ## Powiązane

@@ -40,6 +40,9 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-15 | Połączenie konta Blop z Microsoft / logowanie przez Microsoft (OIDC Drasl) | Should | V-02, V-07 | R-13 |
 | F-16 | Import nicku/UUID premium przy rejestracji (wyzwanie skina) | Could | V-01 | R-13 |
 | F-17 | Changelog paczki przy automatycznej aktualizacji | Must | V-05 | R-15 |
+| F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 |
+| F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — |
+| F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 |
 
 Priorytety są wstępne — do potwierdzenia przez właściciela.
 

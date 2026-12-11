@@ -42,8 +42,9 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
 | [Struktura wiki i sposób dokumentowania](01-project/decisions/ADR-0001.md) | 🟢 accepted | — | — |
-| [Stos technologiczny launchera](01-project/decisions/ADR-0002.md) | 🟢 accepted | [tech-stack-options](06-tech/tech-stack-options.md) | — |
+| [Stos technologiczny launchera](01-project/decisions/ADR-0002.md) | 🟢 accepted | [tech-stack-options](06-tech/tech-stack-options.md) | [ADR-0004](01-project/decisions/ADR-0004.md) |
 | [Model kont — wszyscy gracze przez konta Blop (Drasl)](01-project/decisions/ADR-0003.md) | 🟢 accepted | [mc-auth-offline](02-minecraft/mc-auth-offline.md) | — |
+| [Framework UI](01-project/decisions/ADR-0004.md) | 🟢 accepted | [ADR-0002](01-project/decisions/ADR-0002.md), [design-system](05-design/design-system.md) | — |
 
 ### `02-minecraft/` — minecraft
 
@@ -80,8 +81,8 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
-| [Referencje wizualne](05-design/design-references.md) | ⚪ stub | [vision](01-project/vision.md) | [design-system](05-design/design-system.md) |
-| [Design system — tokeny, typografia, komponenty](05-design/design-system.md) | ⚪ stub | [design-references](05-design/design-references.md) | — |
+| [Referencje wizualne](05-design/design-references.md) | 🟡 draft | [vision](01-project/vision.md) | [design-system](05-design/design-system.md) |
+| [Design system — tokeny, typografia, komponenty](05-design/design-system.md) | 🟡 draft | [design-references](05-design/design-references.md) | [ADR-0004](01-project/decisions/ADR-0004.md) |
 
 ### `06-tech/` — tech
 

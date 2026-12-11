@@ -2,50 +2,113 @@
 id: design-system
 title: Design system — tokeny, typografia, komponenty
 category: design
-status: stub
+status: draft
 updated: 2026-12-11
 depends_on: [design-references]
-related: [views, tech-stack-options]
-sources: []
+related: [ADR-0004, views, tech-stack-options]
+sources: [https://fontsource.org/fonts/monocraft/about, https://fonts.google.com/specimen/Pixelify+Sans, https://fonts.google.com/specimen/Inter]
 ---
 
 # Design system — tokeny, typografia, komponenty
 
-> **TL;DR:** Kolory, typografia, odstępy, promienie, cienie i biblioteka komponentów launchera. Źródło prawdy
-> zapisane też jako `design-tokens.json` (powstanie w etapie 3), z którego korzysta aplikacja.
+> **TL;DR:** Ciemny, nowoczesny UI z akcentem Minecrafta: tła grafitowe, akcent **szmaragdowy/slime `#2fd66b`**,
+> **Pixelify Sans** w logo i dużych nagłówkach, **Inter** w reszcie, promienie 6–8 px, subtelny ruch.
+> Źródło prawdy: [`design-tokens.json`](design-tokens.json) → zmienne CSS w aplikacji.
 
 ## Kontekst
 
-Etap 3 i 7. Spójny system pozwala zbudować makiety, a potem aplikację bez ponownego ustalania stylu.
+Etap 3 i wejście do etapu 7 (makiety). Wynika bezpośrednio z ustaleń w [design-references](design-references.md)
+(discovery 2026-12-11).
 
 ## Szczegóły
 
-### Tokeny (do ustalenia)
-- **Kolory**: tło (bg/surface/elevated), tekst (primary/secondary/muted), akcent, stany (success/warning/danger/info).
-- **Typografia**: rodziny (display / body / mono), skala rozmiarów, grubości, line-height.
-- **Odstępy**: skala (np. 4/8/12/16/24/32/48).
-- **Kształt**: promienie, obramowania, cienie.
-- **Ruch**: czasy i krzywe animacji.
+### Zasady
+1. **Treść paczki gra pierwsze skrzypce** — obraz tła paczki + duża nazwa + GRAJ; chrome aplikacji jest ciemny i cichy.
+2. **Minecraft w detalach, nie w teksturach** — pikselowy font display, pikselowe ikony paczek, ewentualnie rendery bloków; żadnych teksturowanych przycisków.
+3. **Jeden akcent** — szmaragd tylko dla akcji głównej, zaznaczenia i postępu. Reszta w skali szarości.
+4. **Ruch subtelny** — 120–320 ms, bez zapętlonych animacji; jedyny „blop” to sprężysty klik GRAJ.
 
-### Komponenty (wstępna lista)
-Przycisk (primary „Graj” / secondary / ghost), karta paczki, pasek postępu (pobieranie/sync), toast/powiadomienie,
-modal, pole tekstowe, suwak RAM, przełącznik, lista modów, awatar/skin konta, pasek boczny nawigacji, okno tytułowe (frameless?).
+### Kolory (skrót; pełne w JSON)
+| Token | Wartość | Użycie |
+|-------|---------|--------|
+| `bg.base` | `#0c0e11` | belka tytułowa, tło aplikacji |
+| `bg.sidebar` | `#111419` | pasek boczny |
+| `bg.surface` / `bg.elevated` | `#171b21` / `#1f242c` | panele / karty, pola |
+| `border.default` | `#2e3540` | obramowania |
+| `text.primary` / `secondary` / `muted` | `#e9edf2` / `#a8b1be` / `#6c7685` | tekst |
+| `accent.500` | `#2fd66b` | GRAJ, zaznaczenie, postęp (tekst na nim: `text.on-accent` `#06210f`) |
+| `state.*` | warning `#f5b83d`, danger `#ef5350`, info `#4aa8ff` | komunikaty |
 
-### Pliki docelowe
-- `wiki/05-design/design-tokens.json` — tokeny w formacie neutralnym (do wygenerowania CSS/innych).
-- `wiki/05-design/mockups/` — kopie artefaktów z etapu 7.
+⚠️ Kontrast do sprawdzenia narzędziem (WCAG AA) przy makietach — szczególnie `text.muted` na `bg.surface`.
+
+### Typografia
+| Rola | Font | Licencja | Rozmiary |
+|------|------|----------|----------|
+| Display (logo, nazwa paczki, GRAJ, nagłówki sekcji) | **Pixelify Sans** | OFL (Google Fonts) ⚠️ potwierdzić | 48 / 32 / 24 px — tylko duże rozmiary |
+| Body (cały UI) | **Inter** | OFL | 20 / 16 / 14 / 13 / 12 px |
+| Mono (konsola gry, logi) | **Monocraft** (fallback JetBrains Mono) | OFL 1.1 (potwierdzone) | 13 px |
+
+Fonty osadzone lokalnie w aplikacji (bez CDN); w repo plik `LICENSE`/`OFL.txt` przy każdym foncie.
+
+### Kształt, odstępy, cienie, ruch
+- Promienie: `sm` 4 px (tagi), `md` 6 px (przyciski, pola), `lg` 8 px (karty, panele, modale).
+- Odstępy: skala 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64.
+- Cienie: karty delikatne; GRAJ z poświatą `shadow.play-glow`.
+- Ruch: `fast` 120 ms (hover), `base` 200 ms (przejścia), `slow` 320 ms (crossfade tła paczki, parallax);
+  krzywa `standard`, dla GRAJ `emphasized` (lekki overshoot).
+
+### Układ okna
+```
+┌──────────────────────────────────────────────────────────────┐
+│ ▣ Blop                                     — ▢ ✕ │ belka 36px (własna, przeciągalna)
+├──────┬───────────────────────────────────────────────────────┤
+│ [P1] │  ░░░░░░ obraz tła paczki + gradient ░░░░░░░░░░░░░░░░░ │
+│ [P2] │                                                       │
+│ [P3] │  NAZWA PACZKI (Pixelify 48)                           │
+│      │  Fabric 1.21.1 · v1.4.0 · ● Serwer online 5/20        │
+│      │  opis…                                                │
+│      │  [ ▶ GRAJ ]  ⚙                                        │
+│ ⚙    │  ─────────────────────────────────────────────────── │
+│ (av) │  pasek postępu / changelog / news                     │
+└──────┴───────────────────────────────────────────────────────┘
+ 72px pasek boczny: ikony paczek (wybrana z zieloną belką), na dole ustawienia + awatar konta
+```
+
+### Komponenty (lista do makiet)
+| Komponent | Warianty / stany |
+|-----------|------------------|
+| `TitleBar` | logo, obszar przeciągania, min/max/zamknij |
+| `Sidebar` + `PackIcon` | domyślny, hover (tooltip z nazwą), wybrany (zielony wskaźnik), aktualizacja dostępna (kropka) |
+| `PackBanner` | tło + scrim, nazwa, meta (loader, wersja), status serwera, opis |
+| `PlayButton` | Graj / Aktualizuj i graj / Instalowanie… (postęp) / Gra uruchomiona / Błąd |
+| `ProgressBar` | określony, nieokreślony; z etykietą (plik, MB/s) |
+| `ServerStatus` | online (liczba graczy), offline, nieznany |
+| `Changelog` | lista zmian wersji paczki |
+| `Button` | primary (akcent), secondary, ghost, danger; rozmiary sm/md/lg |
+| `Input`, `PasswordInput`, `InviteCodeInput` | normal, focus (glow), error |
+| `Slider` (RAM) | z wartością i ostrzeżeniem |
+| `Toggle`, `Select`, `Tabs` | |
+| `Modal`, `Toast` | info / sukces / ostrzeżenie / błąd |
+| `AccountAvatar` | głowa skina (pikselowa), menu konta |
+| `Logo` | warianty do zaprojektowania w etapie 7 (slime/„blop” + napis) |
 
 ## Wpływ na launcher
 
-- Tokeny eksportowane do kodu aplikacji (np. CSS variables) — sposób zależy od [technologii](../06-tech/tech-stack-options.md).
+- Tokeny generowane do `:root { --color-accent-500: … }` w aplikacji (skrypt w etapie 8/9).
+- Framework UI: **Svelte 5** — [ADR-0004](../01-project/decisions/ADR-0004.md) (wbudowane przejścia pasują do subtelnego ruchu).
+- Belka tytułowa: Tauri `decorations: false` + `data-tauri-drag-region`.
+- Obrazy tła paczek dostarcza VPS (pole w `catalog.json`/manifeście) — [modpack-manifest](../03-modding/modpack-manifest.md).
 
 ## Otwarte pytania
 
-- [ ] Wszystkie wartości — po zamknięciu [referencji](design-references.md).
-- [ ] Licencje fontów (np. fonty pikselowe) — muszą pozwalać na osadzenie w aplikacji.
+- [ ] Potwierdzić licencję Pixelify Sans (OFL) i obsługę polskich znaków (ą, ę, ł…) w Pixelify Sans i Monocraft.
+- [ ] Kontrast WCAG AA dla wszystkich par tekst/tło — przy makietach.
+- [ ] Logo — 2–3 propozycje w etapie 7.
+- [ ] Ikony UI: zestaw (np. Lucide) vs pikselowe ikony własne?
 
 ## Powiązane
 
-- [Referencje](design-references.md) — wejście.
+- [Referencje](design-references.md) — wejście (ustalenia właściciela).
+- [ADR-0004](../01-project/decisions/ADR-0004.md) — framework UI.
 - [Widoki](../07-product/views.md) — konsumenci komponentów.
 - [Technologie](../06-tech/tech-stack-options.md) — implementacja tokenów.

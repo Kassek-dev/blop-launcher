@@ -1,0 +1,108 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "$description": "Blop Launcher design tokens v0.1 (2026-12-11). Dark theme only. Source of truth for app CSS variables. See wiki/05-design/design-system.md.",
+  "color": {
+    "bg": {
+      "base": { "$value": "#0c0e11", "$description": "Titlebar, app root" },
+      "sidebar": { "$value": "#111419", "$description": "Icon sidebar" },
+      "surface": { "$value": "#171b21", "$description": "Panels, lists" },
+      "elevated": { "$value": "#1f242c", "$description": "Cards, inputs, menus" },
+      "overlay": { "$value": "#0c0e11cc", "$description": "Modal backdrop (80%)" }
+    },
+    "border": {
+      "subtle": { "$value": "#232932" },
+      "default": { "$value": "#2e3540" },
+      "strong": { "$value": "#3f4855" }
+    },
+    "text": {
+      "primary": { "$value": "#e9edf2" },
+      "secondary": { "$value": "#a8b1be" },
+      "muted": { "$value": "#6c7685" },
+      "on-accent": { "$value": "#06210f" }
+    },
+    "accent": {
+      "300": { "$value": "#8af0ac" },
+      "400": { "$value": "#5be68a" },
+      "500": { "$value": "#2fd66b", "$description": "Primary emerald/slime — GRAJ button, selection, progress" },
+      "600": { "$value": "#22b457" },
+      "700": { "$value": "#198a43" },
+      "glow": { "$value": "#2fd66b40", "$description": "Focus ring / glow (25%)" }
+    },
+    "state": {
+      "success": { "$value": "#2fd66b" },
+      "warning": { "$value": "#f5b83d" },
+      "danger": { "$value": "#ef5350" },
+      "info": { "$value": "#4aa8ff" }
+    },
+    "banner": {
+      "scrim-start": { "$value": "#0c0e1100", "$description": "Top of pack background gradient" },
+      "scrim-end": { "$value": "#0c0e11f2", "$description": "Bottom of pack background gradient (95%)" }
+    }
+  },
+  "font": {
+    "family": {
+      "display": { "$value": "'Pixelify Sans', 'Inter', sans-serif", "$description": "Logo, pack name, GRAJ — OFL (to confirm)" },
+      "body": { "$value": "'Inter', system-ui, sans-serif", "$description": "All UI text — OFL" },
+      "mono": { "$value": "'Monocraft', 'JetBrains Mono', monospace", "$description": "Game console/logs — OFL 1.1" }
+    },
+    "size": {
+      "display-xl": { "$value": "48px" },
+      "display-lg": { "$value": "32px" },
+      "display-md": { "$value": "24px" },
+      "xl": { "$value": "20px" },
+      "lg": { "$value": "16px" },
+      "md": { "$value": "14px" },
+      "sm": { "$value": "13px" },
+      "xs": { "$value": "12px" }
+    },
+    "weight": {
+      "regular": { "$value": 400 },
+      "medium": { "$value": 500 },
+      "semibold": { "$value": 600 },
+      "bold": { "$value": 700 }
+    },
+    "line-height": {
+      "tight": { "$value": 1.15 },
+      "normal": { "$value": 1.45 }
+    }
+  },
+  "space": {
+    "1": { "$value": "4px" },
+    "2": { "$value": "8px" },
+    "3": { "$value": "12px" },
+    "4": { "$value": "16px" },
+    "5": { "$value": "24px" },
+    "6": { "$value": "32px" },
+    "7": { "$value": "48px" },
+    "8": { "$value": "64px" }
+  },
+  "radius": {
+    "sm": { "$value": "4px", "$description": "Tags, small badges" },
+    "md": { "$value": "6px", "$description": "Buttons, inputs" },
+    "lg": { "$value": "8px", "$description": "Cards, panels, modals" },
+    "pill": { "$value": "999px" }
+  },
+  "shadow": {
+    "card": { "$value": "0 2px 8px #00000059" },
+    "modal": { "$value": "0 16px 48px #0000008c" },
+    "play-glow": { "$value": "0 0 24px #2fd66b59" }
+  },
+  "motion": {
+    "duration": {
+      "fast": { "$value": "120ms" },
+      "base": { "$value": "200ms" },
+      "slow": { "$value": "320ms", "$description": "Banner crossfade, parallax settle" }
+    },
+    "easing": {
+      "standard": { "$value": "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+      "emphasized": { "$value": "cubic-bezier(0.3, 1.4, 0.5, 1)", "$description": "Slight overshoot — 'blop' feel for GRAJ press" }
+    }
+  },
+  "layout": {
+    "titlebar-height": { "$value": "36px" },
+    "sidebar-width": { "$value": "72px" },
+    "sidebar-icon": { "$value": "48px" },
+    "window-min": { "$value": "960x600" },
+    "window-default": { "$value": "1200x720" }
+  }
+}

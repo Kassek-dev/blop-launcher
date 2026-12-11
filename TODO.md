@@ -7,7 +7,8 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-1. [ ] 🧑 Etap 3: `/discovery-loop design` — referencje, klimat, motyw, typografia (odblokowuje też wybór frameworka UI).
+1. [ ] 🧑 Etap 5: `/discovery-loop views` + `features` — szczegóły widoków V-01…V-09, pomysły (newsy, screenshoty, znajomi online), priorytety F-xx.
+   (Alternatywa: najpierw makieta ekranu głównego z etapu 7, żeby dyskutować widoki na obrazie.)
 2. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
 3. [ ] 🧑 Licencja projektu (repo publiczne, brak `LICENSE`).
 4. [ ] 🧑 Spike Drasl na VPS: instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
@@ -44,14 +45,17 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] 🧑 Lista planowanych paczek właściciela (wersja MC, loader, przybliżona liczba modów)
 
 ## Etap 3 — Biblioteka stylów i typografii
-- [ ] 🧑 `/discovery-loop design`: referencje, klimat, motyw, kolory, typografia
-- [ ] Zapisać referencje (zrzuty w `wiki/05-design/refs/`)
-- [ ] Opracować `design-tokens.json` + uzupełnić `design-system.md`
+- [x] `/discovery-loop design`: klimat, motyw, akcent, układ, typografia, kształt, tło
+- [x] `design-tokens.json` + `design-system.md` (draft)
+- [x] ADR-0004: Svelte 5
+- [ ] Potwierdzić licencję Pixelify Sans + polskie znaki; pobrać fonty lokalnie z licencjami
+- [ ] Kontrast WCAG AA (przy makietach)
+- [ ] Zestaw ikon
 
 ## Etap 4 — Wybór technologii
 - [x] Pytania bazowe: kompetencje (TS), systemy (Win + Linux)
 - [x] ADR-0002: Tauri 2 + TypeScript + Rust
-- [ ] Framework UI — po etapie 3 (styl)
+- [x] Framework UI — Svelte 5 (ADR-0004)
 - [ ] Biblioteki Rust (HTTP, zip, keyring, hash) i TS (UI, state) — lista w wiki
 
 ## Etap 5 — Widoki i funkcjonalności (pętla Q&A)
@@ -63,6 +67,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] 🧑 ADR-0003: zakres MVP (funkcje, loadery, platformy)
 
 ## Etap 7 — Projekt graficzny (artefakt)
+- [ ] 2–3 propozycje logo (SVG)
 - [ ] Makiety kluczowych widoków jako artefakt HTML
 - [ ] Kopia w `wiki/05-design/mockups/` (lokalnie)
 - [ ] 🧑 Iteracje i akceptacja

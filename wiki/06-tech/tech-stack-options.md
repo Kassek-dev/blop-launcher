@@ -5,7 +5,7 @@ category: tech
 status: draft
 updated: 2026-12-11
 depends_on: [requirements]
-related: [ADR-0002, self-update, launcher-references, architecture-overview, design-system]
+related: [ADR-0002, ADR-0004, self-update, launcher-references, architecture-overview, design-system]
 sources: []
 ---
 
@@ -54,7 +54,7 @@ hosting (nginx/Caddy). Zob. [architecture-overview](../08-architecture/architect
   Konsekwencja: Electron pozwala pisać całość (UI + logika) w TS; Tauri wymaga rdzenia w Rust (lub logiki w TS z ograniczonym dostępem do systemu / sidecar Node).
 - [x] Docelowe systemy? → **Windows + Linux** (2026-12-11). Dla Tauri na Linux: WebKitGTK — różnice renderowania do przetestowania.
 - [x] Priorytet / stos? → Tauri 2 + TS + Rust ([ADR-0002](../01-project/decisions/ADR-0002.md), 2026-12-11).
-- [ ] Framework UI → wybór dopasowany do stylu ustalonego w etapie 3 (decyzja właściciela 2026-12-11).
+- [x] Framework UI → **Svelte 5** ([ADR-0004](../01-project/decisions/ADR-0004.md), 2026-12-11).
 
 ## Powiązane
 

@@ -4,6 +4,29 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 3 — styl i design system (3 rundy pytań)
+
+### Ustalenia (właściciel)
+- Klimat **nowoczesny z akcentem Minecrafta**, **tylko ciemny motyw**, akcent **szmaragd/slime**.
+- Ekran główny: **duży baner wybranej paczki + wąski pasek boczny z ikonami paczek**; **własna belka tytułowa**.
+- Tło: **statyczny obraz per paczka** + subtelne animacje. Kształt: promienie **6–8 px**.
+- Typografia: **Pixelify Sans** (display) + Inter (body); Monocraft w konsoli. Logo: propozycje w etapie 7.
+- Przyjęte propozycje funkcji: F-18 kod/link zaproszenia `blop://invite/…`, F-19 status serwera na banerze,
+  F-20 automatyczne usuwanie obcych plików z `mods/`.
+
+### Decyzje
+- **ADR-0004 (accepted)**: framework UI **Svelte 5 + TS + Vite** — decyzja delegowana przez właściciela („dopasuj do stylu”).
+
+### Pliki
+- Nowy `wiki/05-design/design-tokens.json` (kolory, fonty, odstępy, promienie, cienie, ruch, layout).
+- `design-system.md` (stub → draft): zasady, tabela tokenów, typografia z licencjami, szkic układu okna, lista komponentów.
+- `design-references.md` (stub → draft): tabela ustaleń; aktualizacje: views, features, mod-sync, ADR-0002, tech-stack-options.
+
+### Otwarte
+- Licencja i polskie znaki w Pixelify Sans; kontrast WCAG; zestaw ikon (Lucide vs pikselowe); logo.
+
+---
+
 ## 2026-12-11 · Discovery — runda bazowa (3 rundy pytań)
 
 ### Ustalenia
