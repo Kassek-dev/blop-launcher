@@ -165,21 +165,70 @@ fn untar_gz(archive: &Path, dest: &Path) -> Result<()> {
     let file = std::fs::File::open(archive).map_err(|e| Error::io_at(archive, e))?;
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(file));
     tar.set_preserve_permissions(true);
+    let root = dest.canonicalize().map_err(|e| Error::io_at(dest, e))?;
     for entry in tar.entries()? {
         let mut entry = entry?;
         let Some(rel) = stripped(&entry.path()?) else {
             continue;
         };
-        let target = dest.join(rel);
+        let target = dest.join(&rel);
+        // Links must stay inside the runtime folder (the archive is sha256-verified; this is defense in depth).
+        let kind = entry.header().entry_type();
+        if kind.is_symlink() || kind.is_hard_link() {
+            let link = entry
+                .link_name()?
+                .ok_or_else(|| Error::Java("link without target".into()))?
+                .into_owned();
+            let resolved = if kind.is_hard_link() {
+                stripped(&link) // hard link targets are archive paths (with the top folder)
+            } else if link.is_absolute() {
+                None
+            } else {
+                Some(rel.parent().unwrap_or(Path::new("")).join(&link))
+            };
+            if !resolved.is_some_and(|p| stays_inside(&p)) {
+                return Err(Error::Java(format!(
+                    "unsafe link in archive: {} -> {}",
+                    rel.display(),
+                    link.display()
+                )));
+            }
+        }
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(|e| Error::io_at(parent, e))?;
+            // An earlier symlink must not redirect writes outside `dest`.
+            let real = parent.canonicalize().map_err(|e| Error::io_at(parent, e))?;
+            if !real.starts_with(&root) {
+                return Err(Error::Java(format!(
+                    "archive entry escapes the runtime folder: {}",
+                    rel.display()
+                )));
+            }
         }
-        // `stripped` rejects `..`/absolute paths; the archive itself is trusted via the sha256 from the Adoptium API.
         entry
             .unpack(&target)
             .map_err(|e| Error::io_at(&target, e))?;
     }
     Ok(())
+}
+
+/// Lexically resolves `..` in a relative path; false if it climbs above the start.
+fn stays_inside(path: &Path) -> bool {
+    let mut depth: i32 = 0;
+    for c in path.components() {
+        match c {
+            Component::Normal(_) => depth += 1,
+            Component::CurDir => {}
+            Component::ParentDir => {
+                depth -= 1;
+                if depth < 0 {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    true
 }
 
 fn unzip(archive: &Path, dest: &Path) -> Result<()> {
@@ -209,7 +258,7 @@ fn unzip(archive: &Path, dest: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::stripped;
+    use super::{stays_inside, stripped};
     use std::path::{Path, PathBuf};
 
     #[test]
@@ -220,5 +269,15 @@ mod tests {
         );
         assert_eq!(stripped(Path::new("jdk-21-jre/")), None);
         assert_eq!(stripped(Path::new("jdk-21-jre/../../etc/x")), None);
+    }
+
+    #[test]
+    fn link_targets() {
+        assert!(stays_inside(Path::new(
+            "legal/java.base/../java.base/LICENSE"
+        )));
+        assert!(stays_inside(Path::new("lib/../bin/java")));
+        assert!(!stays_inside(Path::new("lib/../../etc/passwd")));
+        assert!(!stays_inside(Path::new("/etc/passwd")));
     }
 }

@@ -59,11 +59,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.iter().any(|a| a == "--adoptium") {
         let paths = Paths::from_env().ok_or("cannot determine data folder")?;
         let http = Http::from_env()?;
-        let sink = Printer { last: Mutex::new(Instant::now()), shown: AtomicU64::new(0) };
-        let dl = Downloader { http: &http, sink: &sink, cancel: CancellationToken::new(), job_id: 1, concurrency: 4 };
+        let sink = Printer {
+            last: Mutex::new(Instant::now()),
+            shown: AtomicU64::new(0),
+        };
+        let dl = Downloader {
+            http: &http,
+            sink: &sink,
+            cancel: CancellationToken::new(),
+            job_id: 1,
+            concurrency: 4,
+        };
         let java = blop_core::java::adoptium::ensure_runtime(&dl, &paths, 21).await?;
         let out = std::process::Command::new(&java).arg("-version").output()?;
-        println!("{}\n{}", java.display(), String::from_utf8_lossy(&out.stderr));
+        println!(
+            "{}\n{}",
+            java.display(),
+            String::from_utf8_lossy(&out.stderr)
+        );
         return Ok(());
     }
 
