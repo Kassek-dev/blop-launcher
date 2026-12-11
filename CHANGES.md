@@ -12,7 +12,8 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - pack-builder: loader `latest` dla NeoForge (Maven API, prefiks z wersji MC).
 - **S-6 ✅ (Linux)**: paczka `blop-neo` (NeoForge 21.1.268, MC 1.21.1, Sodium + FerriteCore) — instalacja 66 s z pobraniem gry, potem 1,7 s; gra dochodzi do menu.
 - Workflow `spike-install`: dodatkowo instalacja Fabric i NeoForge na Windows i Linuksie; przykład `vanilla` ma `--loader fabric:<v>|neoforge:<v>`.
-- Do zrobienia: test w aplikacji (właściciel), Windows.
+- Windows (CI `spike-install`): NeoForge z processorami 38 s, Fabric 2,5 s ✅.
+- Do zrobienia: test w aplikacji (właściciel), okno gry na Windows.
 
 ---
 
