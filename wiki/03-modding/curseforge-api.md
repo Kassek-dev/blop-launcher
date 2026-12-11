@@ -53,8 +53,8 @@ z CDN CurseForge (`edge.forgecdn.net` / `mediafilez.forgecdn.net`) bez klucza.
 
 ## Otwarte pytania
 
-- [ ] Czy właściciel ma / założy klucz CurseForge API?
-- [ ] Polityka dla modów bez dystrybucji: ręczne pobranie czy szukanie zamienników?
+- [x] Klucz CurseForge → **właściciel założy; klucz tylko w pack-builderze na VPS** (2026-12-11).
+- [x] Mody bez dystrybucji → **zamienniki z Modrinth albo pominięcie**; bez hostowania na VPS (2026-12-11). Pack-builder ostrzega przy takich modach.
 
 ## Powiązane
 

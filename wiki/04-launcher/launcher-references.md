@@ -41,7 +41,7 @@ Pomaga w etapach 1 (wiedza), 3 (styl), 4 (technologia) i 5 (funkcje).
 
 ## Otwarte pytania
 
-- [ ] Jaka licencja dla Blop Launchera (prywatny projekt / MIT / GPL)?
+- [x] Licencja → **MIT** (2026-12-11); nie kopiujemy kodu GPL (Prism, Modrinth App, HMCL) — tylko wzorce.
 - [ ] Które launchery właściciel zna/lubi wizualnie? (wejście do [design-references](../05-design/design-references.md))
 
 ## Powiązane

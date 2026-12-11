@@ -104,8 +104,8 @@ Realizuje [R-05](../01-project/requirements.md), [R-06](../01-project/requiremen
 ## Otwarte pytania
 
 - [ ] Czy manifest podpisujemy (np. minisign/ed25519), żeby launcher ufał tylko VPS właściciela? (rekomendacja: tak)
-- [ ] Czy paczki prywatne (`visibility`) wymagają tokenu dostępu?
-- [ ] Czy potrzebne są „kanały” (stable/beta) dla paczek?
+- [x] Paczki prywatne → **nie** (wszyscy widzą wszystko, 2026-12-11); pole `visibility` usuwamy z formatu.
+- [x] Kanały stable/beta → **nie** na teraz (2026-12-11).
 - [ ] Jak opisywać resource packi i shadery (osobne typy czy po prostu `path`)?
 
 ## Powiązane

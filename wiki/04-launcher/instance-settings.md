@@ -45,7 +45,7 @@ Realizuje [R-08](../01-project/requirements.md). Różne paczki mają różne po
 ## Otwarte pytania
 
 - [ ] Czy właściciel może **wymusić** pewne ustawienia (np. minimalny RAM, zablokowane argumenty)?
-- [ ] Profile wydajności („Słaby PC / Standard / Mocny”) zamiast suwaka dla mniej technicznych graczy?
+- [x] Profile wydajności czy suwak? → **suwak RAM w GB z zaznaczoną rekomendacją właściciela**, ostrzeżeniami i „Przywróć domyślne” (2026-12-11).
 
 ## Powiązane
 

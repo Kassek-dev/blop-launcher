@@ -22,7 +22,7 @@ Ten słownik ustala, co znaczą w tym projekcie.
 
 | Pojęcie | Znaczenie w projekcie |
 |---------|----------------------|
-| **Paczka (modpack)** | Zdefiniowany na VPS zestaw: wersja MC + loader + mody + configi + domyślne ustawienia. Ma własną wersję. |
+| **Paczka (modpack)** | Zdefiniowany na VPS zestaw: wersja MC + loader + mody + configi + domyślne ustawienia. Ma własną wersję. **W interfejsie nazywana „serwer”.** |
 | **Manifest paczki** | Plik JSON na VPS opisujący paczkę — [modpack-manifest](../03-modding/modpack-manifest.md). |
 | **Katalog paczek** | Plik JSON na VPS z listą dostępnych paczek (wskazuje na manifesty). |
 | **Instancja** | Lokalna, zainstalowana kopia paczki u gracza (folder gry + ustawienia). |
@@ -44,7 +44,7 @@ Ten słownik ustala, co znaczą w tym projekcie.
 
 ## Otwarte pytania
 
-- [ ] Czy w UI mówimy „paczka”, „modpack”, czy np. „świat”/„serwer”? (do ustalenia w etapie 5)
+- [x] Słowo w UI → **„Serwer”** (EN: „Server”): „Serwery”, „Ustawienia serwera”, „Aktualizacja serwera” (2026-12-11). W kodzie i wiki zostaje `Pack`/„paczka” (model danych), UI pokazuje „serwer”.
 
 ## Powiązane
 

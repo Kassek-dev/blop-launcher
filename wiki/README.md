@@ -45,6 +45,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [Stos technologiczny launchera](01-project/decisions/ADR-0002.md) | 🟢 accepted | [tech-stack-options](06-tech/tech-stack-options.md) | [ADR-0004](01-project/decisions/ADR-0004.md) |
 | [Model kont — wszyscy gracze przez konta Blop (Drasl)](01-project/decisions/ADR-0003.md) | 🟢 accepted | [mc-auth-offline](02-minecraft/mc-auth-offline.md) | — |
 | [Framework UI](01-project/decisions/ADR-0004.md) | 🟢 accepted | [ADR-0002](01-project/decisions/ADR-0002.md), [design-system](05-design/design-system.md) | — |
+| [Zakres MVP](01-project/decisions/ADR-0005.md) | 🟢 accepted | [mvp](07-product/mvp.md) | — |
 
 ### `02-minecraft/` — minecraft
 
@@ -95,7 +96,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
 | [Lista funkcjonalności](07-product/features.md) | 🟡 draft | [requirements](01-project/requirements.md), [views](07-product/views.md) | [mvp](07-product/mvp.md) |
-| [Zakres MVP](07-product/mvp.md) | ⚪ stub | [features](07-product/features.md) | — |
+| [Zakres MVP](07-product/mvp.md) | 🟡 draft | [features](07-product/features.md) | [ADR-0005](01-project/decisions/ADR-0005.md) |
 | [Lista widoków](07-product/views.md) | 🟡 draft | [requirements](01-project/requirements.md) | [features](07-product/features.md) |
 
 ### `08-architecture/` — architecture

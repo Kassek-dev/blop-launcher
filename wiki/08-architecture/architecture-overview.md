@@ -68,8 +68,8 @@ flowchart LR
 
 ## Otwarte pytania
 
-- [ ] Technologia launchera — [tech-stack-options](../06-tech/tech-stack-options.md).
-- [ ] Czy narzędzie admina to CLI, czy panel www?
+- [x] Technologia launchera → Tauri 2 + Svelte 5 + Rust ([tech-stack-options](../06-tech/tech-stack-options.md), ADR-0002/0004).
+- [x] Narzędzie admina → CLI pack-builder w TypeScript/Node (ADR-0005); panel www po MVP.
 - [ ] Monorepo (`app/` + `server/` + `tools/`) czy osobne repozytoria?
 
 ## Powiązane

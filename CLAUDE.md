@@ -113,6 +113,7 @@ python3 tools/wiki.py new 01-project/decisions ADR-0002 "Wybór stosu technologi
 - Styl: ciemny, nowoczesny z akcentem MC, akcent szmaragd `#2fd66b`, Pixelify Sans + Inter — tokeny w `wiki/05-design/design-tokens.json`.
 - Konta: **wszyscy przez konta Blop** na serwerze Drasl (VPS), rejestracja z kodem zaproszenia, opcjonalne połączenie z Microsoft przez OIDC — ADR-0003.
 - Loadery: **Fabric, Forge (od 1.12.2), NeoForge**. Launcher pokazuje **tylko paczki z VPS**.
+- **MVP** (ADR-0005): Windows + Linux, Fabric + NeoForge, kamienie M0–M6 w `wiki/07-product/mvp.md`; serwer = Caddy + Drasl + pack-builder (TS) + testowy MC, lokalnie w docker-compose (R-19).
 - Paczki modów definiowane na VPS: manifest JSON z listą modów (źródło: Modrinth / CurseForge / URL z VPS),
   wersjami, hashami, loaderem i domyślnymi ustawieniami (RAM, argumenty JVM).
 - Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe — automatycznie przy „Graj”, z changelogiem.

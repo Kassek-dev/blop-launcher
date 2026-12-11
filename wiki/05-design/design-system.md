@@ -101,11 +101,12 @@ Fonty osadzone lokalnie w aplikacji (bez CDN); w repo plik `LICENSE`/`OFL.txt` p
 
 ## Otwarte pytania
 
-- [ ] Potwierdzić licencję Pixelify Sans (OFL) i obsługę polskich znaków (ą, ę, ł…) w Pixelify Sans i Monocraft.
+- [x] Pixelify Sans: licencja **OFL** (METADATA.pb google/fonts), **wszystkie polskie znaki obecne** (sprawdzone fontTools na `PixelifySans[wght].ttf`, 574 glify, oś `wght` 400–700) — 2026-12-11.
+- [ ] Monocraft: polskie znaki — sprawdzić przy konsoli (po MVP).
 - [ ] Kontrast WCAG AA dla wszystkich par tekst/tło — przy makietach.
 - [x] Logo → **wariant A „Kropla”** (zielona pikselowa kropla z oczami, siatka 12×12 + napis „Blop” Pixelify Sans / „LAUNCHER” Inter) — wybór właściciela 2026-12-11; źródło SVG w [mockups/v1-home/Logo.dc.html](mockups/v1-home/Logo.dc.html). Do zrobienia: eksport SVG/ICO/PNG.
 - [ ] `text.muted` `#6c7685` na `bg.surface` ma ok. 3,9:1 — używać tylko ≥24 px lub dekoracyjnie; drobny tekst → `text.secondary`.
-- [ ] Ikony UI: zestaw (np. Lucide) vs pikselowe ikony własne?
+- [x] Ikony UI → **Lucide** (ISC, `lucide-svelte`) w interfejsie; pikselowe grafiki tylko w ikonach serwerów, logo i awatarach (2026-12-11).
 
 ## Powiązane
 

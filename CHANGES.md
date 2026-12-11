@@ -4,6 +4,42 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Przegląd luk w wiedzy (3 rundy pytań)
+
+### Ustalenia
+- Słowo w UI: paczka = **„Serwer”** (EN „Server”); w kodzie/wiki zostaje `Pack`.
+- Ikony: **Lucide** + pikselowe grafiki serwerów/logo/awatarów. RAM: **suwak z rekomendacją**.
+- Widoczność: **wszyscy widzą wszystkie serwery**; bez kanałów stable/beta.
+- Pierwsza paczka do bety: **Fabric, najnowsza 1.21.x**. VPS: **ma domenę i Dockera**.
+- CurseForge: **klucz tylko na VPS**, mody bez dystrybucji → zamienniki z Modrinth lub pominięcie.
+- Licencja **MIT** (dodano `LICENSE`, właściciel praw: Kassek-dev). Bez certyfikatu podpisu kodu Windows na razie.
+- Skala: **do 10 graczy**.
+- Pixelify Sans zweryfikowany: OFL + komplet polskich znaków.
+
+### Pozostałe otwarte (techniczne — do rozstrzygnięcia w etapie 8)
+Źródło Javy (Mojang vs Adoptium), lokalizacja folderu danych, podpis manifestu, monorepo, format `pack.toml`,
+pakiety Linux, szczegóły Drasl (API, OIDC), wersje 26.x, OS i reverse proxy na VPS.
+
+---
+
+## 2026-12-11 · Etap 6 — zakres MVP (2 rundy pytań)
+
+### Decyzja: ADR-0005 (accepted)
+- Platformy **Windows + Linux**; loadery **Fabric + NeoForge** (Forge 1.13+ i 1.12.2 po MVP).
+- Do MVP z „Should/Could”: dashboard F-24, mody opcjonalne F-10, status serwera F-19, ustawienia launchera F-28,
+  zakładki Przegląd/Zmiany/Ustawienia (F-25 częściowo).
+- Po MVP: Microsoft OIDC (F-15/F-16), zasobnik + crash + logi (F-23/F-26), zakładki Mody/Serwer, znajomi online,
+  skiny, naprawa, auto-połączenie, wiele kont.
+- Narzędzie admina: **CLI pack-builder w TypeScript/Node**; kontrakt z launcherem przez JSON Schema.
+- Wydanie: **zamknięta beta 2–3 osób** (GitHub pre-release) → 1.0.
+- Nowe wymaganie **R-19**: lokalne **środowisko Docker symulujące VPS** (Caddy, Drasl, pack-builder, testowy serwer MC).
+
+### Zmiany w wiki
+- `mvp.md` (stub → draft): zakres, lista po MVP, kamienie milowe M0–M6, kryteria „gotowe”.
+- `features.md`: kolumna MVP; `vps-server.md`: skład stacku Docker; CLAUDE.md: skrót MVP.
+
+---
+
 ## 2026-12-11 · Etap 5 — runda widoków (3 rundy pytań)
 
 ### Ustalenia (właściciel)

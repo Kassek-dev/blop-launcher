@@ -39,6 +39,8 @@ Etap 5. Widoki są podstawą makiet (etap 7) i architektury UI (etap 8).
 - Przyjęte: status serwera gry (F-19), znajomi online (F-21), zmiana skina (F-22), dashboard (F-24).
 - Odrzucone (na teraz): newsy od właściciela, galeria screenshotów, kopie zapasowe światów.
 
+> **Słownictwo:** w UI paczka nazywa się **„serwer”** ([glossary](../01-project/glossary.md)), np. „Ustawienia serwera”.
+
 ## Wpływ na launcher
 
 - Każdy widok → komponent/route w aplikacji; nawigacja ustalana w etapie 8.

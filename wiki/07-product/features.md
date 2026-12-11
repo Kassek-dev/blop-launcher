@@ -5,7 +5,7 @@ category: product
 status: draft
 updated: 2026-12-11
 depends_on: [requirements, views]
-related: [mvp, launcher-references, ADR-0003]
+related: [mvp, launcher-references, ADR-0003, ADR-0005]
 sources: []
 ---
 
@@ -21,38 +21,38 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 ## Szczegóły
 
 ### Funkcje wstępne (z wymagań)
-| ID | Funkcja | Priorytet | Widok | Wymaganie |
-|----|---------|-----------|-------|-----------|
-| F-01 | ~~Logowanie Microsoft (pełny łańcuch MC)~~ — zastąpione przez F-13/F-15 ([ADR-0003](../01-project/decisions/ADR-0003.md)) | Won't (teraz) | V-02 | R-02 |
-| F-02 | ~~Konto offline (sam nick)~~ — zastąpione przez F-13 | Won't (teraz) | V-02 | R-03 |
-| F-03 | Pobieranie katalogu paczek z VPS | Must | V-03 | R-05 |
-| F-04 | Instalacja paczki (MC + loader + Java + mody) | Must | V-05 | R-04, R-06 |
-| F-05 | Synchronizacja/aktualizacja paczki z manifestem | Must | V-05 | R-07 |
-| F-06 | Ustawienia RAM i JVM per paczka | Must | V-06 | R-08 |
-| F-07 | Uruchomienie gry | Must | V-03 | R-04 |
-| F-08 | Samoaktualizacja launchera — w tle, instalacja przy restarcie | Must | V-08 | R-09 |
-| F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 |
-| F-10 | Mody opcjonalne (tylko klienckie, oznaczone w manifeście) — przełączniki w zakładce Ustawienia paczki | Should | V-06 | R-08 |
-| F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — |
-| F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 |
-| F-13 | Logowanie kontem Blop (Drasl, Yggdrasil) + authlib-injector | Must | V-02 | R-11 |
-| F-14 | Rejestracja konta Blop z kodem zaproszenia | Must | V-01, V-02 | R-14 |
-| F-15 | Połączenie konta Blop z Microsoft / logowanie przez Microsoft (OIDC Drasl) | Should | V-02, V-07 | R-13 |
-| F-16 | Import nicku/UUID premium przy rejestracji (wyzwanie skina) | Could | V-01 | R-13 |
-| F-17 | Changelog paczki przy automatycznej aktualizacji | Must | V-05 | R-15 |
-| F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 |
-| F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — |
-| F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 |
-| F-21 | Znajomi online — kto gra i w której paczce | Could | V-10 | — |
-| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 |
-| F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — |
-| F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 |
-| F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 |
-| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 |
-| F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 |
-| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 |
+| ID | Funkcja | Priorytet | Widok | Wymaganie | MVP |
+|----|---------|-----------|-------|-----------|-----|
+| F-01 | ~~Logowanie Microsoft (pełny łańcuch MC)~~ — zastąpione przez F-13/F-15 ([ADR-0003](../01-project/decisions/ADR-0003.md)) | Won't (teraz) | V-02 | R-02 | — |
+| F-02 | ~~Konto offline (sam nick)~~ — zastąpione przez F-13 | Won't (teraz) | V-02 | R-03 | — |
+| F-03 | Pobieranie katalogu paczek z VPS | Must | V-03 | R-05 | ✅ |
+| F-04 | Instalacja paczki (MC + loader + Java + mody) | Must | V-05 | R-04, R-06 | ✅ |
+| F-05 | Synchronizacja/aktualizacja paczki z manifestem | Must | V-05 | R-07 | ✅ |
+| F-06 | Ustawienia RAM i JVM per paczka | Must | V-06 | R-08 | ✅ |
+| F-07 | Uruchomienie gry | Must | V-03 | R-04 | ✅ |
+| F-08 | Samoaktualizacja launchera — w tle, instalacja przy restarcie | Must | V-08 | R-09 | ✅ |
+| F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 | po MVP |
+| F-10 | Mody opcjonalne (tylko klienckie, oznaczone w manifeście) — przełączniki w zakładce Ustawienia paczki | Should | V-06 | R-08 | ✅ |
+| F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — | po MVP |
+| F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 | po MVP |
+| F-13 | Logowanie kontem Blop (Drasl, Yggdrasil) + authlib-injector | Must | V-02 | R-11 | ✅ |
+| F-14 | Rejestracja konta Blop z kodem zaproszenia | Must | V-01, V-02 | R-14 | ✅ |
+| F-15 | Połączenie konta Blop z Microsoft / logowanie przez Microsoft (OIDC Drasl) | Should | V-02, V-07 | R-13 | po MVP |
+| F-16 | Import nicku/UUID premium przy rejestracji (wyzwanie skina) | Could | V-01 | R-13 | po MVP |
+| F-17 | Changelog paczki przy automatycznej aktualizacji | Must | V-05 | R-15 | ✅ |
+| F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 | ✅ |
+| F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — | ✅ |
+| F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 | ✅ |
+| F-21 | Znajomi online — kto gra i w której paczce | Could | V-10 | — | po MVP |
+| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | po MVP |
+| F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — | po MVP |
+| F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 | ✅ |
+| F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ |
+| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | po MVP |
+| F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ |
+| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ częściowo (Przegląd, Zmiany, Ustawienia) |
 
-Priorytety są wstępne — do potwierdzenia przez właściciela.
+Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 
 ## Wpływ na launcher
 
@@ -61,7 +61,7 @@ Priorytety są wstępne — do potwierdzenia przez właściciela.
 ## Otwarte pytania
 
 - [x] Runda widoków (2026-12-11): F-21…F-28.
-- [ ] Priorytety i podział na MVP — etap 6 ([mvp](mvp.md)).
+- [x] Podział na MVP — [mvp](mvp.md), [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 
 ## Powiązane
 

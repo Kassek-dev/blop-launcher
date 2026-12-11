@@ -54,7 +54,7 @@ Opcjonalnie `stable` / `beta` (pre-release na GitHub) — przełącznik w ustawi
 
 - [x] Repo GitHub publiczne czy prywatne? → **publiczne** `Kassek-dev/blop-launcher` (2026-12-11) — release'y pobierane bez tokenu.
 - [x] Aktualizacja wymuszona czy opcjonalna? → **pobieranie w tle, instalacja przy restarcie** (pasek „Uruchom ponownie”; najpóźniej przy następnym starcie), 2026-12-11.
-- [ ] Czy budżet obejmuje certyfikat code signing (Windows)? (macOS poza zakresem — notaryzacja niepotrzebna, 2026-12-11)
+- [x] Certyfikat code signing (Windows) → **nie na razie** (2026-12-11); instrukcja instalacji opisze ostrzeżenie SmartScreen. Aktualizacje podpisane kluczem Tauri (minisign).
 - [ ] Format dla Linux: AppImage (auto-update) czy też .deb/.rpm/AUR?
 
 ## Powiązane

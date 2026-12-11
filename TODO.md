@@ -7,11 +7,13 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-1. [ ] 🧑 Etap 6: `/discovery-loop mvp` — podział F-01…F-28 na MVP / później, platformy i loadery w MVP → ADR-0005.
-2. [ ] Etap 7: makiety v2 — Dashboard „Start” (V-10), zakładki paczki (V-04/V-06), powitanie/zaproszenie (V-01), crash (V-09); aktualizacja makiety V-03 o zakładki.
-3. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
-4. [ ] 🧑 Licencja projektu (repo publiczne, brak `LICENSE`).
-5. [ ] 🧑 Spike Drasl na VPS: instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
+1. [ ] Etap 8: architektura — ADR formatu manifestu + JSON Schema, struktura `app/` (Tauri + Svelte), struktura `server/` (docker-compose: Caddy, Drasl, pack-builder, MC), CI.
+2. [ ] M0: zbudować środowisko Docker symulujące VPS (R-19) + szkielet aplikacji.
+3. [ ] 🧑 Pierwsza paczka do bety: wersja MC i loader.
+4. [ ] Etap 7: makiety v2 — Dashboard „Start” (V-10), zakładki paczki (V-04/V-06), powitanie/zaproszenie (V-01), ustawienia launchera (V-07); aktualizacja makiety V-03 o zakładki.
+5. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
+6. [ ] 🧑 Licencja projektu (repo publiczne, brak `LICENSE`).
+7. [ ] Spike Drasl (w lokalnym Dockerze z M0, potem VPS): instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
 - [x] ~~Wniosek do Mojang o Minecraft API~~ — niepotrzebny przy ADR-0003 (logowanie MS przez OIDC w Drasl).
 
 ---
@@ -64,7 +66,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] Przepływy użytkownika (onboarding, pierwsza instalacja, aktualizacja paczki)
 
 ## Etap 6 — MVP
-- [ ] 🧑 ADR-0003: zakres MVP (funkcje, loadery, platformy)
+- [x] ADR-0005: zakres MVP (Win + Linux, Fabric + NeoForge, kamienie M0–M6)
 
 ## Etap 7 — Projekt graficzny (artefakt)
 - [x] 3 propozycje logo (v1)
@@ -81,8 +83,12 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] CI/CD: build, podpis, GitHub Releases, metadane aktualizacji
 - [ ] Przegląd luk: lista brakujących rzeczy przed implementacją
 
-## Etap 9 — Wdrożenie
-- [ ] Szkielet aplikacji + CI
-- [ ] Moduły wg kolejności MVP (download → meta → java → launch vanilla → auth → loaders → packs/sync → updater → UI)
-- [ ] Narzędzie admina + publikacja pierwszej paczki na VPS
-- [ ] Testy z znajomymi (beta)
+## Etap 9 — Wdrożenie (kamienie z `wiki/07-product/mvp.md`)
+- [ ] M0 Środowisko: docker-compose VPS (Caddy, Drasl, pack-builder, serwer MC + authlib-injector), szkielet Tauri + Svelte, CI Win/Linux
+- [ ] M1 Rdzeń vanilla: meta, pobieranie z hashami, Java, uruchomienie
+- [ ] M2 Konta: Drasl login/rejestracja z kodem, authlib-injector
+- [ ] M3 Paczki + Fabric: catalog, manifest, sync, mody opcjonalne, pack-builder end-to-end
+- [ ] M4 NeoForge (processory)
+- [ ] M5 UI wg makiet: dashboard, baner + zakładki, ustawienia, status serwera, i18n
+- [ ] M6 Wydanie: self-update, podpisy, pre-release → beta 2–3 osoby → 1.0
+- [ ] Wdrożenie stacku na prawdziwy VPS

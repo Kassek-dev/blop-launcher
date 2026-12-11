@@ -42,6 +42,7 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 | R-15 | Nowa wersja paczki instalowana **automatycznie przy „Graj”**, gracz widzi changelog (discovery 2026-12-11) | [mod-sync](../04-launcher/mod-sync.md) |
 | R-17 | Logi i crash reporty gry można wysłać na VPS właściciela (discovery 2026-12-11) | [vps-server](../08-architecture/vps-server.md) |
 | R-18 | Interfejs w języku **polskim i angielskim** (discovery 2026-12-11) | [app-structure](../08-architecture/app-structure.md) |
+| R-19 | **Lokalne środowisko Docker symulujące VPS** (hosting paczek, Drasl, pack-builder, testowy serwer MC) do pracy i testów (discovery MVP 2026-12-11) | [vps-server](../08-architecture/vps-server.md) |
 | R-16 | Launcher obsługuje **wyłącznie paczki z VPS** — bez czystej vanilli, własnych modów i importu paczek (discovery 2026-12-11) | [vision](vision.md) |
 
 ### Wymagania niefunkcjonalne (wstępne)
@@ -62,8 +63,8 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 ## Otwarte pytania
 
 - [x] N-01: na jakich systemach grają znajomi? → Windows + Linux, bez macOS (2026-12-11)
-- [ ] Czy paczki mogą być prywatne (np. dostęp tylko z kodem/hasłem)?
-- [ ] Czy potrzebne jest wsparcie wielu kont jednocześnie (przełączanie)?
+- [x] Czy paczki mogą być prywatne? → **nie, wszyscy zalogowani widzą wszystkie** (2026-12-11).
+- [x] Wiele kont → po MVP (F-12, ADR-0005).
 
 ## Powiązane
 

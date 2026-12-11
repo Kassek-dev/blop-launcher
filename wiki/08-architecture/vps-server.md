@@ -5,7 +5,7 @@ category: architecture
 status: stub
 updated: 2026-12-11
 depends_on: [modpack-manifest]
-related: [architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server]
+related: [architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server, ADR-0005]
 sources: []
 ---
 
@@ -43,6 +43,20 @@ Realizuje [R-05](../01-project/requirements.md). Właściciel musi móc łatwo d
 - **Odbiór logów/crash reportów** ([R-17](../01-project/requirements.md)): `POST /blop/api/logs` (auth tokenem konta Blop), zapis z nickiem, paczką, wersją; odpowiedź = kod zgłoszenia. Limit rozmiaru i rate limit.
 - **Status serwera gry / znajomi online** (F-19, F-21): ping serwera MC (Server List Ping) — może robić sam launcher lub endpoint na VPS (cache).
 
+### Środowisko deweloperskie Docker (R-19, MVP)
+Lokalny `docker-compose` odwzorowujący VPS, żeby całość dało się rozwijać i testować bez prawdziwego serwera
+([R-19](../01-project/requirements.md), [ADR-0005](../01-project/decisions/ADR-0005.md)). Wstępny skład (do ustalenia w etapie 8):
+| Usługa | Rola |
+|--------|------|
+| `web` (Caddy) | statyczny hosting `public/` (catalog, manifesty, pliki) + reverse proxy dla Drasl i API; lokalne HTTPS |
+| `drasl` | serwer kont Blop: `RequireInvite`, admin testowy, authlib-injector API |
+| `pack-builder` | CLI w Node/TS: `pack.toml` → `manifest.json` (Modrinth/CurseForge, hashe), zapis do `public/` |
+| `minecraft` | testowy serwer gry (np. obraz `itzg/minecraft-server`) Fabric/NeoForge z authlib-injector → Drasl |
+| (później) `api` | endpoint logów (F-26), status/znajomi online |
+
+Wymagania: wolumeny na dane (konta, paczki), `.env.example` bez sekretów, seed danych (konto admina, kod zaproszenia, przykładowa paczka),
+jedna komenda startu (`docker compose up`). Ten sam stack (z prawdziwą domeną) docelowo na VPS.
+
 ## Wpływ na launcher
 
 - Pobieranie paczek: tylko HTTPS GET (statyczne pliki). Logi: jeden prosty endpoint POST.
@@ -50,8 +64,8 @@ Realizuje [R-05](../01-project/requirements.md). Właściciel musi móc łatwo d
 
 ## Otwarte pytania
 
-- [ ] Domena i HTTPS na VPS — jest?
-- [ ] Jaki system na VPS, jaki serwer www jest już używany?
+- [x] Domena i Docker → **VPS ma domenę i Dockera** (2026-12-11): wdrażamy ten sam docker-compose, subdomeny np. `packs.`, `auth.` (Caddy + Let's Encrypt).
+- [ ] Jaki system na VPS i czy działa już inny reverse proxy (porty 80/443)?
 - [ ] Czy serwer gry MC działa na tym samym VPS?
 - [ ] Format źródła paczki (`pack.toml`) — inspiracja: packwiz.
 

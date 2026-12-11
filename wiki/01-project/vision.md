@@ -48,9 +48,9 @@ Modrinth App, ATLauncher) to rozwiązują, ale nie dają **centralnego sterowani
 ## Otwarte pytania
 
 - [x] Nazwa produktu → **Blop Launcher**; identyfikator techniczny `blop-launcher` (2026-12-11)
-- [ ] Ilu graczy docelowo (rząd wielkości)? Wpływa na obciążenie VPS i limity API.
+- [x] Ilu graczy? → **do 10** (2026-12-11) — bez specjalnych optymalizacji wydajności.
 - [x] Czy launcher ma też wspierać vanilla i własne paczki? → **nie, tylko paczki z VPS** ([R-16](requirements.md), 2026-12-11).
-- [ ] Czy paczki są powiązane z konkretnym serwerem gry (auto-connect po starcie)?
+- [x] Czy paczki są powiązane z serwerem gry? → **tak** — w UI paczka = „serwer” (glossary); auto-connect po MVP (F-11).
 
 ## Powiązane
 
