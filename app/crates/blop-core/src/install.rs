@@ -60,7 +60,8 @@ pub async fn install_vanilla(
         .as_ref()
         .and_then(|j| j.component.clone())
         .unwrap_or_else(|| "jre-legacy".into());
-    let java = java::ensure_runtime(dl, paths, &component).await?;
+    let major = version.java_version.as_ref().map_or(8, |j| j.major_version);
+    let java = java::ensure_java(dl, paths, &component, major).await?;
 
     let mut files = game_downloads(paths, &version, env)?;
     let shared = paths.shared();

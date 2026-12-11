@@ -1,0 +1,34 @@
+# Manual check of spikes S-4/S-5 on real runners: Mojang Java + Adoptium fallback + vanilla install and command line.
+# No GPU on runners, so the game itself is not started (`--no-launch`). Run: gh workflow run spike-install.yml
+name: spike-install
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Minecraft version
+        default: "1.21.4"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: { working-directory: app, shell: bash }
+    env:
+      BLOP_DATA_DIR: ${{ github.workspace }}/dev-data
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: app }
+      - run: cargo run -q -p blop-core --example vanilla -- "${{ inputs.version }}" Runner --no-launch
+      - name: second run only verifies
+        run: cargo run -q -p blop-core --example vanilla -- "${{ inputs.version }}" Runner --no-launch | grep installed
+      - run: cargo run -q -p blop-core --example vanilla -- --adoptium

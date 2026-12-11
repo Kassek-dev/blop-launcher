@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-11
 depends_on: [mc-version-manifest, mc-game-files, mc-java-runtime]
 related: [mc-auth-microsoft, mc-auth-offline, instance-settings, mod-loaders]
-sources: [https://minecraft.wiki/w/Client.json]
+sources: [https://minecraft.wiki/w/Client.json, https://piston-meta.mojang.com/mc/game/version_manifest_v2.json]
 ---
 
 # Proces uruchamiania gry
@@ -50,6 +50,15 @@ To serce launchera. Wszystkie wcześniejsze kroki (pliki, Java, konto, mody) zbi
 ### Features w regułach argumentów
 `is_demo_user`, `has_custom_resolution`, `has_quick_plays_support`, `is_quick_play_singleplayer`,
 `is_quick_play_multiplayer`, `is_quick_play_realms` — launcher decyduje, które są `true`.
+
+### Sprawdzone w M1 (2026-12-11, `blop-core::launch`, gra 1.21.4 na Linuksie)
+- Kolejność argumentów: agenci (`-javaagent`, M2) → `-Xmx/-Xms` → argumenty JVM gracza/paczki → `arguments.jvm` z version JSON
+  (kończą się `-cp ${classpath}`) → argument logowania (`-Dlog4j.configurationFile=<shared/assets/log_configs/<id>>`) → `mainClass` → `arguments.game`.
+- 1.19+: biblioteki natywne (`…:natives-linux`, `natives-windows`, `-arm64`, `-x86`) idą na classpath, LWJGL sam rozpakowuje właściwą do
+  `-Dorg.lwjgl.system.SharedLibraryExtractPath=${natives_directory}` — nie trzeba niczego rozpakowywać. Stare `natives` (< 1.19) — nieobsługiwane w MVP.
+- Tryb offline (tylko dev): UUID v3 z `OfflinePlayer:<nick>`, token `0`, `user_type=legacy` — gra startuje, świat jednoosobowy działa.
+- Log gry z konfiguracją Mojanga jest w **formacie XML log4j** (`<log4j:Event …>`) — do wyświetlania/wysyłki trzeba go parsować.
+- Błąd `Narrator … Failed to load library flite` na Linuksie jest normalny (brak syntezatora mowy).
 
 ## Wpływ na launcher
 

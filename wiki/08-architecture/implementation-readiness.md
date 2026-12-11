@@ -39,6 +39,8 @@ Etap 8 kończy się listą „czego jeszcze nie wiemy”. Decyzje: [ADR-0006](..
 | # | Wynik | Data | Dowód |
 |---|-------|------|-------|
 | S-1 | ✅ **Zaliczony** na Drasl 4.0.2: rejestracja z kodem bez tokenu admina, odrzucenie bez kodu i ponownego użycia kodu, Yggdrasil authenticate/validate/refresh, API login | 2026-12-11 | `server/dev.sh smoke` (też w CI) |
+| S-4 | ✅ **Zaliczony (Linux)**: runtime Mojanga `java-runtime-delta` z `all.json`; plan B Adoptium (Temurin 21, tar.gz) też działa. Windows (zip) — do sprawdzenia | 2026-12-11 | `cargo run -p blop-core --example vanilla [-- --adoptium]` |
+| S-5 | ✅ **Zaliczony (Linux)**: vanilla 1.21.4 uruchomiona z Rusta (biblioteki, assety, log4j, offline), kod wyjścia 0. Windows — do sprawdzenia | 2026-12-11 | j.w., panel „Uruchom vanilla (dev)” w aplikacji |
 | S-3 | 🟡 **Strona serwera zaliczona**: itzg Fabric 1.21.4 + authlib-injector 1.2.8 startuje przez HTTPS z Draslem; `join` → `hasJoined` zwraca profil. Wejście prawdziwym klientem — w M2 (wymaga uruchamiania gry przez launcher) | 2026-12-11 | `server/dev.sh game`, `smoke` |
 
 Odkrycie przy S-3: Drasl odsyła authlib-injector (nagłówek ALI) na swój `BaseURL`, więc serwer gry musi widzieć `https://auth.<domena>`

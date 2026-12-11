@@ -55,6 +55,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let version_id = positional.first().map(|s| s.as_str()).unwrap_or("1.21.4");
     let name = positional.get(1).map(|s| s.as_str()).unwrap_or("BlopDev");
     let no_launch = args.iter().any(|a| a == "--no-launch");
+    // Spike S-4 plan B: install the Adoptium fallback and exit.
+    if args.iter().any(|a| a == "--adoptium") {
+        let paths = Paths::from_env().ok_or("cannot determine data folder")?;
+        let http = Http::from_env()?;
+        let sink = Printer { last: Mutex::new(Instant::now()), shown: AtomicU64::new(0) };
+        let dl = Downloader { http: &http, sink: &sink, cancel: CancellationToken::new(), job_id: 1, concurrency: 4 };
+        let java = blop_core::java::adoptium::ensure_runtime(&dl, &paths, 21).await?;
+        let out = std::process::Command::new(&java).arg("-version").output()?;
+        println!("{}\n{}", java.display(), String::from_utf8_lossy(&out.stderr));
+        return Ok(());
+    }
 
     let paths = Paths::from_env().ok_or("cannot determine data folder")?;
     println!("data folder: {}", paths.root().display());

@@ -66,6 +66,13 @@ impl Paths {
     }
 }
 
+/// Joins a '/'-separated relative path (manifests, Maven paths) segment by segment, so Windows gets native separators.
+pub fn join_rel(base: &Path, rel: &str) -> PathBuf {
+    rel.split('/')
+        .filter(|s| !s.is_empty())
+        .fold(base.to_path_buf(), |p, seg| p.join(seg))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

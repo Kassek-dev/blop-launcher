@@ -96,7 +96,9 @@ pub fn build_command(spec: &LaunchSpec, paths: &Paths, env: &Env) -> Result<Comm
     let mut classpath: Vec<String> = Vec::new();
     for lib in &v.libraries {
         if let Some(file) = lib.file(&env)? {
-            let p = libraries_dir.join(&file.path).display().to_string();
+            let p = crate::paths::join_rel(&libraries_dir, &file.path)
+                .display()
+                .to_string();
             if !classpath.contains(&p) {
                 classpath.push(p);
             }
@@ -309,16 +311,20 @@ mod tests {
         assert!(!a.contains(&"-XstartOnFirstThread".to_string()));
         assert!(!a.contains(&"--demo".to_string()));
         let cp = &a[a.iter().position(|x| x == "-cp").unwrap() + 1];
-        assert_eq!(
-            cp,
-            "/data/shared/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar:/data/shared/versions/1.21.4/1.21.4.jar"
+        let lib = crate::paths::join_rel(
+            &paths.shared().join("libraries"),
+            "org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar",
         );
-        assert!(
-            a.contains(
-                &"-Dlog4j.configurationFile=/data/shared/assets/log_configs/client-1.21.2.xml"
-                    .to_string()
+        assert_eq!(
+            *cp,
+            format!(
+                "{}:{}",
+                lib.display(),
+                client_jar(&paths, "1.21.4").display()
             )
         );
+        let log = log_config_path(&paths, "client-1.21.2.xml");
+        assert!(a.contains(&format!("-Dlog4j.configurationFile={}", log.display())));
         let main = a
             .iter()
             .position(|x| x == "net.minecraft.client.main.Main")
@@ -336,6 +342,6 @@ mod tests {
                 "mc.example.com:25565"
             ]
         );
-        assert_eq!(cmd.cwd, PathBuf::from("/data/instances/s1/.minecraft"));
+        assert_eq!(cmd.cwd, PathBuf::from("/data/instances/s1/.minecraft")); // taken verbatim from the spec
     }
 }

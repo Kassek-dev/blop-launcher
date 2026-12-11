@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-11
 depends_on: [mc-version-manifest]
 related: [mc-launch-process, instance-settings]
-sources: [https://minecraft.wiki/w/Tutorials/Update_Java]
+sources: [https://minecraft.wiki/w/Tutorials/Update_Java, https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json, https://api.adoptium.net/q/swagger-ui/]
 ---
 
 # Środowisko Java (JRE) dla gry
@@ -37,6 +37,16 @@ całkowicie ukryć.
    `manifest.url` → lista plików (z `sha1`, flagą `executable`, linkami).
 2. **Adoptium (Temurin) API** — `https://api.adoptium.net/v3/...`, archiwa zip/tar.gz.
 3. Java zainstalowana w systemie (wykrywanie) — jako opcja zaawansowana.
+
+### Sprawdzone w M1 (2026-12-11, `blop-core::java`)
+- URL `all.json` powyżej działa. Klucze platform: `gamecore`, `linux`, `linux-i386`, `mac-os`, `mac-os-arm64`, `windows-arm64`, `windows-x64`, `windows-x86`.
+  Komponenty (Linux, 2026-12): `java-runtime-alpha` (16), `-beta`/`-gamma` (17), `-delta` (21.0.13), `-epsilon` (25.0.5), `jre-legacy` (8u202).
+  **Brak `linux` ARM** → fallback Adoptium.
+- Wpis: `{manifest: {sha1, size, url}, version: {name, released}}`; manifest: `files: {ścieżka: {type: file|directory|link}}`,
+  plik: `downloads.raw` (+ `lzma`) z `sha1/size/url` i `executable`; link: `target` względny. Pobieramy `raw`, linki odtwarzamy (Windows: kopia).
+- 1.21.4: `javaVersion = {component: java-runtime-delta, majorVersion: 21}` — 137 plików, instalacja z weryfikacją sha1 ok. 10 s.
+- Adoptium: `GET /v3/assets/latest/<major>/hotspot?architecture=x64&image_type=jre&os=linux|windows&vendor=eclipse` →
+  `binary.package {name, link, checksum (sha256), size}`; Linux `.tar.gz`, Windows `.zip`, archiwum z jednym folderem głównym. Sprawdzone na Linuksie.
 
 ## Wpływ na launcher
 

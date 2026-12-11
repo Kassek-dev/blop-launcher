@@ -141,7 +141,7 @@ pub async fn ensure_runtime(
     for (rel, file) in &manifest.files {
         crate::packs::check_rel_path(rel)
             .map_err(|_| Error::Java(format!("unsafe path in runtime manifest: {rel}")))?;
-        let target = dir.join(rel);
+        let target = crate::paths::join_rel(&dir, rel);
         match file {
             RuntimeFile::Directory => {
                 std::fs::create_dir_all(&target).map_err(|e| Error::io_at(&target, e))?
