@@ -85,6 +85,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 cancel: CancellationToken::new(),
                 job_id: 1,
                 concurrency: 16,
+                limit: None,
             };
             let p = prepare_vanilla(
                 &dl,

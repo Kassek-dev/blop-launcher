@@ -46,6 +46,7 @@ app/
         instance.rs          # instance.json (stan + ustawienia gracza), zapis atomowy
         settings.rs          # settings.json (język, afterLaunch, download.parallel, domyślny RAM, lastPack, seenCatalogSerial; nieznane pola zachowane)
         launch/              # command.rs (argumenty gry/JVM, authlib-injector), process.rs (spawn, logi, wyjście)
+        crash.rs             # V-09: analiza logu i najnowszego crash-reportu → podpowiedź (memory/mods/java/graphics) + końcówka logu
         status.rs            # Server List Ping (F-19): handshake + status, timeout, bez SRV (host/port z katalogu)
         install_kind.rs      # AppImage / NSIS / pakiet systemowy → czy auto-update
       tests/                 # testy kontraktowe na schemas/examples/*

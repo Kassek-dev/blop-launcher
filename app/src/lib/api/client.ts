@@ -5,6 +5,7 @@ import {
   type AppInfo_Serialize as AppInfo,
   commands,
   events,
+  type GameExited_Serialize,
   type JobProgress,
   type LauncherSettings_Deserialize,
   type PackSettings_Deserialize,
@@ -52,6 +53,8 @@ export const windowControls = {
 };
 
 export type {
+  CrashInfo,
+  GameExited_Serialize as GameExited,
   LauncherSettings_Serialize as LauncherSettings,
   PackAssets_Serialize as PackAssets,
   PackDetails_Serialize as PackDetails,
@@ -77,6 +80,7 @@ export const packs = {
   assets: (packId: string) => call(commands.packAssets(packId)),
   status: (packId: string) => call(commands.serverStatus(packId)),
   openFolder: (packId: string) => call(commands.packOpenFolder(packId)),
+  openCrashReports: (packId: string) => call(commands.packOpenCrashReports(packId)),
 };
 
 export const launcher = {
@@ -90,8 +94,8 @@ export function onInviteLink(handler: (code: string) => void): Promise<() => voi
   return inTauri ? events.inviteLink.listen((e) => handler(e.payload.code)) : Promise.resolve(() => {});
 }
 
-export function onGameExited(handler: (packId: string, code: number | null) => void): Promise<() => void> {
-  return inTauri ? events.gameExited.listen((e) => handler(e.payload.packId, e.payload.code)) : Promise.resolve(() => {});
+export function onGameExited(handler: (e: GameExited_Serialize) => void): Promise<() => void> {
+  return inTauri ? events.gameExited.listen((e) => handler(e.payload as GameExited_Serialize)) : Promise.resolve(() => {});
 }
 
 export const account = {

@@ -17,12 +17,27 @@ pub struct JobProgress {
     pub bytes_per_sec: f64,
 }
 
-/// The game process ended (`code` = None when killed by a signal). Crash handling (V-09) builds on this in M5.
+/// What the crash dialog (V-09) shows after a failed run.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CrashInfo {
+    /// memory | mods | java | graphics (UI: `crash.hint.<code>`)
+    pub hint: Option<String>,
+    /// File name in `crash-reports/` written during this run.
+    pub crash_report: Option<String>,
+    /// Last lines of the game log (token masked).
+    pub tail: Vec<String>,
+}
+
+/// The game process ended (`code` = None when killed by a signal); `crash` is set unless the exit code is 0.
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
 #[serde(rename_all = "camelCase")]
 pub struct GameExited {
     pub pack_id: String,
     pub code: Option<i32>,
+    /// How long the game ran.
+    pub seconds: u32,
+    pub crash: Option<CrashInfo>,
 }
 
 /// `blop://invite/<code>` opened (F-18): the UI goes to registration with the code filled in.

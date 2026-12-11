@@ -38,6 +38,8 @@ export const commands = {
 	serverStatus: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<ServerStatusView | null>("server_status", { packId }, options),
 	/** F-29: opens the server's `.minecraft` folder in the file manager. */
 	packOpenFolder: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_open_folder", { packId }, options),
+	/** V-09: opens `crash-reports` (or the game folder when there is none yet). */
+	packOpenCrashReports: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_open_crash_reports", { packId }, options),
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<LauncherSettings_Serialize>("settings_get", undefined, options),
 	settingsSet: (settings: LauncherSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
 	systemInfo: (options?: InvokeOptions) => __TAURI_INVOKE<SystemInfo>("system_info", undefined, options),
@@ -151,19 +153,48 @@ export type ChangelogView_Serialize = {
 	items: ChangeView[],
 };
 
-/**  The game process ended (`code` = None when killed by a signal). Crash handling (V-09) builds on this in M5. */
+/**  What the crash dialog (V-09) shows after a failed run. */
+export type CrashInfo = CrashInfo_Serialize | CrashInfo_Deserialize;
+
+/**  What the crash dialog (V-09) shows after a failed run. */
+export type CrashInfo_Deserialize = {
+	/**  memory | mods | java | graphics (UI: `crash.hint.<code>`) */
+	hint?: string | null,
+	/**  File name in `crash-reports/` written during this run. */
+	crashReport?: string | null,
+	/**  Last lines of the game log (token masked). */
+	tail: string[],
+};
+
+/**  What the crash dialog (V-09) shows after a failed run. */
+export type CrashInfo_Serialize = {
+	/**  memory | mods | java | graphics (UI: `crash.hint.<code>`) */
+	hint: string | null,
+	/**  File name in `crash-reports/` written during this run. */
+	crashReport: string | null,
+	/**  Last lines of the game log (token masked). */
+	tail: string[],
+};
+
+/**  The game process ended (`code` = None when killed by a signal); `crash` is set unless the exit code is 0. */
 export type GameExited = GameExited_Serialize | GameExited_Deserialize;
 
-/**  The game process ended (`code` = None when killed by a signal). Crash handling (V-09) builds on this in M5. */
+/**  The game process ended (`code` = None when killed by a signal); `crash` is set unless the exit code is 0. */
 export type GameExited_Deserialize = {
 	packId: string,
 	code?: number | null,
+	/**  How long the game ran. */
+	seconds: number,
+	crash?: CrashInfo_Deserialize | null,
 };
 
-/**  The game process ended (`code` = None when killed by a signal). Crash handling (V-09) builds on this in M5. */
+/**  The game process ended (`code` = None when killed by a signal); `crash` is set unless the exit code is 0. */
 export type GameExited_Serialize = {
 	packId: string,
 	code: number | null,
+	/**  How long the game ran. */
+	seconds: number,
+	crash: CrashInfo_Serialize | null,
 };
 
 /**  `blop://invite/<code>` opened (F-18): the UI goes to registration with the code filled in. */
@@ -189,6 +220,8 @@ export type LauncherSettings_Deserialize = {
 	afterLaunch: string,
 	/**  1–16 */
 	parallelDownloads: number,
+	/**  KB/s, 0 = unlimited */
+	downloadLimitKbps: number,
 	defaultMemoryMb: number,
 	lastPack?: string | null,
 };
@@ -200,6 +233,8 @@ export type LauncherSettings_Serialize = {
 	afterLaunch: string,
 	/**  1–16 */
 	parallelDownloads: number,
+	/**  KB/s, 0 = unlimited */
+	downloadLimitKbps: number,
 	defaultMemoryMb: number,
 	lastPack: string | null,
 };

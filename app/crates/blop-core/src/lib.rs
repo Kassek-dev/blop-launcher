@@ -4,6 +4,7 @@
 //! M1: http, download, meta (version manifest/JSON, rules, assets), java (Mojang runtime), launch, install.
 
 pub mod auth;
+pub mod crash;
 pub mod download;
 pub mod error;
 pub mod events;

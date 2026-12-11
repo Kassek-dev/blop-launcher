@@ -17,6 +17,8 @@ pub struct LauncherSettings {
     pub after_launch: String,
     /// 1–16
     pub parallel_downloads: u32,
+    /// KB/s, 0 = unlimited
+    pub download_limit_kbps: u32,
     pub default_memory_mb: u32,
     pub last_pack: Option<String>,
 }
@@ -32,6 +34,7 @@ pub fn settings_get(state: State<'_, AppState>) -> Result<LauncherSettings, AppE
         language: s.language.clone().unwrap_or_else(|| "system".into()),
         after_launch: s.after_launch.clone().unwrap_or_else(|| "minimize".into()),
         parallel_downloads: s.parallel_downloads() as u32,
+        download_limit_kbps: s.download.as_ref().and_then(|d| d.limit_k_bps).unwrap_or(0),
         default_memory_mb: s.default_memory_mb(),
         last_pack: s.last_pack.clone(),
     })

@@ -20,7 +20,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::AppError;
 use crate::{
-    events::{GameExited, TauriSink},
+    events::{CrashInfo, GameExited, TauriSink},
     state::AppState,
 };
 
@@ -212,12 +212,19 @@ pub async fn pack_play(
             packs::load_catalog(&http, &paths, state.catalog_url, &state.trusted_keys).await?;
 
         let sink = TauriSink(app.clone());
+        let launcher_settings = blop_core::settings::Settings::load(&paths);
         let dl = Downloader {
             http: &http,
             sink: &sink,
             cancel,
             job_id,
-            concurrency: 16,
+            concurrency: launcher_settings.parallel_downloads(),
+            limit: blop_core::download::RateLimit::from_kbps(
+                launcher_settings
+                    .download
+                    .as_ref()
+                    .and_then(|d| d.limit_k_bps),
+            ),
         };
         let player = Player {
             account: session.account(),
@@ -236,6 +243,7 @@ pub async fn pack_play(
             env!("CARGO_PKG_VERSION"),
         )
         .await?;
+        let started = std::time::SystemTime::now();
         let game = launch::spawn(
             &p.prepared.command,
             &p.prepared.log_file,
@@ -244,9 +252,37 @@ pub async fn pack_play(
         .await?;
 
         let (app2, id2) = (app.clone(), pack_id.clone());
+        let (log_file, game_dir) = (
+            p.prepared.log_file.clone(),
+            instance::game_dir(&paths, &pack_id),
+        );
         tauri::async_runtime::spawn(async move {
             let code = game.wait().await.ok().flatten();
-            let _ = GameExited { pack_id: id2, code }.emit(&app2);
+            let seconds = started.elapsed().map(|d| d.as_secs()).unwrap_or(0) as u32;
+            // V-09: only a failed run is analysed (log tail, crash report, likely cause).
+            let crash = if code == Some(0) {
+                None
+            } else {
+                tauri::async_runtime::spawn_blocking(move || {
+                    blop_core::crash::analyze(&log_file, &game_dir, started)
+                })
+                .await
+                .ok()
+                .map(|r| CrashInfo {
+                    hint: r.hint.map(|h| h.code().to_string()),
+                    crash_report: r
+                        .crash_report
+                        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())),
+                    tail: r.tail,
+                })
+            };
+            let _ = GameExited {
+                pack_id: id2,
+                code,
+                seconds,
+                crash,
+            }
+            .emit(&app2);
         });
         Ok::<_, blop_core::Error>(PlayStarted {
             pack_id: pack_id.clone(),
@@ -628,6 +664,28 @@ pub fn pack_open_folder(
     packs::check_pack_id(&pack_id)?;
     let dir = instance::game_dir(&paths, &pack_id);
     std::fs::create_dir_all(&dir).map_err(|e| AppError::new("io", e.to_string()))?;
+    app.opener()
+        .open_path(dir.display().to_string(), None::<&str>)
+        .map_err(|e| AppError::new("io", e.to_string()))
+}
+
+/// V-09: opens `crash-reports` (or the game folder when there is none yet).
+#[tauri::command]
+pub fn pack_open_crash_reports(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    pack_id: String,
+) -> Result<(), AppError> {
+    use tauri_plugin_opener::OpenerExt;
+    let paths = state
+        .paths
+        .clone()
+        .ok_or_else(|| AppError::new("io", "no data folder"))?;
+    packs::check_pack_id(&pack_id)?;
+    let game = instance::game_dir(&paths, &pack_id);
+    let dir = Some(game.join("crash-reports"))
+        .filter(|d| d.is_dir())
+        .unwrap_or(game);
     app.opener()
         .open_path(dir.display().to_string(), None::<&str>)
         .map_err(|e| AppError::new("io", e.to_string()))

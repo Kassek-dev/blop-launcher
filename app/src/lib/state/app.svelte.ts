@@ -3,6 +3,7 @@ import {
   account,
   type CatalogView,
   CoreError,
+  type GameExited,
   jobCancel,
   type JobProgress,
   type LauncherSettings,
@@ -45,12 +46,14 @@ class AppState {
   lastStart = $state<PlayStarted | null>(null);
   /** Error or crash notice shown on top of the current view. */
   notice = $state<{ packId?: string; text: string; kind: "error" | "info" } | null>(null);
+  /** V-09: the last failed game run (crash dialog). */
+  crash = $state<GameExited | null>(null);
 
   async init() {
     void onJobProgress((p) => {
       if (this.job) this.job.progress = p;
     });
-    void onGameExited((packId, code) => this.gameExited(packId, code));
+    void onGameExited((e) => this.gameExited(e));
     void onInviteLink((code) => {
       if (!this.session) this.route = { name: "register", invite: code };
     });
@@ -129,6 +132,7 @@ class AppState {
     if (this.job || this.running) return;
     this.job = { packId, progress: null };
     this.notice = null;
+    this.crash = null;
     try {
       this.lastStart = await packs.play(packId, repair);
       this.running = packId;
@@ -146,11 +150,11 @@ class AppState {
     void jobCancel();
   }
 
-  private gameExited(packId: string, code: number | null) {
-    if (this.running === packId) this.running = null;
-    // Normal exit: stay in the background like the game left it; a crash brings the launcher back with a notice.
-    if (code !== 0 && code !== null) {
-      this.notice = { packId, text: `crash:${code}`, kind: "error" };
+  private gameExited(e: GameExited) {
+    if (this.running === e.packId) this.running = null;
+    // Normal exit: stay in the background like the game left it; a crash brings the launcher back with the dialog.
+    if (e.crash) {
+      this.crash = e;
       void windowControls.restore();
     }
   }

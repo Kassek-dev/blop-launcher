@@ -4,7 +4,16 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-11 · Etap 9 — M5 UI wg makiet v2 (w toku) · M4 ✅
+## 2026-12-11 · Etap 9 — M5 ✅ (domknięcie)
+- Właściciel potwierdził widoki M5 w aplikacji.
+- V-09 okno awarii: `blop-core::crash` (czysta analiza logu gry i crash-reportu z tego uruchomienia → podpowiedź
+  `memory`/`mods`/`java`/`graphics`, ostatnie 80 linii logu; testy), `GameExited` niesie czas gry i `CrashInfo`;
+  dialog wg makiety Crash: przyczyna (z porównaniem RAM do zalecanego), raport, log do podglądu/skopiowania, „Otwórz raporty”
+  (`pack_open_crash_reports`), akcja zależna od przyczyny. Wysyłka logów i kod zgłoszenia (F-26) — po MVP.
+- Limit prędkości pobierania: `download::RateLimit` (GCRA, wspólny dla równoległych pobrań, test), `download.limitKBps`
+  w ustawieniach i w V-07; liczba równoległych pobrań z ustawień faktycznie trafia do downloadera.
+
+## 2026-12-11 · Etap 9 — M5 UI wg makiet v2 · M4 ✅
 - M4 zamknięty: właściciel potwierdził działanie NeoForge w aplikacji.
 - Rdzeń: `blop-core::status` (Server List Ping, F-19; przykład `--example ping`), `packs::fetch_asset`/`fetch_manifest`
   (assety katalogu weryfikowane sha256 i cache'owane po hashu w `cache/assets/` — działa offline), `Settings` z polami

@@ -44,6 +44,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::packs::pack_assets,
             commands::packs::server_status,
             commands::packs::pack_open_folder,
+            commands::packs::pack_open_crash_reports,
             commands::settings::settings_get,
             commands::settings::settings_set,
             commands::settings::system_info,

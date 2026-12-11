@@ -90,6 +90,6 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [x] M2 Konta: Drasl login/rejestracja z kodem, authlib-injector — S-3/S-8 ✅, przetestowane przez właściciela (2026-12-11)
 - [x] M3 Paczki + Fabric: catalog, manifest, sync, mody opcjonalne, pack-builder end-to-end — przetestowane przez właściciela (2026-12-11)
 - [x] M4 NeoForge (processory) — instalator NeoForge (processory) ✅ na Linuksie i Windows, S-6 ✅, potwierdzone w aplikacji (2026-12-11)
-- [~] M5 UI wg makiet: Welcome/Login/Register, sidebar, Start, baner + zakładki (Przegląd/Zmiany/Ustawienia), postęp, ustawienia launchera, status serwera (F-19), deep link (F-18), PL/EN — zrobione (2026-12-11); 🧑 test w aplikacji; do domknięcia: widok awarii V-09 (teraz komunikat z „Napraw pliki”), limit prędkości pobierania (pole w schemacie, brak w downloaderze)
+- [~] M5 UI wg makiet: Welcome/Login/Register, sidebar, Start, baner + zakładki (Przegląd/Zmiany/Ustawienia), postęp, ustawienia launchera, status serwera (F-19), deep link (F-18), PL/EN — zrobione i potwierdzone przez właściciela (2026-12-11); domknięte: okno awarii V-09 (analiza logu/crash-reportu, bez wysyłki — F-26 po MVP), limit prędkości pobierania; 🧑 szybki test okna awarii i limitu
 - [ ] M6 Wydanie: self-update, podpisy, pre-release → beta 2–3 osoby → 1.0
 - [ ] Wdrożenie stacku na prawdziwy VPS

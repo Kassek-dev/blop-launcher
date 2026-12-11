@@ -55,12 +55,51 @@ pub struct Stats {
     pub bytes: u64,
 }
 
+/// Shared download speed limit (settings `download.limitKBps`): every chunk of every parallel download is scheduled on
+/// one virtual clock (GCRA), so the total stays at `bytes_per_sec` without a background task.
+#[derive(Debug)]
+pub struct RateLimit {
+    bytes_per_sec: u64,
+    next: std::sync::Mutex<Instant>,
+}
+
+impl RateLimit {
+    /// `None` for 0 = unlimited.
+    pub fn new(bytes_per_sec: u64) -> Option<Arc<Self>> {
+        (bytes_per_sec > 0).then(|| {
+            Arc::new(Self {
+                bytes_per_sec,
+                next: std::sync::Mutex::new(Instant::now()),
+            })
+        })
+    }
+
+    /// From `settings.json` (`limitKBps`, 1 KB = 1000 B).
+    pub fn from_kbps(kbps: Option<u32>) -> Option<Arc<Self>> {
+        Self::new(u64::from(kbps.unwrap_or(0)) * 1000)
+    }
+
+    /// When `n` bytes may pass; the caller sleeps until then.
+    fn schedule(&self, n: usize, now: Instant) -> Instant {
+        let mut next = self.next.lock().unwrap();
+        let start = (*next).max(now);
+        *next = start + std::time::Duration::from_secs_f64(n as f64 / self.bytes_per_sec as f64);
+        start
+    }
+
+    async fn acquire(&self, n: usize) {
+        let at = self.schedule(n, Instant::now());
+        tokio::time::sleep_until(at.into()).await;
+    }
+}
+
 pub struct Downloader<'a> {
     pub http: &'a Http,
     pub sink: &'a dyn EventSink,
     pub cancel: CancellationToken,
     pub job_id: u64,
     pub concurrency: usize,
+    pub limit: Option<Arc<RateLimit>>,
 }
 
 impl Downloader<'_> {
@@ -140,6 +179,12 @@ impl Downloader<'_> {
             _ = self.cancel.cancelled() => { drop(file); let _ = tokio::fs::remove_file(&part).await; return Err(Error::Cancelled) }
         } {
             let chunk = chunk?;
+            if let Some(limit) = &self.limit {
+                tokio::select! {
+                    _ = limit.acquire(chunk.len()) => {}
+                    _ = self.cancel.cancelled() => { drop(file); let _ = tokio::fs::remove_file(&part).await; return Err(Error::Cancelled) }
+                }
+            }
             hasher.update(&chunk);
             written += chunk.len() as u64;
             file.write_all(&chunk)
@@ -172,5 +217,24 @@ impl Downloader<'_> {
             .await
             .map_err(|e| Error::io_at(&item.path, e))?;
         Ok(written)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn rate_limit_paces_bytes() {
+        let l = super::RateLimit::new(1000).unwrap();
+        let t0 = std::time::Instant::now();
+        assert_eq!(l.schedule(500, t0), t0);
+        assert_eq!(
+            l.schedule(500, t0) - t0,
+            std::time::Duration::from_millis(500)
+        );
+        assert_eq!(l.schedule(1, t0) - t0, std::time::Duration::from_secs(1));
+        // Idle time is not saved up as a burst.
+        let later = t0 + std::time::Duration::from_secs(10);
+        assert_eq!(l.schedule(1, later), later);
+        assert!(super::RateLimit::new(0).is_none());
     }
 }

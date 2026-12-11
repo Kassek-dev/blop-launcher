@@ -10,7 +10,7 @@
   let saved = $state(false);
   // svelte-ignore state_referenced_locally
   let s = $state<LauncherSettings>(
-    app.settings ? { ...app.settings } : { language: "system", afterLaunch: "minimize", parallelDownloads: 6, defaultMemoryMb: 4096, lastPack: null },
+    app.settings ? { ...app.settings } : { language: "system", afterLaunch: "minimize", parallelDownloads: 6, downloadLimitKbps: 0, defaultMemoryMb: 4096, lastPack: null },
   );
 
   async function save() {
@@ -31,6 +31,7 @@
     void save();
   }
 
+  const speedOptions = [0, 1000, 2000, 5000, 10000, 20000, 50000];
   const ramOptions = [2048, 3072, 4096, 6144, 8192, 10240, 12288, 16384];
 </script>
 
@@ -75,6 +76,16 @@
           </div>
           <select id="par" class="input sm sel num" bind:value={s.parallelDownloads} onchange={save}>
             {#each [1, 2, 4, 6, 8, 12, 16] as n (n)}<option value={n}>{n}</option>{/each}
+          </select>
+        </div>
+        <div class="row">
+          <div>
+            <label for="speed">{t("settings.speed")}</label>
+            <div class="sub">{t("settings.speedHint")}</div>
+          </div>
+          <select id="speed" class="input sm sel num" bind:value={s.downloadLimitKbps} onchange={save}>
+            {#if !speedOptions.includes(s.downloadLimitKbps)}<option value={s.downloadLimitKbps}>{s.downloadLimitKbps / 1000} MB/s</option>{/if}
+            {#each speedOptions as k (k)}<option value={k}>{k === 0 ? t("settings.unlimited") : `${k / 1000} MB/s`}</option>{/each}
           </select>
         </div>
       </section>

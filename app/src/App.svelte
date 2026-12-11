@@ -2,6 +2,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { inTauri } from "./lib/api/client";
+  import CrashDialog from "./lib/components/CrashDialog.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import { t } from "./lib/i18n";
@@ -28,7 +29,6 @@
     const n = app.notice;
     if (!n) return null;
     const name = n.packId ? (app.pack(n.packId)?.name ?? n.packId) : "";
-    if (n.text.startsWith("crash:")) return { ...n, text: t("game.crashed", { name, code: n.text.slice(6) }) };
     return { ...n, text: name ? `${name}: ${n.text}` : n.text };
   });
 </script>
@@ -67,6 +67,7 @@
   {:else}
     <Welcome />
   {/if}
+  {#if app.crash && signedIn}<CrashDialog exit={app.crash} />{/if}
   {#if !inTauri}<p class="preview">{t("m0.browser")}</p>{/if}
 </div>
 

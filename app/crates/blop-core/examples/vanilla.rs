@@ -74,6 +74,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             cancel: CancellationToken::new(),
             job_id: 1,
             concurrency: 4,
+            limit: None,
         };
         let java = blop_core::java::adoptium::ensure_runtime(&dl, &paths, 21).await?;
         let out = std::process::Command::new(&java).arg("-version").output()?;
@@ -98,6 +99,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         cancel: CancellationToken::new(),
         job_id: 1,
         concurrency: 16,
+        limit: None,
     };
     let env = Env::current();
 
