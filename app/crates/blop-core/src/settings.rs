@@ -43,15 +43,23 @@ impl Default for Settings {
 
 impl Settings {
     /// Missing or unreadable file → defaults (a broken settings file must not block playing).
+    /// Never save what this returns for a broken file: use [`Settings::load_checked`] before writing.
     pub fn load(paths: &Paths) -> Self {
-        std::fs::read(paths.settings_file())
-            .ok()
-            .and_then(|b| {
-                serde_json::from_slice(&b)
-                    .map_err(|e| tracing::warn!("settings.json ignored: {e}"))
-                    .ok()
-            })
-            .unwrap_or_default()
+        Self::load_checked(paths).ok().flatten().unwrap_or_default()
+    }
+
+    /// `Ok(None)` = no file yet; `Err` = the file exists but cannot be read or parsed (keep it untouched).
+    pub fn load_checked(paths: &Paths) -> Result<Option<Self>> {
+        let path = paths.settings_file();
+        match std::fs::read(&path) {
+            Ok(b) => {
+                Ok(Some(serde_json::from_slice(&b).inspect_err(|e| {
+                    tracing::warn!("settings.json unreadable: {e}")
+                })?))
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(crate::Error::io_at(&path, e)),
+        }
     }
 
     pub fn save(&self, paths: &Paths) -> Result<()> {

@@ -105,3 +105,12 @@ fn relative_asset_urls_resolve_against_the_catalog() {
         "https://cdn.example.com/x.png"
     );
 }
+
+#[test]
+fn damaged_settings_are_reported_not_reset() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = blop_core::paths::Paths::new(dir.path());
+    std::fs::write(paths.settings_file(), b"{ broken").unwrap();
+    assert!(blop_core::settings::Settings::load_checked(&paths).is_err());
+    assert_eq!(std::fs::read(paths.settings_file()).unwrap(), b"{ broken");
+}

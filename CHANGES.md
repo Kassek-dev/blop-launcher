@@ -15,6 +15,7 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   pack-builder `release --minor` → 1.2.0, launcher aktualizuje (−Lithium, +FerriteCore, changelog); naprawa uszkodzonego moda, usunięcie
   obcego jara, wyłączenie/włączenie moda opcjonalnego, zachowanie configów zmienionych przez gracza; gra offline z kopii katalogu.
 - Narzędzia dev: `--example pack -- list | play <id> [--full] [--no-launch] | optional …`.
+- Anty-rollback „fail closed” (uwaga z przeglądu bezpieczeństwa): serial także w `cache/catalog.serial`, liczy się wyższy; nieczytelny `settings.json` nie jest nadpisywany.
 - Do zrobienia: test w aplikacji (właściciel), Windows; wspólny cache modów — po MVP.
 
 ---

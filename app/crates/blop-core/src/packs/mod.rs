@@ -57,19 +57,39 @@ pub async fn load_catalog(
     url: &str,
     keys: &TrustedKeys,
 ) -> Result<(Catalog, bool)> {
-    let mut settings = crate::settings::Settings::load(paths);
+    // Anti-rollback serial: the higher of settings.json and cache/catalog.serial, so a damaged or reset
+    // settings file cannot lower it (fail closed); an unreadable settings.json is never overwritten.
+    let settings = crate::settings::Settings::load_checked(paths);
     let cache = paths.root().join("cache");
+    let serial_file = cache.join("catalog.serial");
+    let file_serial = std::fs::read_to_string(&serial_file)
+        .ok()
+        .and_then(|t| t.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    let seen = file_serial.max(
+        settings
+            .as_ref()
+            .ok()
+            .and_then(|s| s.as_ref())
+            .map_or(0, |s| s.seen_catalog_serial),
+    );
     let (cat_file, sig_file) = (cache.join("catalog.json"), cache.join("catalog.json.sig"));
     let sig_url = format!("{url}.sig");
     match tokio::try_join!(http.get_bytes(url), http.get_bytes(&sig_url)) {
         Ok((bytes, sig)) => {
-            let mut catalog = verify_catalog(keys, &bytes, &sig, settings.seen_catalog_serial)?;
+            let mut catalog = verify_catalog(keys, &bytes, &sig, seen)?;
             absolutize(&mut catalog, url);
             crate::instance::write_atomic(&cat_file, &bytes)?;
             crate::instance::write_atomic(&sig_file, &sig)?;
-            if catalog.serial > settings.seen_catalog_serial {
-                settings.seen_catalog_serial = catalog.serial;
-                settings.save(paths)?;
+            if catalog.serial > file_serial {
+                crate::instance::write_atomic(&serial_file, catalog.serial.to_string().as_bytes())?;
+            }
+            if let Ok(found) = settings {
+                let mut s = found.unwrap_or_default();
+                if catalog.serial > s.seen_catalog_serial {
+                    s.seen_catalog_serial = catalog.serial;
+                    s.save(paths)?;
+                }
             }
             Ok((catalog, false))
         }
@@ -77,7 +97,7 @@ pub async fn load_catalog(
             tracing::warn!("catalog unreachable, using cached copy: {e}");
             let bytes = std::fs::read(&cat_file).map_err(|e| Error::io_at(&cat_file, e))?;
             let sig = std::fs::read(&sig_file).map_err(|e| Error::io_at(&sig_file, e))?;
-            let mut catalog = verify_catalog(keys, &bytes, &sig, 0)?;
+            let mut catalog = verify_catalog(keys, &bytes, &sig, seen)?;
             absolutize(&mut catalog, url);
             Ok((catalog, true))
         }
