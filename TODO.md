@@ -9,7 +9,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 1. [x] Etap 8: architektura — ADR-0006/0007/0008, `schemas/` + `tools/schemas.py`, app-structure, vps-server, pack-builder, data-flows, ci-release, implementation-readiness.
 2. [x] M0 (2026-12-11): szkielet `app/` (Tauri 2 + Svelte 5 + `blop-core`), `server/` (dev-stack `dev.sh`), pack-builder, `ci.yml` — CI zielone (Linux + Windows), S-1 ✅, S-3 🟡.
-3. [~] M1 — S-4 ✅ (Mojang + Adoptium) i S-5 ✅ na Linuksie; Windows: instalacja Javy (Mojang + Adoptium) i gry ✅ w workflow `spike-install` (bez uruchomienia gry). 🧑 Do sprawdzenia przez właściciela: panel „Uruchom vanilla (dev)” (`npm run tauri dev` w `app/`) oraz start gry na Windows. Zakres: `blop-core` http/download/meta/java/launch, spike'i S-4 (runtime Mojanga) i S-5 (uruchomienie 1.21.4) — plan w `implementation-readiness.md`.
+3. [x] M1 — S-4 ✅ (Mojang + Adoptium) i S-5 ✅ na Linuksie i Windows; panel dev przetestowany przez właściciela (2026-12-11). Zakres: `blop-core` http/download/meta/java/launch, spike'i S-4 (runtime Mojanga) i S-5 (uruchomienie 1.21.4) — plan w `implementation-readiness.md`.
 3a. [ ] 🧑 Infrastruktura — **niepotrzebna do M0–M5** (dev w `compose.dev.yaml`): klucz API CurseForge od M3 (tylko mody z CF); subdomeny `auth.`/`packs.`, VM Debian 13 + Docker, TCP 80/443 przez WireGuard i maszyna serwera gry przed M6 (beta).
 4. [x] Etap 7: typografia v0.2 + makiety v2 wszystkich widoków (kanwa, strona „v2”; kopia `wiki/05-design/mockups/v2-views/`). Właściciel: bez uwag (2026-12-11).
 5. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).

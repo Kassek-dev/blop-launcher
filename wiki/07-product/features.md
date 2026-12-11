@@ -51,6 +51,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | po MVP |
 | F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ |
 | F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ częściowo (Przegląd, Zmiany, Ustawienia) |
+| F-29 | „Otwórz folder paczki” — otwiera `instances/<pack-id>/.minecraft` w menedżerze plików (zrzuty, światy, własne resourcepacki) | Should | V-04 | R-08 | ✅ |
 
 Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 

@@ -4,7 +4,7 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-11 · Etap 9 — M1 (w toku)
+## 2026-12-11 · Etap 9 — M1 ✅
 - `blop-core`: `http` (rustls+ring, retry), `download` (równoległe, sha1, `.part` → rename, anulowanie), `meta` (manifest v2, version JSON,
   reguły, scalanie `inheritsFrom`, assety), `java` (runtime Mojanga z all.json, linki), `launch` (komenda, offline UUID, proces z logiem), `install`.
 - **S-4 ✅ / S-5 ✅ (Linux)**: Java 21 (137 plików) + 1.21.4 (4113 plików) w 47 s; gra startuje (dźwięk, tekstury), wyjście kodem 0; ponowna weryfikacja 3 s.
@@ -15,7 +15,8 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - Wiki: wyniki S-4/S-5 (`implementation-readiness`), szczegóły formatów (`mc-java-runtime`, `mc-launch-process`; log gry w XML log4j).
 - Windows (CI, `spike-install`): Java Mojanga + gra w 23 s, ponowna weryfikacja 2,3 s, Adoptium zip ✅.
 - Rozpakowywanie tar: odrzucamy dowiązania wychodzące poza folder runtime (uwaga z przeglądu bezpieczeństwa).
-- Do zrobienia: kliknięcie panelu w UI i start gry na Windows (właściciel).
+- ✅ Właściciel przetestował panel „Uruchom vanilla (dev)” — działa.
+- Ustalenie: folder danych bez zmian (`%APPDATA%\blop-launcher`, `~/.local/share/blop-launcher`), podfolder `instances/`; nowa funkcja F-29 „Otwórz folder paczki”.
 
 ---
 

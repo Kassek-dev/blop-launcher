@@ -37,7 +37,7 @@ pobierać tych samych plików dla każdej paczki.
   nowsze (1.19+) — osobne wpisy bibliotek z klasyfikatorem `natives-<os>` i `rules`, LWJGL sam rozpakowuje.
   ⚠️ do weryfikacji, od której wersji dokładnie.
 
-### Układ katalogów (propozycja, wzorowana na `.minecraft`)
+### Układ katalogów (zatwierdzony 2026-12-11, wzorowany na Modrinth App; zaimplementowany w `blop-core::paths`)
 ```
 <data>/
   shared/
@@ -65,6 +65,8 @@ pobierać tych samych plików dla każdej paczki.
 
 - [x] Lokalizacja `<data>` → Windows `%APPDATA%\blop-launcher`, Linux `$XDG_DATA_HOME/blop-launcher` (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 - [x] Czy pozwalamy graczowi zmienić folder danych? → **nie** (stała lokalizacja per system), 2026-12-11.
+- [x] Linux: `~/.local/share` (XDG) zamiast widocznego `~/blop-launcher` → **XDG**; podfolder paczek nazywa się **`instances`** jak w Modrinth/CurseForge/Prism (potwierdzone przez właściciela po teście M1, 2026-12-11). Łatwy dostęp: F-29 „Otwórz folder paczki”.
+- [x] Gdzie instaluje się sam program? → osobno od danych: Windows NSIS `%LOCALAPPDATA%\Programs\Blop Launcher`, Linux AppImage dowolnie / .deb i AUR `/usr/bin` — aktualizacja ani odinstalowanie nie ruszają światów.
 
 ## Powiązane
 
