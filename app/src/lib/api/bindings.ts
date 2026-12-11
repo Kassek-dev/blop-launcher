@@ -228,8 +228,10 @@ export type LauncherSettings = LauncherSettings_Serialize | LauncherSettings_Des
 export type LauncherSettings_Deserialize = {
 	/**  system | pl | en */
 	language: string,
-	/**  minimize | keep | close */
+	/**  minimize | hide (tray) | keep | close */
 	afterLaunch: string,
+	/**  quit | tray */
+	onClose: string,
 	/**  1–16 */
 	parallelDownloads: number,
 	/**  KB/s, 0 = unlimited */
@@ -241,14 +243,49 @@ export type LauncherSettings_Deserialize = {
 export type LauncherSettings_Serialize = {
 	/**  system | pl | en */
 	language: string,
-	/**  minimize | keep | close */
+	/**  minimize | hide (tray) | keep | close */
 	afterLaunch: string,
+	/**  quit | tray */
+	onClose: string,
 	/**  1–16 */
 	parallelDownloads: number,
 	/**  KB/s, 0 = unlimited */
 	downloadLimitKbps: number,
 	defaultMemoryMb: number,
 	lastPack: string | null,
+};
+
+/**  One file of the pack for the Mods tab. */
+export type ModView = ModView_Serialize | ModView_Deserialize;
+
+/**  One file of the pack for the Mods tab. */
+export type ModView_Deserialize = {
+	name: string,
+	file: string,
+	/**  mods | resourcepacks | shaderpacks | other (from the path) */
+	kind: string,
+	/**  modrinth | curseforge | direct */
+	source: string,
+	/**  Project page on Modrinth / CurseForge (only built from safe ids). */
+	pageUrl?: string | null,
+	size: number | null,
+	optional: boolean,
+	enabled: boolean,
+};
+
+/**  One file of the pack for the Mods tab. */
+export type ModView_Serialize = {
+	name: string,
+	file: string,
+	/**  mods | resourcepacks | shaderpacks | other (from the path) */
+	kind: string,
+	/**  modrinth | curseforge | direct */
+	source: string,
+	/**  Project page on Modrinth / CurseForge (only built from safe ids). */
+	pageUrl: string | null,
+	size: number | null,
+	optional: boolean,
+	enabled: boolean,
 };
 
 export type OptionalFile = OptionalFile_Serialize | OptionalFile_Deserialize;
@@ -305,6 +342,8 @@ export type PackDetails_Deserialize = {
 	jvmArgs: string[],
 	changelog: ChangelogView_Deserialize[],
 	optional: OptionalFile_Deserialize[],
+	/**  Every file of the pack (Mods tab, F-25). */
+	mods: ModView_Deserialize[],
 	settings: PackSettings_Deserialize,
 };
 
@@ -328,6 +367,8 @@ export type PackDetails_Serialize = {
 	jvmArgs: string[],
 	changelog: ChangelogView_Serialize[],
 	optional: OptionalFile_Serialize[],
+	/**  Every file of the pack (Mods tab, F-25). */
+	mods: ModView_Serialize[],
 	settings: PackSettings_Serialize,
 };
 
@@ -428,6 +469,8 @@ export type SessionInfo = {
 
 export type SystemInfo = {
 	totalMemoryMb: number,
+	/**  A system tray exists (F-23 options are offered only then). */
+	tray: boolean,
 };
 
 /**  Text in both UI languages (English falls back to Polish). */

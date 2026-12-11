@@ -28,7 +28,7 @@ export type Route =
   | { name: "login" }
   | { name: "register"; invite?: string }
   | { name: "start" }
-  | { name: "server"; id: string; tab: "overview" | "changes" | "settings" }
+  | { name: "server"; id: string; tab: "overview" | "mods" | "changes" | "settings" }
   | { name: "settings" };
 
 export type Status = ServerStatusView | null | "loading";
@@ -146,8 +146,10 @@ class AppState {
     try {
       this.lastStart = await packs.play(packId, repair);
       this.running = packId;
-      if ((this.settings?.afterLaunch ?? "minimize") === "minimize") void windowControls.minimize();
-      else if (this.settings?.afterLaunch === "close") void windowControls.close();
+      const after = this.settings?.afterLaunch ?? "minimize";
+      if (after === "minimize") void windowControls.minimize();
+      else if (after === "hide") void windowControls.hide();
+      else if (after === "close") void windowControls.close();
       void this.loadCatalog();
     } catch (e) {
       if (!(e instanceof CoreError && e.code === "cancelled")) this.notice = { packId, text: describe(e), kind: "error" };
@@ -165,6 +167,9 @@ class AppState {
     // Normal exit: stay in the background like the game left it; a crash brings the launcher back with the dialog.
     if (e.crash) {
       this.crash = e;
+      void windowControls.restore();
+    } else if (this.settings?.afterLaunch === "hide") {
+      // Hidden in the tray: nothing would bring the launcher back otherwise (V-09).
       void windowControls.restore();
     }
   }

@@ -43,9 +43,11 @@ export async function appInfo(): Promise<AppInfo | null> {
 }
 
 export const windowControls = {
+  hide: () => inTauri && getCurrentWindow().hide(),
   restore: async () => {
     if (!inTauri) return;
     const w = getCurrentWindow();
+    await w.show();
     await w.unminimize();
     await w.setFocus();
   },
@@ -55,6 +57,7 @@ export const windowControls = {
 };
 
 export type {
+  ModView,
   UpdateInfo_Serialize as UpdateInfo,
   CrashInfo,
   GameExited_Serialize as GameExited,

@@ -52,7 +52,8 @@ połączone w jeden `app` (npm ci → svelte-check → vitest → vite build →
 ### Sekrety
 | Sekret | Gdzie | Uwagi |
 |--------|-------|-------|
-| `TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)` | GitHub Secrets | podpis aktualizacji (minisign); klucz publiczny w `tauri.conf.json` |
+| `TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)` | GitHub Secrets (ustawione 2026-12-11) | podpis aktualizacji (minisign); oryginał + hasło u właściciela w `~/.tauri/blop-updater.*` (0600) — **kopia zapasowa obowiązkowa**: utrata = koniec auto-update dla zainstalowanych launcherów |
+| `TAURI_UPDATER_PUBKEY` | GitHub Variables (ustawione 2026-12-11) | klucz publiczny, wstrzykiwany do buildu przez `tauri.release.json` |
 | `AUR_SSH_PRIVATE_KEY` | GitHub Secrets | M6 |
 | `catalog-signing.key` | **tylko serwer** (`server/data/secrets/`) | nigdy w CI; publiczny klucz + `keyId` w kodzie launchera |
 | `CURSEFORGE_API_KEY` | tylko serwer | pack-builder |

@@ -33,6 +33,9 @@ pub struct Settings {
     /// minimize | hide | keep | close (hide = tray, after the MVP)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after_launch: Option<String>,
+    /// quit | tray
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on_close: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub download: Option<DownloadSettings>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -52,6 +55,7 @@ impl Default for Settings {
             schema_version: 1,
             language: None,
             after_launch: None,
+            on_close: None,
             download: None,
             defaults: None,
             last_pack: None,

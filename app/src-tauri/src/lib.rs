@@ -3,6 +3,7 @@
 mod commands;
 mod events;
 mod state;
+mod tray;
 mod updater;
 
 use state::AppState;
@@ -83,10 +84,7 @@ pub fn run() {
     tauri::Builder::default()
         // Must be the first plugin: a second launch (e.g. a clicked blop:// link) is forwarded here.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.set_focus();
-            }
+            tray::show_main(app);
             for arg in argv {
                 handle_url(app, &arg);
             }
@@ -98,9 +96,15 @@ pub fn run() {
         .manage(AppState::from_build_config())
         .manage(PendingInvite::default())
         .invoke_handler(builder.invoke_handler())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                tray::on_close_requested(window, api);
+            }
+        })
         .setup(move |app| {
             builder.mount_events(app)?;
             updater::spawn_checks(app.handle().clone());
+            tray::create(app.handle());
             use tauri_plugin_deep_link::DeepLinkExt;
             // Linux/Windows outside an installer (dev, AppImage): register blop:// at runtime (S-9).
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]

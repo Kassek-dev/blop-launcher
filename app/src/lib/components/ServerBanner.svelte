@@ -6,7 +6,7 @@
   import PackArt from "./PackArt.svelte";
   import ServerStatus from "./ServerStatus.svelte";
 
-  type Tab = "overview" | "changes" | "settings";
+  type Tab = "overview" | "mods" | "changes" | "settings";
   let { details, tab, onTab }: { details: PackDetails; tab: Tab; onTab: (t: Tab) => void } = $props();
 
   const id = $derived(details.id);
@@ -16,6 +16,7 @@
   const loaderName = $derived(details.loader === "neoforge" ? "NeoForge" : details.loader === "fabric" ? "Fabric" : details.loader);
   const tabs: { id: Tab; key: Key }[] = [
     { id: "overview", key: "server.tabOverview" },
+    { id: "mods", key: "server.tabMods" },
     { id: "changes", key: "server.tabChanges" },
     { id: "settings", key: "server.tabSettings" },
   ];

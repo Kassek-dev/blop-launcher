@@ -1,6 +1,6 @@
 <!-- V-07 launcher settings: language, after launch, downloads, default RAM, Java, about, account. -->
 <script lang="ts">
-  import { appInfo, type LauncherSettings, launcher, openUrl, updates } from "../api/client";
+  import { appInfo, type LauncherSettings, launcher, openUrl, type SystemInfo, updates } from "../api/client";
   import Avatar from "../components/Avatar.svelte";
   import { setLang, t } from "../i18n";
   import { app, describe } from "../state/app.svelte";
@@ -10,7 +10,7 @@
   let saved = $state(false);
   // svelte-ignore state_referenced_locally
   let s = $state<LauncherSettings>(
-    app.settings ? { ...app.settings } : { language: "system", afterLaunch: "minimize", parallelDownloads: 6, downloadLimitKbps: 0, defaultMemoryMb: 4096, lastPack: null },
+    app.settings ? { ...app.settings } : { language: "system", afterLaunch: "minimize", onClose: "quit", parallelDownloads: 6, downloadLimitKbps: 0, defaultMemoryMb: 4096, lastPack: null },
   );
 
   async function save() {
@@ -30,6 +30,12 @@
     s.language = l;
     void save();
   }
+
+  let system = $state<SystemInfo | null>(null);
+  launcher
+    .system()
+    .then((x) => (system = x))
+    .catch(() => {});
 
   let checking = $state(false);
   async function checkNow() {
@@ -73,10 +79,23 @@
           </div>
           <select id="after" class="input sm sel" bind:value={s.afterLaunch} onchange={save}>
             <option value="minimize">{t("settings.afterMinimize")}</option>
+            {#if system?.tray || s.afterLaunch === "hide"}<option value="hide">{t("settings.afterTray")}</option>{/if}
             <option value="keep">{t("settings.afterKeep")}</option>
             <option value="close">{t("settings.afterClose")}</option>
           </select>
         </div>
+        {#if system?.tray || s.onClose === "tray"}
+          <div class="row">
+            <div>
+              <label for="close">{t("settings.onClose")}</label>
+              <div class="sub">{t("settings.onCloseHint")}</div>
+            </div>
+            <select id="close" class="input sm sel" bind:value={s.onClose} onchange={save}>
+              <option value="quit">{t("settings.closeQuit")}</option>
+              <option value="tray">{t("settings.closeTray")}</option>
+            </select>
+          </div>
+        {/if}
       </section>
 
       <section class="grp">

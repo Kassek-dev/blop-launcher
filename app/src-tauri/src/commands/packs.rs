@@ -437,7 +437,81 @@ pub struct PackDetails {
     pub jvm_args: Vec<String>,
     pub changelog: Vec<ChangelogView>,
     pub optional: Vec<OptionalFile>,
+    /// Every file of the pack (Mods tab, F-25).
+    pub mods: Vec<ModView>,
     pub settings: PackSettings,
+}
+
+/// One file of the pack for the Mods tab.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ModView {
+    pub name: String,
+    pub file: String,
+    /// mods | resourcepacks | shaderpacks | other (from the path)
+    pub kind: String,
+    /// modrinth | curseforge | direct
+    pub source: String,
+    /// Project page on Modrinth / CurseForge (only built from safe ids).
+    pub page_url: Option<String>,
+    pub size: f64,
+    pub optional: bool,
+    pub enabled: bool,
+}
+
+/// Slugs and ids from the manifest end up in a URL: allow only `[a-z0-9_-]`.
+fn safe_id(id: &str) -> Option<&str> {
+    (!id.is_empty()
+        && id.len() <= 100
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_'))
+    .then_some(id)
+}
+
+fn mod_view(f: &packs::FileEntry, choices: &std::collections::BTreeMap<String, bool>) -> ModView {
+    use packs::Source;
+    let file = f.path.rsplit('/').next().unwrap_or(&f.path).to_string();
+    let top = f.path.split('/').next().unwrap_or_default();
+    let kind = if matches!(top, "mods" | "resourcepacks" | "shaderpacks") {
+        top
+    } else {
+        "other"
+    };
+    let (source, page_url) = match &f.source {
+        Source::Modrinth {
+            project_id, slug, ..
+        } => {
+            let id = slug
+                .as_deref()
+                .and_then(safe_id)
+                .or_else(|| safe_id(&project_id.to_lowercase()).map(|_| project_id.as_str()));
+            (
+                "modrinth",
+                id.map(|id| format!("https://modrinth.com/project/{id}")),
+            )
+        }
+        Source::Curseforge { slug, .. } => (
+            "curseforge",
+            slug.as_deref()
+                .and_then(safe_id)
+                .map(|s| format!("https://www.curseforge.com/minecraft/mc-mods/{s}")),
+        ),
+        Source::Direct => ("direct", None),
+    };
+    ModView {
+        name: f.name.clone().unwrap_or_else(|| file.clone()),
+        file,
+        kind: kind.into(),
+        source: source.into(),
+        page_url,
+        size: f.size as f64,
+        optional: f.optional.is_some(),
+        enabled: f
+            .optional
+            .as_ref()
+            .is_none_or(|o| sync::optional_enabled(&f.path, o.default, choices)),
+    }
 }
 
 /// Everything the server tabs show; the manifest is fetched (and cached by hash) even before installing.
@@ -515,6 +589,15 @@ pub async fn pack_details(
                 })
             })
             .collect(),
+        mods: {
+            let mut m: Vec<ModView> = manifest
+                .files
+                .iter()
+                .map(|f| mod_view(f, &choices))
+                .collect();
+            m.sort_by_key(|x| (x.kind != "mods", x.name.to_lowercase()));
+            m
+        },
         settings: PackSettings {
             memory_mb: s.memory_mb,
             jvm_args: s.jvm_args.clone(),
@@ -689,4 +772,19 @@ pub fn pack_open_crash_reports(
     app.opener()
         .open_path(dir.display().to_string(), None::<&str>)
         .map_err(|e| AppError::new("io", e.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_id;
+
+    #[test]
+    fn only_safe_ids_reach_urls() {
+        assert_eq!(safe_id("sodium"), Some("sodium"));
+        assert_eq!(safe_id("fabric-api_2"), Some("fabric-api_2"));
+        assert_eq!(safe_id("../evil"), None);
+        assert_eq!(safe_id("a?b=c"), None);
+        assert_eq!(safe_id(""), None);
+        assert_eq!(safe_id("Sodium"), None);
+    }
 }

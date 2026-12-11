@@ -13,8 +13,10 @@ use crate::state::AppState;
 pub struct LauncherSettings {
     /// system | pl | en
     pub language: String,
-    /// minimize | keep | close
+    /// minimize | hide (tray) | keep | close
     pub after_launch: String,
+    /// quit | tray
+    pub on_close: String,
     /// 1–16
     pub parallel_downloads: u32,
     /// KB/s, 0 = unlimited
@@ -33,6 +35,7 @@ pub fn settings_get(state: State<'_, AppState>) -> Result<LauncherSettings, AppE
     Ok(LauncherSettings {
         language: s.language.clone().unwrap_or_else(|| "system".into()),
         after_launch: s.after_launch.clone().unwrap_or_else(|| "minimize".into()),
+        on_close: s.on_close.clone().unwrap_or_else(|| "quit".into()),
         parallel_downloads: s.parallel_downloads() as u32,
         download_limit_kbps: s.download.as_ref().and_then(|d| d.limit_k_bps).unwrap_or(0),
         default_memory_mb: s.default_memory_mb(),
@@ -54,11 +57,15 @@ pub fn settings_set(
     if !["system", "pl", "en"].contains(&settings.language.as_str()) {
         return Err(AppError::new("data", "language"));
     }
-    if !["minimize", "keep", "close"].contains(&settings.after_launch.as_str()) {
+    if !["minimize", "hide", "keep", "close"].contains(&settings.after_launch.as_str()) {
         return Err(AppError::new("data", "afterLaunch"));
+    }
+    if !["quit", "tray"].contains(&settings.on_close.as_str()) {
+        return Err(AppError::new("data", "onClose"));
     }
     s.language = Some(settings.language);
     s.after_launch = Some(settings.after_launch);
+    s.on_close = Some(settings.on_close);
     s.download
         .get_or_insert_with(DownloadSettings::default)
         .parallel = Some(settings.parallel_downloads.clamp(1, 16));
@@ -72,6 +79,8 @@ pub fn settings_set(
 #[serde(rename_all = "camelCase")]
 pub struct SystemInfo {
     pub total_memory_mb: u32,
+    /// A system tray exists (F-23 options are offered only then).
+    pub tray: bool,
 }
 
 #[tauri::command]
@@ -80,5 +89,6 @@ pub fn system_info() -> SystemInfo {
     sys.refresh_memory();
     SystemInfo {
         total_memory_mb: (sys.total_memory() / (1024 * 1024)) as u32,
+        tray: crate::tray::available(),
     }
 }

@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 9 — M6: klucze wydań · po MVP: zakładka Mody, zasobnik
+- Decyzje właściciela: beta jako zwykłe wydania `0.x`; klucz podpisu aktualizacji generuje Claude.
+- Klucz updatera (minisign, z losowym hasłem) wygenerowany w `~/.tauri/blop-updater.key` (+ `.pub`, `.password`, prawa 0600, poza repo),
+  sprawdzony podpisem testowym; ustawione `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (sekrety) i
+  `TAURI_UPDATER_PUBKEY` (zmienna) w repo GitHub. Właściciel musi zrobić kopię zapasową tych plików.
+- `release.yml`: akcje przypięte do SHA, Dependabot dla akcji (otworzył 5 PR-ów z głównymi wersjami — nie scalone).
+- F-25 zakładka „Mody”: wszystkie pliki paczki z wyszukiwarką, filtrem typu, źródłem (Modrinth/CurseForge/Blop), rozmiarem, stanem
+  opcjonalnych i linkiem do strony projektu (URL tylko z bezpiecznych identyfikatorów, test).
+- F-23 zasobnik: ikona z menu Pokaż/Zakończ, „Po uruchomieniu gry: schowaj do zasobnika” (okno wraca po zamknięciu gry),
+  „Zamknięcie okna: schowaj do zasobnika / zakończ” (`onClose` ze schematu); drugie uruchomienie pokazuje ukryte okno; bez zasobnika
+  (Linux bez StatusNotifier) opcje są ukryte. Sprawdzone na żywo (KDE Wayland/XWayland).
+- `features.md`: F-09, F-11 oznaczone jako zrobione (były w M3/M5).
+
 ## 2026-12-11 · Etap 9 — M6 (w toku): self-update i pipeline wydań
 - Updater (`src-tauri/src/updater.rs`, `tauri-plugin-updater` 2.14): sprawdzanie przy starcie i co 6 h, pobieranie w tle
   (AppImage, NSIS), instalacja po „Uruchom ponownie” lub przy zamknięciu launchera; .deb/AUR — tylko informacja z linkiem do
