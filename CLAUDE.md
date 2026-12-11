@@ -33,11 +33,13 @@ blop-launcher/        (lokalny folder: mcblop/)
 │   ├── 07-product/    ← widoki, funkcjonalności, zakres MVP
 │   └── 08-architecture/ ← architektura aplikacji, serwera VPS, przepływy danych
 ├── app/               ← kod launchera: Tauri 2 + Svelte 5, crate `blop-core` (etap 9; struktura: wiki/08-architecture/app-structure.md)
-├── server/            ← stack serwera: docker compose (Caddy, Drasl, dev: serwer MC) — etap 9 (ADR-0007)
+├── server/            ← stack serwera: docker compose (Caddy, Drasl, dev: serwer MC); lokalnie `server/dev.sh up|seed|smoke|game` (ADR-0007)
 ├── schemas/           ← JSON Schema kontraktów (catalog, manifest, podpis, instance, settings, pack.toml) + examples/ (ADR-0006)
 ├── tools/wiki.py      ← narzędzie do wiki: check / index / new
 ├── tools/schemas.py   ← walidacja schematów i przykładów: check
-├── tools/pack-builder/ ← CLI admina (TypeScript/Node) — etap 9
+├── tools/design_tokens.py ← generuje app/src/lib/design/tokens.css z wiki/05-design/design-tokens.json (--check w CI)
+├── tools/pack-builder/ ← CLI admina (TypeScript, Node ≥ 24 bez kompilacji): keygen/init/add/release/verify
+├── .github/workflows/ci.yml ← testy: docs, core (Linux+Windows), app, pack-builder, server (smoke dev-stacku)
 └── .claude/
     ├── skills/wiki/            ← skill: tworzenie i aktualizacja stron wiki wg konwencji
     ├── skills/discovery-loop/  ← skill: pętla pytań i odpowiedzi (widoki, funkcje, design)
@@ -69,7 +71,8 @@ Aktualny stan i kolejne kroki: **zawsze w [TODO.md](TODO.md)**.
    - dopisz wpis na górze `CHANGES.md` (data, co zrobiono, decyzje, otwarte kwestie),
    - zaktualizuj `TODO.md` (odhacz, przesuń, dodaj nowe),
    - uruchom `python3 tools/wiki.py index && python3 tools/wiki.py check` — musi przejść bez błędów;
-     przy zmianach w `schemas/` także `python3 tools/schemas.py check`.
+     przy zmianach w `schemas/` także `python3 tools/schemas.py check`; przy zmianach w kodzie — testy danego modułu
+     (`cargo test -p blop-core`, `npm test` w `app/` i `tools/pack-builder/`).
 4. **Decyzje** (technologia, format manifestu, zakres MVP itp.) zapisuj jako ADR w
    `wiki/01-project/decisions/` (szablon `wiki/_templates/adr.md`). Nie podejmuj decyzji należących do
    właściciela bez pytania — przedstaw opcje z rekomendacją.

@@ -1,0 +1,6 @@
+# Normalize line endings; signed/hashed artifacts must stay byte-exact on every OS (ADR-0006).
+* text=auto eol=lf
+schemas/examples/** -text
+*.png binary
+*.ico binary
+*.woff2 binary

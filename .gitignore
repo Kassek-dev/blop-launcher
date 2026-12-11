@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!server/.env.dev
 *.key
 *.pem
 
@@ -16,11 +17,12 @@ Thumbs.db
 __pycache__/
 *.pyc
 
-# build outputs (fill in after stack decision)
+# build outputs
 node_modules/
 target/
 dist/
 build/
+app/src-tauri/gen/
 
 # server runtime data (volumes, secrets)
 server/data/

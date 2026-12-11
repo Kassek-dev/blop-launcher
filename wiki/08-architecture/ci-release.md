@@ -31,6 +31,10 @@ brak certyfikatu podpisu Windows (SmartScreen — opisany w instrukcji instalacj
 | `pack-builder` | `tools/pack-builder/**`, `schemas/**` | `npm ci`, `tsc --noEmit`, `vitest` |
 | `server` | `server/**` | `docker compose config`, `caddy validate`, smoke test dev-stacku (opcjonalnie) |
 
+Stan (M0, 2026-12-11): `.github/workflows/ci.yml` zaimplementowany (filtr ścieżek `dorny/paths-filter`); job `ui` i `app-build`
+połączone w jeden `app` (npm ci → svelte-check → vitest → vite build → clippy workspace → bindings → `tauri build --debug --no-bundle`);
+`docs` sprawdza też `tools/design_tokens.py --check`; `server` uruchamia dev-stack i `dev.sh smoke`. `release.yml` — M6.
+
 ### `release.yml` (tag `v*.*.*`)
 1. Sprawdzenie zgodności wersji: tag = `app/src-tauri/tauri.conf.json` = `Cargo.toml` = `package.json` (skrypt `tools/bump-version`).
 2. Macierz `tauri-apps/tauri-action`:

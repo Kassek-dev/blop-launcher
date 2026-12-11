@@ -4,7 +4,11 @@ Launcher do **Minecraft: Java Edition** dla grupy znajomych: instalujesz, loguje
 offline), wybierasz paczkę modów i grasz. Paczki są definiowane na serwerze właściciela, a mody pobierane z
 Modrinth / CurseForge. Launcher sam się aktualizuje z GitHub Releases.
 
-> 🚧 Projekt na etapie przygotowania — baza wiedzy i projektowanie. Kod aplikacji powstanie w `app/`.
+> 🚧 Etap 9 — wdrożenie (kamień M0: szkielet aplikacji, lokalny stack serwera, pack-builder). Gra jeszcze nie działa.
+
+- [app/](app/README.md) — launcher (Tauri 2 + Svelte 5 + Rust)
+- [server/](server/README.md) — stack serwera; lokalnie: `server/dev.sh up`
+- [tools/pack-builder/](tools/pack-builder/README.md) — CLI admina do publikowania serwerów
 
 - [CLAUDE.md](CLAUDE.md) — jak działa projekt i zasady pracy
 - [TODO.md](TODO.md) — etapy i postęp

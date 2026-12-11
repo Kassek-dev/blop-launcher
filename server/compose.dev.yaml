@@ -1,0 +1,62 @@
+# Development override (R-19): same stack on *.localhost with Caddy's local CA,
+# plus a test Minecraft server (profile "game") using authlib-injector against the local Drasl.
+# Use through ./dev.sh, which passes --env-file .env.dev -f compose.yaml -f compose.dev.yaml.
+services:
+  caddy:
+    networks:
+      default:
+        # Containers (the test game server) reach https://auth.localhost and https://packs.localhost through Caddy,
+        # exactly like clients do — Drasl's API-location header redirects authlib-injector to its BaseURL.
+        aliases: [auth.localhost, packs.localhost]
+
+  drasl:
+    ports:
+      - "127.0.0.1:25585:25585"   # direct access for debugging; clients go through https://auth.localhost
+
+  authlib:
+    profiles: [game]
+    extends:
+      file: game/compose.yaml
+      service: authlib
+
+  # Java truststore = JDK defaults + Caddy's local root CA (dev only; production uses Let's Encrypt).
+  truststore:
+    profiles: [game]
+    image: itzg/minecraft-server:java21
+    user: "0"
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        for i in $$(seq 30); do test -f /caddy/caddy/pki/authorities/local/root.crt && break; sleep 1; done;
+        cp "$$(dirname $$(dirname $$(readlink -f $$(command -v java))))/lib/security/cacerts" /trust/cacerts.p12 &&
+        keytool -importcert -noprompt -alias caddy-local -file /caddy/caddy/pki/authorities/local/root.crt
+        -keystore /trust/cacerts.p12 -storepass changeit && chmod 644 /trust/cacerts.p12
+    volumes:
+      - caddy-data:/caddy:ro
+      - truststore:/trust
+    depends_on:
+      caddy:
+        condition: service_started
+    restart: "no"
+
+  minecraft:
+    profiles: [game]
+    extends:
+      file: game/compose.yaml
+      service: minecraft
+    # Inside the Docker network the game server talks to Drasl directly (AUTH_URL in .env.dev: no TLS, no *.localhost).
+    volumes:
+      - ./data/game:/data
+      - truststore:/trust:ro
+    depends_on:
+      authlib:
+        condition: service_completed_successfully
+      truststore:
+        condition: service_completed_successfully
+      caddy:
+        condition: service_started
+
+volumes:
+  authlib:
+  truststore:

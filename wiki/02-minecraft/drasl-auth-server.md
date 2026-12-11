@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-11
 depends_on: [mc-auth-offline]
 related: [ADR-0003, mc-auth-microsoft, vps-server, mc-launch-process]
-sources: [https://github.com/unmojang/drasl, https://github.com/unmojang/drasl/blob/master/doc/configuration.md, https://github.com/unmojang/drasl/blob/master/doc/release-notes.md, https://yushijinhun.github.io/authlib-injector/en/yggdrasil-server-technical-specification.html, https://yushijinhun.github.io/authlib-injector/en/launcher-technical-specification.html, https://github.com/unmojang/drasl/blob/master/api.go, https://github.com/unmojang/drasl/blob/master/main.go, https://github.com/unmojang/drasl/blob/master/doc/usage.md]
+sources: [https://github.com/unmojang/drasl, https://github.com/unmojang/drasl/blob/master/doc/configuration.md, https://github.com/unmojang/drasl/blob/master/doc/release-notes.md, https://yushijinhun.github.io/authlib-injector/en/yggdrasil-server-technical-specification.html, https://yushijinhun.github.io/authlib-injector/en/launcher-technical-specification.html, https://github.com/unmojang/drasl/blob/master/api.go, https://github.com/unmojang/drasl/blob/master/main.go, https://github.com/unmojang/drasl/blob/master/doc/usage.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/api.go, https://github.com/unmojang/drasl/blob/v4.0.2/user.go, https://github.com/yushijinhun/authlib-injector/blob/develop/README.en.md]
 ---
 
 # Drasl — serwer kont Blop (Yggdrasil)
@@ -57,10 +57,21 @@ Posiadanie gry i UUID premium potwierdza osobno `ImportExistingPlayer` + `Requir
   - `PATCH /drasl/api/v3/players/{uuid}` — skin (`skinBase64`, `skinModel`, `deleteSkin`) przez właściciela,
   - `POST /drasl/api/v3/invites` — tylko admin → `{code, url}`; link www: `/web/registration?invite=<kod>`.
 - Ścieżki Yggdrasil: `/authlib-injector/authserver/{authenticate,refresh,validate,invalidate,signout}` (aliasy `/auth/...`).
+- **Potwierdzone na Drasl 4.0.2 w dev-stacku (spike S-1, 2026-12-11, `server/seed/smoke.ts`)**: rejestracja bez kodu → 400
+  „Registration requires an invite.”; z kodem i bez tokenu → 200 + `apiToken`; ponowne użycie kodu → 400 „Invite not found.”;
+  `authenticate` → 200, `validate` → 204, `refresh` → 200 (nowy token); `sessionserver/session/minecraft/join` → 204 i
+  `hasJoined` → 200 z profilem; `POST /drasl/api/v3/login` → 200.
+- **Pierwszy admin**: przy pustej bazie Drasl wypisuje w logach link z kodem zaproszenia („No users found! Here's an invite URL”);
+  rejestracja tym kodem nicku z `DefaultAdmins` daje konto admina (tak robi `server/dev.sh seed`).
+- Konfiguracja 4.x: sekcja `[RegistrationUsernamePassword.CreateNewPlayer]` z `Allow` i `RequireInvite`.
 
 ### Serwer gry
 authlib-injector na serwerze (MC 1.7.10+), dla vanilla 1.16+ argumenty JVM; alternatywnie Loki (wszystkie wersje).
-⚠️ Dokładne komendy w `doc/recipes.md` Drasl — do przeczytania.
+Sprawdzone w M0 (`server/game/compose.yaml`, itzg Fabric 1.21.4, authlib-injector 1.2.8): `-javaagent:authlib-injector.jar=<BaseURL>/authlib-injector`,
+`online-mode=true`, `enforce-secure-profile=false` — serwer startuje i podpina się pod Drasla.
+⚠️ Drasl zwraca nagłówek ALI (`X-Authlib-Injector-API-Location`) wskazujący na `BaseURL`, a authlib-injector **zawsze** za nim podąża
+(brak opcji wyłączenia) — serwer gry musi więc móc otworzyć `BaseURL` (HTTPS z zaufanym certyfikatem), nie wystarczy wewnętrzny `http://drasl:25585`.
+W dev rozwiązane aliasami sieci Dockera i truststore z lokalnym CA Caddy.
 
 ## Wpływ na launcher
 
@@ -74,7 +85,7 @@ authlib-injector na serwerze (MC 1.7.10+), dla vanilla 1.16+ argumenty JVM; alte
 
 - [ ] Czy Microsoft Entra (consumers) działa jako `[[RegistrationOIDC]]` w Drasl (walidacja issuer)? → spike na VPS.
 - [ ] Jak launcher loguje się do konta powiązanego z OIDC (hasło wyłączone; `POST /drasl/api/v3/login` nie działa dla kont OIDC) — po MVP, przy F-15.
-- [x] Rejestracja → **w launcherze**: `POST /drasl/api/v3/users` bez tokenu admina, z `inviteCode` (zweryfikowane w kodzie `master`; potwierdzić na 4.x — S-1) (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
+- [x] Rejestracja → **w launcherze**: `POST /drasl/api/v3/users` bez tokenu admina, z `inviteCode` (zweryfikowane w kodzie `master` i **na 4.0.2 w dev-stacku** — S-1 zaliczony) (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 - [ ] Czy import skina premium do Drasl jest możliwy (nie tylko forward)?
 - [ ] Konfiguracja serwera gry z authlib-injector dla Forge 1.12.2 / NeoForge / Fabric.
 

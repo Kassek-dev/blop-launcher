@@ -1,0 +1,16 @@
+# Drasl 4.x configuration rendered by scripts/init.sh (placeholders: @DOMAIN@, @DRASL_ADMIN@).
+# Reference: https://github.com/unmojang/drasl/blob/v4.0.2/doc/configuration.md
+Domain = "auth.@DOMAIN@"
+BaseURL = "https://auth.@DOMAIN@"
+InstanceName = "Blop"
+ApplicationOwner = "Blop"
+ListenAddress = "0.0.0.0:25585"
+DefaultAdmins = ["@DRASL_ADMIN@"]
+EnableBackgroundEffect = false
+AllowSkins = true
+AllowTextureFromURL = false
+DefaultPreferredLanguage = "pl"
+
+[RegistrationUsernamePassword.CreateNewPlayer]
+Allow = true
+RequireInvite = true

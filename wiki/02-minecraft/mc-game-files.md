@@ -45,7 +45,9 @@ pobierać tych samych plików dla każdej paczki.
     assets/indexes/       # <id>.json
     assets/objects/       # <hh>/<hash>
     versions/<id>/        # <id>.json, <id>.jar
-    runtimes/<component>/ # Java — zob. mc-java-runtime
+  runtimes/<component>/   # Java — zob. mc-java-runtime (ADR-0008)
+  logs/                   # logi launchera (rotacja)
+  settings.json           # ustawienia launchera (schemas/launcher-settings.schema.json)
   instances/<pack-id>/
     .minecraft/           # gameDir: mods/, config/, saves/, resourcepacks/, options.txt
     natives/              # rozpakowane natives (starsze wersje)

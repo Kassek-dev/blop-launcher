@@ -1,0 +1,19 @@
+{
+  "app.name": "Blop Launcher",
+  "titlebar.minimize": "Minimalizuj",
+  "titlebar.maximize": "Maksymalizuj",
+  "titlebar.close": "Zamknij",
+  "m0.title": "Szkielet gotowy",
+  "m0.lead": "To jest kamień M0: powłoka Tauri, rdzeń blop-core i design system. Widoki z makiet przyjdą w M5.",
+  "m0.version": "Wersja",
+  "m0.dataDir": "Folder danych",
+  "m0.catalog": "Katalog serwerów",
+  "m0.keys": "Zaufane klucze katalogu",
+  "m0.noKeys": "brak — uruchom pack-builder keygen",
+  "m0.browser": "Podgląd w przeglądarce — komendy Tauri są niedostępne.",
+  "error.signature": "Lista serwerów ma nieprawidłowy podpis.",
+  "error.hash": "Plik jest uszkodzony (zła suma kontrolna).",
+  "error.data": "Serwer zwrócił nieprawidłowe dane.",
+  "error.io": "Błąd zapisu lub odczytu na dysku.",
+  "error.unknown": "Nieznany błąd."
+}

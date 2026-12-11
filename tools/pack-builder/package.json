@@ -1,0 +1,30 @@
+{
+  "name": "@blop/pack-builder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Blop admin CLI: builds signed catalog and pack manifests from pack.toml (ADR-0006).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "pack-builder": "src/cli.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "pb": "node src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "commander": "^15.1.0",
+    "smol-toml": "^1.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

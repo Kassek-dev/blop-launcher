@@ -24,8 +24,8 @@ Etap 8 kończy się listą „czego jeszcze nie wiemy”. Decyzje: [ADR-0006](..
 ### Spike'i i weryfikacje
 | # | Niewiadoma | Kamień | Kryterium sukcesu | Plan B |
 |---|------------|--------|-------------------|--------|
-| S-1 | Drasl 4.x: `POST /drasl/api/v3/users` z kodem bez tokenu admina (zweryfikowane na `master`) | M0 | rejestracja curl-em w dev-stacku | otwarcie strony `/web/registration?invite=` |
-| S-2 | Ingress: tunel przekazuje TCP 80/443, Let's Encrypt HTTP-01 działa | M0 | certyfikat dla `packs.` i `auth.` | `Caddyfile.behind-proxy` lub DNS-01 |
+| S-1 | Drasl 4.x: `POST /drasl/api/v3/users` z kodem bez tokenu admina | M0 | rejestracja w dev-stacku | otwarcie strony `/web/registration?invite=` |
+| S-2 | Ingress: tunel przekazuje TCP 80/443, Let's Encrypt HTTP-01 działa | M6 (przed betą) | certyfikat dla `packs.` i `auth.` | `Caddyfile.behind-proxy` lub DNS-01 |
 | S-3 | authlib-injector na kliencie 1.21.x (Fabric) i serwerze `itzg` → wejście na serwer kontem Drasl | M0/M2 | gracz z dev-stacku wchodzi na testowy serwer | Loki / argumenty `-Dminecraft.api.*` |
 | S-4 | Runtime Java Mojanga: manifest `all.json`, komponenty dla 1.21.x (`java-runtime-delta`) na Win/Linux | M1 | pobrany JRE uruchamia vanilla | Adoptium |
 | S-5 | Uruchamianie vanilla 1.21.x z Rusta (argumenty, natives, assety) | M1 | okno gry, wejście do świata | — (krytyczne) |
@@ -35,11 +35,25 @@ Etap 8 kończy się listą „czego jeszcze nie wiemy”. Decyzje: [ADR-0006](..
 | S-9 | Deep link `blop://` na Windows (NSIS) i Linux (AppImage/.deb — wpis `.desktop`) | M5 | kliknięcie linku otwiera launcher z kodem | wklejenie kodu ręcznie |
 | S-10 | Wersje 26.x MC (nowa numeracja, brak obfuskacji, wymagania Javy) | po MVP | — | MVP celuje w 1.21.x |
 
-### Rzeczy do przygotowania przez właściciela przed/w trakcie M0
-- 🧑 Subdomeny `auth.` i `packs.` w DNS → publiczny punkt wejścia.
-- 🧑 VM na Proxmoxie (Debian 13, Docker), przekierowanie 80/443 przez WireGuard.
-- 🧑 Klucz API CurseForge (konsola CurseForge for Studios) — do `server/data/secrets/`.
-- 🧑 Maszyna dla serwera gry (VM/PC) z możliwością dodania `-javaagent`.
+### Wyniki spike'ów
+| # | Wynik | Data | Dowód |
+|---|-------|------|-------|
+| S-1 | ✅ **Zaliczony** na Drasl 4.0.2: rejestracja z kodem bez tokenu admina, odrzucenie bez kodu i ponownego użycia kodu, Yggdrasil authenticate/validate/refresh, API login | 2026-12-11 | `server/dev.sh smoke` (też w CI) |
+| S-3 | 🟡 **Strona serwera zaliczona**: itzg Fabric 1.21.4 + authlib-injector 1.2.8 startuje przez HTTPS z Draslem; `join` → `hasJoined` zwraca profil. Wejście prawdziwym klientem — w M2 (wymaga uruchamiania gry przez launcher) | 2026-12-11 | `server/dev.sh game`, `smoke` |
+
+Odkrycie przy S-3: Drasl odsyła authlib-injector (nagłówek ALI) na swój `BaseURL`, więc serwer gry musi widzieć `https://auth.<domena>`
+z zaufanym certyfikatem — na produkcji spełnione (Let's Encrypt), w dev: aliasy sieci Dockera + truststore z CA Caddy.
+
+### Rzeczy do przygotowania przez właściciela
+M0–M5 działają w całości lokalnie na `server/compose.dev.yaml` (Caddy z `tls internal` na `*.localhost`,
+Drasl, serwer MC `itzg` z authlib-injector) — prawdziwa infrastruktura nie jest potrzebna do developmentu.
+
+| Zadanie | Potrzebne od | Do tego czasu w dev |
+|---------|--------------|---------------------|
+| 🧑 Klucz API CurseForge (CurseForge for Studios) → `server/data/secrets/` | M3, tylko dla modów z CF | paczki testowe wyłącznie z Modrinth |
+| 🧑 Subdomeny `auth.` i `packs.` w DNS → publiczny punkt wejścia | M6 (beta) | `auth.localhost`, `packs.localhost` |
+| 🧑 VM na Proxmoxie (Debian 13, Docker), przekierowanie TCP 80/443 przez WireGuard | M6 (beta) | ten sam compose lokalnie |
+| 🧑 Maszyna dla serwera gry z możliwością dodania `-javaagent` | M6 (beta) | kontener `itzg/minecraft-server` w compose |
 
 ### Ryzyka
 | Ryzyko | Wpływ | Mitigacja |
@@ -49,11 +63,15 @@ Etap 8 kończy się listą „czego jeszcze nie wiemy”. Decyzje: [ADR-0006](..
 | Mody CF bez dystrybucji | brak moda w paczce | `pack-builder check` + zamienniki z Modrinth |
 | SmartScreen na Windows | nieufność graczy | instrukcja instalacji; ewentualny certyfikat później |
 
-### Plan M0 (pierwsze zadania wdrożenia)
-1. Szkielet monorepo: `app/` (Tauri 2 + Svelte 5 + workspace Cargo z `blop-core`), `server/`, `tools/pack-builder/`, `ci.yml`.
-2. `server/compose.dev.yaml`: Caddy (`tls internal`), Drasl (RequireInvite + seed admina i kodu), serwer MC Fabric 1.21.x z authlib-injector.
-3. pack-builder: `keygen`, `init`, `add modrinth:…`, `release` dla przykładowego serwera → `public/` w dev-stacku.
-4. Spike'i S-1, S-2 (gdy VM gotowa), S-3.
+### Plan M0 (pierwsze zadania wdrożenia) — ✅ zrobione 2026-12-11
+1. ✅ Szkielet monorepo: `app/` (Tauri 2 + Svelte 5 + workspace Cargo z `blop-core`), `server/`, `tools/pack-builder/`, `.github/workflows/ci.yml`.
+2. ✅ `server/compose.dev.yaml` + `dev.sh`: Caddy (lokalne CA dla `*.localhost`), Drasl 4.0.2 (RequireInvite, seed admina i kodu), serwer MC Fabric 1.21.4 z authlib-injector.
+3. ✅ pack-builder: `keygen`, `init`, `add` (Modrinth + zależności, direct), `remove`, `update`, `release`, `verify` → `public/` w dev-stacku.
+4. ✅ S-1; 🟡 S-3 (strona serwera). S-2 przy wdrożeniu na VM, przed betą.
+
+### Następny kamień: M1 — rdzeń vanilla
+`blop-core`: `http` (reqwest, retry), `download` (kolejka, hashe, cache), `meta` (version manifest, version JSON), `java` (runtime Mojanga — S-4),
+`launch` (S-5) → uruchomienie vanilla 1.21.4 z launchera (bez kont: tryb offline tylko w dev).
 
 ## Wpływ na launcher
 
@@ -61,7 +79,7 @@ Etap 8 kończy się listą „czego jeszcze nie wiemy”. Decyzje: [ADR-0006](..
 
 ## Otwarte pytania
 
-- [ ] Wynik spike'ów S-1…S-9 — aktualizować tę tabelę w trakcie M0–M6.
+- [ ] Wynik spike'ów S-2…S-9 — aktualizować tabelę „Wyniki spike'ów” w trakcie M1–M6 (S-1 ✅, S-3 częściowo).
 
 ## Powiązane
 

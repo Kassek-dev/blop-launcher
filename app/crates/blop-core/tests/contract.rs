@@ -1,0 +1,93 @@
+//! Contract tests: the Rust types must read schemas/examples/* exactly as published by pack-builder (ADR-0006).
+//! A format change that breaks either side fails here and in tools/schemas.py.
+
+use std::{fs, path::PathBuf};
+
+use blop_core::packs::{self, Catalog, Manifest, TrustedKeys};
+
+fn example(name: &str) -> Vec<u8> {
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../schemas/examples")
+        .join(name);
+    fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
+}
+
+fn keys() -> TrustedKeys {
+    TrustedKeys::parse(std::str::from_utf8(&example("example-public-key.txt")).unwrap()).unwrap()
+}
+
+/// Deserialize → serialize must give back the same JSON value (no field silently dropped).
+fn assert_roundtrip<T: serde::de::DeserializeOwned + serde::Serialize>(bytes: &[u8]) {
+    let original: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+    let typed: T = serde_json::from_slice(bytes).unwrap();
+    assert_eq!(serde_json::to_value(&typed).unwrap(), original);
+}
+
+#[test]
+fn example_key_id() {
+    assert_eq!(keys().key_ids(), vec!["9c3f32a6cb086881".to_string()]);
+}
+
+#[test]
+fn catalog_signature_and_chain() {
+    let catalog_bytes = example("catalog.json");
+    let catalog =
+        packs::verify_catalog(&keys(), &catalog_bytes, &example("catalog.json.sig"), 0).unwrap();
+    assert_eq!(catalog.serial, 42);
+    let entry = &catalog.packs[0];
+    let manifest = packs::verify_manifest(entry, &example("manifest.json")).unwrap();
+    assert_eq!(manifest.memory.min_mb, 4096);
+    assert_eq!(
+        manifest
+            .files
+            .iter()
+            .filter(|f| f.optional.is_some())
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn rejects_tampering_rollback_and_unknown_keys() {
+    let catalog_bytes = example("catalog.json");
+    let sig = example("catalog.json.sig");
+    let tampered = String::from_utf8(catalog_bytes.clone())
+        .unwrap()
+        .replace("\"serial\": 42", "\"serial\": 43");
+    let err = packs::verify_catalog(&keys(), tampered.as_bytes(), &sig, 0).unwrap_err();
+    assert_eq!(err.code(), "signature");
+
+    let err = packs::verify_catalog(&keys(), &catalog_bytes, &sig, 43).unwrap_err();
+    assert!(matches!(
+        err,
+        blop_core::Error::Rollback { got: 42, seen: 43 }
+    ));
+
+    let other = TrustedKeys::parse("SvmJAxTjlGyf9xPHi+y1qCZhtiolOzfDZkhSy962Ykw=").unwrap();
+    assert_eq!(
+        packs::verify_catalog(&other, &catalog_bytes, &sig, 0)
+            .unwrap_err()
+            .code(),
+        "signature"
+    );
+}
+
+#[test]
+fn manifest_hash_mismatch() {
+    let catalog: Catalog = serde_json::from_slice(&example("catalog.json")).unwrap();
+    let mut manifest = example("manifest.json");
+    manifest[10] ^= 1;
+    assert_eq!(
+        packs::verify_manifest(&catalog.packs[0], &manifest)
+            .unwrap_err()
+            .code(),
+        "hash"
+    );
+}
+
+#[test]
+fn examples_roundtrip() {
+    assert_roundtrip::<Catalog>(&example("catalog.json"));
+    assert_roundtrip::<Manifest>(&example("manifest.json"));
+    assert_roundtrip::<packs::CatalogSignature>(&example("catalog.json.sig"));
+}

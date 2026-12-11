@@ -4,6 +4,41 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 9 — M0 (środowisko i szkielet)
+
+### Zrobione
+- **Infrastruktura niepotrzebna do M0–M5**: subdomeny, VM, porty i serwer gry dopiero przed betą (M6), klucz CurseForge od M3 —
+  poprawione w `implementation-readiness.md` (tabela „potrzebne od”), `TODO.md`, `vps-server.md`.
+- **`server/`**: `compose.yaml` (produkcja: Caddy 2.11, Drasl 4.0.2 przypięty, pack-builder w profilu `tools`), `compose.dev.yaml` + `dev.sh`
+  (`up/game/seed/smoke/ca/down/reset`), `caddy/Caddyfile` (wspólny dla prod i dev — `*.localhost` = lokalne CA), szablon konfiguracji Drasla
+  + `scripts/init.sh`, `game/compose.yaml` (itzg + authlib-injector 1.2.8 z sha256), `seed/seed.ts`, `seed/smoke.ts`.
+- **`tools/pack-builder/`**: CLI TS bez kompilacji (Node 24): `keygen/init/add/remove/update/release/verify/list`, Modrinth z automatycznymi
+  zależnościami, pliki `direct`, overrides z politykami, changelog z migawek lockfile, atomowa publikacja, podpis Ed25519; 11 testów `vitest`
+  z atrapą API; obraz Dockera. Przetestowane na żywym Modrinth: dwa wydania serwera `blop-test` (5 modów, opcjonalne, overrides) w dev-stacku.
+- **`app/`**: workspace Cargo; `blop-core` (paths wg ADR-0008, events, error z `code`, `packs`: typy kontraktu, podpis, `serial`, sha256 manifestu,
+  bezpieczne ścieżki) — 8 testów, w tym kontraktowe na `schemas/examples`; `src-tauri` (Tauri 2.13, tauri-specta rc.30, `app_info`,
+  single-instance, okno bez dekoracji); UI Svelte 5 (TitleBar wg makiety, tokeny z `tools/design_tokens.py`, lokalne fonty, i18n PL/EN);
+  ikony z logo A. Debug build uruchomiony na Linuksie (CachyOS, Wayland).
+- **CI**: `.github/workflows/ci.yml` (docs, core Linux+Windows, app, pack-builder, server ze smoke testem dev-stacku); `.gitattributes`
+  (przykłady w `schemas/examples` bajt w bajt — podpisy).
+- Wiki: wyniki S-1/S-3 (`implementation-readiness`), Drasl 4.0.2 (`drasl-auth-server`), stan M0 w `pack-builder`, `vps-server`,
+  `app-structure`, `ci-release`; `mc-game-files`: `runtimes/` i `logs/` bezpośrednio w `<data>` (zgodnie z ADR-0008).
+
+### Wyniki spike'ów
+- **S-1 ✅** Drasl 4.0.2: rejestracja z kodem bez tokenu admina; bez kodu 400; kod jednorazowy; Yggdrasil i API login działają.
+- **S-3 🟡** serwer gry z authlib-injector startuje, `join` → `hasJoined` działa; wejście prawdziwym klientem w M2.
+  Odkrycie: Drasl przekierowuje authlib-injector (nagłówek ALI) na `BaseURL` → serwer gry musi mieć dostęp do `https://auth.<domena>`.
+
+### Decyzje techniczne (bez ADR)
+- Identyfikator Tauri `io.github.kassek-dev.blop-launcher`; minimalne okno 960×600 (token `layout.window-min`).
+- i18n: własny lekki moduł na M0 (wybór biblioteki nadal w M5); TypeScript 6 w `app/` (svelte-check), TS 7 w pack-builderze.
+- CurseForge w pack-builderze i `latest` dla NeoForge — świadomie odłożone do M3/M4.
+
+### Otwarte
+- Pierwszy przebieg CI na GitHubie (zwłaszcza `core` na Windows i job `server` z `*.localhost` na runnerze).
+
+---
+
 ## 2026-12-11 · Etap 8 — architektura (3 rundy pytań)
 
 ### Decyzje (ADR, accepted)

@@ -59,6 +59,22 @@ klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamien
 Struktura: `src/cli.ts` (commander), `src/sources/{modrinth,curseforge,direct}.ts`, `src/lock.ts`, `src/manifest.ts`, `src/catalog.ts`, `src/sign.ts` (Node `crypto` Ed25519),
 `src/schema.ts` (ajv + `schemas/`), testy `vitest` z nagranymi odpowiedziami API.
 
+### Stan implementacji (M0, 2026-12-11)
+Kod: `tools/pack-builder/` ([README](../../tools/pack-builder/README.md)); Node ≥ 24 uruchamia TS bez kompilacji, testy `vitest` z atrapą API.
+- Działają: `keygen`, `init`, `add` (Modrinth z automatycznym dodaniem wymaganych zależności, `direct:`), `remove`, `update`, `release`, `verify`, `list`.
+  `check` i `diff` — M3 (dziś `release` waliduje schematy i po publikacji uruchamia `verify`).
+- `add` dopisuje blok `[[mods]]` na końcu `pack.toml` (komentarze zostają), `remove` usuwa blok z komentarzem nad nim.
+- `pack.lock.json`: `{lockVersion, minecraft, loader, javaMajor, mods: [{key, spec, name, versionNumber, path, source, url, hashes, size}]}`;
+  `key` = `modrinth:<slug>` / `direct:<plik>`. Wpis jest ponownie rozwiązywany, gdy zmieni się `version`, MC lub loader albo przy `update`.
+- `releases/<wersja>.lock.json` — migawka lockfile każdego wydania; changelog = różnica z migawką poprzedniego wydania
+  (added/updated/removed, zmiana MC/loadera i minimalnego RAM-u) + notatka (`--note` albo `NOTES.md`, przenoszony do `releases/<wersja>.notes.md`).
+- Wydanie: pliki wersji powstają w `packs/<id>/<wersja>.tmp/` i są przenoszone jednym `rename`; opublikowana wersja jest niezmienna (ponowny release tej samej wersji = błąd).
+  Pliki `direct` leżą wspólnie w `packs/<id>/files/<nazwa>` — zmiana treści przy tej samej nazwie jest błędem (cache `immutable`).
+- Wersja: domyślnie `--patch`; `0.0.0` (po `init`) → `1.0.0`. Polityka overrides: ostatnia pasująca reguła wygrywa.
+- Mody tylko serwerowe (`client_side: unsupported`) są odrzucane przy `add`. Folder docelowy z typu projektu Modrinth (mod/resourcepack/shader).
+- `java.major` z version JSON Mojanga (nadpisanie: `[jvm] java_major`); `loader.version = "latest"` rozwiązywany dla Fabric (meta.fabricmc.net, najnowszy stabilny).
+- Obraz Dockera: `tools/pack-builder/Dockerfile` (kontekst = root repo, schematy w obrazie); `docker compose run --rm --user "$(id -u):$(id -g)" pack-builder …`.
+
 ## Wpływ na launcher
 
 - Launcher nie rozwiązuje wersji — dostaje gotowe `url` + `hashes` ([architecture-overview](architecture-overview.md)).

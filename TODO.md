@@ -8,11 +8,12 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 ## Teraz (następna sesja)
 
 1. [x] Etap 8: architektura — ADR-0006/0007/0008, `schemas/` + `tools/schemas.py`, app-structure, vps-server, pack-builder, data-flows, ci-release, implementation-readiness.
-2. [ ] M0 wg planu w `wiki/08-architecture/implementation-readiness.md`: szkielet monorepo (`app/` z `blop-core`, `server/`, `tools/pack-builder/`, `ci.yml`), `server/compose.dev.yaml`, pack-builder keygen/init/add/release, spike'i S-1…S-3.
-3. [ ] 🧑 Przygotować: subdomeny `auth.`/`packs.`, VM Debian 13 + Docker na Proxmoxie, przekierowanie TCP 80/443 przez WireGuard, klucz API CurseForge, maszynę dla serwera gry.
+2. [~] M0 — zrobione lokalnie (2026-12-11): szkielet `app/` (Tauri 2 + Svelte 5 + `blop-core`), `server/` (dev-stack `dev.sh`), pack-builder, `ci.yml`, S-1 ✅, S-3 🟡. **Pozostało: pierwszy zielony przebieg CI na GitHubie** (Windows + Linux).
+3. [ ] M1 — rdzeń vanilla: `blop-core` http/download/meta/java/launch, spike'i S-4 (runtime Mojanga) i S-5 (uruchomienie 1.21.4) — plan w `implementation-readiness.md`.
+3a. [ ] 🧑 Infrastruktura — **niepotrzebna do M0–M5** (dev w `compose.dev.yaml`): klucz API CurseForge od M3 (tylko mody z CF); subdomeny `auth.`/`packs.`, VM Debian 13 + Docker, TCP 80/443 przez WireGuard i maszyna serwera gry przed M6 (beta).
 4. [x] Etap 7: typografia v0.2 + makiety v2 wszystkich widoków (kanwa, strona „v2”; kopia `wiki/05-design/mockups/v2-views/`). Właściciel: bez uwag (2026-12-11).
 5. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
-6. [ ] Spike Drasl/Entra OIDC (po MVP, F-15); spike'i M0–M6 w implementation-readiness (S-1…S-10).
+6. [ ] Spike Drasl/Entra OIDC (po MVP, F-15); spike'i M1–M6 w implementation-readiness (S-2, S-4…S-10; S-3 klientem w M2).
 - [x] ~~Wniosek do Mojang o Minecraft API~~ — niepotrzebny przy ADR-0003 (logowanie MS przez OIDC w Drasl).
 
 ---
@@ -84,7 +85,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [x] Przegląd luk: `implementation-readiness.md` (spike'i S-1…S-10 przypisane do kamieni)
 
 ## Etap 9 — Wdrożenie (kamienie z `wiki/07-product/mvp.md`)
-- [ ] M0 Środowisko: docker-compose VPS (Caddy, Drasl, pack-builder, serwer MC + authlib-injector), szkielet Tauri + Svelte, CI Win/Linux
+- [~] M0 Środowisko: docker-compose VPS (Caddy, Drasl, pack-builder, serwer MC + authlib-injector), szkielet Tauri + Svelte, CI Win/Linux — brak tylko zielonego CI
 - [ ] M1 Rdzeń vanilla: meta, pobieranie z hashami, Java, uruchomienie
 - [ ] M2 Konta: Drasl login/rejestracja z kodem, authlib-injector
 - [ ] M3 Paczki + Fabric: catalog, manifest, sync, mody opcjonalne, pack-builder end-to-end

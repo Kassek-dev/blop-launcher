@@ -1,0 +1,301 @@
+// `pack-builder release`: pack.toml + lockfile → versioned manifest, files, signed catalog (ADR-0006, wiki pack-builder).
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, extname, join } from "node:path";
+import type { Config } from "./config.ts";
+import { type Lock, type LockedMod, readLock, writeLock } from "./lock.ts";
+import { javaMajorFor, resolveLoaderVersion } from "./minecraft.ts";
+import { type LocalizedText, modKey, Pack, type Policy } from "./pack.ts";
+import type { Schemas } from "./schema.ts";
+import { signCatalog } from "./sign.ts";
+import { curseforgeNotYet } from "./sources/curseforge.ts";
+import { Modrinth } from "./sources/modrinth.ts";
+import {
+  type Bump,
+  bumpVersion,
+  type Fetch,
+  globToRegExp,
+  hashes,
+  isFile,
+  listFiles,
+  PbError,
+  readJson,
+  urlPath,
+  writeFileAtomic,
+  writeJson,
+} from "./util.ts";
+
+export interface ResolveOptions {
+  fetchFn?: Fetch;
+  allowBeta?: boolean;
+  /** Keys to re-resolve even if locked ("all" = everything, used by `update --all`). */
+  refresh?: Set<string> | "all";
+  log?: (msg: string) => void;
+}
+
+const LOADER_NAMES: Record<string, string> = { fabric: "Fabric Loader", neoforge: "NeoForge", forge: "Forge" };
+
+/** Resolves every [[mods]] entry to a concrete file, reusing locked entries when nothing relevant changed. */
+export async function resolveLock(cfg: Config, pack: Pack, opts: ResolveOptions = {}): Promise<Lock> {
+  const fetchFn = opts.fetchFn ?? fetch;
+  const log = opts.log ?? (() => {});
+  const p = pack.data.pack;
+  const prev = readLock(pack.dir);
+  const sameBase = prev && prev.minecraft === p.minecraft && prev.loader.type === p.loader.type;
+  const refreshAll = opts.refresh === "all";
+  const mustRefresh = (key: string) => refreshAll || (opts.refresh instanceof Set && opts.refresh.has(key));
+
+  const loaderVersion =
+    sameBase && !refreshAll && (p.loader.version === "latest" || p.loader.version === prev.loader.version)
+      ? prev.loader.version
+      : await resolveLoaderVersion(fetchFn, p.loader.type, p.minecraft, p.loader.version);
+  const javaMajor =
+    pack.data.jvm?.java_major ?? (sameBase && prev.javaMajor ? prev.javaMajor : await javaMajorFor(fetchFn, p.minecraft));
+
+  const modrinth = new Modrinth(fetchFn);
+  const mods: LockedMod[] = [];
+  for (const spec of pack.data.mods) {
+    const key = modKey(spec);
+    const pin = spec.version ?? "latest";
+    if (spec.source === "direct") {
+      if (!spec.file) throw new PbError(`direct mod without "file"`);
+      const abs = join(pack.dir, spec.file);
+      if (!isFile(abs)) throw new PbError(`direct file not found: ${abs}`);
+      const data = readFileSync(abs);
+      const h = hashes(data);
+      const name = basename(spec.file);
+      mods.push({
+        key,
+        spec: pin,
+        name: spec.name ?? name,
+        versionNumber: h.sha1.slice(0, 8),
+        path: `${(spec.path ?? "mods/").replace(/\/?$/, "/")}${name}`,
+        source: { type: "direct" },
+        url: `${cfg.publicUrl}/packs/${p.id}/files/${urlPath(name)}`,
+        hashes: { sha1: h.sha1, sha512: h.sha512 },
+        size: data.length,
+      });
+      continue;
+    }
+    const locked = prev?.mods.find((m) => m.key === key);
+    if (sameBase && locked && locked.spec === pin && !mustRefresh(key) && loaderVersion === prev.loader.version) {
+      mods.push({ ...locked, name: spec.name ?? locked.name });
+      continue;
+    }
+    if (spec.source === "curseforge") curseforgeNotYet();
+    const r = await modrinth.resolve(key, String(spec.id), pin, spec.path, p.minecraft, p.loader.type, !!opts.allowBeta, spec.name);
+    if (!locked || locked.source.type !== "modrinth" || locked.versionNumber !== r.locked.versionNumber) {
+      log(`  ${r.locked.name}: ${locked ? `${locked.versionNumber} → ` : ""}${r.locked.versionNumber}`);
+    }
+    mods.push(r.locked);
+  }
+
+  const seen = new Map<string, string>();
+  for (const m of mods) {
+    const other = seen.get(m.path);
+    if (other) throw new PbError(`two entries write the same file ${m.path}: ${other} and ${m.key}`);
+    seen.set(m.path, m.key);
+  }
+  return { lockVersion: 1, minecraft: p.minecraft, loader: { type: p.loader.type, version: loaderVersion }, javaMajor, mods };
+}
+
+type ChangeItem = { kind: "added" | "updated" | "removed" | "changed"; text: LocalizedText };
+
+/** Changelog items from the previous release snapshot (lockfile) and manifest. */
+export function diffReleases(prev: Lock | undefined, next: Lock, prevMemory?: { minMb: number }, nextMinMb?: number): ChangeItem[] {
+  if (!prev) return [{ kind: "added", text: { pl: "Pierwsze wydanie", en: "First release" } }];
+  const items: ChangeItem[] = [];
+  if (prev.minecraft !== next.minecraft) {
+    items.push({ kind: "changed", text: { pl: `Minecraft ${prev.minecraft} → ${next.minecraft}`, en: `Minecraft ${prev.minecraft} → ${next.minecraft}` } });
+  }
+  if (prev.loader.type !== next.loader.type || prev.loader.version !== next.loader.version) {
+    const a = `${LOADER_NAMES[prev.loader.type] ?? prev.loader.type} ${prev.loader.version}`;
+    const b = prev.loader.type === next.loader.type ? next.loader.version : `${LOADER_NAMES[next.loader.type] ?? next.loader.type} ${next.loader.version}`;
+    items.push({ kind: "updated", text: `${a} → ${b}` });
+  }
+  const before = new Map(prev.mods.map((m) => [m.key, m]));
+  const after = new Map(next.mods.map((m) => [m.key, m]));
+  for (const m of next.mods) {
+    const old = before.get(m.key);
+    if (!old) items.push({ kind: "added", text: m.name });
+    else if (old.hashes.sha1 !== m.hashes.sha1) items.push({ kind: "updated", text: `${m.name} ${old.versionNumber} → ${m.versionNumber}` });
+  }
+  for (const m of prev.mods) if (!after.has(m.key)) items.push({ kind: "removed", text: m.name });
+  if (prevMemory && nextMinMb !== undefined && prevMemory.minMb !== nextMinMb) {
+    items.push({ kind: "changed", text: { pl: `Minimalny RAM: ${nextMinMb} MB`, en: `Minimum RAM: ${nextMinMb} MB` } });
+  }
+  return items;
+}
+
+function policyFor(path: string, defaultPolicy: Policy, rules: { path: string; policy: Policy }[]): Policy {
+  let policy = defaultPolicy;
+  for (const r of rules) if (globToRegExp(r.path).test(path)) policy = r.policy; // last matching rule wins
+  return policy;
+}
+
+export interface ReleaseOptions extends ResolveOptions {
+  bump?: Bump;
+  note?: string;
+  now?: Date;
+}
+
+export interface ReleaseResult {
+  version: string;
+  serial: number;
+  manifestPath: string;
+  changes: ChangeItem[];
+}
+
+export async function release(cfg: Config, schemas: Schemas, id: string, opts: ReleaseOptions = {}): Promise<ReleaseResult> {
+  const now = opts.now ?? new Date();
+  const pack = new Pack(cfg.srcDir, id, schemas);
+  const p = pack.data.pack;
+  const keyFile = join(cfg.secretsDir, "catalog-signing.key");
+  if (!existsSync(keyFile)) throw new PbError(`no signing key at ${keyFile} — run: pack-builder keygen`);
+
+  const prevVersion = p.version;
+  const version = bumpVersion(prevVersion, opts.bump ?? "patch");
+  const packPublic = join(cfg.publicDir, "packs", id);
+  const versionDir = join(packPublic, version);
+  if (existsSync(versionDir)) throw new PbError(`version ${version} is already published (${versionDir})`);
+
+  const lock = await resolveLock(cfg, pack, opts);
+
+  // Stage everything for this version in <version>.tmp, then rename (published versions are immutable).
+  const stage = `${versionDir}.tmp`;
+  rmSync(stage, { recursive: true, force: true });
+  mkdirSync(stage, { recursive: true });
+
+  // Direct files: shared across versions under packs/<id>/files/<name>; a name must never change content.
+  for (const spec of pack.data.mods.filter((m) => m.source === "direct")) {
+    const src = join(pack.dir, spec.file!);
+    const dst = join(packPublic, "files", basename(spec.file!));
+    if (existsSync(dst)) {
+      if (hashes(readFileSync(dst)).sha1 !== hashes(readFileSync(src)).sha1) {
+        throw new PbError(`${dst} already published with different content — put a version in the file name`);
+      }
+    } else {
+      mkdirSync(dirname(dst), { recursive: true });
+      copyFileSync(src, dst);
+    }
+  }
+
+  const specByKey = new Map(pack.data.mods.map((m) => [modKey(m), m]));
+  const files = lock.mods.map((m) => {
+    const spec = specByKey.get(m.key);
+    return {
+      path: m.path,
+      name: m.name,
+      source: m.source,
+      url: m.url,
+      hashes: m.hashes,
+      size: m.size,
+      ...(spec?.optional ? { optional: spec.optional } : {}),
+    };
+  });
+
+  const ov = pack.data.overrides ?? {};
+  const overrides = listFiles(join(pack.dir, "overrides")).map((rel) => {
+    const data = readFileSync(join(pack.dir, "overrides", rel));
+    const h = hashes(data);
+    const dst = join(stage, "overrides", rel);
+    mkdirSync(dirname(dst), { recursive: true });
+    writeFileSync(dst, data);
+    return {
+      path: rel,
+      url: `${cfg.publicUrl}/packs/${id}/${version}/overrides/${urlPath(rel)}`,
+      hashes: { sha1: h.sha1, sha512: h.sha512 },
+      size: data.length,
+      policy: policyFor(rel, ov.default_policy ?? "if-unmodified", ov.rules ?? []),
+    };
+  });
+
+  // Changelog: diff against the previous release snapshot + admin note (--note or NOTES.md).
+  const prevManifestPath = join(packPublic, prevVersion, "manifest.json");
+  const prevManifest = existsSync(prevManifestPath)
+    ? readJson<{ memory: { minMb: number }; changelog?: unknown[] }>(prevManifestPath)
+    : undefined;
+  const snapshotDir = join(pack.dir, "releases");
+  const prevSnapshot = join(snapshotDir, `${prevVersion}.lock.json`);
+  const prevLock = existsSync(prevSnapshot) ? readJson<Lock>(prevSnapshot) : undefined;
+  const changes = diffReleases(prevLock, lock, prevManifest?.memory, pack.data.memory.min_mb);
+  const notesFile = join(pack.dir, "NOTES.md");
+  const note = opts.note ?? (existsSync(notesFile) ? readFileSync(notesFile, "utf8").trim() : "");
+  const entry = { version, date: now.toISOString().slice(0, 10), ...(note ? { notes: note } : {}), items: changes };
+  const changelog = [entry, ...((prevManifest?.changelog as unknown[]) ?? [])].slice(0, 10);
+
+  const s = pack.data.server;
+  const manifest = {
+    schemaVersion: 1,
+    id,
+    name: p.name,
+    version,
+    released: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
+    ...(p.description ?? p.summary ? { description: p.description ?? p.summary } : {}),
+    minecraft: p.minecraft,
+    loader: lock.loader,
+    java: { major: lock.javaMajor },
+    ...(s ? { server: { host: s.host, ...(s.port ? { port: s.port } : {}), autoConnect: !!s.auto_connect } } : {}),
+    memory: { minMb: pack.data.memory.min_mb, recommendedMb: pack.data.memory.recommended_mb },
+    ...(pack.data.jvm?.args?.length ? { jvmArgs: pack.data.jvm.args } : {}),
+    files,
+    overrides,
+    changelog,
+  };
+  schemas.assert("manifest", manifest, `manifest ${id} ${version}`);
+  const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
+  writeFileSync(join(stage, "manifest.json"), manifestBytes);
+
+  // Icon / banner (stable paths, referenced by sha256 from the catalog).
+  const asset = (rel: string | undefined, name: string) => {
+    if (!rel) return undefined;
+    const src = join(pack.dir, rel);
+    if (!isFile(src)) throw new PbError(`${name} not found: ${src}`);
+    const data = readFileSync(src);
+    const file = `${name}${extname(rel).toLowerCase()}`;
+    writeFileAtomic(join(packPublic, file), data);
+    return { url: `packs/${id}/${file}`, sha256: hashes(data).sha256, size: data.length };
+  };
+  const icon = asset(p.icon, "icon");
+  const banner = asset(p.banner, "banner");
+
+  // Catalog: replace this pack's entry, bump serial, sign.
+  const catalogPath = join(cfg.publicDir, "catalog.json");
+  const prevCatalog = existsSync(catalogPath) ? readJson<{ serial: number; packs: { id: string; order?: number; name: string }[] }>(catalogPath) : undefined;
+  const entryCatalog = {
+    id,
+    name: p.name,
+    ...(p.summary ? { summary: p.summary } : {}),
+    version,
+    minecraft: p.minecraft,
+    loader: lock.loader,
+    ...(s ? { server: { host: s.host, ...(s.port ? { port: s.port } : {}) } } : {}),
+    ...(icon ? { icon } : {}),
+    ...(banner ? { banner } : {}),
+    installSize: files.reduce((a, f) => a + f.size, 0) + overrides.reduce((a, f) => a + f.size, 0),
+    manifest: { url: `packs/${id}/${version}/manifest.json`, sha256: hashes(manifestBytes).sha256, size: manifestBytes.length },
+    ...(p.order !== undefined ? { order: p.order } : {}),
+  };
+  const packs = [...(prevCatalog?.packs.filter((e) => e.id !== id) ?? []), entryCatalog].sort(
+    (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.name.localeCompare(b.name),
+  );
+  const serial = (prevCatalog?.serial ?? 0) + 1;
+  const catalog = { schemaVersion: 1, serial, published: manifest.released, authServer: cfg.authUrl, packs };
+  schemas.assert("catalog", catalog);
+  const catalogBytes = Buffer.from(JSON.stringify(catalog, null, 2) + "\n");
+  const signature = signCatalog(catalogBytes, readFileSync(keyFile, "utf8"));
+  schemas.assert("signature", signature);
+
+  renameSync(stage, versionDir);
+  // Signature first, then catalog: a client racing us sees a mismatch and retries (data-flows).
+  writeFileAtomic(`${catalogPath}.sig`, JSON.stringify(signature, null, 2) + "\n");
+  writeFileAtomic(catalogPath, catalogBytes);
+
+  // Source side: lockfile, release snapshot, version bump, consumed notes.
+  writeLock(pack.dir, lock);
+  writeJson(join(snapshotDir, `${version}.lock.json`), lock);
+  if (!opts.note && note) renameSync(notesFile, join(snapshotDir, `${version}.notes.md`));
+  pack.setVersion(version);
+  pack.save(schemas);
+
+  return { version, serial, manifestPath: join(versionDir, "manifest.json"), changes };
+}

@@ -101,6 +101,17 @@ app/
 - Wszystkie teksty UI z `i18n/*.json` od pierwszego commita ([R-18](../01-project/requirements.md)).
 - Logi: `tracing` → plik w `<data>/logs/` (rotacja); bez telemetrii. Wysyłka logów do admina (F-26) po MVP — endpoint na `packs.<domena>/api`.
 
+### Stan (M0, 2026-12-11)
+- Jest: workspace Cargo (`src-tauri`, `crates/blop-core`), `blop-core::{paths, events, error, packs}` (typy kontraktu ADR-0006, weryfikacja podpisu
+  Ed25519 + `serial` + sha256 manifestu + bezpieczne ścieżki), testy kontraktowe na `schemas/examples`; powłoka Tauri z komendą `app_info`,
+  `single-instance`, oknem bez dekoracji (własny TitleBar); UI: tokeny CSS generowane `tools/design_tokens.py`, fonty lokalne z `@fontsource-variable`
+  (podzbiory latin + latin-ext), i18n PL/EN (własny lekki moduł), ikony z logo A (`tauri icon`).
+- `tauri-specta` 2.0.0-rc.30: komendy wymagają tylko `#[tauri::command]`; błędy komend przychodzą jako odrzucona obietnica z `AppError`
+  (wrapper `src/lib/api/client.ts` → `CoreError`). Bindings regeneruje `cargo test -p blop-launcher`, CI sprawdza zgodność z commitem.
+- Klucze katalogu i adres w czasie builda (`src-tauri/build.rs`: `BLOP_CATALOG_URL`, `BLOP_CATALOG_PUBKEYS`; w dev klucz z `server/data/secrets`).
+- Identyfikator aplikacji Tauri: `io.github.kassek-dev.blop-launcher` (folder danych i tak liczy `blop-core::paths`, ADR-0008).
+- UI używa TypeScript 6 (svelte-check nie działa z natywnym TS 7); pack-builder — TS 7.
+
 ## Wpływ na launcher
 
 - Kolejność implementacji (M1–M5) idzie po modułach: `paths/http/download/meta/java/launch` → `auth` → `packs/sync/loaders::fabric` → `loaders::neoforge` → UI.

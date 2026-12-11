@@ -82,6 +82,14 @@ Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://
 ### Usługi po MVP
 - `api` (F-26 logi, F-21 znajomi online, cache statusu) pod `packs.<domena>/api` — mały serwis Node w tym samym compose.
 
+### Lokalny stack (dev, R-19) — zrobione w M0
+`server/dev.sh` = `docker compose --env-file .env.dev -f compose.yaml -f compose.dev.yaml`; opis w [server/README](../../server/README.md).
+- `DOMAIN=localhost` → `auth.localhost`, `packs.localhost`; Caddy dla nazw `*.localhost` sam używa lokalnego CA (ten sam Caddyfile co na produkcji).
+- `./dev.sh seed` zakłada admina kodem z logów Drasla i tworzy kod zaproszenia; `./dev.sh smoke` testuje rejestrację, Yggdrasil, join/hasJoined i nagłówki `packs.` (też w CI).
+- Profil `game`: `game/compose.yaml` (itzg + authlib-injector 1.2.8 z przypiętym sha256) przez `extends`; w sieci Dockera
+  aliasy `auth.localhost`/`packs.localhost` → Caddy, usługa `truststore` dokłada CA Caddy do magazynu Javy (Drasl przekierowuje authlib-injector na `BaseURL`).
+- Konfiguracja Drasla renderowana z `drasl/config.toml.tmpl` przez `scripts/init.sh` (Drasl nie czyta zmiennych środowiskowych).
+
 ## Wpływ na launcher
 
 - Adres katalogu z konfiguracji builda: `BLOP_CATALOG_URL` (np. `https://packs.<domena>/catalog.json`); adres Drasla przychodzi w katalogu (`authServer`).
@@ -93,7 +101,7 @@ Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://
 - [x] System i reverse proxy → VM na Proxmoxie (rekomendacja Debian 13), Caddy przejmuje 80/443 przez tunel (2026-12-11).
 - [x] Serwer gry → **osobna maszyna z pełną kontrolą** (2026-12-11).
 - [x] Format źródła paczki → **własny `pack.toml` + lockfile** ([pack-builder](pack-builder.md), 2026-12-11).
-- [ ] Publiczny punkt wejścia: czy przekazuje TCP 80/443 bez terminacji (sprawdzić w M0 — inaczej `Caddyfile.behind-proxy`).
+- [ ] Publiczny punkt wejścia: czy przekazuje TCP 80/443 bez terminacji (sprawdzić przy wdrożeniu przed M6, spike S-2 — inaczej `Caddyfile.behind-proxy`).
 
 ## Powiązane
 

@@ -1,0 +1,43 @@
+# Example game server for a separate machine (ADR-0007): Fabric/NeoForge server with authlib-injector
+# pointing at the Blop auth server. Usage there: AUTH_URL=https://auth.example.com/authlib-injector docker compose up -d
+# The dev stack reuses these services via `extends` (compose.dev.yaml).
+services:
+  authlib:
+    image: curlimages/curl:8.17.0
+    user: "0"   # the named volume is root-owned
+    volumes:
+      - authlib:/out
+    # authlib-injector 1.2.8 (https://authlib-injector.yushi.moe/artifact/latest.json), checksum pinned.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        test -f /out/authlib-injector.jar && exit 0;
+        curl -fsSL -o /out/dl.jar https://authlib-injector.yushi.moe/artifact/56/authlib-injector-1.2.8.jar &&
+        echo "9c7f4343e6c82034958ffb48c14a2cb0c85928be7283103ce17da00c6d5a7b10  /out/dl.jar" | sha256sum -c - &&
+        mv /out/dl.jar /out/authlib-injector.jar
+    restart: "no"
+
+  minecraft:
+    image: itzg/minecraft-server:java21
+    ports:
+      - "25565:25565"
+    environment:
+      # Running the server means accepting the Minecraft EULA: https://aka.ms/MinecraftEULA
+      EULA: "TRUE"
+      TYPE: ${MC_TYPE:-FABRIC}
+      VERSION: ${MC_VERSION:-1.21.4}
+      MEMORY: 2G
+      ONLINE_MODE: "TRUE"
+      ENFORCE_SECURE_PROFILE: "FALSE"
+      MOTD: Blop test server
+      JVM_OPTS: -javaagent:/authlib/authlib-injector.jar=${AUTH_URL:?set AUTH_URL} ${JVM_EXTRA:-}
+    volumes:
+      - authlib:/authlib:ro
+      - ./data:/data
+    depends_on:
+      authlib:
+        condition: service_completed_successfully
+
+volumes:
+  authlib:

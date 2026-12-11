@@ -1,0 +1,19 @@
+{
+  "app.name": "Blop Launcher",
+  "titlebar.minimize": "Minimize",
+  "titlebar.maximize": "Maximize",
+  "titlebar.close": "Close",
+  "m0.title": "Skeleton ready",
+  "m0.lead": "This is milestone M0: the Tauri shell, the blop-core crate and the design system. Mockup views arrive in M5.",
+  "m0.version": "Version",
+  "m0.dataDir": "Data folder",
+  "m0.catalog": "Server catalog",
+  "m0.keys": "Trusted catalog keys",
+  "m0.noKeys": "none — run pack-builder keygen",
+  "m0.browser": "Browser preview — Tauri commands are unavailable.",
+  "error.signature": "The server list has an invalid signature.",
+  "error.hash": "A file is corrupted (checksum mismatch).",
+  "error.data": "The server returned invalid data.",
+  "error.io": "Disk read or write error.",
+  "error.unknown": "Unknown error."
+}
