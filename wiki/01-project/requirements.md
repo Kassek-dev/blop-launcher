@@ -1,0 +1,64 @@
+---
+id: requirements
+title: Wymagania
+category: project
+status: draft
+updated: 2026-12-11
+depends_on: [vision]
+related: [features, mvp]
+sources: []
+---
+
+# Wymagania
+
+> **TL;DR:** Lista wymagań z identyfikatorami `R-xx`, zebrana z założeń właściciela. Funkcje
+> ([features](../07-product/features.md)) i MVP ([mvp](../07-product/mvp.md)) odwołują się do tych ID.
+
+## Kontekst
+
+Wymagania są punktem odniesienia dla wszystkich kolejnych etapów. Każda funkcja powinna wskazywać, które
+wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
+
+## Szczegóły
+
+### Wymagania funkcjonalne (od właściciela, 2026-12-11)
+
+| ID | Wymaganie | Źródło wiedzy |
+|----|-----------|---------------|
+| R-01 | Obsługa wyłącznie **Minecraft: Java Edition** | [mc-version-manifest](../02-minecraft/mc-version-manifest.md) |
+| R-02 | Logowanie kontem **premium (Microsoft)** | [mc-auth-microsoft](../02-minecraft/mc-auth-microsoft.md) |
+| R-03 | Obsługa kont **non-premium (offline)** | [mc-auth-offline](../02-minecraft/mc-auth-offline.md) |
+| R-04 | Gracz po instalacji **wybiera paczkę modów i gra** (hub dla znajomych) | [views](../07-product/views.md) |
+| R-05 | Lista paczek i modów **pobierana z VPS właściciela** (manifest JSON) | [modpack-manifest](../03-modding/modpack-manifest.md) |
+| R-06 | Pobieranie modów przez **Modrinth / CurseForge** (preferowane) lub bezpośrednio z VPS | [modrinth-api](../03-modding/modrinth-api.md), [curseforge-api](../03-modding/curseforge-api.md) |
+| R-07 | **Aktualizacja modów** w paczce na podstawie manifestu z serwera (dodaj/aktualizuj/usuń) | [mod-sync](../04-launcher/mod-sync.md) |
+| R-08 | **Ustawienia per paczka**: RAM, dodatkowe opcje (argumenty JVM itd.) | [instance-settings](../04-launcher/instance-settings.md) |
+| R-09 | **Samoaktualizacja launchera** z GitHub Releases | [self-update](../04-launcher/self-update.md) |
+| R-10 | Wszystkie pliki projektu lokalne, w folderze repo | [CLAUDE.md](../../CLAUDE.md) |
+
+### Wymagania niefunkcjonalne (wstępne)
+
+| ID | Wymaganie |
+|----|-----------|
+| N-01 | Systemy: ⚠️ do ustalenia — Windows na pewno? Linux? macOS? |
+| N-02 | Integralność: każdy pobrany plik weryfikowany hashem (sha1/sha512) |
+| N-03 | Odporność: przerwane pobieranie da się wznowić, launcher nie psuje instancji przy błędzie |
+| N-04 | Bezpieczeństwo: tokeny kont w bezpiecznym magazynie systemowym; brak sekretów w repo |
+| N-05 | Wydajność: równoległe pobieranie, cache plików współdzielonych między paczkami |
+
+## Wpływ na launcher
+
+- Każdy nowy pomysł z pętli Q&A ([discovery](../07-product/features.md)) dostaje ID `F-xx` i link do `R-xx`.
+- Nowe wymagania dopisujemy tutaj z datą i źródłem (kto zgłosił).
+
+## Otwarte pytania
+
+- [ ] N-01: na jakich systemach grają znajomi?
+- [ ] Czy paczki mogą być prywatne (np. dostęp tylko z kodem/hasłem)?
+- [ ] Czy potrzebne jest wsparcie wielu kont jednocześnie (przełączanie)?
+
+## Powiązane
+
+- [Wizja](vision.md) — skąd biorą się wymagania.
+- [Funkcjonalności](../07-product/features.md) — realizacja wymagań.
+- [MVP](../07-product/mvp.md) — które wymagania wchodzą w pierwszą wersję.

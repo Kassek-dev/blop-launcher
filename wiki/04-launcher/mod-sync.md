@@ -1,0 +1,73 @@
+---
+id: mod-sync
+title: Synchronizacja paczki z manifestem
+category: launcher
+status: draft
+updated: 2026-12-11
+depends_on: [modpack-manifest, mc-game-files]
+related: [modrinth-api, curseforge-api, instance-settings]
+sources: []
+---
+
+# Synchronizacja paczki z manifestem
+
+> **TL;DR:** Launcher porównuje manifest z VPS z lokalnym stanem instancji (`instance.json`), wylicza plan
+> (pobierz / zaktualizuj / usuń / zostaw) i stosuje go atomowo, nie ruszając plików dodanych przez gracza.
+
+## Kontekst
+
+Realizuje [R-07](../01-project/requirements.md). Właściciel aktualizuje paczkę na VPS, a gracze przy następnym
+uruchomieniu mają dokładnie ten sam zestaw modów — warunek bezproblemowej gry na wspólnym serwerze.
+
+## Szczegóły
+
+### Stan lokalny `instance.json` (szkic)
+```json
+{
+  "packId": "survival-2027",
+  "installedVersion": "1.3.0",
+  "managedFiles": {
+    "mods/sodium.jar": { "sha512": "…", "source": "manifest" },
+    "config/sodium-options.json": { "sha1": "…", "policy": "if-unmodified" }
+  },
+  "optionalEnabled": ["mods/xaeros-minimap.jar"],
+  "settings": { "memory": { "max": 8192 } }
+}
+```
+
+### Algorytm (wysoki poziom)
+1. Pobierz `catalog.json` → manifest (sprawdź podpis/hash, jeśli wprowadzimy).
+2. Jeśli `manifest.version == installedVersion` i szybka weryfikacja OK → nic do zrobienia.
+3. Zbuduj plan:
+   - plik w manifeście, brak lokalnie → **pobierz**,
+   - plik w manifeście, inny hash → **zaktualizuj**,
+   - plik w `managedFiles`, brak w manifeście → **usuń** (tylko pliki zarządzane!),
+   - plik niezarządzany (dodany przez gracza) → **zostaw** (opcjonalnie: ostrzeż przy konflikcie nazw w `mods/`),
+   - overrides wg `policy`.
+4. Pokaż podsumowanie (changelog, liczba plików, rozmiar) — opcjonalnie wymagaj potwierdzenia.
+5. Pobierz do `staging/`, zweryfikuj hashe, potem przenieś na miejsce; zaktualizuj `instance.json` na końcu.
+6. Błąd w trakcie → instancja zostaje w poprzedniej wersji.
+
+### Cache
+Pliki adresowane hashem (`shared/cache/<sha1>`) — ta sama wersja moda w kilku paczkach pobierana raz
+(hardlink/kopia do instancji).
+
+## Wpływ na launcher
+
+- Moduł `SyncPlanner` (czysta logika, testy jednostkowe) + `SyncExecutor` (I/O).
+- Przy starcie gry: szybkie sprawdzenie wersji; pełna weryfikacja hashy na żądanie („Napraw”).
+- Tryb offline: jeśli VPS niedostępny, pozwól grać na ostatniej wersji (z ostrzeżeniem).
+- Zarządzanie modami opcjonalnymi w ustawieniach paczki.
+
+## Otwarte pytania
+
+- [ ] Aktualizacja automatyczna czy z potwierdzeniem gracza?
+- [ ] Czy gracz może dodawać własne mody do paczek z VPS (ryzyko niezgodności z serwerem)?
+- [ ] Rollback do poprzedniej wersji paczki — potrzebny?
+
+## Powiązane
+
+- [Manifest paczki](../03-modding/modpack-manifest.md) — wejście synchronizacji.
+- [Pliki gry](../02-minecraft/mc-game-files.md) — ten sam wzorzec pobierania i weryfikacji.
+- [Modrinth API](../03-modding/modrinth-api.md), [CurseForge API](../03-modding/curseforge-api.md) — źródła plików.
+- [Ustawienia instancji](instance-settings.md) — przechowywane obok stanu sync.

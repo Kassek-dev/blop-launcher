@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# python
+__pycache__/
+*.pyc
+
+# build outputs (fill in after stack decision)
+node_modules/
+target/
+dist/
+build/
+
+# local Claude settings
+.claude/settings.local.json

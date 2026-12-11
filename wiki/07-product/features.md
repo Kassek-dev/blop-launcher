@@ -1,0 +1,53 @@
+---
+id: features
+title: Lista funkcjonalności
+category: product
+status: stub
+updated: 2026-12-11
+depends_on: [requirements, views]
+related: [mvp, launcher-references]
+sources: []
+---
+
+# Lista funkcjonalności
+
+> **TL;DR:** Katalog funkcji `F-xx` z priorytetem (MoSCoW), widokiem i wymaganiem, które realizuje.
+> Wypełniany w pętli Q&A (etap 5); selekcja do MVP w [mvp](mvp.md).
+
+## Kontekst
+
+Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx`.
+
+## Szczegóły
+
+### Funkcje wstępne (z wymagań)
+| ID | Funkcja | Priorytet | Widok | Wymaganie |
+|----|---------|-----------|-------|-----------|
+| F-01 | Logowanie Microsoft (auth code / device code) | Must | V-02 | R-02 |
+| F-02 | Konto offline (nick) | Must | V-02 | R-03 |
+| F-03 | Pobieranie katalogu paczek z VPS | Must | V-03 | R-05 |
+| F-04 | Instalacja paczki (MC + loader + Java + mody) | Must | V-05 | R-04, R-06 |
+| F-05 | Synchronizacja/aktualizacja paczki z manifestem | Must | V-05 | R-07 |
+| F-06 | Ustawienia RAM i JVM per paczka | Must | V-06 | R-08 |
+| F-07 | Uruchomienie gry | Must | V-03 | R-04 |
+| F-08 | Samoaktualizacja launchera | Must | V-08 | R-09 |
+| F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 |
+| F-10 | Mody opcjonalne | Could | V-06 | R-08 |
+| F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — |
+| F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 |
+
+Priorytety są wstępne — do potwierdzenia przez właściciela.
+
+## Wpływ na launcher
+
+- Funkcje Must → kandydaci do [MVP](mvp.md).
+
+## Otwarte pytania
+
+- [ ] Kolejne funkcje z pętli Q&A.
+
+## Powiązane
+
+- [Wymagania](../01-project/requirements.md), [Widoki](views.md) — powiązania funkcji.
+- [MVP](mvp.md) — wybór funkcji do pierwszej wersji.
+- [Launchery — referencje](../04-launcher/launcher-references.md) — inspiracje.

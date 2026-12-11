@@ -1,0 +1,116 @@
+# CLAUDE.md — Blop Launcher
+
+Instrukcja dla Claude (i ludzi) pracujących w tym repozytorium. Czytaj w całości na początku każdej sesji.
+
+## Czym jest projekt
+
+**Blop Launcher** (repo: `blop-launcher`) to desktopowy launcher do **Minecraft: Java Edition**, który służy jako hub dla grupy znajomych:
+gracz instaluje launcher, loguje się (konto premium Microsoft **lub** konto non-premium/offline), wybiera
+paczkę modów i gra. Lista paczek i ich zawartość (mody, wersje, configi) jest publikowana na **VPS właściciela**
+w postaci manifestów JSON. Mody są pobierane z **Modrinth / CurseForge** (preferowane) albo bezpośrednio z VPS.
+Launcher sam się aktualizuje na podstawie wydań na **GitHub Releases**.
+
+Pełna wizja i wymagania: [wiki/01-project/vision.md](wiki/01-project/vision.md), [wiki/01-project/requirements.md](wiki/01-project/requirements.md).
+
+## Struktura repozytorium
+
+```
+blop-launcher/        (lokalny folder: mcblop/)
+├── CLAUDE.md          ← ten plik: jak działa projekt i jak w nim pracować
+├── CHANGES.md         ← dziennik zmian (co zrobiono, w której sesji) — najnowsze na górze
+├── TODO.md            ← etapy prac i najbliższe zadania (źródło prawdy o postępie)
+├── wiki/              ← baza wiedzy: wszystko, co potrzebne do zaprojektowania i zbudowania launchera
+│   ├── README.md      ← indeks wiki (sekcja indeksu generowana przez tools/wiki.py)
+│   ├── CONVENTIONS.md ← zasady pisania stron wiki (obowiązkowe)
+│   ├── GRAPH.md       ← graf zależności stron (generowany)
+│   ├── _templates/    ← szablony stron (page.md, adr.md)
+│   ├── 01-project/    ← wizja, wymagania, słownik, decyzje (ADR)
+│   ├── 02-minecraft/  ← vanilla: wersje, pliki gry, Java, uruchamianie, logowanie
+│   ├── 03-modding/    ← loadery, Modrinth, CurseForge, formaty paczek, nasz manifest
+│   ├── 04-launcher/   ← mechanizmy launchera: synchronizacja modów, ustawienia instancji, self-update
+│   ├── 05-design/     ← referencje wizualne, design system (kolory, typografia, komponenty)
+│   ├── 06-tech/       ← wybór technologii
+│   ├── 07-product/    ← widoki, funkcjonalności, zakres MVP
+│   └── 08-architecture/ ← architektura aplikacji, serwera VPS, przepływy danych
+├── app/               ← kod launchera (powstaje w etapie 9; do tego czasu tylko README)
+├── tools/wiki.py      ← narzędzie do wiki: check / index / new
+└── .claude/
+    ├── skills/wiki/            ← skill: tworzenie i aktualizacja stron wiki wg konwencji
+    ├── skills/discovery-loop/  ← skill: pętla pytań i odpowiedzi (widoki, funkcje, design)
+    └── agents/wiki-researcher.md ← agent: research tematu w sieci → strona wiki
+```
+
+## Etapy projektu
+
+| # | Etap | Gdzie trafia wynik |
+|---|------|--------------------|
+| 1 | Baza wiedzy (Minecraft, launcher, auth) | `wiki/02-minecraft/`, `wiki/04-launcher/` |
+| 2 | Biblioteka wiedzy: skrypty, mody, wersje | `wiki/03-modding/` |
+| 3 | Biblioteka stylów i typografii | `wiki/05-design/` |
+| 4 | Wybór technologii | `wiki/06-tech/` + ADR |
+| 5 | Widoki i funkcjonalności (pętla Q&A) | `wiki/07-product/views.md`, `features.md` |
+| 6 | Zakres MVP | `wiki/07-product/mvp.md` |
+| 7 | Artefakt z projektem graficznym | artefakt + kopia HTML w `wiki/05-design/mockups/` |
+| 8 | Architektura plików, folderów, relacji; luki | `wiki/08-architecture/` |
+| 9 | Wdrożenie | `app/` (+ narzędzia serwerowe) |
+
+Aktualny stan i kolejne kroki: **zawsze w [TODO.md](TODO.md)**.
+
+## Zasady pracy
+
+1. **Język**: dokumentacja, komentarze w wiki i komunikacja — po polsku. Kod, identyfikatory, nazwy plików,
+   commity — po angielsku.
+2. **Na początku sesji**: przeczytaj `TODO.md` (sekcja „Teraz”) i ostatni wpis `CHANGES.md`.
+3. **Na końcu sesji** (lub po zamknięciu większego kawałka pracy):
+   - dopisz wpis na górze `CHANGES.md` (data, co zrobiono, decyzje, otwarte kwestie),
+   - zaktualizuj `TODO.md` (odhacz, przesuń, dodaj nowe),
+   - uruchom `python3 tools/wiki.py index && python3 tools/wiki.py check` — musi przejść bez błędów.
+4. **Decyzje** (technologia, format manifestu, zakres MVP itp.) zapisuj jako ADR w
+   `wiki/01-project/decisions/` (szablon `wiki/_templates/adr.md`). Nie podejmuj decyzji należących do
+   właściciela bez pytania — przedstaw opcje z rekomendacją.
+5. **Wiedza** zawsze trafia do wiki, nie zostaje tylko w rozmowie. Fakty z zewnątrz → podaj źródło w `sources`.
+   Fakty z pamięci modelu → status `draft` i adnotacja „do weryfikacji”.
+6. **Wszystko lokalnie**: pliki projektu żyją w tym folderze. Artefakty (np. projekt graficzny) publikujemy,
+   ale zawsze zapisujemy też ich kopię w repo (`wiki/05-design/mockups/`).
+7. **Kod** (`app/`) powstaje dopiero w etapie 9, na podstawie `wiki/08-architecture/`. Wyjątek: małe
+   prototypy/spike'i dla weryfikacji (np. logowanie MS) — w `app/spikes/`, opisane w CHANGES.md.
+8. **Bezpieczeństwo**: żadnych sekretów w repo (klucz CurseForge API, Azure client secret, klucze podpisu
+   aktualizacji). Trzymaj je w `.env` / sekretach CI; `.env` musi być w `.gitignore`.
+
+## Wiki — jak działa
+
+- Każda strona ma **frontmatter** (`id`, `title`, `category`, `status`, `updated`, `depends_on`, `related`, `sources`)
+  i **stałe sekcje** (TL;DR, Kontekst, Szczegóły, Wpływ na launcher, Otwarte pytania, Powiązane).
+  Szczegóły: [wiki/CONVENTIONS.md](wiki/CONVENTIONS.md).
+- `id` = nazwa pliku bez `.md`, unikalne w całej wiki.
+- `depends_on` = co trzeba rozumieć, żeby ta strona miała sens; `related` = luźne powiązania.
+  Z tych pól generowany jest indeks (`wiki/README.md`) i graf (`wiki/GRAPH.md`).
+- Statusy stron: `stub` (szkielet) → `draft` (treść, niezweryfikowana) → `verified` (sprawdzone w źródłach).
+  ADR: `proposed` → `accepted` / `rejected` / `superseded`.
+
+### Narzędzie `tools/wiki.py`
+
+```bash
+python3 tools/wiki.py check                     # walidacja frontmatter, id, zależności, linków
+python3 tools/wiki.py index                     # regeneracja indeksu w wiki/README.md i wiki/GRAPH.md
+python3 tools/wiki.py new 03-modding quilt-loader "Quilt Loader"   # nowa strona z szablonu
+python3 tools/wiki.py new 01-project/decisions ADR-0002 "Wybór stosu technologicznego" --adr
+```
+
+### Skille i agenci
+
+- **`/wiki`** (`.claude/skills/wiki/`) — tworzenie/aktualizacja strony wiki zgodnie z konwencją, wraz z
+  podlinkowaniem i odświeżeniem indeksu.
+- **`/discovery-loop`** (`.claude/skills/discovery-loop/`) — prowadzenie pętli pytań z właścicielem
+  (widoki, funkcje, styl) i zapisywanie odpowiedzi w wiki.
+- **agent `wiki-researcher`** (`.claude/agents/`) — research jednego tematu w sieci i zapis/aktualizacja strony
+  wiki ze źródłami. Dobry do równoległego weryfikowania stron `draft`.
+
+## Kluczowe założenia (skrót — szczegóły w wiki)
+
+- Tylko **Java Edition**. Konta: **Microsoft (premium)** i **offline (non-premium)**.
+- Paczki modów definiowane na VPS: manifest JSON z listą modów (źródło: Modrinth / CurseForge / URL z VPS),
+  wersjami, hashami, loaderem i domyślnymi ustawieniami (RAM, argumenty JVM).
+- Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe.
+- Ustawienia per paczka: RAM, argumenty JVM, Java, rozdzielczość itd.
+- Self-update z GitHub Releases.

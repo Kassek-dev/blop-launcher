@@ -1,0 +1,105 @@
+# Wiki Blop Launcher
+
+Baza wiedzy potrzebna do zaprojektowania i zbudowania launchera. Zasady pisania: [CONVENTIONS.md](CONVENTIONS.md).
+Graf zależności: [GRAPH.md](GRAPH.md).
+
+## Jak czytać
+
+1. Zacznij od [wizji](01-project/vision.md) i [wymagań](01-project/requirements.md).
+2. Wiedza techniczna o grze: `02-minecraft/` → o modach: `03-modding/` → mechanizmy launchera: `04-launcher/`.
+3. Decyzje produktowe i projektowe: `05-design/`, `06-tech/`, `07-product/`, `08-architecture/`.
+4. Każda strona ma sekcję **Powiązane** i pole `depends_on` — idź „w dół” zależności, jeśli czegoś nie rozumiesz.
+
+## Statusy
+
+⚪ `stub` — szkielet · 🟡 `draft` — treść niezweryfikowana · 🟢 `verified` — sprawdzone w źródłach.
+ADR: 🟡 `proposed` · 🟢 `accepted` · 🔴 `rejected` · ⚫ `superseded`.
+
+## Utrzymanie
+
+```bash
+python3 tools/wiki.py new <folder> <id> "<Tytuł>"   # nowa strona
+python3 tools/wiki.py index                         # odśwież indeks i graf
+python3 tools/wiki.py check                         # walidacja
+```
+
+## Indeks stron
+
+<!-- INDEX:START -->
+
+_Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
+
+### `01-project/` — project
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [Słownik pojęć](01-project/glossary.md) | 🟡 draft | — | — |
+| [Wymagania](01-project/requirements.md) | 🟡 draft | [vision](01-project/vision.md) | [features](07-product/features.md), [tech-stack-options](06-tech/tech-stack-options.md), [views](07-product/views.md) |
+| [Wizja projektu](01-project/vision.md) | 🟡 draft | — | [architecture-overview](08-architecture/architecture-overview.md), [design-references](05-design/design-references.md), [requirements](01-project/requirements.md) |
+
+### `01-project/decisions/` — decision
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [Struktura wiki i sposób dokumentowania](01-project/decisions/ADR-0001.md) | 🟢 accepted | — | — |
+
+### `02-minecraft/` — minecraft
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [Logowanie kontem Microsoft (premium)](02-minecraft/mc-auth-microsoft.md) | 🟡 draft | — | — |
+| [Konta non-premium (offline)](02-minecraft/mc-auth-offline.md) | 🟡 draft | — | — |
+| [Pliki gry — biblioteki, assety, natives](02-minecraft/mc-game-files.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md) | [mc-launch-process](02-minecraft/mc-launch-process.md), [mod-sync](04-launcher/mod-sync.md) |
+| [Środowisko Java (JRE) dla gry](02-minecraft/mc-java-runtime.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md) | [mc-launch-process](02-minecraft/mc-launch-process.md) |
+| [Proces uruchamiania gry](02-minecraft/mc-launch-process.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md), [mc-game-files](02-minecraft/mc-game-files.md), [mc-java-runtime](02-minecraft/mc-java-runtime.md) | — |
+| [Manifest wersji i version JSON](02-minecraft/mc-version-manifest.md) | 🟡 draft | — | [mc-game-files](02-minecraft/mc-game-files.md), [mc-java-runtime](02-minecraft/mc-java-runtime.md), [mc-launch-process](02-minecraft/mc-launch-process.md), [mod-loaders](03-modding/mod-loaders.md) |
+
+### `03-modding/` — modding
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [CurseForge API](03-modding/curseforge-api.md) | 🟡 draft | [mod-loaders](03-modding/mod-loaders.md) | [modpack-formats](03-modding/modpack-formats.md) |
+| [Loadery modów (Fabric, Quilt, Forge, NeoForge)](03-modding/mod-loaders.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md) | [curseforge-api](03-modding/curseforge-api.md), [modpack-manifest](03-modding/modpack-manifest.md), [modrinth-api](03-modding/modrinth-api.md) |
+| [Istniejące formaty paczek (.mrpack, CurseForge)](03-modding/modpack-formats.md) | 🟡 draft | [modrinth-api](03-modding/modrinth-api.md), [curseforge-api](03-modding/curseforge-api.md) | [modpack-manifest](03-modding/modpack-manifest.md) |
+| [Manifest paczki Blop Launcher (format serwera)](03-modding/modpack-manifest.md) | 🟡 draft | [modpack-formats](03-modding/modpack-formats.md), [mod-loaders](03-modding/mod-loaders.md) | [architecture-overview](08-architecture/architecture-overview.md), [instance-settings](04-launcher/instance-settings.md), [mod-sync](04-launcher/mod-sync.md), [vps-server](08-architecture/vps-server.md) |
+| [Modrinth API](03-modding/modrinth-api.md) | 🟡 draft | [mod-loaders](03-modding/mod-loaders.md) | [modpack-formats](03-modding/modpack-formats.md) |
+
+### `04-launcher/` — launcher
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [Ustawienia instancji (per paczka)](04-launcher/instance-settings.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md) | — |
+| [Istniejące launchery — referencje](04-launcher/launcher-references.md) | 🟡 draft | — | — |
+| [Synchronizacja paczki z manifestem](04-launcher/mod-sync.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [mc-game-files](02-minecraft/mc-game-files.md) | — |
+| [Samoaktualizacja launchera](04-launcher/self-update.md) | 🟡 draft | — | — |
+
+### `05-design/` — design
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [Referencje wizualne](05-design/design-references.md) | ⚪ stub | [vision](01-project/vision.md) | [design-system](05-design/design-system.md) |
+| [Design system — tokeny, typografia, komponenty](05-design/design-system.md) | ⚪ stub | [design-references](05-design/design-references.md) | — |
+
+### `06-tech/` — tech
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [Opcje stosu technologicznego](06-tech/tech-stack-options.md) | 🟡 draft | [requirements](01-project/requirements.md) | — |
+
+### `07-product/` — product
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [Lista funkcjonalności](07-product/features.md) | ⚪ stub | [requirements](01-project/requirements.md), [views](07-product/views.md) | [mvp](07-product/mvp.md) |
+| [Zakres MVP](07-product/mvp.md) | ⚪ stub | [features](07-product/features.md) | — |
+| [Lista widoków](07-product/views.md) | ⚪ stub | [requirements](01-project/requirements.md) | [features](07-product/features.md) |
+
+### `08-architecture/` — architecture
+
+| Strona | Status | Zależy od | Używane przez |
+|--------|--------|-----------|---------------|
+| [Struktura aplikacji (moduły, foldery)](08-architecture/app-structure.md) | ⚪ stub | [architecture-overview](08-architecture/architecture-overview.md) | — |
+| [Architektura — przegląd systemu](08-architecture/architecture-overview.md) | 🟡 draft | [vision](01-project/vision.md), [modpack-manifest](03-modding/modpack-manifest.md) | [app-structure](08-architecture/app-structure.md) |
+| [Serwer VPS — hosting paczek i narzędzie admina](08-architecture/vps-server.md) | ⚪ stub | [modpack-manifest](03-modding/modpack-manifest.md) | — |
+
+<!-- INDEX:END -->

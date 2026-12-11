@@ -1,0 +1,80 @@
+# Graf zależności wiki
+
+_Generowany przez `python3 tools/wiki.py index`. Strzałka A → B oznacza: A zależy od B (`depends_on`)._
+
+```mermaid
+graph LR
+  subgraph project[01-project]
+    glossary["glossary"]
+    requirements["requirements"]
+    vision["vision"]
+  end
+  subgraph decision[01-project/decisions]
+    ADR_0001["ADR-0001"]
+  end
+  subgraph minecraft[02-minecraft]
+    mc_auth_microsoft["mc-auth-microsoft"]
+    mc_auth_offline["mc-auth-offline"]
+    mc_game_files["mc-game-files"]
+    mc_java_runtime["mc-java-runtime"]
+    mc_launch_process["mc-launch-process"]
+    mc_version_manifest["mc-version-manifest"]
+  end
+  subgraph modding[03-modding]
+    curseforge_api["curseforge-api"]
+    mod_loaders["mod-loaders"]
+    modpack_formats["modpack-formats"]
+    modpack_manifest["modpack-manifest"]
+    modrinth_api["modrinth-api"]
+  end
+  subgraph launcher[04-launcher]
+    instance_settings["instance-settings"]
+    launcher_references["launcher-references"]
+    mod_sync["mod-sync"]
+    self_update["self-update"]
+  end
+  subgraph design[05-design]
+    design_references["design-references"]
+    design_system["design-system"]
+  end
+  subgraph tech[06-tech]
+    tech_stack_options["tech-stack-options"]
+  end
+  subgraph product[07-product]
+    features["features"]
+    mvp["mvp"]
+    views["views"]
+  end
+  subgraph architecture[08-architecture]
+    app_structure["app-structure"]
+    architecture_overview["architecture-overview"]
+    vps_server["vps-server"]
+  end
+  requirements --> vision
+  mc_game_files --> mc_version_manifest
+  mc_java_runtime --> mc_version_manifest
+  mc_launch_process --> mc_version_manifest
+  mc_launch_process --> mc_game_files
+  mc_launch_process --> mc_java_runtime
+  curseforge_api --> mod_loaders
+  mod_loaders --> mc_version_manifest
+  modpack_formats --> modrinth_api
+  modpack_formats --> curseforge_api
+  modpack_manifest --> modpack_formats
+  modpack_manifest --> mod_loaders
+  modrinth_api --> mod_loaders
+  instance_settings --> modpack_manifest
+  mod_sync --> modpack_manifest
+  mod_sync --> mc_game_files
+  design_references --> vision
+  design_system --> design_references
+  tech_stack_options --> requirements
+  features --> requirements
+  features --> views
+  mvp --> features
+  views --> requirements
+  app_structure --> architecture_overview
+  architecture_overview --> vision
+  architecture_overview --> modpack_manifest
+  vps_server --> modpack_manifest
+```
