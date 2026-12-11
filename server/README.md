@@ -13,6 +13,7 @@ cd server
 ./dev.sh seed      # konto admina (blopadmin) + kod zaproszenia → data/dev-seed.json
 ./dev.sh smoke     # test end-to-end: rejestracja z kodem, Yggdrasil, join/hasJoined, packs
 ./dev.sh game      # + testowy serwer MC (Fabric 1.21.4, authlib-injector) na localhost:25565
+./dev.sh invite    # nowy link rejestracyjny (kod zaproszenia) do testów launchera
 ./dev.sh ca        # eksport lokalnego CA Caddy → data/caddy-root.crt (curl --cacert, HTTP launchera) i data/dev-truststore.p12 (Java gry);
                    # debugowa aplikacja używa ich automatycznie (BLOP_EXTRA_CA_FILE / BLOP_JAVA_TRUSTSTORE)
 ./dev.sh down      # stop;  ./dev.sh reset — stop i usunięcie data/ oraz wolumenów

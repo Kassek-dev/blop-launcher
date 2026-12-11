@@ -3,6 +3,7 @@
 #   ./dev.sh up        start Caddy + Drasl (https://auth.localhost, https://packs.localhost)
 #   ./dev.sh game      also start the test Minecraft server (localhost:25565) with authlib-injector
 #   ./dev.sh seed      create the admin account and an invite code (writes data/dev-seed.json)
+#   ./dev.sh invite    print a new registration link (needs seed)
 #   ./dev.sh ca        export Caddy's local root CA to data/caddy-root.crt (curl/launcher HTTP) and
 #                      data/dev-truststore.p12 (Java truststore for the game client, BLOP_JAVA_TRUSTSTORE)
 #   ./dev.sh smoke     end-to-end check of registration/login/packs through TLS (spike S-1)
@@ -16,6 +17,10 @@ case "${1:-}" in
   up)    scripts/init.sh .env.dev; dc up -d caddy drasl ;;
   game)  scripts/init.sh .env.dev; dc --profile game up -d ;;
   seed)  node seed/seed.ts ;;
+  invite) [[ -f data/caddy-root.crt ]] || "$0" ca >/dev/null
+         token=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("data/dev-seed.json")).admin.apiToken)')
+         curl -fsS --cacert data/caddy-root.crt -X POST -H "Authorization: Bearer $token" https://auth.localhost/drasl/api/v3/invites |
+           node -e 'let b="";process.stdin.on("data",d=>b+=d).on("end",()=>console.log(JSON.parse(b).url))' ;;
   smoke) [[ -f data/caddy-root.crt ]] || "$0" ca >/dev/null; NODE_EXTRA_CA_CERTS=data/caddy-root.crt node seed/smoke.ts ;;
   ca)    dc cp caddy:/data/caddy/pki/authorities/local/root.crt data/caddy-root.crt
          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/data:/d" --entrypoint sh itzg/minecraft-server:java21 -c \
@@ -25,6 +30,6 @@ case "${1:-}" in
          echo "data/caddy-root.crt data/dev-truststore.p12" ;;
   down)  dc --profile game down ;;
   reset) dc --profile game down -v; docker run --rm -v "$PWD/data:/d" alpine sh -c 'rm -rf /d/* /d/.[!.]*' ;;
-  "")    sed -n '2,10p' "$0" ;;
+  "")    sed -n '2,12p' "$0" ;;
   *)     dc "$@" ;;
 esac
