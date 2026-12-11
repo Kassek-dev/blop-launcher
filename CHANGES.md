@@ -34,8 +34,9 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - i18n: własny lekki moduł na M0 (wybór biblioteki nadal w M5); TypeScript 6 w `app/` (svelte-check), TS 7 w pack-builderze.
 - CurseForge w pack-builderze i `latest` dla NeoForge — świadomie odłożone do M3/M4.
 
-### Otwarte
-- Pierwszy przebieg CI na GitHubie (zwłaszcza `core` na Windows i job `server` z `*.localhost` na runnerze).
+### CI
+- Pierwszy przebieg na GitHubie zielony: docs, core (Linux + Windows), app, pack-builder, server (smoke dev-stacku na runnerze).
+- Uwaga: `dorny/paths-filter@v3` działa na Node 20 (ostrzeżenie o deprecjacji) — podbić, gdy wyjdzie wersja na Node 24.
 
 ---
 
