@@ -62,6 +62,10 @@ describe("blop-hub", () => {
     await call(A, "GET", "/v1/me");
     assert.equal(draslCalls, before + 1);
     assert.equal((await call(null, "GET", "/healthz")).status, 200);
+    // Sign-out evicts the cached token: the next call asks Drasl again.
+    await call(A, "DELETE", "/v1/presence");
+    await call(A, "GET", "/v1/me");
+    assert.equal(draslCalls, before + 2);
   });
 
   it("friend requests: send, accept, mutual, remove", async () => {
@@ -114,8 +118,12 @@ describe("blop-hub", () => {
     const text = gunzipSync(readFileSync(join(dir, "reports", `${r.json.code}.txt.gz`))).toString();
     assert.match(text, /OutOfMemoryError/);
     assert.match(text, /"player": "Alice"/);
+    const odd = await call(A, "POST", "/v1/reports", { log: "x", os: "\u001b[2Jlinux", packId: "../x" });
+    const oddText = gunzipSync(readFileSync(join(dir, "reports", `${odd.json.code}.txt.gz`))).toString();
+    assert.match(oddText, /"os": null/);
+    assert.match(oddText, /"packId": null/);
     assert.equal((await call(A, "POST", "/v1/reports", {})).status, 400);
-    for (let i = 0; i < 4; i++) assert.equal((await call(A, "POST", "/v1/reports", { log: "x" })).status, 201);
+    for (let i = 0; i < 3; i++) assert.equal((await call(A, "POST", "/v1/reports", { log: "x" })).status, 201);
     assert.equal((await call(A, "POST", "/v1/reports", { log: "x" })).status, 429);
     const big = await fetch(`${base}/v1/reports`, { method: "POST", headers: { authorization: `Bearer ${B}`, "content-type": "application/json" }, body: JSON.stringify({ log: "x".repeat(3 * 1024 * 1024) }) }).catch(() => null);
     assert.ok(!big || big.status === 413);

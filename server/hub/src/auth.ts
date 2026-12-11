@@ -44,22 +44,31 @@ export function draslClient(base: string, timeoutMs = 5000): Drasl {
   };
 }
 
-/** Token → player cache (5 min, bounded); only the sha256 of a token is kept. */
+/** Token → player cache (60 s, bounded); only the sha256 of a token is kept. Sign-out evicts the entry. */
 export class TokenCache {
   private entries = new Map<string, { player: Player; until: number }>();
   private readonly drasl: Drasl;
   private readonly ttlMs: number;
   private readonly max: number;
 
-  constructor(drasl: Drasl, ttlMs = 5 * 60_000, max = 2000) {
+  constructor(drasl: Drasl, ttlMs = 60_000, max = 2000) {
     this.drasl = drasl;
     this.ttlMs = ttlMs;
     this.max = max;
   }
 
+  private static key(token: string) {
+    return createHash("sha256").update(token).digest("hex");
+  }
+
+  /** Drops a token (launcher sign-out: DELETE /v1/presence), so it is checked with Drasl again next time. */
+  forget(token: string) {
+    this.entries.delete(TokenCache.key(token));
+  }
+
   async resolve(token: string, now = Date.now()): Promise<Player | null> {
     if (token.length < 16 || token.length > 4096) return null;
-    const key = createHash("sha256").update(token).digest("hex");
+    const key = TokenCache.key(token);
     const hit = this.entries.get(key);
     if (hit && hit.until > now) return hit.player;
     const p = await this.drasl.profile(token);

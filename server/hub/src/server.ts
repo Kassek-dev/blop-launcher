@@ -62,9 +62,13 @@ export function createHandler(deps: Deps) {
     if (++w.n > PER_MINUTE) throw new hub.HubError(429, "rate_limited");
   }
 
-  async function auth(req: IncomingMessage): Promise<Player> {
+  const bearer = (req: IncomingMessage) => {
     const h = req.headers.authorization ?? "";
-    const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+    return h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+  };
+
+  async function auth(req: IncomingMessage): Promise<Player> {
+    const token = bearer(req);
     if (!token) throw new hub.HubError(401, "unauthorized");
     let p: Player | null;
     try {
@@ -101,6 +105,7 @@ export function createHandler(deps: Deps) {
       }
       if (m === "DELETE" && path === "/v1/presence") {
         hub.goOffline(db, p);
+        cache.forget(bearer(req));
         return send(res, 204);
       }
       if (m === "GET" && path === "/v1/friends") return send(res, 200, hub.friends(db, p, t));

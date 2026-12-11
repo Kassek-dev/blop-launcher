@@ -180,7 +180,9 @@ export function newCode(): string {
   return `BLOP-${part()}-${part()}`;
 }
 
-const short = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : null);
+/** Metadata fields: short and plain (they are printed by the admin CLI). */
+const short = (v: unknown, max: number) =>
+  typeof v === "string" && /^[A-Za-z0-9._+-]*$/.test(v) && v.length <= max ? v : null;
 
 export function report(db: Db, dir: string, p: Player, body: unknown, now: number) {
   const b = (body ?? {}) as Row;
@@ -198,7 +200,7 @@ export function report(db: Db, dir: string, p: Player, body: unknown, now: numbe
     player: p.name,
     playerId: p.id,
     created: new Date(now).toISOString(),
-    packId: short(b.packId, 64),
+    packId: typeof b.packId === "string" && PACK_ID.test(b.packId) ? b.packId : null,
     launcherVersion: short(b.launcherVersion, 32),
     os: short(b.os, 32),
     exitCode: typeof b.exitCode === "number" && Number.isInteger(b.exitCode) ? b.exitCode : null,

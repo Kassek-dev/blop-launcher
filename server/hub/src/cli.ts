@@ -8,6 +8,9 @@ import { gunzipSync } from "node:zlib";
 import { open } from "./db.ts";
 import { pruneReports } from "./hub.ts";
 
+/** Reports are player-supplied text: strip terminal control characters (keeps \n and \t). */
+const clean = (s: unknown) => String(s).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "?");
+
 const data = process.env.HUB_DATA ?? "/data";
 const db = open(join(data, "hub.sqlite"));
 const reportsDir = join(data, "reports");
@@ -20,12 +23,16 @@ if (cmd === "reports") {
   if (!rows.length) console.log("no reports");
   for (const r of rows) {
     const when = new Date(Number(r.created)).toISOString().replace("T", " ").slice(0, 16);
-    console.log(`${r.code}  ${when}  ${String(r.player_name).padEnd(16)} ${String(r.pack_id ?? "-").padEnd(16)} exit ${r.exit_code ?? "-"}  ${r.hint ?? ""}  (${r.os ?? "?"}, ${r.launcher_version ?? "?"})`);
+    console.log(
+      clean(
+        `${r.code}  ${when}  ${String(r.player_name).padEnd(16)} ${String(r.pack_id ?? "-").padEnd(16)} exit ${r.exit_code ?? "-"}  ${r.hint ?? ""}  (${r.os ?? "?"}, ${r.launcher_version ?? "?"})`,
+      ),
+    );
   }
 } else if (cmd === "report" && arg && /^BLOP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(arg.toUpperCase())) {
   const code = arg.toUpperCase();
   try {
-    process.stdout.write(gunzipSync(readFileSync(join(reportsDir, `${code}.txt.gz`))).toString("utf8"));
+    process.stdout.write(clean(gunzipSync(readFileSync(join(reportsDir, `${code}.txt.gz`))).toString("utf8")));
   } catch {
     console.error(`no report ${code}`);
     process.exitCode = 1;
