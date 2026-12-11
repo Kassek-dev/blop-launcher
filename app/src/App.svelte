@@ -8,6 +8,8 @@
   import UpdateBar from "./lib/components/UpdateBar.svelte";
   import { t } from "./lib/i18n";
   import { app } from "./lib/state/app.svelte";
+  import Account from "./lib/views/Account.svelte";
+  import Friends from "./lib/views/Friends.svelte";
   import Login from "./lib/views/Login.svelte";
   import Register from "./lib/views/Register.svelte";
   import Server from "./lib/views/Server.svelte";
@@ -19,7 +21,11 @@
     void app.init();
     // F-19: refresh server status every 30 s while the window is visible.
     const timer = setInterval(() => {
-      if (app.session && document.visibilityState === "visible") void app.refreshStatus();
+      if (app.session && document.visibilityState === "visible") {
+        void app.refreshStatus();
+        // F-21: friends online on Start and the sidebar badge (the Friends view polls faster).
+        if (app.route.name !== "friends") void app.refreshSocial();
+      }
     }, 30_000);
     return () => clearInterval(timer);
   });
@@ -57,6 +63,10 @@
           {#key route.id}<Server id={route.id} tab={route.tab} />{/key}
         {:else if route.name === "settings"}
           <Settings />
+        {:else if route.name === "friends"}
+          <Friends />
+        {:else if route.name === "account"}
+          <Account />
         {:else}
           <Start />
         {/if}

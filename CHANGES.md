@@ -4,6 +4,24 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 9 — po MVP: znajomi i „Teraz online” (F-21), skiny (F-22), wysyłka logów (F-26)
+- **ADR-0009** (zakres: właściciel; szczegóły: Claude, do przeglądu): nowa usługa **blop-hub** (`server/hub/`, TypeScript na Node 24,
+  `node:http` + `node:sqlite`, zero zależności) pod `hub.<domena>`; gracza uwierzytelnia jego token Drasla sprawdzany w Draslu.
+  Zbadane na Drasl 4.0.2: profil `minecraftservices/minecraft/profile`, upload/reset skina, wyszukiwanie po nicku.
+- Hub: obecność (heartbeat 60 s / offline po 150 s), znajomi (zaproszenie po nicku, wzajemne łączą się same, akceptuj/odrzuć/usuń),
+  „Teraz online” z ustawieniem widoczności (paczkę widzą tylko znajomi), zgłoszenia awarii z kodem `BLOP-XXXX-XXXX` (gzip, 5/h, 30 dni),
+  CLI admina (`./dev.sh reports`, `./dev.sh report <KOD>`). 4 testy `node:test`; w compose, Caddy (`hub.{$DOMAIN}`), smoke i CI.
+- Katalog: opcjonalne pole `hubServer` (schemat, przykład, pack-builder `PB_HUB_URL`, `blop-core`). Przykładowy katalog podpisany
+  nowym jednorazowym kluczem (`keyId` 8e646969fad3880f; prywatny wyrzucony).
+- `blop-core`: `hub` (klient), `auth::skin` (odczyt/upload/reset, skin dowolnego gracza z sessionservera, walidacja PNG 64×64/64×32),
+  `crash::read_tail` publiczne; przykład `social` (sprawdzony z dev-stackiem: zaproszenie → akceptacja → „gra w Blop Neo”, skin slim widoczny dla innych, reset, zgłoszenie).
+- Launcher: `commands/social.rs` (znajomi, widoczność, skiny z cache 10 min, zgłoszenia — log skracany do ~ zamiast katalogu domowego),
+  pętla obecności w Rust (wie, w co gracz gra; bez odświeżania tokenu w tle), offline przy wylogowaniu i zamknięciu.
+- UI: widok **Znajomi** (dodawanie, zaproszenia, lista ze statusem, wysłane, „Teraz online” + przełącznik widoczności), karta
+  „Znajomi online” na Start (jak w makiecie), przycisk w pasku bocznym z licznikiem, widok **Konto** (podgląd skina z przodu, wgrywanie PNG,
+  Classic/Slim, przywróć domyślny), awatary z twarzy skina, „Wyślij log” w oknie awarii z kodem do skopiowania. Sprawdzone wizualnie (Playwright + atrapa IPC).
+- Otwarte: przegląd ADR-0009 przez właściciela; peleryny; powiadomienia o nowych zaproszeniach (np. w zasobniku).
+
 ## 2026-12-11 · Etap 9 — M6: klucze wydań · po MVP: zakładka Mody, zasobnik
 - Decyzje właściciela: beta jako zwykłe wydania `0.x`; klucz podpisu aktualizacji generuje Claude.
 - Klucz updatera (minisign, z losowym hasłem) wygenerowany w `~/.tauri/blop-updater.key` (+ `.pub`, `.password`, prawa 0600, poza repo),

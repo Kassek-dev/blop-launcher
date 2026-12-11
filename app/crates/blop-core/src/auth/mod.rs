@@ -4,6 +4,7 @@
 //! and authlib-injector for the game ([`authlib`]).
 
 pub mod authlib;
+pub mod skin;
 pub mod store;
 
 use std::hash::{BuildHasher, Hasher};

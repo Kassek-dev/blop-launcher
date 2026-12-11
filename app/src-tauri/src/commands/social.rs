@@ -1,0 +1,508 @@
+//! Friends, online presence and crash reports through blop-hub (ADR-0009); skins through Drasl (F-22).
+
+use std::{
+    collections::HashMap,
+    future::Future,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
+
+use base64::Engine;
+use blop_core::{
+    Error,
+    auth::{AuthClient, AuthKind, Session, skin, store},
+    http::Http,
+    hub::{self, HubClient, Presence},
+    paths::Paths,
+};
+use serde::Serialize;
+use specta::Type;
+use tauri::{AppHandle, Manager, State};
+use tokio::sync::Notify;
+
+use super::AppError;
+use crate::state::AppState;
+
+/// Presence and skin caches (managed next to `AppState`).
+#[derive(Default)]
+pub struct SocialState {
+    /// Pack being played (id, name); None = in the launcher.
+    pub playing: Mutex<Option<(String, String)>>,
+    /// Wakes the presence loop (game started/ended, signed in).
+    pub kick: Notify,
+    /// Player id → skin PNG as a data URL (None = default look), with fetch time.
+    skins: Mutex<HashMap<String, (Option<String>, Instant)>>,
+}
+
+const SKIN_TTL: Duration = Duration::from_secs(10 * 60);
+const HEARTBEAT: Duration = Duration::from_secs(60);
+
+fn deps(state: &AppState) -> Result<(Paths, Http), AppError> {
+    let paths = state
+        .paths
+        .clone()
+        .ok_or_else(|| AppError::new("io", "no data folder"))?;
+    let http = state
+        .http
+        .clone()
+        .ok_or_else(|| AppError::new("network", "HTTP client unavailable"))?;
+    Ok((paths, http))
+}
+
+/// `hubServer` of the verified catalog in memory; None = the server has no hub (features hidden).
+fn hub_url(state: &AppState) -> Option<String> {
+    state
+        .catalog
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|(c, _)| c.hub_server.clone())
+}
+
+async fn session(paths: &Paths) -> Result<Session, Error> {
+    store::load(paths).await?.ok_or(Error::Auth {
+        kind: AuthKind::Expired,
+        message: "not signed in".into(),
+    })
+}
+
+/// Runs `f` with the stored token; when the server rejects it, refreshes the session once and retries.
+async fn with_token<T, F, Fut>(paths: &Paths, http: &Http, f: F) -> Result<T, AppError>
+where
+    F: Fn(Session) -> Fut,
+    Fut: Future<Output = Result<T, Error>>,
+{
+    let mut s = session(paths).await?;
+    match f(s.clone()).await {
+        Err(Error::Auth {
+            kind: AuthKind::Expired,
+            ..
+        }) => {
+            AuthClient::new(http, &s.auth_server)
+                .ensure_fresh(&mut s)
+                .await?;
+            store::save(paths, &s).await?;
+            Ok(f(s).await?)
+        }
+        r => Ok(r?),
+    }
+}
+
+async fn with_hub<T, F, Fut>(state: &AppState, f: F) -> Result<T, AppError>
+where
+    F: Fn(HubClient) -> Fut,
+    Fut: Future<Output = Result<T, Error>>,
+{
+    let (paths, http) = deps(state)?;
+    let url =
+        hub_url(state).ok_or_else(|| AppError::new("hub.disabled", "the server has no hub"))?;
+    with_token(&paths, &http, |s| {
+        f(HubClient::new(http.clone(), &url, s.access_token))
+    })
+    .await
+}
+
+// --- Views -------------------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FriendView {
+    pub id: String,
+    pub name: String,
+    /// online | playing | offline
+    pub status: String,
+    pub pack_id: Option<String>,
+    pub pack_name: Option<String>,
+    /// Unix seconds of the last heartbeat.
+    pub last_seen: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestView {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct OnlineView {
+    pub id: String,
+    pub name: String,
+    pub status: String,
+    pub friend: bool,
+    pub pack_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Social {
+    pub friends: Vec<FriendView>,
+    pub incoming: Vec<RequestView>,
+    pub outgoing: Vec<RequestView>,
+    pub online: Vec<OnlineView>,
+    /// Shown in "online now" to everyone (true) or only to friends.
+    pub visible_to_all: bool,
+}
+
+fn request_view(r: hub::Request) -> RequestView {
+    RequestView {
+        id: r.id,
+        name: r.name,
+    }
+}
+
+/// Friends, requests and who is online; None = no hub on this server.
+#[tauri::command]
+pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, AppError> {
+    if hub_url(&state).is_none() {
+        return Ok(None);
+    }
+    let (f, online, me) = with_hub(&state, |h| async move {
+        let (f, o, m) = tokio::join!(h.friends(), h.online(), h.me());
+        Ok((f?, o?, m?))
+    })
+    .await?;
+    Ok(Some(Social {
+        friends: f
+            .friends
+            .into_iter()
+            .map(|x| FriendView {
+                id: x.id,
+                name: x.name,
+                status: x.status,
+                pack_id: x.pack_id,
+                pack_name: x.pack_name,
+                last_seen: x.last_seen.map(|ms| (ms / 1000.0) as u32),
+            })
+            .collect(),
+        incoming: f.incoming.into_iter().map(request_view).collect(),
+        outgoing: f.outgoing.into_iter().map(request_view).collect(),
+        online: online
+            .into_iter()
+            .map(|p| OnlineView {
+                id: p.id,
+                name: p.name,
+                status: p.status,
+                friend: p.friend,
+                pack_name: p.pack_name,
+            })
+            .collect(),
+        visible_to_all: me.visibility == "everyone",
+    }))
+}
+
+/// Friend request by player name; returns sent | accepted | already.
+#[tauri::command]
+pub async fn friend_request(state: State<'_, AppState>, name: String) -> Result<String, AppError> {
+    let name = name.trim().to_string();
+    with_hub(&state, |h| {
+        let name = name.clone();
+        async move { h.request(&name).await }
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn friend_accept(state: State<'_, AppState>, player_id: String) -> Result<(), AppError> {
+    with_hub(&state, |h| {
+        let id = player_id.clone();
+        async move { h.accept(&id).await }
+    })
+    .await
+}
+
+/// Declines an incoming or cancels an outgoing request.
+#[tauri::command]
+pub async fn friend_decline(state: State<'_, AppState>, player_id: String) -> Result<(), AppError> {
+    with_hub(&state, |h| {
+        let id = player_id.clone();
+        async move { h.drop_request(&id).await }
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn friend_remove(state: State<'_, AppState>, player_id: String) -> Result<(), AppError> {
+    with_hub(&state, |h| {
+        let id = player_id.clone();
+        async move { h.unfriend(&id).await }
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn social_visibility_set(
+    state: State<'_, AppState>,
+    everyone: bool,
+) -> Result<(), AppError> {
+    with_hub(&state, |h| async move {
+        h.set_visibility(everyone).await.map(|_| ())
+    })
+    .await
+}
+
+// --- Crash reports (F-26) ----------------------------------------------------------------------------------------
+
+/// Text sent with a report: the user's home folder becomes `~` (paths in logs name the system account).
+fn scrub(text: String) -> String {
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_default();
+    if home.len() > 3 {
+        text.replace(&home, "~")
+    } else {
+        text
+    }
+}
+
+fn crash_report_name_ok(name: &str) -> bool {
+    name.starts_with("crash-")
+        && name.ends_with(".txt")
+        && name.len() < 120
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+}
+
+/// Sends the last game log (and the crash report of that run) to the hub; returns the report code.
+#[tauri::command]
+pub async fn crash_report_send(
+    state: State<'_, AppState>,
+    pack_id: String,
+    exit_code: Option<i32>,
+    hint: Option<String>,
+    crash_report: Option<String>,
+) -> Result<String, AppError> {
+    blop_core::packs::check_pack_id(&pack_id)?;
+    let (paths, _) = deps(&state)?;
+    let log_file = paths.logs().join(format!("game-{pack_id}.log"));
+    let report_file = crash_report.filter(|n| crash_report_name_ok(n)).map(|n| {
+        blop_core::instance::game_dir(&paths, &pack_id)
+            .join("crash-reports")
+            .join(n)
+    });
+    let (log, crash) = tauri::async_runtime::spawn_blocking(move || {
+        let log = blop_core::crash::read_tail(&log_file, 900 * 1024);
+        let crash = report_file
+            .map(|p| blop_core::crash::read_tail(&p, 900 * 1024))
+            .unwrap_or_default();
+        (scrub(log), scrub(crash))
+    })
+    .await
+    .map_err(|e| AppError::new("io", e.to_string()))?;
+    if log.is_empty() && crash.is_empty() {
+        return Err(AppError::new("hub.no_log", "no game log to send"));
+    }
+    let report = hub::CrashReport {
+        pack_id,
+        launcher_version: env!("CARGO_PKG_VERSION").into(),
+        os: std::env::consts::OS.into(),
+        exit_code,
+        hint,
+        log,
+        crash_report: crash,
+    };
+    with_hub(&state, |h| {
+        let r = report.clone();
+        async move { h.report(&r).await }
+    })
+    .await
+}
+
+// --- Skins (F-22) ------------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SkinView {
+    /// PNG data URL; None = default look.
+    pub image: Option<String>,
+    pub slim: bool,
+}
+
+fn data_url(png: &[u8]) -> String {
+    format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(png)
+    )
+}
+
+async fn skin_view(http: &Http, auth_server: &str, s: skin::Skin) -> Result<SkinView, Error> {
+    let image = match s.url {
+        Some(url) => Some(data_url(&skin::texture(http, auth_server, &url).await?)),
+        None => None,
+    };
+    Ok(SkinView {
+        image,
+        slim: s.slim,
+    })
+}
+
+fn forget_skin(social: &SocialState, player_id: &str) {
+    social.skins.lock().unwrap().remove(player_id);
+}
+
+/// Skin of the signed-in player.
+#[tauri::command]
+pub async fn skin_get(state: State<'_, AppState>) -> Result<SkinView, AppError> {
+    let (paths, http) = deps(&state)?;
+    let s = with_token(&paths, &http, |s| {
+        let http = http.clone();
+        async move {
+            skin::get(&http, &s.auth_server, &s.access_token)
+                .await
+                .map(|k| (k, s.auth_server))
+        }
+    })
+    .await?;
+    Ok(skin_view(&http, &s.1, s.0).await?)
+}
+
+/// New skin from a PNG (base64, 64×64 or 64×32); `slim` = Alex-style arms.
+#[tauri::command]
+pub async fn skin_set(
+    state: State<'_, AppState>,
+    social: State<'_, SocialState>,
+    png_base64: String,
+    slim: bool,
+) -> Result<SkinView, AppError> {
+    let png = base64::engine::general_purpose::STANDARD
+        .decode(
+            png_base64
+                .trim()
+                .trim_start_matches("data:image/png;base64,"),
+        )
+        .map_err(|_| AppError::new("skin", "not base64"))?;
+    skin::check_png(&png)?;
+    let (paths, http) = deps(&state)?;
+    let id = with_token(&paths, &http, |s| {
+        let (http, png) = (http.clone(), png.clone());
+        async move {
+            skin::upload(&http, &s.auth_server, &s.access_token, png, slim)
+                .await
+                .map(|_| s.profile_id)
+        }
+    })
+    .await?;
+    forget_skin(&social, &id);
+    skin_get(state).await
+}
+
+#[tauri::command]
+pub async fn skin_reset(
+    state: State<'_, AppState>,
+    social: State<'_, SocialState>,
+) -> Result<SkinView, AppError> {
+    let (paths, http) = deps(&state)?;
+    let id = with_token(&paths, &http, |s| {
+        let http = http.clone();
+        async move {
+            skin::reset(&http, &s.auth_server, &s.access_token)
+                .await
+                .map(|_| s.profile_id)
+        }
+    })
+    .await?;
+    forget_skin(&social, &id);
+    skin_get(state).await
+}
+
+/// Skin image of any player (avatars of friends and the signed-in player), cached for 10 minutes.
+#[tauri::command]
+pub async fn player_skin(
+    state: State<'_, AppState>,
+    social: State<'_, SocialState>,
+    player_id: String,
+) -> Result<Option<String>, AppError> {
+    let id = player_id.replace('-', "").to_ascii_lowercase();
+    if let Some((img, at)) = social.skins.lock().unwrap().get(&id)
+        && at.elapsed() < SKIN_TTL
+    {
+        return Ok(img.clone());
+    }
+    let (paths, http) = deps(&state)?;
+    let auth = session(&paths).await?.auth_server;
+    let s = skin::of_player(&http, &auth, &id).await?;
+    let img = skin_view(&http, &auth, s).await?.image;
+    let mut cache = social.skins.lock().unwrap();
+    if cache.len() > 500 {
+        cache.clear();
+    }
+    cache.insert(id, (img.clone(), Instant::now()));
+    Ok(img)
+}
+
+// --- Presence loop ----------------------------------------------------------------------------------------------
+
+async fn beat(app: &AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let social = app.state::<SocialState>();
+    let (Some(url), Some(paths), Some(http)) =
+        (hub_url(&state), state.paths.clone(), state.http.clone())
+    else {
+        return false;
+    };
+    let Ok(Some(s)) = store::load(&paths).await else {
+        return false;
+    };
+    let presence = match social.playing.lock().unwrap().clone() {
+        Some((pack_id, pack_name)) => Presence::Playing { pack_id, pack_name },
+        None => Presence::Online,
+    };
+    // No refresh here: a refresh could invalidate the token of a running game; the next user action refreshes.
+    if let Err(e) = HubClient::new(http, &url, s.access_token)
+        .presence(&presence)
+        .await
+    {
+        eprintln!("presence: {e}");
+    }
+    true
+}
+
+/// Heartbeat every minute (and right after a change) while the launcher runs.
+pub fn spawn_presence(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            // Until the catalog and the session are known, check again soon.
+            let wait = if beat(&app).await {
+                HEARTBEAT
+            } else {
+                Duration::from_secs(5)
+            };
+            let social = app.state::<SocialState>();
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = social.kick.notified() => {}
+            }
+        }
+    });
+}
+
+/// Marks the player offline (sign-out, quit); best effort with a short timeout.
+pub async fn go_offline(state: &AppState) {
+    let (Some(url), Some(paths), Some(http)) =
+        (hub_url(state), state.paths.clone(), state.http.clone())
+    else {
+        return;
+    };
+    if let Ok(Some(s)) = store::load(&paths).await {
+        let _ = tokio::time::timeout(
+            Duration::from_secs(2),
+            HubClient::new(http, &url, s.access_token).offline(),
+        )
+        .await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_crash_report_names() {
+        assert!(crash_report_name_ok("crash-2026-12-11_22.10.03-client.txt"));
+        assert!(!crash_report_name_ok("../../../etc/passwd"));
+        assert!(!crash_report_name_ok("crash-../x.txt"));
+        assert!(!crash_report_name_ok("latest.log"));
+    }
+}

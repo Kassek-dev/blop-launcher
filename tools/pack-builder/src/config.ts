@@ -12,6 +12,7 @@ export interface Config {
   schemasDir: string;
   publicUrl: string; // https://packs.<domain>
   authUrl: string; // https://auth.<domain>
+  hubUrl?: string; // https://hub.<domain> (ADR-0009), optional
 }
 
 /** Defaults point at the dev stack (server/data, *.localhost); the Docker image sets PB_* variables. */
@@ -24,5 +25,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     schemasDir: resolve(env.PB_SCHEMAS_DIR ?? join(repoRoot, "schemas")),
     publicUrl: (env.PB_PUBLIC_URL ?? "https://packs.localhost").replace(/\/+$/, ""),
     authUrl: (env.PB_AUTH_URL ?? "https://auth.localhost").replace(/\/+$/, ""),
+    // Dev default: the stack runs blop-hub; set PB_HUB_URL="" to publish a catalog without it.
+    hubUrl: (env.PB_HUB_URL ?? "https://hub.localhost").replace(/\/+$/, "") || undefined,
   };
 }

@@ -18,6 +18,7 @@ graph LR
     ADR_0006["ADR-0006"]
     ADR_0007["ADR-0007"]
     ADR_0008["ADR-0008"]
+    ADR_0009["ADR-0009"]
   end
   subgraph minecraft[02-minecraft]
     drasl_auth_server["drasl-auth-server"]
@@ -71,6 +72,9 @@ graph LR
   ADR_0007 --> architecture_overview
   ADR_0008 --> self_update
   ADR_0008 --> mc_java_runtime
+  ADR_0009 --> ADR_0003
+  ADR_0009 --> ADR_0006
+  ADR_0009 --> ADR_0007
   requirements --> vision
   drasl_auth_server --> mc_auth_offline
   mc_game_files --> mc_version_manifest

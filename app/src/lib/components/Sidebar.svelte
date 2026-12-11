@@ -34,6 +34,24 @@
     {/each}
   </div>
   <div class="bottom">
+    {#if app.social}
+      <button
+        class="item"
+        class:active={active === "friends"}
+        aria-current={active === "friends" ? "page" : undefined}
+        title={t("friends.title")}
+        aria-label={t("friends.title")}
+        onclick={() => (app.route = { name: "friends" })}
+      >
+        <span class="tile plain">
+          <svg width="20" height="20" viewBox="0 0 10 10" class="pixel" aria-hidden="true"
+            ><path fill="currentColor" d="M2 1h2v2H2zM1 4h4v1H1zM0 5h6v3H0zM6 1h2v2H6zM6 4h3v1H6zM7 5h3v3H7z" /></svg
+          >
+        </span>
+        {#if app.social.incoming.length}<span class="badge count">{app.social.incoming.length}</span>
+        {:else if app.friendsOnline.length}<span class="online">{app.friendsOnline.length}</span>{/if}
+      </button>
+    {/if}
     <button class="item" class:active={active === "settings"} title={t("nav.settings")} aria-label={t("nav.settings")} onclick={() => (app.route = { name: "settings" })}>
       <span class="tile plain">
         <svg width="20" height="20" viewBox="0 0 10 10" class="pixel" aria-hidden="true"
@@ -44,7 +62,13 @@
         >
       </span>
     </button>
-    <button class="avatar" title={app.session?.playerName} aria-label={t("nav.account")} onclick={() => (app.route = { name: "settings" })}>
+    <button
+      class="avatar"
+      class:active={active === "account"}
+      title={app.session?.playerName}
+      aria-label={t("nav.account")}
+      onclick={() => (app.route = { name: "account" })}
+    >
       <Avatar size={36} />
     </button>
   </div>
@@ -140,6 +164,33 @@
     border-radius: var(--radius-pill);
     background: var(--color-accent-500);
     border: 2px solid var(--color-bg-sidebar);
+  }
+  .badge.count,
+  .online {
+    width: auto;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    top: -4px;
+    right: 8px;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-text-on-accent);
+  }
+  .badge.count {
+    background: var(--color-state-danger);
+    color: #fff;
+  }
+  .online {
+    position: absolute;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-500);
+    border: 2px solid var(--color-bg-sidebar);
+  }
+  .avatar.active {
+    border-color: var(--color-accent-500);
   }
   .busy {
     position: absolute;

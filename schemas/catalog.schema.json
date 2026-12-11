@@ -5,45 +5,120 @@
   "description": "Lista serwerów publikowana na VPS. Podpisany odłączonym podpisem catalog.json.sig (ADR-0006). Wpisy wskazują manifesty przez sha256, więc jeden podpis chroni cały łańcuch.",
   "type": "object",
   "properties": {
-    "schemaVersion": { "const": 1 },
-    "serial": { "type": "integer", "minimum": 1, "description": "Rosnący numer publikacji. Launcher odrzuca katalog o serialu niższym niż ostatnio widziany (ochrona przed podstawieniem starej wersji)." },
-    "published": { "type": "string", "format": "date-time" },
-    "authServer": { "$ref": "common.schema.json#/$defs/httpsUrl", "description": "BaseURL Drasla, np. https://auth.example.com" },
+    "schemaVersion": {
+      "const": 1
+    },
+    "serial": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Rosnący numer publikacji. Launcher odrzuca katalog o serialu niższym niż ostatnio widziany (ochrona przed podstawieniem starej wersji)."
+    },
+    "published": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "authServer": {
+      "$ref": "common.schema.json#/$defs/httpsUrl",
+      "description": "BaseURL Drasla, np. https://auth.example.com"
+    },
+    "hubServer": {
+      "$ref": "common.schema.json#/$defs/httpsUrl",
+      "description": "Opcjonalny adres blop-hub (ADR-0009): znajomi, obecność online, zgłoszenia awarii. Brak = funkcje ukryte."
+    },
     "packs": {
       "type": "array",
-      "items": { "$ref": "#/$defs/entry" }
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
     }
   },
-  "required": ["schemaVersion", "serial", "published", "authServer", "packs"],
+  "required": [
+    "schemaVersion",
+    "serial",
+    "published",
+    "authServer",
+    "packs"
+  ],
   "additionalProperties": false,
   "$defs": {
     "entry": {
       "type": "object",
       "properties": {
-        "id": { "$ref": "common.schema.json#/$defs/packId" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
-        "summary": { "$ref": "common.schema.json#/$defs/localizedText" },
-        "version": { "$ref": "common.schema.json#/$defs/semver" },
-        "minecraft": { "type": "string" },
-        "loader": { "$ref": "common.schema.json#/$defs/loader" },
-        "server": { "$ref": "common.schema.json#/$defs/serverAddress", "description": "Adres serwera gry — do pingu statusu (F-19) i auto-połączenia." },
-        "icon": { "$ref": "#/$defs/asset", "description": "Ikona pikselowa (PNG, kwadrat, np. 32×32 lub 64×64)." },
-        "banner": { "$ref": "#/$defs/asset", "description": "Obraz banera (PNG/WebP, ok. 2256×640)." },
-        "installSize": { "type": "integer", "minimum": 0, "description": "Łączny rozmiar plików paczki w bajtach (bez gry i Javy)." },
-        "manifest": { "$ref": "#/$defs/asset" },
-        "order": { "type": "integer", "description": "Kolejność na liście (rosnąco)." }
+        "id": {
+          "$ref": "common.schema.json#/$defs/packId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "summary": {
+          "$ref": "common.schema.json#/$defs/localizedText"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/semver"
+        },
+        "minecraft": {
+          "type": "string"
+        },
+        "loader": {
+          "$ref": "common.schema.json#/$defs/loader"
+        },
+        "server": {
+          "$ref": "common.schema.json#/$defs/serverAddress",
+          "description": "Adres serwera gry — do pingu statusu (F-19) i auto-połączenia."
+        },
+        "icon": {
+          "$ref": "#/$defs/asset",
+          "description": "Ikona pikselowa (PNG, kwadrat, np. 32×32 lub 64×64)."
+        },
+        "banner": {
+          "$ref": "#/$defs/asset",
+          "description": "Obraz banera (PNG/WebP, ok. 2256×640)."
+        },
+        "installSize": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Łączny rozmiar plików paczki w bajtach (bez gry i Javy)."
+        },
+        "manifest": {
+          "$ref": "#/$defs/asset"
+        },
+        "order": {
+          "type": "integer",
+          "description": "Kolejność na liście (rosnąco)."
+        }
       },
-      "required": ["id", "name", "version", "minecraft", "loader", "manifest"],
+      "required": [
+        "id",
+        "name",
+        "version",
+        "minecraft",
+        "loader",
+        "manifest"
+      ],
       "additionalProperties": false
     },
     "asset": {
       "type": "object",
       "properties": {
-        "url": { "type": "string", "description": "URL absolutny (https://) lub względny wobec catalog.json." },
-        "sha256": { "$ref": "common.schema.json#/$defs/sha256" },
-        "size": { "type": "integer", "minimum": 0 }
+        "url": {
+          "type": "string",
+          "description": "URL absolutny (https://) lub względny wobec catalog.json."
+        },
+        "sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
       },
-      "required": ["url", "sha256", "size"],
+      "required": [
+        "url",
+        "sha256",
+        "size"
+      ],
       "additionalProperties": false
     }
   }

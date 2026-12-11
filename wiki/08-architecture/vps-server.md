@@ -39,7 +39,8 @@ flowchart LR
 ### Folder `server/` w repo
 ```
 server/
-  compose.yaml                # produkcja: caddy, drasl, pack-builder (profile: tools)
+  compose.yaml                # produkcja: caddy, drasl, hub, pack-builder (profile: tools)
+  hub/                        # blop-hub (ADR-0009): znajomi, obecność, zgłoszenia awarii
   compose.dev.yaml            # dev: + minecraft (itzg), seed; domeny *.localhost, wewnętrzne CA Caddy
   .env.example                # DOMAIN, ACME_EMAIL, DRASL_*; bez sekretów
   caddy/Caddyfile             # auth.{$DOMAIN} → drasl:25585 ; packs.{$DOMAIN} → file_server /srv/public
@@ -79,8 +80,13 @@ OIDC Microsoft — po MVP (spike). API: rejestracja `POST /drasl/api/v3/users` (
 Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://auth.<domena>/authlib-injector`, `online-mode=true`,
 `enforce-secure-profile=false`. Mody serwera: w MVP ręcznie lub przez `itzg` z listą Modrinth; po MVP `pack-builder export-server`.
 
-### Usługi po MVP
-- `api` (F-26 logi, F-21 znajomi online, cache statusu) pod `packs.<domena>/api` — mały serwis Node w tym samym compose.
+### blop-hub (po MVP, [ADR-0009](../01-project/decisions/ADR-0009.md))
+- Usługa `hub` (`server/hub/`, Node 24 + `node:sqlite`, bez zależności npm) pod `hub.<domena>`; dane w wolumenie `hub-data`
+  (`hub.sqlite` + `reports/*.txt.gz`). Uwierzytelnienie: token Drasla gracza, sprawdzany w Draslu (`drasl:25585`, cache 5 min).
+- API `v1`: `me` (widoczność), `presence` (heartbeat 60 s, offline po 150 s), `friends` (+ `requests`, accept/decline/remove),
+  `online`, `reports` (≤ 1 MB logu + crash report, 5/h na gracza, 30 dni).
+- Admin: `./dev.sh reports` / `./dev.sh report <KOD>`; produkcja: `docker compose exec hub node src/cli.ts reports`.
+- Launcher znajduje hub przez pole `hubServer` podpisanego katalogu (pack-builder: `PB_HUB_URL`).
 
 ### Lokalny stack (dev, R-19) — zrobione w M0
 `server/dev.sh` = `docker compose --env-file .env.dev -f compose.yaml -f compose.dev.yaml`; opis w [server/README](../../server/README.md).

@@ -43,12 +43,12 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 | ✅ |
 | F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — | ✅ |
 | F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 | ✅ |
-| F-21 | Znajomi online — kto gra i w której paczce | Could | V-10 | — | po MVP |
-| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | po MVP |
+| F-21 | Znajomi online — kto gra i w której paczce; dodawanie znajomych po nicku, „Teraz online” | Could | V-10 | — | ✅ 2026-12-11 (blop-hub, [ADR-0009](../01-project/decisions/ADR-0009.md)) |
+| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | ✅ skin + model + podgląd + awatary (2026-12-11); peleryny — później |
 | F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — | ✅ zasobnik (2026-12-11); „Wyślij log” → F-26 |
 | F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 | ✅ |
 | F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ |
-| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | po MVP |
+| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | ✅ 2026-12-11 (blop-hub; admin: `dev.sh reports`) |
 | F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ |
 | F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ (Przegląd, Mody, Zmiany, Ustawienia; dane serwera w Przeglądzie) |
 | F-29 | „Otwórz folder paczki” — otwiera `instances/<pack-id>/.minecraft` w menedżerze plików (zrzuty, światy, własne resourcepacki) | Should | V-04 | R-08 | ✅ |

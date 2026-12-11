@@ -26,6 +26,11 @@ pub enum Error {
         kind: crate::auth::AuthKind,
         message: String,
     },
+    /// blop-hub refused (`code` from its `{error}` body, ADR-0009).
+    #[error("hub: {0}")]
+    Hub(&'static str),
+    #[error("skin: {0}")]
+    Skin(String),
     #[error("cancelled")]
     Cancelled,
     #[error("JSON: {0}")]
@@ -46,6 +51,8 @@ impl Error {
             Error::Loader(_) => "loader",
             Error::Game(_) => "game",
             Error::Auth { kind, .. } => kind.code(),
+            Error::Hub(code) => code,
+            Error::Skin(_) => "skin",
             Error::Cancelled => "cancelled",
             Error::Io(_) => "io",
         }

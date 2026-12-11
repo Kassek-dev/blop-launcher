@@ -14,7 +14,7 @@ use blop_core::{
 };
 use serde::Serialize;
 use specta::Type;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 use tokio_util::sync::CancellationToken;
 
@@ -251,6 +251,15 @@ pub async fn pack_play(
         )
         .await?;
 
+        let social = app.state::<super::social::SocialState>();
+        let pack_name = catalog
+            .packs
+            .iter()
+            .find(|e| e.id == pack_id)
+            .map(|e| e.name.clone())
+            .unwrap_or_else(|| pack_id.clone());
+        *social.playing.lock().unwrap() = Some((pack_id.clone(), pack_name));
+        social.kick.notify_one();
         let (app2, id2) = (app.clone(), pack_id.clone());
         let (log_file, game_dir) = (
             p.prepared.log_file.clone(),
@@ -259,6 +268,11 @@ pub async fn pack_play(
         tauri::async_runtime::spawn(async move {
             let code = game.wait().await.ok().flatten();
             let seconds = started.elapsed().map(|d| d.as_secs()).unwrap_or(0) as u32;
+            {
+                let social = app2.state::<super::social::SocialState>();
+                *social.playing.lock().unwrap() = None;
+                social.kick.notify_one();
+            }
             // V-09: only a failed run is analysed (log tail, crash report, likely cause).
             let crash = if code == Some(0) {
                 None

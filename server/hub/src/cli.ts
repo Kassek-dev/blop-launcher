@@ -1,0 +1,39 @@
+// Admin CLI (ADR-0009): crash reports sent from launchers.
+//   node src/cli.ts reports [limit]      list newest reports
+//   node src/cli.ts report <CODE>        print one report
+//   node src/cli.ts prune                delete reports older than 30 days
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { open } from "./db.ts";
+import { pruneReports } from "./hub.ts";
+
+const data = process.env.HUB_DATA ?? "/data";
+const db = open(join(data, "hub.sqlite"));
+const reportsDir = join(data, "reports");
+const [cmd, arg] = process.argv.slice(2);
+
+if (cmd === "reports") {
+  const rows = db
+    .prepare(`SELECT code, player_name, created, pack_id, launcher_version, os, exit_code, hint, size FROM reports ORDER BY created DESC LIMIT ?`)
+    .all(Number(arg ?? 20)) as Record<string, unknown>[];
+  if (!rows.length) console.log("no reports");
+  for (const r of rows) {
+    const when = new Date(Number(r.created)).toISOString().replace("T", " ").slice(0, 16);
+    console.log(`${r.code}  ${when}  ${String(r.player_name).padEnd(16)} ${String(r.pack_id ?? "-").padEnd(16)} exit ${r.exit_code ?? "-"}  ${r.hint ?? ""}  (${r.os ?? "?"}, ${r.launcher_version ?? "?"})`);
+  }
+} else if (cmd === "report" && arg && /^BLOP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(arg.toUpperCase())) {
+  const code = arg.toUpperCase();
+  try {
+    process.stdout.write(gunzipSync(readFileSync(join(reportsDir, `${code}.txt.gz`))).toString("utf8"));
+  } catch {
+    console.error(`no report ${code}`);
+    process.exitCode = 1;
+  }
+} else if (cmd === "prune") {
+  console.log(`pruned ${pruneReports(db, reportsDir, Date.now())}`);
+} else {
+  console.error("usage: cli.ts reports [limit] | report <CODE> | prune");
+  process.exitCode = 2;
+}
+db.close();

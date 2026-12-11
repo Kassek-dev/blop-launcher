@@ -16,6 +16,9 @@ import {
   type PlayStarted,
   type ServerStatusView,
   type SessionInfo,
+  type Social,
+  social,
+  skins,
   type UpdateInfo,
   onUpdateChanged,
   updates,
@@ -29,7 +32,9 @@ export type Route =
   | { name: "register"; invite?: string }
   | { name: "start" }
   | { name: "server"; id: string; tab: "overview" | "mods" | "changes" | "settings" }
-  | { name: "settings" };
+  | { name: "settings" }
+  | { name: "friends" }
+  | { name: "account" };
 
 export type Status = ServerStatusView | null | "loading";
 
@@ -53,6 +58,11 @@ class AppState {
   crash = $state<GameExited | null>(null);
   /** Launcher self-update (M6). */
   update = $state<UpdateInfo | null>(null);
+  /** Friends and who is online (ADR-0009); null = not loaded or the server has no hub. */
+  social = $state<Social | null>(null);
+  socialError = $state("");
+  /** Skin images by player id (data URL, null = default look). */
+  skins = $state<Record<string, string | null>>({});
 
   async init() {
     void onJobProgress((p) => {
@@ -98,6 +108,7 @@ class AppState {
     await account.logout();
     this.session = null;
     this.catalog = null;
+    this.social = null;
     this.route = { name: "welcome" };
   }
 
@@ -111,9 +122,45 @@ class AppState {
         }
       }
       void this.refreshStatus();
+      if (this.session) this.skin(this.myId);
+      void this.refreshSocial();
     } catch (e) {
       this.catalogError = describe(e);
     }
+  }
+
+  /** Friends + online list; also fetches missing skins for avatars. */
+  async refreshSocial() {
+    if (!this.session) return;
+    try {
+      this.social = await social.get();
+      this.socialError = "";
+    } catch (e) {
+      this.socialError = describe(e);
+      return;
+    }
+    const ids = new Set<string>([this.session.uuid.replaceAll("-", "")]);
+    for (const p of [...(this.social?.friends ?? []), ...(this.social?.online ?? []), ...(this.social?.incoming ?? [])]) ids.add(p.id);
+    for (const id of ids) this.skin(id);
+  }
+
+  /** Loads a player's skin once into `skins` (the cache in Rust keeps it for 10 minutes). */
+  skin(id: string, force = false) {
+    if (!force && id in this.skins) return;
+    this.skins[id] = this.skins[id] ?? null;
+    skins
+      .of(id)
+      .then((img) => (this.skins[id] = img))
+      .catch(() => {});
+  }
+
+  get myId() {
+    return this.session?.uuid.replaceAll("-", "") ?? "";
+  }
+
+  /** Friends currently online, players first. */
+  get friendsOnline() {
+    return (this.social?.friends ?? []).filter((f) => f.status !== "offline");
   }
 
   async refreshStatus() {

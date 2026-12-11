@@ -279,7 +279,14 @@ export async function release(cfg: Config, schemas: Schemas, id: string, opts: R
     (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.name.localeCompare(b.name),
   );
   const serial = (prevCatalog?.serial ?? 0) + 1;
-  const catalog = { schemaVersion: 1, serial, published: manifest.released, authServer: cfg.authUrl, packs };
+  const catalog = {
+    schemaVersion: 1,
+    serial,
+    published: manifest.released,
+    authServer: cfg.authUrl,
+    ...(cfg.hubUrl ? { hubServer: cfg.hubUrl } : {}),
+    packs,
+  };
   schemas.assert("catalog", catalog);
   const catalogBytes = Buffer.from(JSON.stringify(catalog, null, 2) + "\n");
   const signature = signCatalog(catalogBytes, readFileSync(keyFile, "utf8"));

@@ -1,0 +1,48 @@
+// SQLite storage (node:sqlite): players, presence, friendships, crash reports.
+import { DatabaseSync } from "node:sqlite";
+
+export type Db = DatabaseSync;
+
+export function open(path: string): Db {
+  const db = new DatabaseSync(path);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS players (
+      id TEXT PRIMARY KEY,                -- Drasl profile UUID (32 hex, no dashes)
+      name TEXT NOT NULL,
+      last_seen INTEGER NOT NULL DEFAULT 0, -- unix ms of the last heartbeat
+      state TEXT NOT NULL DEFAULT 'offline', -- online | playing | offline
+      pack_id TEXT,
+      pack_name TEXT,
+      visibility TEXT NOT NULL DEFAULT 'everyone' -- everyone | friends
+    );
+    CREATE INDEX IF NOT EXISTS players_name ON players (name COLLATE NOCASE);
+    CREATE TABLE IF NOT EXISTS friend_requests (
+      from_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      to_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      created INTEGER NOT NULL,
+      PRIMARY KEY (from_id, to_id)
+    );
+    CREATE TABLE IF NOT EXISTS friends (
+      a TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      b TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      since INTEGER NOT NULL,
+      PRIMARY KEY (a, b)
+    );
+    CREATE TABLE IF NOT EXISTS reports (
+      code TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL,
+      player_name TEXT NOT NULL,
+      created INTEGER NOT NULL,
+      pack_id TEXT,
+      launcher_version TEXT,
+      os TEXT,
+      exit_code INTEGER,
+      hint TEXT,
+      size INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS reports_player ON reports (player_id, created);
+  `);
+  return db;
+}

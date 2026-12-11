@@ -43,6 +43,24 @@ export const commands = {
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<LauncherSettings_Serialize>("settings_get", undefined, options),
 	settingsSet: (settings: LauncherSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
 	systemInfo: (options?: InvokeOptions) => __TAURI_INVOKE<SystemInfo>("system_info", undefined, options),
+	/** Friends, requests and who is online; None = no hub on this server. */
+	socialGet: (options?: InvokeOptions) => __TAURI_INVOKE<Social_Serialize | null>("social_get", undefined, options),
+	/** Friend request by player name; returns sent | accepted | already. */
+	friendRequest: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("friend_request", { name }, options),
+	friendAccept: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("friend_accept", { playerId }, options),
+	/** Declines an incoming or cancels an outgoing request. */
+	friendDecline: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("friend_decline", { playerId }, options),
+	friendRemove: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("friend_remove", { playerId }, options),
+	socialVisibilitySet: (everyone: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("social_visibility_set", { everyone }, options),
+	/** Sends the last game log (and the crash report of that run) to the hub; returns the report code. */
+	crashReportSend: (packId: string, exitCode: number | null, hint: string | null, crashReport: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("crash_report_send", { packId, exitCode, hint, crashReport }, options),
+	/** Skin of the signed-in player. */
+	skinGet: (options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("skin_get", undefined, options),
+	/** New skin from a PNG (base64, 64×64 or 64×32); `slim` = Alex-style arms. */
+	skinSet: (pngBase64: string, slim: boolean, options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("skin_set", { pngBase64, slim }, options),
+	skinReset: (options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("skin_reset", undefined, options),
+	/** Skin image of any player (avatars of friends and the signed-in player), cached for 10 minutes. */
+	playerSkin: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("player_skin", { playerId }, options),
 	/** The UI asks once at start-up for an invite code from a `blop://invite/…` link. */
 	invitePending: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("invite_pending", undefined, options),
 	updateInfo: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo_Serialize>("update_info", undefined, options),
@@ -181,6 +199,30 @@ export type CrashInfo_Serialize = {
 	tail: string[],
 };
 
+export type FriendView = FriendView_Serialize | FriendView_Deserialize;
+
+export type FriendView_Deserialize = {
+	id: string,
+	name: string,
+	/**  online | playing | offline */
+	status: string,
+	packId?: string | null,
+	packName?: string | null,
+	/**  Unix seconds of the last heartbeat. */
+	lastSeen?: number | null,
+};
+
+export type FriendView_Serialize = {
+	id: string,
+	name: string,
+	/**  online | playing | offline */
+	status: string,
+	packId: string | null,
+	packName: string | null,
+	/**  Unix seconds of the last heartbeat. */
+	lastSeen: number | null,
+};
+
 /**  The game process ended (`code` = None when killed by a signal); `crash` is set unless the exit code is 0. */
 export type GameExited = GameExited_Serialize | GameExited_Deserialize;
 
@@ -286,6 +328,24 @@ export type ModView_Serialize = {
 	size: number | null,
 	optional: boolean,
 	enabled: boolean,
+};
+
+export type OnlineView = OnlineView_Serialize | OnlineView_Deserialize;
+
+export type OnlineView_Deserialize = {
+	id: string,
+	name: string,
+	status: string,
+	friend: boolean,
+	packName?: string | null,
+};
+
+export type OnlineView_Serialize = {
+	id: string,
+	name: string,
+	status: string,
+	friend: boolean,
+	packName: string | null,
 };
 
 export type OptionalFile = OptionalFile_Serialize | OptionalFile_Deserialize;
@@ -449,6 +509,11 @@ export type PlayStarted_Serialize = {
 	offline: boolean,
 };
 
+export type RequestView = {
+	id: string,
+	name: string,
+};
+
 export type ServerStatusView = {
 	online: boolean,
 	players: number,
@@ -465,6 +530,40 @@ export type SessionInfo = {
 	authServer: string,
 	/**  Auth server unreachable at check time: single player works, servers may refuse. */
 	offline: boolean,
+};
+
+export type SkinView = SkinView_Serialize | SkinView_Deserialize;
+
+export type SkinView_Deserialize = {
+	/**  PNG data URL; None = default look. */
+	image?: string | null,
+	slim: boolean,
+};
+
+export type SkinView_Serialize = {
+	/**  PNG data URL; None = default look. */
+	image: string | null,
+	slim: boolean,
+};
+
+export type Social = Social_Serialize | Social_Deserialize;
+
+export type Social_Deserialize = {
+	friends: FriendView_Deserialize[],
+	incoming: RequestView[],
+	outgoing: RequestView[],
+	online: OnlineView_Deserialize[],
+	/**  Shown in "online now" to everyone (true) or only to friends. */
+	visibleToAll: boolean,
+};
+
+export type Social_Serialize = {
+	friends: FriendView_Serialize[],
+	incoming: RequestView[],
+	outgoing: RequestView[],
+	online: OnlineView_Serialize[],
+	/**  Shown in "online now" to everyone (true) or only to friends. */
+	visibleToAll: boolean,
 };
 
 export type SystemInfo = {

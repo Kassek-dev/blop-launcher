@@ -10,6 +10,7 @@ pub mod error;
 pub mod events;
 pub mod hash;
 pub mod http;
+pub mod hub;
 pub mod install;
 pub mod instance;
 pub mod java;

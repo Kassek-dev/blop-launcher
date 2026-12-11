@@ -15,7 +15,7 @@ sha2.workspace = true
 hex.workspace = true
 ed25519-dalek.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread", "fs", "process", "macros", "io-util", "time", "sync"] }
-reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "stream", "json", "charset", "system-proxy"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "stream", "json", "charset", "system-proxy", "multipart"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-util = "0.7"
 futures-util = "0.3"

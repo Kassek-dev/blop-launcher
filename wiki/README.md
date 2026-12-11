@@ -43,12 +43,13 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 |--------|--------|-----------|---------------|
 | [Struktura wiki i sposób dokumentowania](01-project/decisions/ADR-0001.md) | 🟢 accepted | — | — |
 | [Stos technologiczny launchera](01-project/decisions/ADR-0002.md) | 🟢 accepted | [tech-stack-options](06-tech/tech-stack-options.md) | [ADR-0004](01-project/decisions/ADR-0004.md) |
-| [Model kont — wszyscy gracze przez konta Blop (Drasl)](01-project/decisions/ADR-0003.md) | 🟢 accepted | [mc-auth-offline](02-minecraft/mc-auth-offline.md) | — |
+| [Model kont — wszyscy gracze przez konta Blop (Drasl)](01-project/decisions/ADR-0003.md) | 🟢 accepted | [mc-auth-offline](02-minecraft/mc-auth-offline.md) | [ADR-0009](01-project/decisions/ADR-0009.md) |
 | [Framework UI](01-project/decisions/ADR-0004.md) | 🟢 accepted | [ADR-0002](01-project/decisions/ADR-0002.md), [design-system](05-design/design-system.md) | [app-structure](08-architecture/app-structure.md) |
 | [Zakres MVP](01-project/decisions/ADR-0005.md) | 🟢 accepted | [mvp](07-product/mvp.md) | — |
-| [Format katalogu i manifestu v1 oraz podpis](01-project/decisions/ADR-0006.md) | 🟢 accepted | [modpack-manifest](03-modding/modpack-manifest.md) | [data-flows](08-architecture/data-flows.md), [pack-builder](08-architecture/pack-builder.md) |
-| [Monorepo i wdrożenie serwera (Proxmox, WireGuard, Caddy)](01-project/decisions/ADR-0007.md) | 🟢 accepted | [architecture-overview](08-architecture/architecture-overview.md) | [ci-release](08-architecture/ci-release.md), [vps-server](08-architecture/vps-server.md) |
+| [Format katalogu i manifestu v1 oraz podpis](01-project/decisions/ADR-0006.md) | 🟢 accepted | [modpack-manifest](03-modding/modpack-manifest.md) | [ADR-0009](01-project/decisions/ADR-0009.md), [data-flows](08-architecture/data-flows.md), [pack-builder](08-architecture/pack-builder.md) |
+| [Monorepo i wdrożenie serwera (Proxmox, WireGuard, Caddy)](01-project/decisions/ADR-0007.md) | 🟢 accepted | [architecture-overview](08-architecture/architecture-overview.md) | [ADR-0009](01-project/decisions/ADR-0009.md), [ci-release](08-architecture/ci-release.md), [vps-server](08-architecture/vps-server.md) |
 | [Dystrybucja i środowisko uruchomieniowe launchera](01-project/decisions/ADR-0008.md) | 🟢 accepted | [self-update](04-launcher/self-update.md), [mc-java-runtime](02-minecraft/mc-java-runtime.md) | [app-structure](08-architecture/app-structure.md), [ci-release](08-architecture/ci-release.md), [data-flows](08-architecture/data-flows.md) |
+| [Usługa blop-hub: znajomi, obecność online, zgłoszenia awarii](01-project/decisions/ADR-0009.md) | 🟢 accepted | [ADR-0003](01-project/decisions/ADR-0003.md), [ADR-0006](01-project/decisions/ADR-0006.md), [ADR-0007](01-project/decisions/ADR-0007.md) | — |
 
 ### `02-minecraft/` — minecraft
 

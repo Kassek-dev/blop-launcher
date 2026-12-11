@@ -120,6 +120,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: "24" }
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: server/hub
       - run: DOMAIN=example.com docker compose config --quiet
       - run: ./dev.sh --profile game --profile tools config --quiet
       - run: docker run --rm -e DOMAIN=example.com -v "$PWD/caddy:/etc/caddy:ro" caddy:2.11 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

@@ -1,4 +1,4 @@
-# Blop server stack (ADR-0007): Caddy (TLS, packs. + auth.) and Drasl (Blop accounts).
+# Blop server stack (ADR-0007): Caddy (TLS, packs. + auth. + hub.), Drasl (Blop accounts), blop-hub (ADR-0009).
 # Production: `docker compose up -d` with server/.env (see .env.example).
 # Development: ./dev.sh up   (adds compose.dev.yaml, DOMAIN=localhost, local CA, test MC server).
 name: blop
@@ -20,6 +20,7 @@ services:
       - caddy-config:/config
     depends_on:
       - drasl
+      - hub
 
   drasl:
     image: unmojang/drasl:4.0.2
@@ -27,6 +28,19 @@ services:
     volumes:
       - ./data/drasl/config.toml:/etc/drasl/config.toml:ro
       - ./data/drasl/state:/var/lib/drasl
+
+  # Friends, online presence, crash reports (ADR-0009). Admin: docker compose exec hub node src/cli.ts reports
+  hub:
+    build:
+      context: ..
+      dockerfile: server/hub/Dockerfile
+    restart: unless-stopped
+    environment:
+      HUB_DRASL_URL: http://drasl:25585
+    volumes:
+      - hub-data:/data
+    depends_on:
+      - drasl
 
   # Admin CLI, run on demand: docker compose run --rm pack-builder release <pack-id>
   pack-builder:
@@ -40,11 +54,13 @@ services:
       PB_SECRETS_DIR: /data/secrets
       PB_PUBLIC_URL: https://packs.${DOMAIN}
       PB_AUTH_URL: https://auth.${DOMAIN}
+      PB_HUB_URL: https://hub.${DOMAIN}
     volumes:
       - ./data/packs-src:/data/packs-src
       - ./data/public:/data/public
       - ./data/secrets:/data/secrets
 
 volumes:
+  hub-data:
   caddy-data:
   caddy-config:

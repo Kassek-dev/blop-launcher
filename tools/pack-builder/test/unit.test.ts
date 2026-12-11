@@ -15,7 +15,7 @@ describe("catalog signature (ADR-0006)", () => {
   const sig = JSON.parse(readFileSync(join(examples, "catalog.json.sig"), "utf8"));
 
   it("verifies the example catalog with the example key", () => {
-    expect(keyId(pub)).toBe("9c3f32a6cb086881");
+    expect(keyId(pub)).toBe("8e646969fad3880f");
     expect(verifyCatalog(catalog, sig, [pub])).toBe(true);
   });
 

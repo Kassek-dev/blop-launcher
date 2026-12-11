@@ -125,7 +125,8 @@ pub fn analyze(log_file: &Path, game_dir: &Path, started: SystemTime) -> Report 
     }
 }
 
-fn read_tail(path: &Path, max: u64) -> String {
+/// Last `max` bytes of a file as text (empty when unreadable).
+pub fn read_tail(path: &Path, max: u64) -> String {
     use std::io::{Read, Seek, SeekFrom};
     let Ok(mut f) = std::fs::File::open(path) else {
         return String::new();

@@ -74,6 +74,11 @@ export type {
   PackSummary_Serialize as PackSummary,
   PlayStarted_Serialize as PlayStarted,
   Text,
+  Social_Serialize as Social,
+  FriendView,
+  OnlineView,
+  RequestView,
+  SkinView_Serialize as SkinView,
 } from "./bindings";
 
 export const packs = {
@@ -133,3 +138,22 @@ export function jobCancel(): Promise<void> {
 export function onJobProgress(handler: (p: JobProgress) => void): Promise<() => void> {
   return inTauri ? events.jobProgress.listen((e) => handler(e.payload)) : Promise.resolve(() => {});
 }
+
+/** Friends, presence, crash reports (blop-hub, ADR-0009) and skins (F-22). */
+export const social = {
+  get: () => (inTauri ? call(commands.socialGet()) : Promise.resolve(null)),
+  request: (name: string) => call(commands.friendRequest(name)),
+  accept: (playerId: string) => call(commands.friendAccept(playerId)),
+  decline: (playerId: string) => call(commands.friendDecline(playerId)),
+  remove: (playerId: string) => call(commands.friendRemove(playerId)),
+  setVisibility: (everyone: boolean) => call(commands.socialVisibilitySet(everyone)),
+  sendReport: (packId: string, exitCode: number | null, hint: string | null, crashReport: string | null) =>
+    call(commands.crashReportSend(packId, exitCode, hint, crashReport)),
+};
+
+export const skins = {
+  mine: () => call(commands.skinGet()),
+  set: (pngBase64: string, slim: boolean) => call(commands.skinSet(pngBase64, slim)),
+  reset: () => call(commands.skinReset()),
+  of: (playerId: string) => (inTauri ? call(commands.playerSkin(playerId)) : Promise.resolve(null)),
+};

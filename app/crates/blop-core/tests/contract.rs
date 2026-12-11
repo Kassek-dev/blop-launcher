@@ -25,7 +25,7 @@ fn assert_roundtrip<T: serde::de::DeserializeOwned + serde::Serialize>(bytes: &[
 
 #[test]
 fn example_key_id() {
-    assert_eq!(keys().key_ids(), vec!["9c3f32a6cb086881".to_string()]);
+    assert_eq!(keys().key_ids(), vec!["8e646969fad3880f".to_string()]);
 }
 
 #[test]

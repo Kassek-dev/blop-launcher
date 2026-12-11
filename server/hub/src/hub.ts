@@ -1,0 +1,232 @@
+// Hub logic over SQLite: presence, friends, online list, crash reports. Pure functions of (db, now) for tests.
+import { randomInt } from "node:crypto";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import type { Player } from "./auth.ts";
+import type { Db } from "./db.ts";
+
+/** No heartbeat for this long = offline (launcher sends one every 60 s). */
+export const ONLINE_MS = 150_000;
+export const REPORTS_PER_HOUR = 5;
+export const REPORT_DAYS = 30;
+
+export class HubError extends Error {
+  readonly status: number;
+  readonly code: string;
+  constructor(status: number, code: string, message = code) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type Row = Record<string, unknown>;
+const str = (v: unknown) => (typeof v === "string" ? v : null);
+
+export function touch(db: Db, p: Player) {
+  db.prepare(
+    `INSERT INTO players (id, name) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name`,
+  ).run(p.id, p.name);
+}
+
+function status(row: Row, now: number): "online" | "playing" | "offline" {
+  if (Number(row.last_seen) < now - ONLINE_MS) return "offline";
+  return row.state === "playing" ? "playing" : row.state === "online" ? "online" : "offline";
+}
+
+const PACK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+export function presence(db: Db, p: Player, body: unknown, now: number) {
+  const b = (body ?? {}) as Row;
+  const state = b.state === "playing" ? "playing" : b.state === "online" ? "online" : null;
+  if (!state) throw new HubError(400, "bad_state");
+  const packId = state === "playing" && typeof b.packId === "string" && PACK_ID.test(b.packId) ? b.packId : null;
+  const packName = packId && typeof b.packName === "string" ? b.packName.slice(0, 64) : null;
+  touch(db, p);
+  db.prepare(`UPDATE players SET last_seen = ?, state = ?, pack_id = ?, pack_name = ? WHERE id = ?`).run(
+    now,
+    state,
+    packId,
+    packName,
+    p.id,
+  );
+}
+
+export function goOffline(db: Db, p: Player) {
+  db.prepare(`UPDATE players SET state = 'offline', pack_id = NULL, pack_name = NULL WHERE id = ?`).run(p.id);
+}
+
+function areFriends(db: Db, a: string, b: string) {
+  return !!db.prepare(`SELECT 1 FROM friends WHERE a = ? AND b = ?`).get(a, b);
+}
+
+function befriend(db: Db, a: string, b: string, now: number) {
+  db.prepare(`INSERT OR IGNORE INTO friends (a, b, since) VALUES (?, ?, ?), (?, ?, ?)`).run(a, b, now, b, a, now);
+  db.prepare(`DELETE FROM friend_requests WHERE (from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)`).run(a, b, b, a);
+}
+
+/** Request by name (target resolved through Drasl by the caller). A request back from the target = friends right away. */
+export function request(db: Db, p: Player, target: Player, now: number): "sent" | "accepted" | "already" {
+  if (target.id === p.id) throw new HubError(400, "self");
+  touch(db, p);
+  touch(db, target);
+  if (areFriends(db, p.id, target.id)) return "already";
+  if (db.prepare(`SELECT 1 FROM friend_requests WHERE from_id = ? AND to_id = ?`).get(target.id, p.id)) {
+    befriend(db, p.id, target.id, now);
+    return "accepted";
+  }
+  const pending = db.prepare(`SELECT COUNT(*) AS n FROM friend_requests WHERE from_id = ?`).get(p.id) as Row;
+  if (Number(pending.n) >= 50) throw new HubError(429, "too_many_requests");
+  db.prepare(`INSERT OR IGNORE INTO friend_requests (from_id, to_id, created) VALUES (?, ?, ?)`).run(p.id, target.id, now);
+  return "sent";
+}
+
+export function accept(db: Db, p: Player, fromId: string, now: number) {
+  if (!db.prepare(`SELECT 1 FROM friend_requests WHERE from_id = ? AND to_id = ?`).get(fromId, p.id)) {
+    throw new HubError(404, "no_request");
+  }
+  befriend(db, p.id, fromId, now);
+}
+
+/** Declines an incoming or cancels an outgoing request. */
+export function dropRequest(db: Db, p: Player, otherId: string) {
+  db.prepare(`DELETE FROM friend_requests WHERE (from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)`).run(
+    otherId,
+    p.id,
+    p.id,
+    otherId,
+  );
+}
+
+export function unfriend(db: Db, p: Player, otherId: string) {
+  db.prepare(`DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)`).run(p.id, otherId, otherId, p.id);
+}
+
+export function friends(db: Db, p: Player, now: number) {
+  const list = (
+    db
+      .prepare(
+        `SELECT pl.*, f.since FROM friends f JOIN players pl ON pl.id = f.b WHERE f.a = ? ORDER BY pl.name COLLATE NOCASE`,
+      )
+      .all(p.id) as Row[]
+  ).map((r) => {
+    const s = status(r, now);
+    return {
+      id: String(r.id),
+      name: String(r.name),
+      status: s,
+      packId: s === "playing" ? str(r.pack_id) : null,
+      packName: s === "playing" ? str(r.pack_name) : null,
+      lastSeen: Number(r.last_seen) || null,
+      since: Number(r.since),
+    };
+  });
+  const rank = { playing: 0, online: 1, offline: 2 } as const;
+  list.sort((a, b) => rank[a.status] - rank[b.status] || a.name.localeCompare(b.name));
+  const reqs = (sql: string) =>
+    (db.prepare(sql).all(p.id) as Row[]).map((r) => ({ id: String(r.id), name: String(r.name), created: Number(r.created) }));
+  return {
+    friends: list,
+    incoming: reqs(`SELECT pl.id, pl.name, r.created FROM friend_requests r JOIN players pl ON pl.id = r.from_id WHERE r.to_id = ? ORDER BY r.created DESC`),
+    outgoing: reqs(`SELECT pl.id, pl.name, r.created FROM friend_requests r JOIN players pl ON pl.id = r.to_id WHERE r.from_id = ? ORDER BY r.created DESC`),
+  };
+}
+
+/** Everyone online who shows themselves (visibility everyone) or is a friend; the pack only for friends. */
+export function online(db: Db, p: Player, now: number) {
+  const rows = db
+    .prepare(
+      `SELECT pl.*, (SELECT 1 FROM friends f WHERE f.a = ? AND f.b = pl.id) AS friend
+       FROM players pl WHERE pl.last_seen >= ? AND pl.state != 'offline' AND pl.id != ?
+       ORDER BY pl.name COLLATE NOCASE LIMIT 200`,
+    )
+    .all(p.id, now - ONLINE_MS, p.id) as Row[];
+  return rows
+    .filter((r) => r.friend || r.visibility === "everyone")
+    .map((r) => {
+      const friend = !!r.friend;
+      const s = status(r, now);
+      return {
+        id: String(r.id),
+        name: String(r.name),
+        status: s,
+        friend,
+        packName: friend && s === "playing" ? str(r.pack_name) : null,
+      };
+    });
+}
+
+export function me(db: Db, p: Player) {
+  touch(db, p);
+  const r = db.prepare(`SELECT visibility FROM players WHERE id = ?`).get(p.id) as Row;
+  return { id: p.id, name: p.name, visibility: String(r.visibility) };
+}
+
+export function setVisibility(db: Db, p: Player, body: unknown) {
+  const v = (body as Row | null)?.visibility;
+  if (v !== "everyone" && v !== "friends") throw new HubError(400, "bad_visibility");
+  touch(db, p);
+  db.prepare(`UPDATE players SET visibility = ? WHERE id = ?`).run(v, p.id);
+}
+
+// --- Crash reports (F-26) ---------------------------------------------------------------------------------------
+
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I
+const MAX_TEXT = 1024 * 1024;
+
+export function newCode(): string {
+  const part = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
+  return `BLOP-${part()}-${part()}`;
+}
+
+const short = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : null);
+
+export function report(db: Db, dir: string, p: Player, body: unknown, now: number) {
+  const b = (body ?? {}) as Row;
+  const log = typeof b.log === "string" ? b.log : "";
+  const crash = typeof b.crashReport === "string" ? b.crashReport : "";
+  if (!log && !crash) throw new HubError(400, "empty_report");
+  if (log.length > MAX_TEXT || crash.length > MAX_TEXT) throw new HubError(413, "too_large");
+  const recent = db.prepare(`SELECT COUNT(*) AS n FROM reports WHERE player_id = ? AND created > ?`).get(p.id, now - 3600_000) as Row;
+  if (Number(recent.n) >= REPORTS_PER_HOUR) throw new HubError(429, "rate_limited");
+
+  let code = newCode();
+  while (db.prepare(`SELECT 1 FROM reports WHERE code = ?`).get(code)) code = newCode();
+  const meta = {
+    code,
+    player: p.name,
+    playerId: p.id,
+    created: new Date(now).toISOString(),
+    packId: short(b.packId, 64),
+    launcherVersion: short(b.launcherVersion, 32),
+    os: short(b.os, 32),
+    exitCode: typeof b.exitCode === "number" && Number.isInteger(b.exitCode) ? b.exitCode : null,
+    hint: short(b.hint, 16),
+  };
+  const text = `${JSON.stringify(meta, null, 2)}\n\n===== crash report =====\n${crash || "(none)"}\n\n===== game log (tail) =====\n${log || "(none)"}\n`;
+  const gz = gzipSync(text);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${code}.txt.gz`), gz, { mode: 0o600 });
+  db.prepare(
+    `INSERT INTO reports (code, player_id, player_name, created, pack_id, launcher_version, os, exit_code, hint, size)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(code, p.id, p.name, now, meta.packId, meta.launcherVersion, meta.os, meta.exitCode, meta.hint, gz.length);
+  return { code };
+}
+
+/** Deletes reports older than REPORT_DAYS (rows and files). */
+export function pruneReports(db: Db, dir: string, now: number) {
+  const cutoff = now - REPORT_DAYS * 86_400_000;
+  const old = db.prepare(`SELECT code FROM reports WHERE created < ?`).all(cutoff) as Row[];
+  for (const r of old) rmSync(join(dir, `${String(r.code)}.txt.gz`), { force: true });
+  db.prepare(`DELETE FROM reports WHERE created < ?`).run(cutoff);
+  // Files without a row (e.g. a crash between write and insert).
+  const known = new Set((db.prepare(`SELECT code FROM reports`).all() as Row[]).map((r) => `${String(r.code)}.txt.gz`));
+  try {
+    for (const f of readdirSync(dir)) if (f.endsWith(".txt.gz") && !known.has(f)) rmSync(join(dir, f), { force: true });
+  } catch {
+    /* no directory yet */
+  }
+  return old.length;
+}

@@ -50,6 +50,17 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::settings::settings_get,
             commands::settings::settings_set,
             commands::settings::system_info,
+            commands::social::social_get,
+            commands::social::friend_request,
+            commands::social::friend_accept,
+            commands::social::friend_decline,
+            commands::social::friend_remove,
+            commands::social::social_visibility_set,
+            commands::social::crash_report_send,
+            commands::social::skin_get,
+            commands::social::skin_set,
+            commands::social::skin_reset,
+            commands::social::player_skin,
             invite_pending,
             updater::update_info,
             updater::update_check,
@@ -95,6 +106,7 @@ pub fn run() {
         .manage(updater::UpdateState::default())
         .manage(AppState::from_build_config())
         .manage(PendingInvite::default())
+        .manage(commands::social::SocialState::default())
         .invoke_handler(builder.invoke_handler())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -104,6 +116,7 @@ pub fn run() {
         .setup(move |app| {
             builder.mount_events(app)?;
             updater::spawn_checks(app.handle().clone());
+            commands::social::spawn_presence(app.handle().clone());
             tray::create(app.handle());
             use tauri_plugin_deep_link::DeepLinkExt;
             // Linux/Windows outside an installer (dev, AppImage): register blop:// at runtime (S-9).
@@ -127,11 +140,15 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Blop Launcher")
         .run(|app, event| {
-            // A downloaded update installs at the latest when the launcher closes (self-update.md).
-            if let tauri::RunEvent::Exit = event
-                && let Err(e) = updater::install_pending(app)
-            {
-                eprintln!("update install failed: {e}");
+            if let tauri::RunEvent::Exit = event {
+                // Friends see us offline right away instead of after the presence timeout (ADR-0009).
+                tauri::async_runtime::block_on(commands::social::go_offline(
+                    &app.state::<AppState>(),
+                ));
+                // A downloaded update installs at the latest when the launcher closes (self-update.md).
+                if let Err(e) = updater::install_pending(app) {
+                    eprintln!("update install failed: {e}");
+                }
             }
         });
 }

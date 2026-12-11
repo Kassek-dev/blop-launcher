@@ -74,6 +74,9 @@ pub struct Catalog {
     pub serial: u64,
     pub published: String,
     pub auth_server: String,
+    /// blop-hub (ADR-0009): friends, presence, crash reports. None = those features are hidden.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hub_server: Option<String>,
     pub packs: Vec<CatalogEntry>,
 }
 
