@@ -86,7 +86,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Etap 9 — Wdrożenie (kamienie z `wiki/07-product/mvp.md`)
 - [x] M0 Środowisko: docker-compose VPS (Caddy, Drasl, pack-builder, serwer MC + authlib-injector), szkielet Tauri + Svelte, CI Win/Linux (2026-12-11)
-- [ ] M1 Rdzeń vanilla: meta, pobieranie z hashami, Java, uruchomienie
+- [x] M1 Rdzeń vanilla: meta, pobieranie z hashami, Java, uruchomienie
 - [ ] M2 Konta: Drasl login/rejestracja z kodem, authlib-injector
 - [ ] M3 Paczki + Fabric: catalog, manifest, sync, mody opcjonalne, pack-builder end-to-end
 - [ ] M4 NeoForge (processory)
