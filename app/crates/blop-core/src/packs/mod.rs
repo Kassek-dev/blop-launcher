@@ -129,6 +129,43 @@ fn absolutize(catalog: &mut Catalog, catalog_url: &str) {
     }
 }
 
+/// Downloads a catalog asset (icon, banner, manifest) verified by sha256 + size, cached in
+/// `<data>/cache/assets/<sha256>` (content-addressed, so a cached copy is valid forever).
+pub async fn fetch_asset(
+    http: &crate::http::Http,
+    paths: &crate::paths::Paths,
+    asset: &Asset,
+) -> Result<Vec<u8>> {
+    let sha = asset.sha256.to_lowercase();
+    if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(Error::Invalid(format!("bad sha256 {sha}")));
+    }
+    let cached = paths.root().join("cache").join("assets").join(&sha);
+    if let Ok(bytes) = std::fs::read(&cached)
+        && hex::encode(Sha256::digest(&bytes)) == sha
+    {
+        return Ok(bytes);
+    }
+    let bytes = http.get_bytes(&asset.url).await?;
+    if bytes.len() as u64 != asset.size || hex::encode(Sha256::digest(&bytes)) != sha {
+        return Err(Error::Hash {
+            what: asset.url.clone(),
+        });
+    }
+    crate::instance::write_atomic(&cached, &bytes)?;
+    Ok(bytes)
+}
+
+/// The verified manifest of a catalog entry (cached by hash, so it works offline once fetched).
+pub async fn fetch_manifest(
+    http: &crate::http::Http,
+    paths: &crate::paths::Paths,
+    entry: &CatalogEntry,
+) -> Result<Manifest> {
+    let bytes = fetch_asset(http, paths, &entry.manifest).await?;
+    verify_manifest(entry, &bytes)
+}
+
 /// Pack ids become folder names: `^[a-z0-9][a-z0-9-]{1,47}$` (common.schema.json).
 pub fn check_pack_id(id: &str) -> Result<()> {
     let ok = (2..=48).contains(&id.len())

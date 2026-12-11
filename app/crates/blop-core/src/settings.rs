@@ -14,10 +14,27 @@ pub struct Defaults {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadSettings {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit_k_bps: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parallel: Option<u32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub schema_version: u32,
+    /// system | pl | en
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// minimize | hide | keep | close (hide = tray, after the MVP)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after_launch: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download: Option<DownloadSettings>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defaults: Option<Defaults>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -33,6 +50,9 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             schema_version: 1,
+            language: None,
+            after_launch: None,
+            download: None,
             defaults: None,
             last_pack: None,
             seen_catalog_serial: 0,
@@ -64,6 +84,15 @@ impl Settings {
 
     pub fn save(&self, paths: &Paths) -> Result<()> {
         write_atomic(&paths.settings_file(), &serde_json::to_vec_pretty(self)?)
+    }
+
+    /// Parallel downloads (schema: 1–16, default 6).
+    pub fn parallel_downloads(&self) -> usize {
+        self.download
+            .as_ref()
+            .and_then(|d| d.parallel)
+            .unwrap_or(6)
+            .clamp(1, 16) as usize
     }
 
     pub fn default_memory_mb(&self) -> u32 {

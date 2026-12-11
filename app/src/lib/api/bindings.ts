@@ -29,11 +29,26 @@ export const commands = {
 	packOptionalSet: (packId: string, path: string, enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_optional_set", { packId, path, enabled }, options),
 	/** Cancels the running download job, if any. */
 	jobCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("job_cancel", undefined, options),
+	/** Everything the server tabs show; the manifest is fetched (and cached by hash) even before installing. */
+	packDetails: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<PackDetails_Serialize>("pack_details", { packId }, options),
+	/** Saves the player's overrides; only for an installed server (the settings live in its instance.json). */
+	packSettingsSet: (packId: string, settings: PackSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_settings_set", { packId, settings }, options),
+	packAssets: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<PackAssets_Serialize>("pack_assets", { packId }, options),
+	/** F-19: pings the server from the catalog (`None` = the server has no game server address). */
+	serverStatus: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<ServerStatusView | null>("server_status", { packId }, options),
+	/** F-29: opens the server's `.minecraft` folder in the file manager. */
+	packOpenFolder: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_open_folder", { packId }, options),
+	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<LauncherSettings_Serialize>("settings_get", undefined, options),
+	settingsSet: (settings: LauncherSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
+	systemInfo: (options?: InvokeOptions) => __TAURI_INVOKE<SystemInfo>("system_info", undefined, options),
+	/** The UI asks once at start-up for an invite code from a `blop://invite/…` link. */
+	invitePending: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("invite_pending", undefined, options),
 };
 
 /** Events */
 export const events = {
 	gameExited: makeEvent<GameExited_Serialize, GameExited_Deserialize>("game-exited"),
+	inviteLink: makeEvent<InviteLink, InviteLink>("invite-link"),
 	jobProgress: makeEvent<JobProgress, JobProgress>("job-progress"),
 };
 
@@ -151,6 +166,11 @@ export type GameExited_Serialize = {
 	code: number | null,
 };
 
+/**  `blop://invite/<code>` opened (F-18): the UI goes to registration with the code filled in. */
+export type InviteLink = {
+	code: string,
+};
+
 export type JobProgress = {
 	jobId: number,
 	/**  catalog | java | game | loader | mods | launch */
@@ -158,6 +178,30 @@ export type JobProgress = {
 	done: number,
 	total: number,
 	bytesPerSec: number | null,
+};
+
+export type LauncherSettings = LauncherSettings_Serialize | LauncherSettings_Deserialize;
+
+export type LauncherSettings_Deserialize = {
+	/**  system | pl | en */
+	language: string,
+	/**  minimize | keep | close */
+	afterLaunch: string,
+	/**  1–16 */
+	parallelDownloads: number,
+	defaultMemoryMb: number,
+	lastPack?: string | null,
+};
+
+export type LauncherSettings_Serialize = {
+	/**  system | pl | en */
+	language: string,
+	/**  minimize | keep | close */
+	afterLaunch: string,
+	/**  1–16 */
+	parallelDownloads: number,
+	defaultMemoryMb: number,
+	lastPack: string | null,
 };
 
 export type OptionalFile = OptionalFile_Serialize | OptionalFile_Deserialize;
@@ -178,6 +222,87 @@ export type OptionalFile_Serialize = {
 	enabled: boolean,
 };
 
+export type PackAssets = PackAssets_Serialize | PackAssets_Deserialize;
+
+export type PackAssets_Deserialize = {
+	/**  data: URLs (small images, verified by sha256 and cached by hash) */
+	icon?: string | null,
+	banner?: string | null,
+};
+
+export type PackAssets_Serialize = {
+	/**  data: URLs (small images, verified by sha256 and cached by hash) */
+	icon: string | null,
+	banner: string | null,
+};
+
+export type PackDetails = PackDetails_Serialize | PackDetails_Deserialize;
+
+export type PackDetails_Deserialize = {
+	id: string,
+	name: string,
+	description?: Text | null,
+	version: string,
+	minecraft: string,
+	loader: string,
+	loaderVersion: string,
+	javaMajor?: number | null,
+	server?: string | null,
+	autoConnect: boolean,
+	installedVersion?: string | null,
+	lastPlayed?: string | null,
+	modCount: number,
+	installSize?: number | null,
+	memoryMinMb: number,
+	memoryRecommendedMb: number,
+	jvmArgs: string[],
+	changelog: ChangelogView_Deserialize[],
+	optional: OptionalFile_Deserialize[],
+	settings: PackSettings_Deserialize,
+};
+
+export type PackDetails_Serialize = {
+	id: string,
+	name: string,
+	description: Text | null,
+	version: string,
+	minecraft: string,
+	loader: string,
+	loaderVersion: string,
+	javaMajor: number | null,
+	server: string | null,
+	autoConnect: boolean,
+	installedVersion: string | null,
+	lastPlayed: string | null,
+	modCount: number,
+	installSize: number | null,
+	memoryMinMb: number,
+	memoryRecommendedMb: number,
+	jvmArgs: string[],
+	changelog: ChangelogView_Serialize[],
+	optional: OptionalFile_Serialize[],
+	settings: PackSettings_Serialize,
+};
+
+/**  Player overrides for one server (missing = default from the manifest). */
+export type PackSettings = PackSettings_Serialize | PackSettings_Deserialize;
+
+/**  Player overrides for one server (missing = default from the manifest). */
+export type PackSettings_Deserialize = {
+	memoryMb?: number | null,
+	jvmArgs?: string[] | null,
+	resolution?: [number, number] | null,
+	autoConnect?: boolean | null,
+};
+
+/**  Player overrides for one server (missing = default from the manifest). */
+export type PackSettings_Serialize = {
+	memoryMb: number | null,
+	jvmArgs: string[] | null,
+	resolution: [number, number] | null,
+	autoConnect: boolean | null,
+};
+
 export type PackSummary = PackSummary_Serialize | PackSummary_Deserialize;
 
 export type PackSummary_Deserialize = {
@@ -191,6 +316,10 @@ export type PackSummary_Deserialize = {
 	loaderVersion: string,
 	installedVersion?: string | null,
 	server?: string | null,
+	lastPlayed?: string | null,
+	installSize?: number | null,
+	hasIcon: boolean,
+	hasBanner: boolean,
 };
 
 export type PackSummary_Serialize = {
@@ -204,6 +333,10 @@ export type PackSummary_Serialize = {
 	loaderVersion: string,
 	installedVersion: string | null,
 	server: string | null,
+	lastPlayed: string | null,
+	installSize: number | null,
+	hasIcon: boolean,
+	hasBanner: boolean,
 };
 
 export type PlayStarted = PlayStarted_Serialize | PlayStarted_Deserialize;
@@ -228,6 +361,14 @@ export type PlayStarted_Serialize = {
 	offline: boolean,
 };
 
+export type ServerStatusView = {
+	online: boolean,
+	players: number,
+	maxPlayers: number,
+	version: string,
+	latencyMs: number,
+};
+
 /**  What the UI knows about the signed-in player (never the token). */
 export type SessionInfo = {
 	username: string,
@@ -236,6 +377,10 @@ export type SessionInfo = {
 	authServer: string,
 	/**  Auth server unreachable at check time: single player works, servers may refuse. */
 	offline: boolean,
+};
+
+export type SystemInfo = {
+	totalMemoryMb: number,
 };
 
 /**  Text in both UI languages (English falls back to Polish). */

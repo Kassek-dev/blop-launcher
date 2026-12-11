@@ -1,152 +1,115 @@
-<!-- M0 shell: title bar + diagnostics card. Views from the v2 mockups replace this in M5. -->
+<!-- Window shell: custom title bar + the current view (M5, v2 mockups). -->
 <script lang="ts">
-  import { account, appInfo, CoreError, type SessionInfo } from "./lib/api/client";
+  import { onMount } from "svelte";
+  import { inTauri } from "./lib/api/client";
+  import Sidebar from "./lib/components/Sidebar.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
-  import Logo from "./lib/components/Logo.svelte";
-  import Packs from "./lib/components/Packs.svelte";
-  import AccountForm from "./lib/components/AccountForm.svelte";
-  import { errorMessage, t } from "./lib/i18n";
+  import { t } from "./lib/i18n";
+  import { app } from "./lib/state/app.svelte";
+  import Login from "./lib/views/Login.svelte";
+  import Register from "./lib/views/Register.svelte";
+  import Server from "./lib/views/Server.svelte";
+  import Settings from "./lib/views/Settings.svelte";
+  import Start from "./lib/views/Start.svelte";
+  import Welcome from "./lib/views/Welcome.svelte";
 
-  const info = appInfo();
-  let session = $state<SessionInfo | null>(null);
-  let sessionError = $state("");
-  account
-    .get()
-    .then((s) => (session = s))
-    .catch((e) => (sessionError = e instanceof CoreError ? errorMessage(e.code) : String(e)));
+  onMount(() => {
+    void app.init();
+    // F-19: refresh server status every 30 s while the window is visible.
+    const timer = setInterval(() => {
+      if (app.session && document.visibilityState === "visible") void app.refreshStatus();
+    }, 30_000);
+    return () => clearInterval(timer);
+  });
 
-  async function logout() {
-    await account.logout();
-    session = null;
-  }
+  const route = $derived(app.route);
+  const signedIn = $derived(!!app.session && !["welcome", "login", "register"].includes(route.name));
+  const notice = $derived.by(() => {
+    const n = app.notice;
+    if (!n) return null;
+    const name = n.packId ? (app.pack(n.packId)?.name ?? n.packId) : "";
+    if (n.text.startsWith("crash:")) return { ...n, text: t("game.crashed", { name, code: n.text.slice(6) }) };
+    return { ...n, text: name ? `${name}: ${n.text}` : n.text };
+  });
 </script>
 
 <div class="window">
   <TitleBar />
-  <main>
-    <section class="card">
-      <div class="head">
-        <Logo size={48} />
-        <div>
-          <h1 class="t-display-lg">{t("m0.title")}</h1>
-          <p>{t("m0.lead")}</p>
-        </div>
-      </div>
-      {#await info then i}
-        {#if i}
-          <dl>
-            <dt>{t("m0.version")}</dt>
-            <dd>{i.version} · core {i.coreVersion} · {i.os}</dd>
-            <dt>{t("m0.dataDir")}</dt>
-            <dd class="mono">{i.dataDir ?? "—"}</dd>
-            <dt>{t("m0.catalog")}</dt>
-            <dd class="mono">{i.catalogUrl}</dd>
-            <dt>{t("m0.keys")}</dt>
-            <dd class="mono">{i.catalogKeyIds.length ? i.catalogKeyIds.join(", ") : t("m0.noKeys")}</dd>
-          </dl>
-          <div class="session">
-            {#if session}
-              <div class="who">
-                <span>{t("account.signedIn")} <strong>{session.playerName}</strong></span>
-                <button class="link" onclick={logout}>{t("account.logout")}</button>
-              </div>
-              {#if session.offline}
-                <p class="muted">{t("account.offline")}</p>
-              {/if}
-              <Packs />
-            {:else}
-              {#if sessionError}
-                <p class="error">{sessionError}</p>
-              {/if}
-              <AccountForm onSignedIn={(s) => (session = s)} />
+  {#if !app.ready}
+    <div class="boot"></div>
+  {:else if signedIn}
+    <div class="shell">
+      <Sidebar />
+      <main>
+        {#if notice}
+          <div class="notice alert" class:info={notice.kind === "info"} role="alert">
+            <span>{notice.text}</span>
+            <span class="grow"></span>
+            {#if notice.packId && notice.kind === "error"}
+              <button class="btn sm" onclick={() => app.play(notice.packId!, true)} disabled={!!app.job || !!app.running}>{t("packs.repair")}</button>
             {/if}
+            <button class="btn sm icon" aria-label={t("common.close")} onclick={() => (app.notice = null)}>✕</button>
           </div>
-        {:else}
-          <p class="muted">{t("m0.browser")}</p>
         {/if}
-      {:catch e}
-        <p class="error">{e instanceof CoreError ? errorMessage(e.code) : String(e)}</p>
-      {/await}
-    </section>
-  </main>
+        {#if route.name === "server"}
+          {#key route.id}<Server id={route.id} tab={route.tab} />{/key}
+        {:else if route.name === "settings"}
+          <Settings />
+        {:else}
+          <Start />
+        {/if}
+      </main>
+    </div>
+  {:else if route.name === "login"}
+    <Login />
+  {:else if route.name === "register"}
+    <Register invite={route.invite} />
+  {:else}
+    <Welcome />
+  {/if}
+  {#if !inTauri}<p class="preview">{t("m0.browser")}</p>{/if}
 </div>
 
 <style>
-  .session {
-    margin-top: var(--space-5);
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--color-border-subtle);
-  }
-  .who {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: var(--color-text-secondary);
-  }
-  .who strong {
-    color: var(--color-text-primary);
-  }
-  .link {
-    background: none;
-    border: 0;
-    color: var(--color-accent-400);
-    cursor: pointer;
-    font: inherit;
-  }
   .window {
     height: 100%;
     display: flex;
     flex-direction: column;
   }
+  .boot {
+    flex: 1;
+  }
+  .shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
   main {
     flex: 1;
-    display: grid;
-    place-items: center;
-    background: var(--color-bg-surface);
-  }
-  .card {
-    width: min(640px, 90%);
-    padding: var(--space-6);
-    background: var(--color-bg-elevated);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
-  }
-  .head {
+    min-width: 0;
     display: flex;
-    gap: var(--space-5);
-    align-items: center;
-    margin-bottom: var(--space-5);
+    flex-direction: column;
+    position: relative;
   }
-  h1 {
-    margin: 0 0 var(--space-2);
-  }
-  p {
+  .notice {
     margin: 0;
-    color: var(--color-text-secondary);
+    border-radius: 0;
+    border-width: 0 0 1px;
+    padding: 8px 40px;
   }
-  dl {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--space-2) var(--space-5);
+  .grow {
+    flex: 1;
+  }
+  .preview {
+    position: fixed;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
     margin: 0;
-  }
-  dt {
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-overlay);
     color: var(--color-text-muted);
-  }
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-    user-select: text;
-  }
-  .mono {
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-sm);
-  }
-  .muted {
-    color: var(--color-text-muted);
-  }
-  .error {
-    color: var(--color-state-danger);
+    font-size: var(--font-size-xs);
   }
 </style>

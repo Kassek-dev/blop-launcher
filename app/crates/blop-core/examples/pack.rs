@@ -73,6 +73,44 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 );
             }
         }
+        Some("info") => {
+            // M5 data: manifest via the content-addressed asset cache + server status (F-19).
+            let id = arg(1)?;
+            let entry = catalog
+                .packs
+                .iter()
+                .find(|p| p.id == id)
+                .ok_or("unknown pack")?;
+            let m = blop_core::packs::fetch_manifest(&http, &paths, entry).await?;
+            println!(
+                "{} {} — {} files, RAM {}–{} MB, {} changelog entries",
+                m.name,
+                m.version,
+                m.files.len(),
+                m.memory.min_mb,
+                m.memory.recommended_mb,
+                m.changelog.len()
+            );
+            for a in [&entry.icon, &entry.banner].into_iter().flatten() {
+                let bytes = blop_core::packs::fetch_asset(&http, &paths, a).await?;
+                println!("  asset {} ({} B, verified)", a.url, bytes.len());
+            }
+            if let Some(s) = &entry.server {
+                match blop_core::status::ping(
+                    &s.host,
+                    s.port_or_default(),
+                    std::time::Duration::from_secs(4),
+                )
+                .await
+                {
+                    Ok(st) => println!(
+                        "  server {}: {}/{} online, {} ({} ms)",
+                        s.host, st.online, st.max, st.version, st.latency_ms
+                    ),
+                    Err(e) => println!("  server {}: offline ({e})", s.host),
+                }
+            }
+        }
         Some("optional") => {
             let (id, path, on) = (arg(1)?, arg(2)?, arg(3)? == "on");
             let mut state = InstanceState::load(&paths, id)?.ok_or("pack not installed")?;

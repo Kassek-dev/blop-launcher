@@ -4,6 +4,25 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 9 — M5 UI wg makiet v2 (w toku) · M4 ✅
+- M4 zamknięty: właściciel potwierdził działanie NeoForge w aplikacji.
+- Rdzeń: `blop-core::status` (Server List Ping, F-19; przykład `--example ping`), `packs::fetch_asset`/`fetch_manifest`
+  (assety katalogu weryfikowane sha256 i cache'owane po hashu w `cache/assets/` — działa offline), `Settings` z polami
+  `language`, `afterLaunch`, `download` (zgodnie z `launcher-settings.schema.json`); liczba równoległych pobrań z ustawień.
+  `--example pack -- info <id>` sprawdza manifest, ikony i status na dev-stacku.
+- Aplikacja (Tauri): komendy `pack_details`, `pack_settings_set` (RAM, JVM, rozdzielczość, auto-connect), `pack_assets`
+  (ikony/banery jako `data:` PNG/WebP/JPEG — bez SVG), `server_status`, `pack_open_folder` (F-29, plugin opener),
+  `settings_get/set`, `system_info` (RAM komputera, `sysinfo`), `invite_pending`; zdarzenie `InviteLink`.
+  Deep link `blop://invite/<kod>` (S-9): `tauri-plugin-deep-link` + `single-instance`. MSRV podniesione do 1.92 (wymóg pluginów).
+- UI (Svelte 5): widoki Welcome, Login, Register (walidacja, podgląd gracza), Start (ostatnio grane + siatka kart),
+  Server (baner z GRAJ/postępem/statusem, zakładki Przegląd/Zmiany/Ustawienia, kroki instalacji z „Anuluj”), Settings (V-07).
+  Sidebar 72 px (zaznaczenie, kropka aktualizacji, wskaźnik działającej gry). Zastępczy krajobraz pikselowy, gdy paczka nie ma banera.
+  Po starcie gry okno się minimalizuje (ustawienie: minimalizuj / zostaw / zamknij); awaria gry przywraca okno z komunikatem
+  i przyciskiem „Napraw pliki”. Status serwerów odświeżany co 30 s.
+- i18n: własne, reaktywne (`state.svelte.ts`), PL/EN, formatowanie rozmiarów i dat; usunięte klucze M0–M3.
+- Sprawdzone: clippy, `cargo test --workspace`, svelte-check, vitest (4), zrzuty widoków w przeglądarce z atrapą IPC.
+- Otwarte: test właściciela w aplikacji; V-09 (pełny widok awarii z logiem); limit prędkości pobierania; Windows — rejestracja `blop://` przy instalatorze (M6).
+
 ## 2026-12-11 · Etap 9 — M4 (w toku)
 - `blop-core::loaders::neoforge`: instalator NeoForge pobierany z Mavena (sha1), `install_profile.json` + `version.json` czytane z jara,
   biblioteki obu profili, własne wykonanie processorów klienta (dane `[maven]`/`'literał'`/`/plik`, zmienne wbudowane, Main-Class z manifestu),

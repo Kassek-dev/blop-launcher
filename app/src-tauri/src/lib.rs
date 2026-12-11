@@ -5,6 +5,25 @@ mod events;
 mod state;
 
 use state::AppState;
+use tauri::{Manager, State};
+use tauri_specta::Event;
+
+/// Invite code that arrived before the UI was listening (cold start from a link).
+#[derive(Default)]
+struct PendingInvite(std::sync::Mutex<Option<String>>);
+
+fn handle_url(app: &tauri::AppHandle, url: &str) {
+    if let Some(code) = events::invite_from_url(url) {
+        *app.state::<PendingInvite>().0.lock().unwrap() = Some(code.clone());
+        let _ = events::InviteLink { code }.emit(app);
+    }
+}
+
+/// The UI asks once at start-up for an invite code from a `blop://invite/…` link.
+#[tauri::command]
+fn invite_pending(pending: State<'_, PendingInvite>) -> Option<String> {
+    pending.0.lock().unwrap().take()
+}
 
 /// Typed command registry; in debug builds it regenerates `src/lib/api/bindings.ts`.
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
@@ -20,10 +39,20 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::packs::pack_optional_get,
             commands::packs::pack_optional_set,
             commands::packs::job_cancel,
+            commands::packs::pack_details,
+            commands::packs::pack_settings_set,
+            commands::packs::pack_assets,
+            commands::packs::server_status,
+            commands::packs::pack_open_folder,
+            commands::settings::settings_get,
+            commands::settings::settings_set,
+            commands::settings::system_info,
+            invite_pending,
         ])
         .events(tauri_specta::collect_events![
             events::JobProgress,
-            events::GameExited
+            events::GameExited,
+            events::InviteLink
         ])
 }
 
@@ -46,13 +75,40 @@ pub fn run() {
     }
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|_app, _argv, _cwd| {
-            // M5: focus the window and forward blop:// deep links (deeplink.rs).
+        // Must be the first plugin: a second launch (e.g. a clicked blop:// link) is forwarded here.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+            for arg in argv {
+                handle_url(app, &arg);
+            }
         }))
+        .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(AppState::from_build_config())
+        .manage(PendingInvite::default())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app)?;
+            use tauri_plugin_deep_link::DeepLinkExt;
+            // Linux/Windows outside an installer (dev, AppImage): register blop:// at runtime (S-9).
+            #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
+            if let Err(e) = app.deep_link().register_all() {
+                eprintln!("blop:// registration failed: {e}");
+            }
+            if let Ok(Some(urls)) = app.deep_link().get_current() {
+                for url in urls {
+                    handle_url(app.handle(), url.as_str());
+                }
+            }
+            let handle = app.handle().clone();
+            app.deep_link().on_open_url(move |event| {
+                for url in event.urls() {
+                    handle_url(&handle, url.as_str());
+                }
+            });
             Ok(())
         })
         .run(tauri::generate_context!())

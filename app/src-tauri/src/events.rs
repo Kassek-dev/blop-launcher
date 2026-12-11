@@ -25,6 +25,30 @@ pub struct GameExited {
     pub code: Option<i32>,
 }
 
+/// `blop://invite/<code>` opened (F-18): the UI goes to registration with the code filled in.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+pub struct InviteLink {
+    pub code: String,
+}
+
+/// Invite code from a `blop://invite/<code>` URL (also `blop://invite?code=` and trailing slashes).
+pub fn invite_from_url(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("blop://")?;
+    let rest = rest.strip_prefix("invite")?;
+    let code = rest
+        .trim_start_matches(['/', '?'])
+        .trim_start_matches("code=")
+        .trim_end_matches('/');
+    let code = code.split(['?', '#', '&', '/']).next().unwrap_or("");
+    (!code.is_empty()
+        && code.len() <= 64
+        && code
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'))
+    .then(|| code.to_string())
+}
+
 pub struct TauriSink(pub AppHandle);
 
 impl EventSink for TauriSink {
@@ -45,5 +69,30 @@ impl EventSink for TauriSink {
             bytes_per_sec: p.bytes_per_sec as f64,
         }
         .emit(&self.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::invite_from_url;
+
+    #[test]
+    fn parses_invite_links() {
+        assert_eq!(
+            invite_from_url("blop://invite/AbC123").as_deref(),
+            Some("AbC123")
+        );
+        assert_eq!(
+            invite_from_url("blop://invite/AbC123/").as_deref(),
+            Some("AbC123")
+        );
+        assert_eq!(
+            invite_from_url("blop://invite?code=XY-z").as_deref(),
+            Some("XY-z")
+        );
+        assert_eq!(invite_from_url("blop://invite/"), None);
+        assert_eq!(invite_from_url("blop://other/abc"), None);
+        assert_eq!(invite_from_url("https://invite/abc"), None);
+        assert_eq!(invite_from_url("blop://invite/<script>"), None);
     }
 }

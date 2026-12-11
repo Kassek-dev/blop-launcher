@@ -1,0 +1,177 @@
+<!-- 72 px navigation (mockup Sidebar): Start, one icon per server, settings and avatar at the bottom. -->
+<script lang="ts">
+  import { t } from "../i18n";
+  import { app } from "../state/app.svelte";
+  import Avatar from "./Avatar.svelte";
+  import PackIcon from "./PackIcon.svelte";
+
+  const active = $derived(app.route.name === "server" ? app.route.id : app.route.name);
+</script>
+
+<nav class="sidebar" aria-label={t("nav.label")}>
+  <button class="item" class:active={active === "start"} aria-current={active === "start" ? "page" : undefined} title={t("nav.start")} onclick={() => (app.route = { name: "start" })}>
+    <span class="tile start">
+      <svg width="22" height="22" viewBox="0 0 11 11" class="pixel" aria-hidden="true"
+        ><path fill="currentColor" d="M0 0h5v5H0zM6 0h5v5H6zM0 6h5v5H0zM6 6h5v5H6z" /></svg
+      >
+    </span>
+  </button>
+  <div class="sep"></div>
+  <div class="packs scroll">
+    {#each app.catalog?.packs ?? [] as p (p.id)}
+      <button
+        class="item"
+        class:active={active === p.id}
+        aria-current={active === p.id ? "page" : undefined}
+        title={p.name}
+        aria-label={p.name}
+        onclick={() => (app.route = { name: "server", id: p.id, tab: "overview" })}
+      >
+        <PackIcon name={p.name} src={app.assets[p.id]?.icon} />
+        {#if p.installedVersion && p.installedVersion !== p.version}<span class="badge" title={t("server.updateAvailable")}></span>{/if}
+        {#if app.running === p.id || app.job?.packId === p.id}<span class="busy"></span>{/if}
+      </button>
+    {/each}
+  </div>
+  <div class="bottom">
+    <button class="item" class:active={active === "settings"} title={t("nav.settings")} aria-label={t("nav.settings")} onclick={() => (app.route = { name: "settings" })}>
+      <span class="tile plain">
+        <svg width="20" height="20" viewBox="0 0 10 10" class="pixel" aria-hidden="true"
+          ><path
+            fill="currentColor"
+            d="M4 0h2v2H4zM4 8h2v2H4zM0 4h2v2H0zM8 4h2v2H8zM1 1h2v2H1zM7 1h2v2H7zM1 7h2v2H1zM7 7h2v2H7zM3 2h4v1H3zM3 7h4v1H3zM2 3h1v4H2zM7 3h1v4H7z"
+          /></svg
+        >
+      </span>
+    </button>
+    <button class="avatar" title={app.session?.playerName} aria-label={t("nav.account")} onclick={() => (app.route = { name: "settings" })}>
+      <Avatar size={36} />
+    </button>
+  </div>
+</nav>
+
+<style>
+  .sidebar {
+    width: var(--layout-sidebar-width, 72px);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0;
+    background: var(--color-bg-sidebar);
+    border-right: 1px solid var(--color-border-subtle);
+  }
+  .packs {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    overflow-x: hidden;
+  }
+  .item {
+    position: relative;
+    width: 72px;
+    display: flex;
+    justify-content: center;
+    background: none;
+    border: 0;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 4px;
+    height: 0;
+    border-radius: 0 4px 4px 0;
+    background: var(--color-accent-500);
+    transform: translateY(-50%);
+    transition: height var(--motion-duration-fast) var(--motion-easing-standard);
+  }
+  .item:hover::before {
+    height: 16px;
+  }
+  .item.active::before {
+    height: 32px;
+  }
+  .item :global(.icon),
+  .tile {
+    transition: border-radius var(--motion-duration-fast), filter var(--motion-duration-fast);
+  }
+  .item:not(.active) :global(.icon) {
+    filter: saturate(0.75) brightness(0.9);
+  }
+  .item:hover :global(.icon) {
+    filter: none;
+  }
+  .tile {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-bg-elevated);
+    color: var(--color-text-secondary);
+  }
+  .item.active .tile,
+  .item:hover .tile {
+    color: var(--color-text-primary);
+  }
+  .item.active .tile.start {
+    background: var(--color-accent-500);
+    color: var(--color-text-on-accent);
+  }
+  .tile.plain {
+    background: transparent;
+  }
+  .badge {
+    position: absolute;
+    top: -2px;
+    right: 10px;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-500);
+    border: 2px solid var(--color-bg-sidebar);
+  }
+  .busy {
+    position: absolute;
+    bottom: -2px;
+    right: 10px;
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-pill);
+    background: var(--color-state-info);
+    border: 2px solid var(--color-bg-sidebar);
+  }
+  .sep {
+    width: 32px;
+    height: 1px;
+    background: var(--color-border-default);
+  }
+  .bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-bg-elevated);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+  }
+</style>

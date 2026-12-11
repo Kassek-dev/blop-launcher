@@ -1,4 +1,4 @@
-//! Packs (M3): catalog list, Play (sync + launch), optional mods. Real views come in M5; this is the data API.
+//! Servers (packs): catalog, details, assets, status, Play (sync + launch), optional mods and per-server settings.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -55,6 +55,10 @@ pub struct PackSummary {
     pub loader_version: String,
     pub installed_version: Option<String>,
     pub server: Option<String>,
+    pub last_played: Option<String>,
+    pub install_size: Option<f64>,
+    pub has_icon: bool,
+    pub has_banner: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -162,9 +166,18 @@ pub async fn catalog_get(state: State<'_, AppState>) -> Result<CatalogView, AppE
                 .server
                 .as_ref()
                 .map(|s| format!("{}:{}", s.host, s.port_or_default())),
+            last_played: InstanceState::load(&paths, &p.id)
+                .ok()
+                .flatten()
+                .and_then(|s| s.last_played),
+            install_size: p.install_size.map(|b| b as f64),
+            has_icon: p.icon.is_some(),
+            has_banner: p.banner.is_some(),
         })
         .collect();
-    Ok(CatalogView { packs, offline })
+    let view = CatalogView { packs, offline };
+    *state.catalog.lock().unwrap() = Some((catalog, offline));
+    Ok(view)
 }
 
 /// GRAJ: sync the pack and start the game. Resolves once the game has started; its exit arrives as `game-exited`.
@@ -330,4 +343,292 @@ pub fn job_cancel(state: State<'_, AppState>) {
     if let Some((_, token)) = state.job.lock().unwrap().as_ref() {
         token.cancel();
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// M5: details, assets, status, per-server settings.
+
+/// Catalog from the cache in state (or loaded once).
+async fn catalog(state: &AppState) -> Result<packs::Catalog, AppError> {
+    if let Some((c, _)) = state.catalog.lock().unwrap().clone() {
+        return Ok(c);
+    }
+    let (paths, http) = deps(state)?;
+    let (c, offline) =
+        packs::load_catalog(&http, &paths, state.catalog_url, &state.trusted_keys).await?;
+    *state.catalog.lock().unwrap() = Some((c.clone(), offline));
+    Ok(c)
+}
+
+fn entry(catalog: &packs::Catalog, pack_id: &str) -> Result<packs::CatalogEntry, AppError> {
+    catalog
+        .packs
+        .iter()
+        .find(|p| p.id == pack_id)
+        .cloned()
+        .ok_or_else(|| AppError::new("data", format!("{pack_id} is not in the catalog")))
+}
+
+/// Player overrides for one server (missing = default from the manifest).
+#[derive(Debug, Clone, Serialize, serde::Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PackSettings {
+    pub memory_mb: Option<u32>,
+    pub jvm_args: Option<Vec<String>>,
+    pub resolution: Option<(u32, u32)>,
+    pub auto_connect: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PackDetails {
+    pub id: String,
+    pub name: String,
+    pub description: Option<Text>,
+    pub version: String,
+    pub minecraft: String,
+    pub loader: String,
+    pub loader_version: String,
+    pub java_major: Option<u32>,
+    pub server: Option<String>,
+    pub auto_connect: bool,
+    pub installed_version: Option<String>,
+    pub last_played: Option<String>,
+    pub mod_count: u32,
+    pub install_size: Option<f64>,
+    pub memory_min_mb: u32,
+    pub memory_recommended_mb: u32,
+    pub jvm_args: Vec<String>,
+    pub changelog: Vec<ChangelogView>,
+    pub optional: Vec<OptionalFile>,
+    pub settings: PackSettings,
+}
+
+/// Everything the server tabs show; the manifest is fetched (and cached by hash) even before installing.
+#[tauri::command]
+pub async fn pack_details(
+    state: State<'_, AppState>,
+    pack_id: String,
+) -> Result<PackDetails, AppError> {
+    let (paths, http) = deps(&state)?;
+    packs::check_pack_id(&pack_id)?;
+    let cat = catalog(&state).await?;
+    let e = entry(&cat, &pack_id)?;
+    let inst = InstanceState::load(&paths, &pack_id)?;
+    let manifest = match packs::fetch_manifest(&http, &paths, &e).await {
+        Ok(m) => m,
+        // Offline and not cached by hash: fall back to the installed manifest copy.
+        Err(err) => match installed_manifest(&paths, &pack_id)? {
+            Some((_, m)) => m,
+            None => return Err(err.into()),
+        },
+    };
+    let choices = inst
+        .as_ref()
+        .map(|i| i.optional.clone())
+        .unwrap_or_default();
+    let s = inst
+        .as_ref()
+        .map(|i| i.settings.clone())
+        .unwrap_or_default();
+    Ok(PackDetails {
+        id: e.id.clone(),
+        name: manifest.name.clone(),
+        description: manifest.description.as_ref().map(Text::from),
+        version: manifest.version.clone(),
+        minecraft: manifest.minecraft.clone(),
+        loader: format!("{:?}", manifest.loader.kind).to_lowercase(),
+        loader_version: manifest.loader.version.clone(),
+        java_major: manifest.java.as_ref().map(|j| j.major),
+        server: manifest
+            .server
+            .as_ref()
+            .map(|x| format!("{}:{}", x.host, x.port_or_default())),
+        auto_connect: manifest
+            .server
+            .as_ref()
+            .and_then(|x| x.auto_connect)
+            .unwrap_or(false),
+        installed_version: inst.as_ref().map(|i| i.installed_version.clone()),
+        last_played: inst.as_ref().and_then(|i| i.last_played.clone()),
+        mod_count: manifest
+            .files
+            .iter()
+            .filter(|f| f.path.starts_with("mods/"))
+            .count() as u32,
+        install_size: e.install_size.map(|b| b as f64).or(Some(
+            manifest.files.iter().map(|f| f.size).sum::<u64>() as f64,
+        )),
+        memory_min_mb: manifest.memory.min_mb,
+        memory_recommended_mb: manifest.memory.recommended_mb,
+        jvm_args: manifest.jvm_args.clone(),
+        changelog: manifest.changelog.iter().map(changelog_view).collect(),
+        optional: manifest
+            .files
+            .iter()
+            .filter_map(|f| {
+                let o = f.optional.as_ref()?;
+                Some(OptionalFile {
+                    path: f.path.clone(),
+                    name: f.name.clone().unwrap_or_else(|| {
+                        f.path.rsplit('/').next().unwrap_or(&f.path).to_string()
+                    }),
+                    description: o.description.as_ref().map(Text::from),
+                    default: o.default,
+                    enabled: sync::optional_enabled(&f.path, o.default, &choices),
+                })
+            })
+            .collect(),
+        settings: PackSettings {
+            memory_mb: s.memory_mb,
+            jvm_args: s.jvm_args.clone(),
+            resolution: s.resolution.map(|r| (r.width, r.height)),
+            auto_connect: s.auto_connect,
+        },
+    })
+}
+
+/// Saves the player's overrides; only for an installed server (the settings live in its instance.json).
+#[tauri::command]
+pub fn pack_settings_set(
+    state: State<'_, AppState>,
+    pack_id: String,
+    settings: PackSettings,
+) -> Result<(), AppError> {
+    let paths = state
+        .paths
+        .clone()
+        .ok_or_else(|| AppError::new("io", "no data folder"))?;
+    packs::check_pack_id(&pack_id)?;
+    let mut inst = InstanceState::load(&paths, &pack_id)?
+        .ok_or_else(|| AppError::new("data", "pack not installed"))?;
+    if settings.memory_mb.is_some_and(|m| m < 1024) {
+        return Err(AppError::new("data", "memory below 1024 MB"));
+    }
+    inst.settings.memory_mb = settings.memory_mb;
+    inst.settings.jvm_args = settings.jvm_args.filter(|a| !a.is_empty());
+    inst.settings.resolution = settings
+        .resolution
+        .filter(|(w, h)| *w >= 320 && *h >= 240)
+        .map(|(width, height)| instance::Resolution {
+            width,
+            height,
+            fullscreen: None,
+        });
+    inst.settings.auto_connect = settings.auto_connect;
+    inst.save(&paths)?;
+    Ok(())
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PackAssets {
+    /// data: URLs (small images, verified by sha256 and cached by hash)
+    pub icon: Option<String>,
+    pub banner: Option<String>,
+}
+
+fn data_url(bytes: &[u8]) -> String {
+    use base64::Engine;
+    let mime = if bytes.starts_with(b"\x89PNG") {
+        "image/png"
+    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+        "image/webp"
+    } else if bytes.starts_with(&[0xff, 0xd8]) {
+        "image/jpeg"
+    } else {
+        "application/octet-stream"
+    };
+    format!(
+        "data:{mime};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    )
+}
+
+#[tauri::command]
+pub async fn pack_assets(
+    state: State<'_, AppState>,
+    pack_id: String,
+) -> Result<PackAssets, AppError> {
+    let (paths, http) = deps(&state)?;
+    let e = entry(&catalog(&state).await?, &pack_id)?;
+    let get = |a: Option<packs::Asset>| {
+        let (paths, http) = (paths.clone(), http.clone());
+        async move {
+            match a {
+                Some(a) => packs::fetch_asset(&http, &paths, &a)
+                    .await
+                    .ok()
+                    .map(|b| data_url(&b)),
+                None => None,
+            }
+        }
+    };
+    let (icon, banner) = tokio::join!(get(e.icon.clone()), get(e.banner.clone()));
+    Ok(PackAssets { icon, banner })
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerStatusView {
+    pub online: bool,
+    pub players: u32,
+    pub max_players: u32,
+    pub version: String,
+    pub latency_ms: u32,
+}
+
+/// F-19: pings the server from the catalog (`None` = the server has no game server address).
+#[tauri::command]
+pub async fn server_status(
+    state: State<'_, AppState>,
+    pack_id: String,
+) -> Result<Option<ServerStatusView>, AppError> {
+    let e = entry(&catalog(&state).await?, &pack_id)?;
+    let Some(server) = e.server else {
+        return Ok(None);
+    };
+    let view = match blop_core::status::ping(
+        &server.host,
+        server.port_or_default(),
+        std::time::Duration::from_secs(4),
+    )
+    .await
+    {
+        Ok(s) => ServerStatusView {
+            online: true,
+            players: s.online,
+            max_players: s.max,
+            version: s.version,
+            latency_ms: s.latency_ms,
+        },
+        Err(_) => ServerStatusView {
+            online: false,
+            players: 0,
+            max_players: 0,
+            version: String::new(),
+            latency_ms: 0,
+        },
+    };
+    Ok(Some(view))
+}
+
+/// F-29: opens the server's `.minecraft` folder in the file manager.
+#[tauri::command]
+pub fn pack_open_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    pack_id: String,
+) -> Result<(), AppError> {
+    use tauri_plugin_opener::OpenerExt;
+    let paths = state
+        .paths
+        .clone()
+        .ok_or_else(|| AppError::new("io", "no data folder"))?;
+    packs::check_pack_id(&pack_id)?;
+    let dir = instance::game_dir(&paths, &pack_id);
+    std::fs::create_dir_all(&dir).map_err(|e| AppError::new("io", e.to_string()))?;
+    app.opener()
+        .open_path(dir.display().to_string(), None::<&str>)
+        .map_err(|e| AppError::new("io", e.to_string()))
 }

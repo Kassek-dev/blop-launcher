@@ -1,0 +1,163 @@
+// Application state shared by the views (runes): session, catalog, navigation, the running job, game process.
+import {
+  account,
+  type CatalogView,
+  CoreError,
+  jobCancel,
+  type JobProgress,
+  type LauncherSettings,
+  launcher,
+  onGameExited,
+  onInviteLink,
+  onJobProgress,
+  type PackAssets,
+  packs,
+  type PlayStarted,
+  type ServerStatusView,
+  type SessionInfo,
+  windowControls,
+} from "../api/client";
+import { errorMessage, setLang } from "../i18n";
+
+export type Route =
+  | { name: "welcome" }
+  | { name: "login" }
+  | { name: "register"; invite?: string }
+  | { name: "start" }
+  | { name: "server"; id: string; tab: "overview" | "changes" | "settings" }
+  | { name: "settings" };
+
+export type Status = ServerStatusView | null | "loading";
+
+class AppState {
+  ready = $state(false);
+  route = $state<Route>({ name: "welcome" });
+  session = $state<SessionInfo | null>(null);
+  settings = $state<LauncherSettings | null>(null);
+  catalog = $state<CatalogView | null>(null);
+  catalogError = $state("");
+  assets = $state<Record<string, PackAssets>>({});
+  status = $state<Record<string, Status>>({});
+  /** The pack being prepared (sync + launch) and its progress. */
+  job = $state<{ packId: string; progress: JobProgress | null } | null>(null);
+  /** The pack whose game is running. */
+  running = $state<string | null>(null);
+  lastStart = $state<PlayStarted | null>(null);
+  /** Error or crash notice shown on top of the current view. */
+  notice = $state<{ packId?: string; text: string; kind: "error" | "info" } | null>(null);
+
+  async init() {
+    void onJobProgress((p) => {
+      if (this.job) this.job.progress = p;
+    });
+    void onGameExited((packId, code) => this.gameExited(packId, code));
+    void onInviteLink((code) => {
+      if (!this.session) this.route = { name: "register", invite: code };
+    });
+    try {
+      this.settings = await launcher.settings();
+      setLang((this.settings.language as "pl" | "en" | "system") ?? "system");
+    } catch {
+      /* browser preview or no data folder: defaults */
+    }
+    try {
+      this.session = await account.get();
+    } catch {
+      this.session = null;
+    }
+    const invite = await launcher.invitePending().catch(() => null);
+    if (this.session) {
+      this.route = { name: "start" };
+      void this.loadCatalog();
+    } else if (invite) {
+      this.route = { name: "register", invite };
+    }
+    this.ready = true;
+  }
+
+  signedIn(s: SessionInfo) {
+    this.session = s;
+    this.route = { name: "start" };
+    void this.loadCatalog();
+  }
+
+  async logout() {
+    await account.logout();
+    this.session = null;
+    this.catalog = null;
+    this.route = { name: "welcome" };
+  }
+
+  async loadCatalog() {
+    try {
+      this.catalog = await packs.catalog();
+      this.catalogError = "";
+      for (const p of this.catalog.packs) {
+        if ((p.hasIcon || p.hasBanner) && !this.assets[p.id]) {
+          packs.assets(p.id).then((a) => (this.assets[p.id] = a)).catch(() => {});
+        }
+      }
+      void this.refreshStatus();
+    } catch (e) {
+      this.catalogError = describe(e);
+    }
+  }
+
+  async refreshStatus() {
+    for (const p of this.catalog?.packs ?? []) {
+      if (!p.server) continue;
+      if (this.status[p.id] === undefined) this.status[p.id] = "loading";
+      packs
+        .status(p.id)
+        .then((s) => (this.status[p.id] = s))
+        .catch(() => (this.status[p.id] = null));
+    }
+  }
+
+  pack(id: string) {
+    return this.catalog?.packs.find((p) => p.id === id) ?? null;
+  }
+
+  /** Most recently played pack (Start "Ostatnio grane"), else the first one. */
+  get recent() {
+    const list = this.catalog?.packs ?? [];
+    const played = list.filter((p) => p.lastPlayed).sort((a, b) => (b.lastPlayed ?? "").localeCompare(a.lastPlayed ?? ""));
+    return played[0] ?? list[0] ?? null;
+  }
+
+  async play(packId: string, repair = false) {
+    if (this.job || this.running) return;
+    this.job = { packId, progress: null };
+    this.notice = null;
+    try {
+      this.lastStart = await packs.play(packId, repair);
+      this.running = packId;
+      if ((this.settings?.afterLaunch ?? "minimize") === "minimize") void windowControls.minimize();
+      else if (this.settings?.afterLaunch === "close") void windowControls.close();
+      void this.loadCatalog();
+    } catch (e) {
+      if (!(e instanceof CoreError && e.code === "cancelled")) this.notice = { packId, text: describe(e), kind: "error" };
+    } finally {
+      this.job = null;
+    }
+  }
+
+  cancel() {
+    void jobCancel();
+  }
+
+  private gameExited(packId: string, code: number | null) {
+    if (this.running === packId) this.running = null;
+    // Normal exit: stay in the background like the game left it; a crash brings the launcher back with a notice.
+    if (code !== 0 && code !== null) {
+      this.notice = { packId, text: `crash:${code}`, kind: "error" };
+      void windowControls.restore();
+    }
+  }
+}
+
+export function describe(e: unknown): string {
+  return e instanceof CoreError ? errorMessage(e.code) : String(e);
+}
+
+export const app = new AppState();

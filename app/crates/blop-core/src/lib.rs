@@ -19,6 +19,7 @@ pub mod packs;
 pub mod paths;
 pub mod play;
 pub mod settings;
+pub mod status;
 pub mod sync;
 
 pub use error::{Error, Result};

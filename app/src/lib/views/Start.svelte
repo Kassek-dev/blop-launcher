@@ -1,0 +1,239 @@
+<!-- V-10 Start: greeting, recently played (GRAJ), grid of server cards. Friends online come after the MVP. -->
+<script lang="ts">
+  import type { PackSummary } from "../api/client";
+  import PackArt from "../components/PackArt.svelte";
+  import ServerStatus from "../components/ServerStatus.svelte";
+  import { formatBytes, t, tx } from "../i18n";
+  import { app } from "../state/app.svelte";
+
+  const recent = $derived(app.recent);
+  const updates = $derived((app.catalog?.packs ?? []).filter((p) => p.installedVersion && p.installedVersion !== p.version).length);
+
+  function state(p: PackSummary): { text: string; accent: boolean } {
+    if (!p.installedVersion)
+      return { text: p.installSize ? t("start.notInstalledSize", { size: formatBytes(p.installSize) }) : t("start.notInstalled"), accent: false };
+    if (p.installedVersion !== p.version) return { text: t("start.update"), accent: true };
+    return { text: t("start.upToDate"), accent: false };
+  }
+
+  function open(p: PackSummary) {
+    app.route = { name: "server", id: p.id, tab: "overview" };
+  }
+</script>
+
+<div class="start scroll">
+  <header>
+    <h1 class="t-display-lg">{t("nav.start")}</h1>
+    <p>
+      {t("start.hello", { name: app.session?.playerName ?? "" })}
+      {#if app.catalog}
+        {updates ? t("start.updates", { n: updates }) : t("start.allReady")}
+      {/if}
+    </p>
+  </header>
+
+  {#if app.catalog?.offline}<p class="alert info">{t("packs.offline")}</p>{/if}
+  {#if app.catalogError}
+    <p class="alert" role="alert">{app.catalogError} <button class="link" onclick={() => app.loadCatalog()}>{t("common.retry")}</button></p>
+  {/if}
+
+  {#if recent}
+    <section class="recent">
+      <div class="art"><PackArt id={recent.id} src={app.assets[recent.id]?.banner} /></div>
+      <div class="body">
+        <div>
+          <div class="overline">{recent.lastPlayed ? t("start.recent") : t("start.suggested")}</div>
+          <button class="name t-display-md" onclick={() => open(recent)}>{recent.name}</button>
+        </div>
+        <div class="row">
+          <button class="play go" disabled={!!app.job || !!app.running} onclick={() => app.play(recent.id)}>
+            {app.running === recent.id ? t("packs.running") : app.job?.packId === recent.id ? t("common.wait") : t("server.play")}
+          </button>
+          <span class="meta">
+            {#if !recent.installedVersion}
+              {t("start.installOnPlay", { version: recent.version })}
+            {:else if recent.installedVersion !== recent.version}
+              {t("start.updateOnPlay", { version: recent.version })}
+            {:else}
+              {tx(recent.summary)}
+            {/if}
+          </span>
+        </div>
+      </div>
+    </section>
+  {/if}
+
+  <section class="servers">
+    <h2 class="overline">{t("packs.title")}</h2>
+    {#if app.catalog && app.catalog.packs.length === 0}
+      <p class="muted">{t("packs.empty")}</p>
+    {/if}
+    <div class="grid">
+      {#each app.catalog?.packs ?? [] as p (p.id)}
+        {@const s = state(p)}
+        <button class="card" onclick={() => open(p)}>
+          <div class="thumb"><PackArt id={p.id} src={app.assets[p.id]?.banner} sun={false} /></div>
+          <div class="info">
+            <div class="title">{p.name}</div>
+            <div class="chips">
+              <span class="chip">{p.loader === "neoforge" ? "NeoForge" : p.loader === "fabric" ? "Fabric" : p.loader} {p.minecraft}</span>
+              <span class="chip">v{p.version}</span>
+            </div>
+            <div class="line">
+              {#if p.server}<ServerStatus status={app.status[p.id]} />{:else}<span class="muted">{t("status.singleplayer")}</span>{/if}
+              <span class:accent={s.accent} class="state">{s.text}</span>
+            </div>
+          </div>
+        </button>
+      {:else}
+        {#if !app.catalog && !app.catalogError}
+          {#each [0, 1, 2] as i (i)}<div class="card skeleton"></div>{/each}
+        {/if}
+      {/each}
+    </div>
+  </section>
+</div>
+
+<style>
+  .start {
+    flex: 1;
+    padding: 28px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  header h1 {
+    margin: 0;
+  }
+  header p {
+    margin: 4px 0 0;
+    color: var(--color-text-secondary);
+  }
+  .alert {
+    margin: 0;
+  }
+  .recent {
+    display: flex;
+    height: 148px;
+    flex-shrink: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border-subtle);
+    overflow: hidden;
+  }
+  .recent .art {
+    position: relative;
+    width: 240px;
+    flex-shrink: 0;
+  }
+  .body {
+    flex: 1;
+    min-width: 0;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .name {
+    margin-top: 6px;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .name:hover {
+    color: var(--color-accent-400);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .go {
+    height: 40px;
+    padding: 0 20px;
+    font-size: 20px;
+  }
+  .meta {
+    font-size: var(--font-size-sm);
+    color: #c9d0da;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .servers {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border-subtle);
+    overflow: hidden;
+    padding: 0;
+    text-align: left;
+    transition: border-color var(--motion-duration-fast), transform var(--motion-duration-fast);
+  }
+  .card:hover {
+    border-color: var(--color-border-strong);
+    transform: translateY(-1px);
+  }
+  .thumb {
+    position: relative;
+    height: 84px;
+  }
+  .info {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .title {
+    font-family: var(--font-family-display);
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 24px;
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .line {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--font-size-sm);
+    line-height: 18px;
+    color: #c9d0da;
+  }
+  .state {
+    color: var(--color-text-secondary);
+    text-align: right;
+  }
+  .state.accent {
+    color: var(--color-accent-400);
+    font-weight: 600;
+  }
+  .muted {
+    color: var(--color-text-secondary);
+  }
+  .skeleton {
+    height: 196px;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+</style>

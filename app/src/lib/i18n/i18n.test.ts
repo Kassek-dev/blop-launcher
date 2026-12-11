@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "./en.json";
-import { detectLang, errorMessage, t } from "./index";
+import { detectLang, errorMessage, formatAgo, formatBytes, t } from "./index";
 import pl from "./pl.json";
 
 describe("i18n", () => {
@@ -16,6 +16,16 @@ describe("i18n", () => {
   });
 
   it("substitutes variables", () => {
-    expect(t("packs.exited", { code: 0 }, "pl")).toBe("Gra zamknięta (kod 0)");
+    expect(t("status.online", { n: 5, max: 20 }, "pl")).toBe("5/20 online");
+    expect(t("status.online", { max: 20 }, "pl")).toBe("{n}/20 online");
+  });
+
+  it("formats sizes and relative days", () => {
+    expect(formatBytes(512)).toBe("512 B");
+    expect(formatBytes(38_000_000)).toMatch(/^38 MB$/);
+    expect(formatBytes(1_600_000_000)).toMatch(/^1[.,]6 GB$/);
+    const now = new Date(2026, 11, 11, 12);
+    expect(formatAgo(new Date(2026, 11, 11, 9).toISOString(), now)).toBe(t("time.today"));
+    expect(formatAgo(new Date(2026, 11, 10, 20).toISOString(), now)).not.toBe(t("time.today"));
   });
 });

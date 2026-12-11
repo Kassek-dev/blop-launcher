@@ -44,9 +44,9 @@ app/
         packs/               # catalog.rs, manifest.rs, signature.rs (ed25519, keyId → klucz), types.rs (serde, zgodne ze schemas/)
         sync.rs              # plan() (czysta funkcja: stan + manifest → plan), scan(), apply() (staging → przeniesienie)
         instance.rs          # instance.json (stan + ustawienia gracza), zapis atomowy
-        settings.rs          # settings.json (seenCatalogSerial, domyślny RAM; nieznane pola zachowane)
+        settings.rs          # settings.json (język, afterLaunch, download.parallel, domyślny RAM, lastPack, seenCatalogSerial; nieznane pola zachowane)
         launch/              # command.rs (argumenty gry/JVM, authlib-injector), process.rs (spawn, logi, wyjście)
-        status/              # server_ping.rs (Server List Ping, F-19)
+        status.rs            # Server List Ping (F-19): handshake + status, timeout, bez SRV (host/port z katalogu)
         install_kind.rs      # AppImage / NSIS / pakiet systemowy → czy auto-update
       tests/                 # testy kontraktowe na schemas/examples/*
     blop-testkit/            # (opcjonalnie) atrapy HTTP dla testów
@@ -54,21 +54,22 @@ app/
     tauri.conf.json  capabilities/  icons/
     src/
       main.rs  lib.rs        # builder: pluginy (updater, deep-link, single-instance, shell, os)
-      commands/              # #[tauri::command] — cienkie wywołania blop-core: auth, catalog, packs, settings, play, system
+      commands/              # #[tauri::command] — cienkie wywołania blop-core: auth.rs, packs.rs (katalog, szczegóły, assety, status, Graj, ustawienia serwera), settings.rs (ustawienia launchera, RAM systemu)
       events.rs              # EventSink → app.emit("progress", …)
       state.rs               # AppState { core, current job, cancellation token }
-      deeplink.rs            # blop://invite/<kod>
+      (lib.rs)               # blop://invite/<kod>: deep-link + single-instance → zdarzenie InviteLink / invite_pending (zimny start)
       bindings.rs            # tauri-specta → ../src/lib/api/bindings.ts
   src/                       # UI (Svelte 5, runes)
     app.html  main.ts  App.svelte
     lib/
       api/                   # bindings.ts (generowane), client.ts (wrappery + obsługa błędów)
-      stores/                # *.svelte.ts: session, catalog, packs, jobs (postęp), settings, updater
-      i18n/                  # pl.json, en.json, index.ts (svelte-i18n lub własny lekki loader)
+      state/app.svelte.ts    # jeden stan aplikacji (runy): trasa, sesja, katalog, assety, status serwerów, zadanie, gra, komunikaty
+      i18n/                  # pl.json, en.json, index.ts (własny: t(), tx(), formatBytes/Date/Ago), state.svelte.ts (reaktywny język)
       design/                # tokens.css (generowane z wiki/05-design/design-tokens.json), fonts/ (Pixelify, Inter, JetBrains Mono — lokalnie)
-      components/            # TitleBar, Sidebar, ServerBanner, PlayButton, ProgressBar, Chip, Toggle, RamSlider, Modal, Toast, PixelIcon
-      views/                 # Welcome, Register, Login, Start, Server/{Overview,Changes,Settings}, LauncherSettings, Account*, Crash*
-      router.ts              # prosty router stanu (bez URL), widoki = V-xx
+      design/components.css  # klasy komponentów: .btn, .play, .chip, .panel, .input, .switch, .seg, .alert, .bar
+      components/            # TitleBar, Sidebar, ServerBanner, ServerStatus, PackArt, PackIcon, Avatar, Ground, Changelog, InstallSteps
+      views/                 # Welcome, Register, Login, Start, Server (zakładki Przegląd/Zmiany/Ustawienia), Settings; Account*, Crash*
+                             # routing = `app.route` w stanie (bez URL)
     assets/                  # logo (SVG z makiety, wariant A), ikony pikselowe
 ```
 `*` = po MVP (miejsce zarezerwowane).

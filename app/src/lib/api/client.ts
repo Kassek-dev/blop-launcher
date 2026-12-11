@@ -1,6 +1,15 @@
 // Wrappers over the generated bindings: Result handling, and a browser fallback (vite dev without Tauri).
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type AppError, type AppInfo_Serialize as AppInfo, commands, events, type JobProgress, type SessionInfo } from "./bindings";
+import {
+  type AppError,
+  type AppInfo_Serialize as AppInfo,
+  commands,
+  events,
+  type JobProgress,
+  type LauncherSettings_Deserialize,
+  type PackSettings_Deserialize,
+  type SessionInfo,
+} from "./bindings";
 
 export type { SessionInfo };
 
@@ -31,12 +40,25 @@ export async function appInfo(): Promise<AppInfo | null> {
 }
 
 export const windowControls = {
+  restore: async () => {
+    if (!inTauri) return;
+    const w = getCurrentWindow();
+    await w.unminimize();
+    await w.setFocus();
+  },
   minimize: () => inTauri && getCurrentWindow().minimize(),
   toggleMaximize: () => inTauri && getCurrentWindow().toggleMaximize(),
   close: () => inTauri && getCurrentWindow().close(),
 };
 
 export type {
+  LauncherSettings_Serialize as LauncherSettings,
+  PackAssets_Serialize as PackAssets,
+  PackDetails_Serialize as PackDetails,
+  PackSettings_Serialize as PackSettings,
+  ServerStatusView,
+  SystemInfo,
+  JobProgress,
   CatalogView_Serialize as CatalogView,
   ChangelogView_Serialize as ChangelogView,
   OptionalFile_Serialize as OptionalFile,
@@ -50,7 +72,23 @@ export const packs = {
   play: (packId: string, repair = false) => call(commands.packPlay(packId, repair)),
   optional: (packId: string) => call(commands.packOptionalGet(packId)),
   setOptional: (packId: string, path: string, enabled: boolean) => call(commands.packOptionalSet(packId, path, enabled)),
+  details: (packId: string) => call(commands.packDetails(packId)),
+  setSettings: (packId: string, settings: PackSettings_Deserialize) => call(commands.packSettingsSet(packId, settings)),
+  assets: (packId: string) => call(commands.packAssets(packId)),
+  status: (packId: string) => call(commands.serverStatus(packId)),
+  openFolder: (packId: string) => call(commands.packOpenFolder(packId)),
 };
+
+export const launcher = {
+  settings: () => call(commands.settingsGet()),
+  saveSettings: (s: LauncherSettings_Deserialize) => call(commands.settingsSet(s)),
+  system: () => call(commands.systemInfo()),
+  invitePending: () => (inTauri ? call(commands.invitePending()) : Promise.resolve(null)),
+};
+
+export function onInviteLink(handler: (code: string) => void): Promise<() => void> {
+  return inTauri ? events.inviteLink.listen((e) => handler(e.payload.code)) : Promise.resolve(() => {});
+}
 
 export function onGameExited(handler: (packId: string, code: number | null) => void): Promise<() => void> {
   return inTauri ? events.gameExited.listen((e) => handler(e.payload.packId, e.payload.code)) : Promise.resolve(() => {});

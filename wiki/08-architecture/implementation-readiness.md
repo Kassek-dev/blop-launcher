@@ -43,6 +43,7 @@ Etap 8 kończy się listą „czego jeszcze nie wiemy”. Decyzje: [ADR-0006](..
 | S-5 | ✅ **Zaliczony (Linux)**: vanilla 1.21.4 uruchomiona z Rusta (biblioteki, assety, log4j, offline), kod wyjścia 0. Windows: instalacja 23 s / weryfikacja 2,3 s ✅, samo okno gry — do sprawdzenia przez właściciela | 2026-12-11 | j.w., panel „Uruchom vanilla (dev)” w aplikacji |
 | S-3 | ✅ **Zaliczony**: serwer itzg Fabric 1.21.4 + authlib-injector 1.2.8; klient vanilla 1.21.4 uruchomiony przez `blop-core` z kontem Drasl (`-javaagent` + prefetch metadanych) wchodzi Quick Play na `localhost:25565` — serwer loguje UUID z Drasla, „kass joined the game” | 2026-12-11 | `server/dev.sh game`, `cargo run -p blop-core --example account -- play --server localhost:25565` |
 | S-6 | ✅ **Zaliczony (Linux)**: własne wykonanie processorów instalatora NeoForge 21.1.268 (MC 1.21.1); paczka z Sodium + FerriteCore startuje do menu. Windows: instalacja z processorami ✅ w 38 s (workflow `spike-install`), okno gry — do sprawdzenia przez właściciela | 2026-12-11 | `--example pack -- play blop-neo`, `--example vanilla -- 1.21.1 x --loader neoforge:21.1.268` |
+| S-9 | 🟡 **Zaimplementowany**: `tauri-plugin-deep-link` (schemat `blop`) + `single-instance` (drugie uruchomienie przekazuje URL), parsowanie `blop://invite/<kod>` z testem, kod trafia do formularza rejestracji (też przy zimnym starcie). Rejestracja w runtime na Linuksie/dev; NSIS i .deb rejestrują schemat przy instalacji — sprawdzenie na zbudowanym instalatorze w M6 | 2026-12-11 | `events::invite_from_url` (test), widok Register |
 | S-8 | ✅ **Zaliczony (Linux)**: token w Secret Service (KWallet, `keyring` 3.6, czysty Rust/zbus); bez D-Bus (`DBUS_SESSION_BUS_ADDRESS` niedostępny) zapis do `<data>/account.token` z prawami `0600`, `status`/`logout` działają. Windows: Credential Manager — do sprawdzenia w aplikacji | 2026-12-11 | `--example account` |
 
 Odkrycie przy S-3: Drasl odsyła authlib-injector (nagłówek ALI) na swój `BaseURL`, więc serwer gry musi widzieć `https://auth.<domena>`
@@ -83,7 +84,7 @@ Drasl, serwer MC `itzg` z authlib-injector) — prawdziwa infrastruktura nie jes
 
 ## Otwarte pytania
 
-- [ ] Wynik spike'ów S-2…S-9 — aktualizować tabelę „Wyniki spike'ów” w trakcie M1–M6 (S-1, S-3, S-4, S-5, S-6, S-8 ✅).
+- [ ] Wynik spike'ów S-2…S-9 — aktualizować tabelę „Wyniki spike'ów” w trakcie M1–M6 (S-1, S-3, S-4, S-5, S-6, S-8 ✅; S-9 zaimplementowany, test instalatora w M6).
 
 ## Powiązane
 
