@@ -1,4 +1,5 @@
-# Manual check of spikes S-4/S-5 on real runners: Mojang Java + Adoptium fallback + vanilla install and command line.
+# Manual check of spikes S-4/S-5/S-6 on real runners: Mojang Java + Adoptium fallback, vanilla, Fabric and NeoForge install
+# (with NeoForge's installer processors) and the command line.
 # No GPU on runners, so the game itself is not started (`--no-launch`). Run: gh workflow run spike-install.yml
 name: spike-install
 
@@ -32,3 +33,7 @@ jobs:
       - name: second run only verifies
         run: cargo run -q -p blop-core --example vanilla -- "${{ inputs.version }}" Runner --no-launch | grep installed
       - run: cargo run -q -p blop-core --example vanilla -- --adoptium
+      - name: NeoForge install (spike S-6, processors)
+        run: cargo run -q -p blop-core --example vanilla -- 1.21.1 Runner --no-launch --loader neoforge:21.1.268 | grep installed
+      - name: Fabric install
+        run: cargo run -q -p blop-core --example vanilla -- 1.21.4 Runner --no-launch --loader fabric:0.20.1 | grep installed

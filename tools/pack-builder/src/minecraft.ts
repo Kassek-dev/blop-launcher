@@ -22,5 +22,32 @@ export async function resolveLoaderVersion(fetchFn: Fetch, type: string, minecra
     if (!stable) throw new PbError(`no Fabric loader for Minecraft ${minecraft}`);
     return stable.loader.version;
   }
-  throw new PbError(`loader "${type}": set an exact version in pack.toml ("latest" is resolved for Fabric only until M4)`);
+  if (type === "neoforge") {
+    const { versions } = await getJson<{ versions: string[] }>(
+      fetchFn,
+      "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge",
+    );
+    const prefix = neoforgePrefix(minecraft);
+    const stable = versions.filter((v) => v.startsWith(prefix) && !v.includes("-")).sort(compareDotted);
+    const latest = stable.at(-1);
+    if (!latest) throw new PbError(`no stable NeoForge for Minecraft ${minecraft}`);
+    return latest;
+  }
+  throw new PbError(`loader "${type}": set an exact version in pack.toml`);
+}
+
+/** NeoForge versions follow Minecraft: 1.21.1 → 21.1.x, 1.21 → 21.0.x; from 26.x the Minecraft version itself. */
+export function neoforgePrefix(minecraft: string): string {
+  const m = /^1\.(\d+)(?:\.(\d+))?$/.exec(minecraft);
+  return m ? `${m[1]}.${m[2] ?? "0"}.` : `${minecraft}.`;
+}
+
+function compareDotted(a: string, b: string): number {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
 }

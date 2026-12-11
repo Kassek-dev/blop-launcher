@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { neoforgePrefix } from "../src/minecraft.ts";
 import { loadConfig } from "../src/config.ts";
 import { tomlInline } from "../src/pack.ts";
 import { generateSigningKey, keyId, parsePublicKeyFile, signCatalog, verifyCatalog } from "../src/sign.ts";
@@ -51,5 +52,13 @@ describe("helpers", () => {
     expect(tomlInline({ default: false, description: { pl: "Ą \"x\"", en: "A" } })).toBe(
       '{ default = false, description = { pl = "Ą \\"x\\"", en = "A" } }',
     );
+  });
+});
+
+describe("neoforgePrefix", () => {
+  it("maps Minecraft versions to NeoForge version prefixes", () => {
+    expect(neoforgePrefix("1.21.1")).toBe("21.1.");
+    expect(neoforgePrefix("1.21")).toBe("21.0.");
+    expect(neoforgePrefix("26.1")).toBe("26.1.");
   });
 });

@@ -32,7 +32,7 @@ klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamien
 | `init <id>` | szkielet paczki (pack.toml, ikona zastępcza) |
 | `add <źródło:id> [--optional] [--path shaderpacks/]` | dopisuje mod (np. `add modrinth:sodium`, `add cf:238222`), rozwiązuje wymagane zależności |
 | `remove <id>` | usuwa mod |
-| `update [id] [--all]` | odświeża `latest` w lockfile |
+| `update [id] [--all]` | odświeża `latest` w lockfile (loader `latest`: Fabric — najnowszy stabilny z meta; NeoForge — najnowszy bez `-beta` z Mavena dla prefiksu wersji MC, od M4) |
 | `check` | walidacja pack.toml, zgodność MC/loader, dostępność plików (CF `allowModDistribution`), duplikaty, konflikty zależności |
 | `diff` | różnica lockfile vs ostatnie wydanie (podgląd changelogu) |
 | `release [--major\|--minor\|--patch] [--note "…"]` | build + publikacja (poniżej) |

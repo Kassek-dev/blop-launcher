@@ -4,7 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-11 · Etap 9 — M3 (w toku)
+## 2026-12-11 · Etap 9 — M4 (w toku)
+- `blop-core::loaders::neoforge`: instalator NeoForge pobierany z Mavena (sha1), `install_profile.json` + `version.json` czytane z jara,
+  biblioteki obu profili, własne wykonanie processorów klienta (dane `[maven]`/`'literał'`/`/plik`, zmienne wbudowane, Main-Class z manifestu),
+  log `shared/versions/neoforge-<v>/install.log`, znacznik zakończonej instalacji, tryb offline; hardlink jara klienta pod nazwą profilu
+  (`ignoreList` NeoForge). Nowy kod błędu `loader`.
+- pack-builder: loader `latest` dla NeoForge (Maven API, prefiks z wersji MC).
+- **S-6 ✅ (Linux)**: paczka `blop-neo` (NeoForge 21.1.268, MC 1.21.1, Sodium + FerriteCore) — instalacja 66 s z pobraniem gry, potem 1,7 s; gra dochodzi do menu.
+- Workflow `spike-install`: dodatkowo instalacja Fabric i NeoForge na Windows i Linuksie; przykład `vanilla` ma `--loader fabric:<v>|neoforge:<v>`.
+- Do zrobienia: test w aplikacji (właściciel), Windows.
+
+---
+
+## 2026-12-11 · Etap 9 — M3 ✅ (przetestowane przez właściciela)
 - `blop-core`: `loaders::fabric` (profil z meta.fabricmc.net, sha1 loadera z Mavena, cache profilu offline), pole `jar` w scalonej wersji;
   `instance` (`instance.json`), `settings` (`seenCatalogSerial`), `sync` (planer + skan + wykonanie przez staging),
   `packs::load_catalog` (anty-rollback, kopia offline, względne URL-e w katalogu), `play::prepare_pack` (cały „Graj”: katalog → manifest →

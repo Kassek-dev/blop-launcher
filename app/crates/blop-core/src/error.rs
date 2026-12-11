@@ -17,6 +17,8 @@ pub enum Error {
     Network(String),
     #[error("Java runtime: {0}")]
     Java(String),
+    #[error("mod loader: {0}")]
+    Loader(String),
     #[error("game: {0}")]
     Game(String),
     #[error("account: {message}")]
@@ -41,6 +43,7 @@ impl Error {
             Error::Invalid(_) | Error::Json(_) => "data",
             Error::Network(_) => "network",
             Error::Java(_) => "java",
+            Error::Loader(_) => "loader",
             Error::Game(_) => "game",
             Error::Auth { kind, .. } => kind.code(),
             Error::Cancelled => "cancelled",
