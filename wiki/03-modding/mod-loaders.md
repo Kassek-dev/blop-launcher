@@ -48,13 +48,13 @@ na podstawie [manifestu paczki](modpack-manifest.md).
 ## Wpływ na launcher
 
 - Abstrakcja `LoaderInstaller` z implementacjami per loader; wynik: scalony version JSON.
-- MVP: rekomendacja — **Fabric + NeoForge** (pokrywa większość współczesnych paczek); decyzja w etapie 6.
+- Wymagane: **Fabric + Forge + NeoForge** ([R-12](../01-project/requirements.md)). Forge i NeoForge mają wspólny mechanizm processorów → jedna implementacja dla obu. Kolejność w MVP — decyzja w etapie 6.
 - Instalacja Forge/NeoForge wymaga działającej Javy już przed instalacją (processory).
 
 ## Otwarte pytania
 
-- [ ] Jakich loaderów używają planowane paczki właściciela?
-- [ ] Czy potrzebujemy starych wersji (≤1.12.2 Forge)?
+- [x] Jakich loaderów używają planowane paczki właściciela? → **Fabric, Forge, NeoForge** (2026-12-11; [R-12](../01-project/requirements.md)). Quilt poza zakresem.
+- [x] Które wersje Forge? → **od 1.12.2 wzwyż** (2026-12-11). Potrzebne dwie ścieżki instalacji: legacy (1.12.2 — universal jar, bez processorów, Java 8) i modern (1.13+ — processory). ⚠️ zweryfikować szczegóły formatu 1.12.2 (np. `launchwrapper`, `minecraftArguments`).
 
 ## Powiązane
 

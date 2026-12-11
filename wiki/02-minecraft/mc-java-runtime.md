@@ -47,7 +47,7 @@ całkowicie ukryć.
 ## Otwarte pytania
 
 - [ ] Mojang runtime vs Adoptium — który jako domyślny? (Mojang = zgodność 1:1 z oficjalnym launcherem)
-- [ ] Czy wspieramy macOS ARM (wymaga natives ARM dla starszych wersji)?
+- [x] Czy wspieramy macOS ARM? → nie, macOS poza zakresem (2026-12-11).
 
 ## Powiązane
 

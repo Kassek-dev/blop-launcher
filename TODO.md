@@ -7,10 +7,11 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-1. [ ] 🧑 Runda discovery (`/discovery-loop`) — pytania bazowe: systemy docelowe graczy, loadery w planowanych paczkach, tryb serwera gry (online/offline), znajomość technologii.
-2. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: auth MS, Java runtime, launch process, loadery, Modrinth, CurseForge).
+1. [ ] 🧑 Etap 3: `/discovery-loop design` — referencje, klimat, motyw, typografia (odblokowuje też wybór frameworka UI).
+2. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
 3. [ ] 🧑 Licencja projektu (repo publiczne, brak `LICENSE`).
-4. [ ] 🧑 Sprawdzić i rozpocząć procedurę rejestracji aplikacji Azure + wniosek do Mojang o dostęp do Minecraft API (długi czas oczekiwania).
+4. [ ] 🧑 Spike Drasl na VPS: instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
+- [x] ~~Wniosek do Mojang o Minecraft API~~ — niepotrzebny przy ADR-0003 (logowanie MS przez OIDC w Drasl).
 
 ---
 
@@ -37,7 +38,8 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] Zweryfikować instalację NeoForge/Forge (processory, tryb headless instalatora)
 - [ ] Zweryfikować Modrinth API (rate limit, `version_files/update`) i CurseForge API (ID loaderów, ToS klucza)
 - [ ] Nowa strona: packwiz jako wzorzec dla źródła paczki (`pack.toml`)
-- [ ] Nowa strona: authlib-injector + Drasl (jeśli wybierzemy tę ścieżkę dla offline)
+- [x] Nowa strona: Drasl (`drasl-auth-server.md`) — draft
+- [ ] Forge 1.12.2: format legacy, launchwrapper, Java 8
 - [ ] Nowa strona: biblioteki do wykorzystania (`@xmcl/*`, crate'y Rust) — po wstępnym kierunku technologii
 - [ ] 🧑 Lista planowanych paczek właściciela (wersja MC, loader, przybliżona liczba modów)
 
@@ -47,9 +49,10 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] Opracować `design-tokens.json` + uzupełnić `design-system.md`
 
 ## Etap 4 — Wybór technologii
-- [ ] 🧑 Pytania: kompetencje, systemy, priorytety (rozmiar vs szybkość developmentu), framework UI
-- [ ] Spike porównawczy (opcjonalnie): minimalne okno Tauri vs Electron z uruchomieniem procesu Java
-- [ ] ADR-0002: stos technologiczny
+- [x] Pytania bazowe: kompetencje (TS), systemy (Win + Linux)
+- [x] ADR-0002: Tauri 2 + TypeScript + Rust
+- [ ] Framework UI — po etapie 3 (styl)
+- [ ] Biblioteki Rust (HTTP, zip, keyring, hash) i TS (UI, state) — lista w wiki
 
 ## Etap 5 — Widoki i funkcjonalności (pętla Q&A)
 - [ ] 🧑 `/discovery-loop views` — zatwierdzić/uzupełnić V-01…V-09 i pomysły

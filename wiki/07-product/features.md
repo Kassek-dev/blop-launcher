@@ -5,7 +5,7 @@ category: product
 status: stub
 updated: 2026-12-11
 depends_on: [requirements, views]
-related: [mvp, launcher-references]
+related: [mvp, launcher-references, ADR-0003]
 sources: []
 ---
 
@@ -23,8 +23,8 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 ### Funkcje wstępne (z wymagań)
 | ID | Funkcja | Priorytet | Widok | Wymaganie |
 |----|---------|-----------|-------|-----------|
-| F-01 | Logowanie Microsoft (auth code / device code) | Must | V-02 | R-02 |
-| F-02 | Konto offline (nick) | Must | V-02 | R-03 |
+| F-01 | ~~Logowanie Microsoft (pełny łańcuch MC)~~ — zastąpione przez F-13/F-15 ([ADR-0003](../01-project/decisions/ADR-0003.md)) | Won't (teraz) | V-02 | R-02 |
+| F-02 | ~~Konto offline (sam nick)~~ — zastąpione przez F-13 | Won't (teraz) | V-02 | R-03 |
 | F-03 | Pobieranie katalogu paczek z VPS | Must | V-03 | R-05 |
 | F-04 | Instalacja paczki (MC + loader + Java + mody) | Must | V-05 | R-04, R-06 |
 | F-05 | Synchronizacja/aktualizacja paczki z manifestem | Must | V-05 | R-07 |
@@ -35,6 +35,11 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-10 | Mody opcjonalne | Could | V-06 | R-08 |
 | F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — |
 | F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 |
+| F-13 | Logowanie kontem Blop (Drasl, Yggdrasil) + authlib-injector | Must | V-02 | R-11 |
+| F-14 | Rejestracja konta Blop z kodem zaproszenia | Must | V-01, V-02 | R-14 |
+| F-15 | Połączenie konta Blop z Microsoft / logowanie przez Microsoft (OIDC Drasl) | Should | V-02, V-07 | R-13 |
+| F-16 | Import nicku/UUID premium przy rejestracji (wyzwanie skina) | Could | V-01 | R-13 |
+| F-17 | Changelog paczki przy automatycznej aktualizacji | Must | V-05 | R-15 |
 
 Priorytety są wstępne — do potwierdzenia przez właściciela.
 
@@ -51,3 +56,4 @@ Priorytety są wstępne — do potwierdzenia przez właściciela.
 - [Wymagania](../01-project/requirements.md), [Widoki](views.md) — powiązania funkcji.
 - [MVP](mvp.md) — wybór funkcji do pierwszej wersji.
 - [Launchery — referencje](../04-launcher/launcher-references.md) — inspiracje.
+- [ADR-0003](../01-project/decisions/ADR-0003.md) — model kont (zmiana F-01/F-02).

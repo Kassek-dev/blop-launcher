@@ -108,9 +108,12 @@ python3 tools/wiki.py new 01-project/decisions ADR-0002 "Wybór stosu technologi
 
 ## Kluczowe założenia (skrót — szczegóły w wiki)
 
-- Tylko **Java Edition**. Konta: **Microsoft (premium)** i **offline (non-premium)**.
+- Tylko **Java Edition**, systemy **Windows + Linux**.
+- Stos: **Tauri 2 + TypeScript (UI) + Rust (rdzeń)** — ADR-0002; framework UI wybierany po ustaleniu stylu.
+- Konta: **wszyscy przez konta Blop** na serwerze Drasl (VPS), rejestracja z kodem zaproszenia, opcjonalne połączenie z Microsoft przez OIDC — ADR-0003.
+- Loadery: **Fabric, Forge (od 1.12.2), NeoForge**. Launcher pokazuje **tylko paczki z VPS**.
 - Paczki modów definiowane na VPS: manifest JSON z listą modów (źródło: Modrinth / CurseForge / URL z VPS),
   wersjami, hashami, loaderem i domyślnymi ustawieniami (RAM, argumenty JVM).
-- Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe.
+- Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe — automatycznie przy „Graj”, z changelogiem.
 - Ustawienia per paczka: RAM, argumenty JVM, Java, rozdzielczość itd.
 - Self-update z GitHub Releases.

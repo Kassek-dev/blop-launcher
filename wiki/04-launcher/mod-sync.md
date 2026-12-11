@@ -61,8 +61,8 @@ Pliki adresowane hashem (`shared/cache/<sha1>`) — ta sama wersja moda w kilku 
 
 ## Otwarte pytania
 
-- [ ] Aktualizacja automatyczna czy z potwierdzeniem gracza?
-- [ ] Czy gracz może dodawać własne mody do paczek z VPS (ryzyko niezgodności z serwerem)?
+- [x] Aktualizacja automatyczna czy z potwierdzeniem? → **automatycznie przy „Graj” + changelog** ([R-15](../01-project/requirements.md), 2026-12-11).
+- [x] Czy gracz może dodawać własne mody? → **nie** ([R-16](../01-project/requirements.md), 2026-12-11). Pliki niezarządzane w `mods/` — do decyzji: usuwać czy ignorować.
 - [ ] Rollback do poprzedniej wersji paczki — potrzebny?
 
 ## Powiązane

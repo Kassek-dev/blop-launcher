@@ -65,7 +65,7 @@ Wymaga API (z kluczem), by zamienić ID na URL-e.
 
 ## Otwarte pytania
 
-- [ ] Czy launcher ma pozwalać graczowi importować własne `.mrpack` (poza paczkami z VPS)?
+- [x] Import własnych `.mrpack` przez gracza? → **nie** ([R-16](../01-project/requirements.md), 2026-12-11); import tylko w narzędziu admina.
 
 ## Powiązane
 

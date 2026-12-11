@@ -4,6 +4,34 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Discovery — runda bazowa (3 rundy pytań)
+
+### Ustalenia
+- Systemy: **Windows + Linux**, macOS poza zakresem (N-01).
+- Loadery: **Fabric, Forge od 1.12.2, NeoForge** (R-12) → dwie ścieżki instalacji Forge (legacy 1.12.2 i processory 1.13+).
+- Stos: **Tauri 2 + TypeScript + Rust** — ADR-0002 (accepted). Framework UI do wyboru po ustaleniu stylu.
+- Konta: **wszyscy gracze przez konta Blop (Drasl)** — ADR-0003 (accepted); rejestracja **z kodem zaproszenia** (R-14);
+  życzenie: **połączenie konta Blop z Microsoft** jak w Modrinth (R-13).
+- Aktualizacja paczki: **automatycznie przy „Graj” + changelog** (R-15).
+- Zakres: **tylko paczki z VPS** — bez vanilli, własnych modów i importu (R-16).
+
+### Research
+- Drasl 4.0.0 (dokumentacja GitHub): `[[RegistrationOIDC]]` z łączeniem istniejącego konta, `RequireInvite`,
+  `ImportExistingPlayer` + `RequireSkinVerification` (zachowanie UUID premium), `FallbackAPIServers`, `ForwardSkins`.
+  → R-13 realizowalne przez OIDC Microsoft w Drasl, **bez zgody Mojang na Minecraft API** (do potwierdzenia spike'iem).
+  Nowa strona: `wiki/02-minecraft/drasl-auth-server.md`.
+
+### Zmiany w wiki
+- Wymagania R-11…R-16; funkcje F-13…F-17; F-01 (pełny łańcuch MS) i F-02 (sam nick) → Won't (teraz).
+- ADR-0002, ADR-0003; zamknięte pytania na stronach: vision, requirements, mod-loaders, mc-auth-*, tech-stack-options,
+  self-update, mc-java-runtime, mod-sync, modpack-formats.
+
+### Otwarte
+- Microsoft (consumers) jako dostawca OIDC w Drasl; jak launcher loguje konto powiązane z OIDC (hasło wyłączone).
+- Pliki niezarządzane w `mods/` — usuwać czy ignorować; rollback paczki.
+
+---
+
 ## 2026-12-11 · Etap 0 — nazwa i repozytorium
 
 ### Zrobione

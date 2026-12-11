@@ -5,7 +5,7 @@ category: minecraft
 status: draft
 updated: 2026-12-11
 depends_on: []
-related: [mc-auth-offline, mc-launch-process]
+related: [ADR-0003, drasl-auth-server, mc-auth-offline, mc-launch-process]
 sources: [https://minecraft.wiki/w/Microsoft_authentication, https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code]
 ---
 
@@ -53,10 +53,13 @@ Realizuje [R-02](../01-project/requirements.md). Bez tego gracze premium nie wej
 
 ## Otwarte pytania
 
+- [x] Czy pełny łańcuch MS→Minecraft jest potrzebny? → właściciel chce **połączenia konta Blop z Microsoft** (jak Modrinth, [R-13](../01-project/requirements.md)), co realizuje OIDC w Drasl — zob. [drasl-auth-server](drasl-auth-server.md). Pełny łańcuch z tej strony (i zgoda Mojang) potrzebny tylko, jeśli chcemy grać na obcych serwerach premium — obecnie poza zakresem ([R-16](../01-project/requirements.md)).
 - [ ] Kto rejestruje aplikację Azure (konto właściciela) i kiedy składamy wniosek do Mojang?
 - [ ] Auth code + localhost czy device code? (rekomendacja: auth code w przeglądarce systemowej, device code jako fallback)
 
 ## Powiązane
 
+- [ADR-0003](../01-project/decisions/ADR-0003.md) — model kont Blop; ta ścieżka obecnie poza zakresem.
+- [Drasl](drasl-auth-server.md) — „połącz z Microsoft” przez OIDC zamiast pełnego łańcucha.
 - [Konto offline](mc-auth-offline.md) — alternatywa dla graczy bez premium.
 - [Proces uruchamiania](mc-launch-process.md) — gdzie trafiają token, UUID i XUID.

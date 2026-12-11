@@ -35,12 +35,18 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 | R-08 | **Ustawienia per paczka**: RAM, dodatkowe opcje (argumenty JVM itd.) | [instance-settings](../04-launcher/instance-settings.md) |
 | R-09 | **Samoaktualizacja launchera** z GitHub Releases | [self-update](../04-launcher/self-update.md) |
 | R-10 | Wszystkie pliki projektu lokalne, w folderze repo | [CLAUDE.md](../../CLAUDE.md) |
+| R-11 | Konta non-premium jako **konta Blop na własnym serwerze kont (Drasl, Yggdrasil)** na VPS — z hasłem i skinami; launcher wstrzykuje authlib-injector (discovery 2026-12-11) | [mc-auth-offline](../02-minecraft/mc-auth-offline.md) |
+| R-12 | Obsługa loaderów **Fabric, Forge (od 1.12.2) i NeoForge** (discovery 2026-12-11) | [mod-loaders](../03-modding/mod-loaders.md) |
+| R-13 | Możliwość **połączenia konta Blop z kontem Microsoft** (logowanie przez Microsoft, jak w Modrinth) (discovery 2026-12-11) | [drasl-auth-server](../02-minecraft/drasl-auth-server.md) |
+| R-14 | Konta Blop zakładane wyłącznie z **kodem zaproszenia** od właściciela (discovery 2026-12-11) | [drasl-auth-server](../02-minecraft/drasl-auth-server.md) |
+| R-15 | Nowa wersja paczki instalowana **automatycznie przy „Graj”**, gracz widzi changelog (discovery 2026-12-11) | [mod-sync](../04-launcher/mod-sync.md) |
+| R-16 | Launcher obsługuje **wyłącznie paczki z VPS** — bez czystej vanilli, własnych modów i importu paczek (discovery 2026-12-11) | [vision](vision.md) |
 
 ### Wymagania niefunkcjonalne (wstępne)
 
 | ID | Wymaganie |
 |----|-----------|
-| N-01 | Systemy: ⚠️ do ustalenia — Windows na pewno? Linux? macOS? |
+| N-01 | Systemy: **Windows i Linux**; macOS poza zakresem (discovery 2026-12-11) |
 | N-02 | Integralność: każdy pobrany plik weryfikowany hashem (sha1/sha512) |
 | N-03 | Odporność: przerwane pobieranie da się wznowić, launcher nie psuje instancji przy błędzie |
 | N-04 | Bezpieczeństwo: tokeny kont w bezpiecznym magazynie systemowym; brak sekretów w repo |
@@ -53,7 +59,7 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 
 ## Otwarte pytania
 
-- [ ] N-01: na jakich systemach grają znajomi?
+- [x] N-01: na jakich systemach grają znajomi? → Windows + Linux, bez macOS (2026-12-11)
 - [ ] Czy paczki mogą być prywatne (np. dostęp tylko z kodem/hasłem)?
 - [ ] Czy potrzebne jest wsparcie wielu kont jednocześnie (przełączanie)?
 

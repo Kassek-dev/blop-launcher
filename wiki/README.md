@@ -42,13 +42,16 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
 | [Struktura wiki i sposób dokumentowania](01-project/decisions/ADR-0001.md) | 🟢 accepted | — | — |
+| [Stos technologiczny launchera](01-project/decisions/ADR-0002.md) | 🟢 accepted | [tech-stack-options](06-tech/tech-stack-options.md) | — |
+| [Model kont — wszyscy gracze przez konta Blop (Drasl)](01-project/decisions/ADR-0003.md) | 🟢 accepted | [mc-auth-offline](02-minecraft/mc-auth-offline.md) | — |
 
 ### `02-minecraft/` — minecraft
 
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
+| [Drasl — serwer kont Blop (Yggdrasil)](02-minecraft/drasl-auth-server.md) | 🟡 draft | [mc-auth-offline](02-minecraft/mc-auth-offline.md) | — |
 | [Logowanie kontem Microsoft (premium)](02-minecraft/mc-auth-microsoft.md) | 🟡 draft | — | — |
-| [Konta non-premium (offline)](02-minecraft/mc-auth-offline.md) | 🟡 draft | — | — |
+| [Konta non-premium (offline)](02-minecraft/mc-auth-offline.md) | 🟡 draft | — | [ADR-0003](01-project/decisions/ADR-0003.md), [drasl-auth-server](02-minecraft/drasl-auth-server.md) |
 | [Pliki gry — biblioteki, assety, natives](02-minecraft/mc-game-files.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md) | [mc-launch-process](02-minecraft/mc-launch-process.md), [mod-sync](04-launcher/mod-sync.md) |
 | [Środowisko Java (JRE) dla gry](02-minecraft/mc-java-runtime.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md) | [mc-launch-process](02-minecraft/mc-launch-process.md) |
 | [Proces uruchamiania gry](02-minecraft/mc-launch-process.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md), [mc-game-files](02-minecraft/mc-game-files.md), [mc-java-runtime](02-minecraft/mc-java-runtime.md) | — |
@@ -84,7 +87,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
-| [Opcje stosu technologicznego](06-tech/tech-stack-options.md) | 🟡 draft | [requirements](01-project/requirements.md) | — |
+| [Opcje stosu technologicznego](06-tech/tech-stack-options.md) | 🟡 draft | [requirements](01-project/requirements.md) | [ADR-0002](01-project/decisions/ADR-0002.md) |
 
 ### `07-product/` — product
 

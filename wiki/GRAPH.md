@@ -11,8 +11,11 @@ graph LR
   end
   subgraph decision[01-project/decisions]
     ADR_0001["ADR-0001"]
+    ADR_0002["ADR-0002"]
+    ADR_0003["ADR-0003"]
   end
   subgraph minecraft[02-minecraft]
+    drasl_auth_server["drasl-auth-server"]
     mc_auth_microsoft["mc-auth-microsoft"]
     mc_auth_offline["mc-auth-offline"]
     mc_game_files["mc-game-files"]
@@ -50,7 +53,10 @@ graph LR
     architecture_overview["architecture-overview"]
     vps_server["vps-server"]
   end
+  ADR_0002 --> tech_stack_options
+  ADR_0003 --> mc_auth_offline
   requirements --> vision
+  drasl_auth_server --> mc_auth_offline
   mc_game_files --> mc_version_manifest
   mc_java_runtime --> mc_version_manifest
   mc_launch_process --> mc_version_manifest

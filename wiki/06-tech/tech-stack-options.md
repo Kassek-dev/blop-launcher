@@ -5,7 +5,7 @@ category: tech
 status: draft
 updated: 2026-12-11
 depends_on: [requirements]
-related: [self-update, launcher-references, architecture-overview, design-system]
+related: [ADR-0002, self-update, launcher-references, architecture-overview, design-system]
 sources: []
 ---
 
@@ -32,7 +32,10 @@ Etap 4. Wybór wpływa na: self-update ([self-update](../04-launcher/self-update
 | Webview | systemowy (różnice między OS, WebKitGTK na Linux) | Chromium wbudowany (spójny) | — | — |
 | Pamięć w tle | niska | wyższa | średnia | średnia |
 
-### Wstępna rekomendacja (do potwierdzenia)
+### Decyzja
+**Wybrano Tauri 2 + TypeScript + Rust** — [ADR-0002](../01-project/decisions/ADR-0002.md) (2026-12-11).
+
+### Wstępna rekomendacja (historyczna)
 **Tauri 2 + TypeScript (React/Svelte/Vue) + Rust core** — lekkość, nowoczesny UI, sprawdzony wzorzec (Modrinth App),
 dobry updater. Jeśli priorytetem jest szybkość implementacji i znajomość JS — **Electron + `@xmcl`**.
 
@@ -42,15 +45,16 @@ hosting (nginx/Caddy). Zob. [architecture-overview](../08-architecture/architect
 
 ## Wpływ na launcher
 
-- Decyzja → `ADR-0002` w `01-project/decisions/`.
+- Decyzja: [ADR-0002](../01-project/decisions/ADR-0002.md).
 - Design system musi dać się przenieść do wybranego UI ([design-system](../05-design/design-system.md)).
 
 ## Otwarte pytania
 
-- [ ] W jakich językach/frameworkach właściciel czuje się najpewniej (kto będzie utrzymywał kod)?
-- [ ] Docelowe systemy (Windows / Linux / macOS)?
-- [ ] Priorytet: mały rozmiar i wydajność vs szybkość developmentu?
-- [ ] Preferowany framework UI (React / Svelte / Vue / inny)?
+- [x] W jakich językach właściciel czuje się najpewniej? → **TypeScript / JS (web)** (2026-12-11). Rust/C#/Java — nie.
+  Konsekwencja: Electron pozwala pisać całość (UI + logika) w TS; Tauri wymaga rdzenia w Rust (lub logiki w TS z ograniczonym dostępem do systemu / sidecar Node).
+- [x] Docelowe systemy? → **Windows + Linux** (2026-12-11). Dla Tauri na Linux: WebKitGTK — różnice renderowania do przetestowania.
+- [x] Priorytet / stos? → Tauri 2 + TS + Rust ([ADR-0002](../01-project/decisions/ADR-0002.md), 2026-12-11).
+- [ ] Framework UI → wybór dopasowany do stylu ustalonego w etapie 3 (decyzja właściciela 2026-12-11).
 
 ## Powiązane
 

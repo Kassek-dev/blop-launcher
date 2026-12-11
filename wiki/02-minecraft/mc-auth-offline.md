@@ -5,7 +5,7 @@ category: minecraft
 status: draft
 updated: 2026-12-11
 depends_on: []
-related: [mc-auth-microsoft, mc-launch-process, vps-server]
+related: [drasl-auth-server, ADR-0003, mc-auth-microsoft, mc-launch-process, vps-server]
 sources: [https://minecraft.wiki/w/Server.properties]
 ---
 
@@ -40,12 +40,16 @@ Dodatkowo: `enforce-secure-profile=false` na serwerze, gdy łączą się gracze 
 ## Wpływ na launcher
 
 - Ekran logowania z dwiema ścieżkami: „Zaloguj przez Microsoft” / „Graj bez konta premium (nick)”.
-- Jeśli wybierzemy Yggdrasil (Drasl): konto Blop z hasłem zamiast samego nicku; launcher wstrzykuje authlib-injector.
+- **Wybrano Drasl** ([R-11](../01-project/requirements.md)): konto Blop (login + hasło) zamiast samego nicku; launcher loguje się do API Drasl (Yggdrasil `authenticate`/`refresh`) i dodaje `-javaagent:authlib-injector.jar=<url Drasl>` do JVM. Serwer gry działa wtedy w `online-mode=true` z authlib-injector wskazującym na Drasl ⚠️ do weryfikacji.
+- Czyste konto offline (sam nick) — do decyzji, czy zostaje jako tryb awaryjny/singleplayer.
 - Paczka może deklarować wymagany tryb kont (np. serwer tylko dla premium).
 
 ## Otwarte pytania
 
-- [ ] Czy serwer gry właściciela działa w `online-mode=false`? Jakie zabezpieczenie preferujemy?
+- [x] Jakie zabezpieczenie preferujemy? → **własny serwer kont Drasl** na VPS + authlib-injector ([R-11](../01-project/requirements.md), 2026-12-11).
+- [x] Czy premium gracze też logują się przez Drasl? → **tak, wszyscy przez konta Blop** ([ADR-0003](../01-project/decisions/ADR-0003.md), 2026-12-11).
+- [ ] Import skina z konta Mojang do konta Blop — czy Drasl to wspiera? ⚠️
+- [x] Rejestracja kont Blop? → **kody zaproszeń** ([R-14](../01-project/requirements.md), 2026-12-11) — Drasl: `RequireInvite`, zob. [drasl-auth-server](drasl-auth-server.md).
 - [ ] Czy gracze offline mają mieć skiny?
 - [ ] Ograniczenia prawne/EULA — właściciel świadomie akceptuje model non-premium w prywatnej grupie.
 
