@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Serwer — Zmiany</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ver{display:grid;grid-template-columns:160px minmax(0,1fr);gap:24px}
+.items{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:20px}
+.items li{display:flex;gap:10px}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <dc-import name="Sidebar" active="s1" hint-size="72px,684px"></dc-import>
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #0c0e11">
+      <dc-import name="ServerBanner" tab="changes" phase="idle" hint-size="1128px,320px"></dc-import>
+      <div style="flex: 1; padding: 24px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; overflow-y: auto">
+        <div class="ver">
+          <div><div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 16px; line-height: 22px; font-weight: 600">1.4.0</span><span style="padding: 2px 8px; border-radius: 999px; background: #13241a; border: 1px solid #1f4230; color: #5be68a; font-size: 12px; font-weight: 500">nowa</span></div><div style="font-size: 13px; line-height: 18px; color: #a8b1be">10 grudnia 2026</div></div>
+          <ul class="items">
+            <li><span style="color: #2fd66b; font-weight: 700">+</span><span>Dodano Create i Farmer's Delight</span></li>
+            <li><span style="color: #4aa8ff; font-weight: 700">↑</span><span>Sodium i Iris w nowszych wersjach</span></li>
+            <li><span style="color: #ef5350; font-weight: 700">−</span><span>Usunięto OptiFine (zastąpiony przez Sodium + Iris)</span></li>
+          </ul>
+        </div>
+        <div style="height: 1px; background: #232932"></div>
+        <div class="ver">
+          <div><div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 16px; line-height: 22px; font-weight: 600">1.3.0</span><span style="padding: 2px 8px; border-radius: 999px; background: #1f242c; border: 1px solid #2e3540; color: #c9d0da; font-size: 12px; font-weight: 500">zainstalowana</span></div><div style="font-size: 13px; line-height: 18px; color: #a8b1be">22 listopada 2026</div></div>
+          <ul class="items">
+            <li><span style="color: #2fd66b; font-weight: 700">+</span><span>Dodano Xaero's Minimap jako mod opcjonalny</span></li>
+            <li><span style="color: #f5b83d; font-weight: 700">⚙</span><span>Zalecany RAM zwiększony do 6 GB</span></li>
+          </ul>
+        </div>
+        <div style="height: 1px; background: #232932"></div>
+        <div class="ver">
+          <div><div style="font-size: 16px; line-height: 22px; font-weight: 600">1.2.0</div><div style="font-size: 13px; line-height: 18px; color: #a8b1be">2 listopada 2026</div></div>
+          <ul class="items">
+            <li><span style="color: #4aa8ff; font-weight: 700">↑</span><span>Fabric Loader i Fabric API zaktualizowane</span></li>
+            <li><span style="color: #f5b83d; font-weight: 700">⚙</span><span>Nowe domyślne ustawienia grafiki</span></li>
+          </ul>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Ustawienia launchera</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.grp{background:#171b21;border:1px solid #232932;border-radius:8px}
+.grp h2{margin:0;padding:16px 20px 4px;font-size:16px;line-height:22px;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-top:1px solid #232932;font-size:14px;line-height:20px}
+.row:first-of-type{border-top:0}
+.sub{font-size:12px;line-height:16px;color:#a8b1be;margin-top:2px}
+.sel{min-width:180px;height:36px;box-sizing:border-box;padding:0 12px;border-radius:6px;background:#1f242c;border:1px solid #2e3540;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.seg{display:flex;border:1px solid #2e3540;border-radius:6px;overflow:hidden}
+.seg span{padding:7px 14px;font-size:13px;font-weight:600}
+.sw{width:36px;height:20px;border-radius:999px;position:relative;flex-shrink:0;border:0}
+.sw i{position:absolute;top:2px;width:16px;height:16px;border-radius:999px;background:#e9edf2}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <dc-import name="Sidebar" active="settings" hint-size="72px,684px"></dc-import>
+    <main style="flex: 1; min-width: 0; padding: 28px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+      <div>
+        <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: 0.04em">Ustawienia</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">Dotyczą wszystkich serwerów. Każdy serwer może je nadpisać w swojej zakładce Ustawienia.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <section class="grp">
+            <h2>Ogólne</h2>
+            <div>
+              <div class="row"><div>Język</div><div class="seg"><span style="background: #2fd66b; color: #06210f">Polski</span><span style="color: #a8b1be">English</span></div></div>
+              <div class="row"><div><div>Po uruchomieniu gry</div><div class="sub">Co ma zrobić launcher, gdy grasz</div></div><div class="sel">Schowaj do zasobnika <span style="color: #a8b1be">▾</span></div></div>
+              <div class="row"><div>Zamknięcie okna</div><div class="sel">Schowaj do zasobnika <span style="color: #a8b1be">▾</span></div></div>
+              <div class="row"><div><div>Uruchamiaj z systemem</div></div><button aria-pressed="false" aria-label="Uruchamiaj z systemem" class="sw" style="background: #3f4855"><i style="left: 2px"></i></button></div>
+            </div>
+          </section>
+          <section class="grp">
+            <h2>Pobieranie</h2>
+            <div>
+              <div class="row"><div><div>Limit prędkości</div><div class="sub">0 = bez limitu</div></div><div class="sel" style="min-width: 140px; font-variant-numeric: tabular-nums">Bez limitu <span style="color: #a8b1be">MB/s</span></div></div>
+              <div class="row"><div>Równoległe pobierania</div><div class="sel" style="min-width: 140px; font-variant-numeric: tabular-nums">6 <span style="color: #a8b1be">▾</span></div></div>
+            </div>
+          </section>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <section class="grp">
+            <h2>Domyślna gra</h2>
+            <div>
+              <div class="row"><div><div>Domyślny RAM</div><div class="sub">Gdy serwer nie podaje zalecanej wartości</div></div><div class="sel" style="min-width: 140px; font-variant-numeric: tabular-nums">4 GB <span style="color: #a8b1be">▾</span></div></div>
+              <div class="row"><div><div>Java</div><div class="sub">Launcher sam pobiera właściwą wersję</div></div><div class="sel">Automatycznie <span style="color: #a8b1be">▾</span></div></div>
+            </div>
+          </section>
+          <section class="grp">
+            <h2>O launcherze</h2>
+            <div>
+              <div class="row"><div><div>Blop Launcher 0.3.0</div><div class="sub" style="color: #5be68a">Dostępna 0.3.1 · zainstaluje się przy restarcie</div></div><button style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #3f4855; background: #1f242c; color: #e9edf2; font: inherit; font-size: 13px; font-weight: 600">Uruchom ponownie</button></div>
+              <div class="row"><div><div>Wyślij logi do admina</div><div class="sub">Gdy coś nie działa</div></div><button style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #3f4855; background: #1f242c; color: #e9edf2; font: inherit; font-size: 13px; font-weight: 600">Wyślij</button></div>
+              <div class="row"><div>Wyloguj</div><button style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #5a2a2a; background: #2a1517; color: #ff8a87; font: inherit; font-size: 13px; font-weight: 600">Wyloguj</button></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

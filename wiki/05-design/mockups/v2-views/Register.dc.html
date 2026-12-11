@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Rejestracja z zaproszeniem</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.lbl{font-size:13px;line-height:18px;font-weight:600;color:#e9edf2}
+.inp{height:44px;box-sizing:border-box;width:100%;padding:0 14px;border-radius:6px;background:#1f242c;border:1px solid #2e3540;color:#e9edf2;font:inherit;font-size:14px}
+.inp:focus{outline:none;border-color:#2fd66b;box-shadow:0 0 0 3px #2fd66b40}
+.hint{font-size:12px;line-height:16px;color:#a8b1be}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <main style="width: 560px; flex-shrink: 0; box-sizing: border-box; padding: 40px 56px; display: flex; flex-direction: column; gap: 24px; background: #171b21; border-right: 1px solid #232932">
+      <div>
+        <a href="Welcome.dc.html" style="font-size: 13px; color: #a8b1be; text-decoration: none">← Wróć</a>
+        <h1 style="margin: 12px 0 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 24px; line-height: 28px; letter-spacing: 0.02em">Załóż konto Blop</h1>
+        <p style="margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">Jednym kontem grasz na wszystkich serwerach ekipy.</p>
+      </div>
+      <form style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label class="lbl" for="code">Kod zaproszenia</label>
+          <div style="position: relative">
+            <input class="inp" id="code" value="BLOP-7KQ2-XM4P" style="border-color: #2fd66b; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2fd66b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; right: 14px; top: 13px"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <span class="hint" style="color: #5be68a">Zaproszenie od Kassek · ważne do 18.12</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label class="lbl" for="nick">Nazwa gracza</label>
+          <input class="inp" id="nick" placeholder="np. Steve_2027" value="Ziomek_PL">
+          <span class="hint">3–16 znaków: litery, cyfry i _. Tak będziesz widoczny w grze.</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label class="lbl" for="pw">Hasło</label>
+          <input class="inp" id="pw" type="password" value="sekretnehaslo">
+          <span class="hint">Co najmniej 8 znaków.</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label class="lbl" for="pw2">Powtórz hasło</label>
+          <input class="inp" id="pw2" type="password" value="sekretnehaslo">
+        </div>
+      </form>
+      <div style="display: flex; align-items: center; gap: 16px">
+        <a href="Start.dc.html" style="height: 48px; padding: 0 24px; border-radius: 6px; background: #2fd66b; color: #06210f; text-decoration: none; font-size: 14px; font-weight: 600; display: flex; align-items: center">Załóż konto i wejdź</a>
+        <a href="Login.dc.html" style="font-size: 13px; color: #a8b1be">Mam już konto</a>
+      </div>
+    </main>
+
+    <aside style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #111419">
+      <svg width="128" height="256" viewBox="0 0 16 32" role="img" aria-label="Podgląd postaci z domyślnym skinem" style="shape-rendering: crispEdges">
+        <rect x="4" y="0" width="8" height="8" fill="#c58c5f"/><rect x="4" y="0" width="8" height="2" fill="#4a3021"/><rect x="4" y="2" width="1" height="2" fill="#4a3021"/><rect x="11" y="2" width="1" height="2" fill="#4a3021"/>
+        <rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="6" y="4" width="1" height="1" fill="#2a4fa8"/><rect x="9" y="4" width="2" height="1" fill="#ffffff"/><rect x="9" y="4" width="1" height="1" fill="#2a4fa8"/><rect x="7" y="6" width="2" height="1" fill="#8e5a3c"/>
+        <rect x="4" y="8" width="8" height="12" fill="#2f9e8f"/><rect x="0" y="8" width="4" height="4" fill="#2f9e8f"/><rect x="12" y="8" width="4" height="4" fill="#2f9e8f"/>
+        <rect x="0" y="12" width="4" height="8" fill="#c58c5f"/><rect x="12" y="12" width="4" height="8" fill="#c58c5f"/>
+        <rect x="4" y="20" width="4" height="10" fill="#3b4a9a"/><rect x="8" y="20" width="4" height="10" fill="#34428a"/><rect x="4" y="30" width="8" height="2" fill="#3f3f46"/>
+      </svg>
+      <div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px">Ziomek_PL</div>
+      <div style="font-size: 13px; line-height: 18px; color: #a8b1be; text-align: center; max-width: 320px">Domyślny wygląd. Własny skin ustawisz później w ustawieniach konta.</div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

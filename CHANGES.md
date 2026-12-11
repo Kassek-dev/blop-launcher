@@ -4,6 +4,25 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 7 — typografia docelowa i makiety v2 wszystkich widoków
+
+### Zrobione
+- **Typografia v0.2** (`design-tokens.json`, `design-system.md`): 13 tokenów złożonych (display-xl…mono),
+  JetBrains Mono jako mono, zasady użycia (Pixelify tylko ≥20 px, Inter min. 12 px, wersaliki tylko overline/GRAJ, tabular-nums).
+- **Kanwa artefaktu** (ten sam artefakt co v1, nowa strona „v2”): Typografia, V-01 Powitanie, V-01 Rejestracja z kodem,
+  V-02 Logowanie (Microsoft jako „wkrótce”), V-10 Start z paskiem aktualizacji launchera (V-08), V-03/V-04 Serwer:
+  Przegląd i Zmiany, V-06 Ustawienia serwera (interaktywny suwak RAM z rekomendacją, mody opcjonalne, zaawansowane),
+  V-05 Instalacja (kroki + lista plików), V-07 Ustawienia launchera, V-09 Crash i V-11 Konto (oznaczone „po MVP”).
+- Wspólne komponenty kanwy: `TitleBar`, `Sidebar` (prop `active`), `ServerBanner` (props `tab`, `phase`); ekrany są połączone linkami (klikalny prototyp).
+- Kopia lokalna: `wiki/05-design/mockups/v2-views/`.
+
+### Otwarte
+- Uwagi właściciela do makiet v2.
+- Eksport logo A do SVG/ICO/PNG (przy M0).
+- Monocraft (konsola, po MVP): sprawdzić polskie znaki.
+
+---
+
 ## 2026-12-11 · Przegląd luk w wiedzy (3 rundy pytań)
 
 ### Ustalenia

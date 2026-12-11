@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Typografia Blop Launcher</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:baseline;padding:12px 0;border-bottom:1px solid #232932}
+.tok{font-family:'JetBrains Mono',monospace;font-size:13px;color:#e9edf2}
+.spec{font-size:12px;color:#a8b1be;margin-top:2px}
+</style>
+</helmet>
+<div style="width: 1200px; height: 1040px; box-sizing: border-box; padding: 48px; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div>
+    <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: 0.04em">Typografia</h1>
+    <p style="margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">v0.2 · Pixelify Sans tylko w rolach display (≥ 20 px), Inter w całym interfejsie, JetBrains Mono dla ścieżek i kodów.</p>
+  </div>
+
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+      <div class="row"><div><div class="tok">display-xl</div><div class="spec">Pixelify 48/52 · 700</div></div><div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 48px; line-height: 52px; letter-spacing: 0.01em">Survival 2027</div></div>
+      <div class="row"><div><div class="tok">display-lg</div><div class="spec">Pixelify 32/36 · 700 · +0.04em</div></div><div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: 0.04em">GRAJ · Zażółć gęślą jaźń</div></div>
+      <div class="row"><div><div class="tok">display-md</div><div class="spec">Pixelify 24/28 · 600</div></div><div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 24px; line-height: 28px; letter-spacing: 0.02em">Twoje serwery</div></div>
+      <div class="row"><div><div class="tok">display-sm</div><div class="spec">Pixelify 20/24 · 600</div></div><div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px; letter-spacing: 0.02em">Przygoda · Kreatywny</div></div>
+      <div class="row"><div><div class="tok">title</div><div class="spec">Inter 18/24 · 600 · −0.01em</div></div><div style="font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em">Ustawienia serwera</div></div>
+      <div class="row"><div><div class="tok">heading</div><div class="spec">Inter 16/22 · 600</div></div><div style="font-size: 16px; line-height: 22px; font-weight: 600">Pamięć i Java</div></div>
+      <div class="row"><div><div class="tok">body</div><div class="spec">Inter 14/20 · 400</div></div><div style="font-size: 14px; line-height: 20px">Serwer zaktualizuje się automatycznie przy następnym kliknięciu GRAJ.</div></div>
+      <div class="row"><div><div class="tok">body-strong</div><div class="spec">Inter 14/20 · 600</div></div><div style="font-size: 14px; line-height: 20px; font-weight: 600">Dodano Create i Farmer's Delight</div></div>
+      <div class="row"><div><div class="tok">small</div><div class="spec">Inter 13/18 · 400</div></div><div style="font-size: 13px; line-height: 18px; color: #a8b1be">Zalecane przez admina: 6 GB. Twój komputer ma 16 GB.</div></div>
+      <div class="row"><div><div class="tok">caption</div><div class="spec">Inter 12/16 · 500</div></div><div><span style="padding: 4px 10px; border-radius: 4px; background: #1f242c; border: 1px solid #2e3540; font-size: 12px; line-height: 16px; font-weight: 500">Fabric 1.21.x</span></div></div>
+      <div class="row"><div><div class="tok">overline</div><div class="spec">Inter 12/16 · 600 · +0.08em</div></div><div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a8b1be">Co nowego w 1.4.0</div></div>
+      <div class="row"><div><div class="tok">button</div><div class="spec">Inter 14/20 · 600</div></div><div><span style="display: inline-block; padding: 10px 16px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; font-size: 14px; line-height: 20px; font-weight: 600">Przywróć domyślne</span></div></div>
+      <div class="row" style="border-bottom: 0"><div><div class="tok">mono</div><div class="spec">JetBrains Mono 13/18</div></div><div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 18px; color: #c9d0da">-XX:+UseG1GC · BLOP-2412-A7F3</div></div>
+    </div>
+
+    <div style="width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px">
+      <div style="background: #171b21; border: 1px solid #232932; border-radius: 8px; padding: 16px">
+        <div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px">Aa Ąę Łł</div>
+        <div style="font-size: 14px; font-weight: 600; margin-top: 8px">Pixelify Sans</div>
+        <div style="font-size: 12px; color: #a8b1be; margin-top: 2px">Display · OFL · oś wght 400–700 · polskie znaki ✓</div>
+      </div>
+      <div style="background: #171b21; border: 1px solid #232932; border-radius: 8px; padding: 16px">
+        <div style="font-weight: 600; font-size: 32px; line-height: 36px">Aa Ąę Łł</div>
+        <div style="font-size: 14px; font-weight: 600; margin-top: 8px">Inter</div>
+        <div style="font-size: 12px; color: #a8b1be; margin-top: 2px">Interfejs · OFL · 400 / 500 / 600 / 700</div>
+      </div>
+      <div style="background: #171b21; border: 1px solid #232932; border-radius: 8px; padding: 16px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 28px; line-height: 36px">Aa Ąę 0O</div>
+        <div style="font-size: 14px; font-weight: 600; margin-top: 8px">JetBrains Mono</div>
+        <div style="font-size: 12px; color: #a8b1be; margin-top: 2px">Ścieżki, argumenty JVM, kody · OFL</div>
+      </div>
+      <div style="background: #171b21; border: 1px solid #232932; border-radius: 8px; padding: 16px">
+        <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a8b1be">Zasady</div>
+        <ol style="margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px">
+          <li>Pixelify tylko ≥ 20 px, nigdy w akapitach i formularzach.</li>
+          <li>Inter min. 12 px; tekst ≤ 13 px w kolorze primary lub secondary.</li>
+          <li>Wersaliki tylko w overline i GRAJ.</li>
+          <li>Liczby w statystykach: tabular-nums.</li>
+          <li>Teksty UI z plików PL/EN, ~30% zapasu szerokości.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

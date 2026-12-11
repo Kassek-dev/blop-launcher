@@ -41,14 +41,33 @@ Etap 3 i wejście do etapu 7 (makiety). Wynika bezpośrednio z ustaleń w [desig
 
 ⚠️ Kontrast do sprawdzenia narzędziem (WCAG AA) przy makietach — szczególnie `text.muted` na `bg.surface`.
 
-### Typografia
-| Rola | Font | Licencja | Rozmiary |
-|------|------|----------|----------|
-| Display (logo, nazwa paczki, GRAJ, nagłówki sekcji) | **Pixelify Sans** | OFL (Google Fonts) ⚠️ potwierdzić | 48 / 32 / 24 px — tylko duże rozmiary |
-| Body (cały UI) | **Inter** | OFL | 20 / 16 / 14 / 13 / 12 px |
-| Mono (konsola gry, logi) | **Monocraft** (fallback JetBrains Mono) | OFL 1.1 (potwierdzone) | 13 px |
+### Typografia (docelowa, v0.2)
+Rodziny: **Pixelify Sans** (display; OFL, polskie znaki zweryfikowane, oś `wght` 400–700), **Inter** (UI; OFL),
+**JetBrains Mono** (ścieżki, argumenty JVM, kody zgłoszeń; OFL). Fonty osadzone lokalnie w aplikacji, z plikami licencji.
 
-Fonty osadzone lokalnie w aplikacji (bez CDN); w repo plik `LICENSE`/`OFL.txt` przy każdym foncie.
+| Token | Font | Rozmiar / interlinia | Grubość | Odstęp liter | Użycie |
+|-------|------|----------------------|---------|--------------|--------|
+| `display-xl` | Pixelify Sans | 48 / 52 | 700 | 0.01em | nazwa serwera na banerze, napis na ekranie powitalnym |
+| `display-lg` | Pixelify Sans | 32 / 36 | 700 | 0.04em | przycisk GRAJ, tytuły ekranów (Start, Ustawienia) |
+| `display-md` | Pixelify Sans | 24 / 28 | 600 | 0.02em | nagłówki sekcji, tytuły okien dialogowych |
+| `display-sm` | Pixelify Sans | 20 / 24 | 600 | 0.02em | nazwy serwerów na kartach dashboardu |
+| `title` | Inter | 18 / 24 | 600 | −0.01em | tytuły paneli |
+| `heading` | Inter | 16 / 22 | 600 | 0 | nagłówki grup ustawień |
+| `body` | Inter | 14 / 20 | 400 | 0 | tekst domyślny |
+| `body-strong` | Inter | 14 / 20 | 600 | 0 | wyróżnienia, tytuły pozycji list |
+| `small` | Inter | 13 / 18 | 400 | 0 | podpowiedzi pól, linie meta |
+| `caption` | Inter | 12 / 16 | 500 | 0.01em | chipy, etykiety statystyk |
+| `overline` | Inter | 12 / 16 | 600 | 0.08em, WERSALIKI | etykiety sekcji („CO NOWEGO”) |
+| `button` | Inter | 14 / 20 | 600 | 0.01em | przyciski (poza GRAJ) |
+| `mono` | JetBrains Mono | 13 / 18 | 400 | 0 | ścieżki, argumenty JVM, kody |
+
+Zasady:
+1. Pixelify Sans **tylko ≥ 20 px** i tylko w rolach `display-*` (logo, nazwy serwerów, GRAJ, tytuły). Nigdy w akapitach ani formularzach.
+2. Inter: minimum 12 px; tekst ≤ 13 px zawsze w kolorze `text.primary` lub `text.secondary` (nie `text.muted`).
+3. Wielkie litery tylko w `overline` i w GRAJ.
+4. Liczby w statystykach i postępie: Inter z `font-variant-numeric: tabular-nums`.
+5. Długość linii tekstu ciągłego ≤ ~70 znaków (opis serwera max 560 px).
+6. Tekst UI z plików tłumaczeń (PL/EN) — projektować z zapasem ~30% szerokości na wersję EN/PL.
 
 ### Kształt, odstępy, cienie, ruch
 - Promienie: `sm` 4 px (tagi), `md` 6 px (przyciski, pola), `lg` 8 px (karty, panele, modale).

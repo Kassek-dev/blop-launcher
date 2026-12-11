@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Komponent: baner serwera</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<section style="position: relative; width: 1128px; height: 320px; overflow: hidden; background: #1d3346; font-family: 'Inter', system-ui, sans-serif; color: #e9edf2">
+  <!-- drawn pixel landscape -->
+  <div aria-hidden="true">
+    <div style="position: absolute; left: 860px; top: 36px; width: 40px; height: 40px; background: #f5d76e"></div>
+    <div style="position: absolute; left: 0; top: 150px; width: 260px; height: 170px; background: #24493a"></div>
+    <div style="position: absolute; left: 220px; top: 118px; width: 300px; height: 202px; background: #2a5443"></div>
+    <div style="position: absolute; left: 500px; top: 160px; width: 260px; height: 160px; background: #24493a"></div>
+    <div style="position: absolute; left: 730px; top: 104px; width: 240px; height: 216px; background: #2a5443"></div>
+    <div style="position: absolute; left: 950px; top: 144px; width: 178px; height: 176px; background: #24493a"></div>
+    <div style="position: absolute; left: 0; top: 206px; width: 400px; height: 16px; background: #4cb944"></div>
+    <div style="position: absolute; left: 0; top: 222px; width: 400px; height: 98px; background: #6b4a2f"></div>
+    <div style="position: absolute; left: 400px; top: 190px; width: 300px; height: 16px; background: #4cb944"></div>
+    <div style="position: absolute; left: 400px; top: 206px; width: 300px; height: 114px; background: #6b4a2f"></div>
+    <div style="position: absolute; left: 700px; top: 222px; width: 428px; height: 16px; background: #4cb944"></div>
+    <div style="position: absolute; left: 700px; top: 238px; width: 428px; height: 82px; background: #6b4a2f"></div>
+    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, #0c0e1100 0%, #0c0e1173 40%, #0c0e11f2 82%)"></div>
+  </div>
+
+  <div style="position: absolute; left: 40px; bottom: 68px; display: flex; flex-direction: column; gap: 6px; max-width: 600px">
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px">
+      <span style="padding: 4px 10px; border-radius: 4px; background: #1f242ccc; border: 1px solid #2e3540; font-size: 12px; font-weight: 500">Fabric 1.21.x</span>
+      <span style="padding: 4px 10px; border-radius: 4px; background: #1f242ccc; border: 1px solid #2e3540; font-size: 12px; font-weight: 500">v1.4.0</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 4px; background: #1f242ccc; border: 1px solid #2e3540; font-size: 12px; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2fd66b"></span>Online · 5/20 graczy</span>
+    </div>
+    <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 48px; line-height: 52px; letter-spacing: 0.01em">Survival 2027</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #c9d0da">mc.example.com · ostatnio grane wczoraj</p>
+  </div>
+
+  <div style="position: absolute; right: 40px; bottom: 68px; display: flex; align-items: center; gap: 12px">
+    <sc-if value="{{idle}}" hint-placeholder-val="{{true}}">
+      <a href="Installing.dc.html" style="height: 64px; min-width: 220px; padding: 0 28px; box-sizing: border-box; border-radius: 6px; background: #2fd66b; color: #06210f; text-decoration: none; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 0 24px #2fd66b59"><svg width="20" height="20" viewBox="0 0 5 5" aria-hidden="true" style="shape-rendering: crispEdges"><g fill="#06210f"><rect x="0" y="0" width="1" height="5"/><rect x="1" y="1" width="2" height="3"/><rect x="3" y="2" width="1" height="1"/></g></svg>GRAJ</a>
+    </sc-if>
+    <sc-if value="{{updating}}" hint-placeholder-val="{{false}}">
+      <div style="width: 320px; height: 64px; box-sizing: border-box; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 8px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums"><span style="font-weight: 600">Aktualizacja serwera…</span><span style="color: #a8b1be">42% · 5,1 MB/s</span></div>
+        <div style="height: 6px; border-radius: 999px; background: #2e3540; overflow: hidden"><div style="width: 42%; height: 6px; background: #2fd66b"></div></div>
+      </div>
+    </sc-if>
+    <a href="ServerSettings.dc.html" aria-label="Ustawienia serwera" style="width: 48px; height: 48px; box-sizing: border-box; border-radius: 6px; border: 1px solid #3f4855; background: #1f242ccc; color: #e9edf2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></a>
+  </div>
+
+  <nav aria-label="Zakładki serwera" style="position: absolute; left: 0; right: 0; bottom: 0; height: 48px; box-sizing: border-box; padding: 0 40px; display: flex; gap: 28px; background: #171b21; border-bottom: 1px solid #232932">
+    <a href="ServerOverview.dc.html" style="display: flex; align-items: center; height: 48px; box-sizing: border-box; border-bottom: {{ovLine}}; color: {{ovColor}}; text-decoration: none; font-size: 14px; font-weight: 600">Przegląd</a>
+    <a href="ServerChanges.dc.html" style="display: flex; align-items: center; height: 48px; box-sizing: border-box; border-bottom: {{chLine}}; color: {{chColor}}; text-decoration: none; font-size: 14px; font-weight: 600">Zmiany</a>
+    <a href="ServerSettings.dc.html" style="display: flex; align-items: center; height: 48px; box-sizing: border-box; border-bottom: {{stLine}}; color: {{stColor}}; text-decoration: none; font-size: 14px; font-weight: 600">Ustawienia</a>
+  </nav>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["overview","changes","settings"],"default":"overview"},"phase":{"editor":"enum","options":["idle","updating"],"default":"idle"},"$preview":{"width":1128,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = this.props.tab ?? 'overview';
+    const phase = this.props.phase ?? 'idle';
+    const line = (t) => tab === t ? '2px solid #2fd66b' : '2px solid transparent';
+    const col = (t) => tab === t ? '#e9edf2' : '#a8b1be';
+    return {
+      idle: phase === 'idle', updating: phase === 'updating',
+      ovLine: line('overview'), ovColor: col('overview'),
+      chLine: line('changes'), chColor: col('changes'),
+      stLine: line('settings'), stColor: col('settings')
+    };
+  }
+}
+</script>
+</body>
+</html>

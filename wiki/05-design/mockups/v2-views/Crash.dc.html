@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Gra się zamknęła</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <dc-import name="Sidebar" active="s1" hint-size="72px,684px"></dc-import>
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+      <dc-import name="ServerBanner" tab="overview" phase="idle" hint-size="1128px,320px"></dc-import>
+    </main>
+  </div>
+  <div style="position: absolute; inset: 36px 0 0 0; background: #0c0e11b3; display: flex; align-items: center; justify-content: center">
+    <section role="alertdialog" aria-labelledby="ct" style="width: 560px; box-sizing: border-box; padding: 28px; border-radius: 8px; background: #171b21; border: 1px solid #2e3540; box-shadow: 0 16px 48px #0000008c; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 40px; height: 40px; border-radius: 6px; background: #2a1517; color: #ef5350; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span>
+        <h1 id="ct" style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 24px; line-height: 28px; letter-spacing: 0.02em">Gra się zamknęła</h1>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #c9d0da">Minecraft zakończył działanie z błędem po 2 minutach. Najczęstsza przyczyna: za mało pamięci.</p>
+      <div style="padding: 12px 14px; border-radius: 6px; background: #2a2210; border: 1px solid #4a3a14; font-size: 13px; line-height: 18px; color: #f5d38a">Podpowiedź: masz ustawione 3 GB, a serwer zaleca 6 GB.</div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; line-height: 16px; color: #a8b1be">Kod zgłoszenia, podaj go adminowi</span>
+        <div style="display: flex; gap: 8px">
+          <code style="flex: 1; padding: 10px 12px; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540; font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: 0.04em">BLOP-2412-A7F3</code>
+          <button style="height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid #3f4855; background: #1f242c; color: #e9edf2; font: inherit; font-size: 14px; font-weight: 600">Kopiuj</button>
+        </div>
+        <span style="font-size: 12px; line-height: 16px; color: #5be68a">✓ Logi wysłane na serwer Blop</span>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 4px">
+        <button style="height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid #3f4855; background: transparent; color: #e9edf2; font: inherit; font-size: 14px; font-weight: 600">Pokaż log</button>
+        <a href="ServerSettings.dc.html" style="height: 40px; padding: 0 16px; border-radius: 6px; background: #2fd66b; color: #06210f; text-decoration: none; font-size: 14px; font-weight: 600; display: flex; align-items: center">Zmień RAM i zagraj</a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

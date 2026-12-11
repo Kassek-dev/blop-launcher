@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Start — dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{display:flex;flex-direction:column;border-radius:8px;background:#171b21;border:1px solid #232932;color:#e9edf2;text-decoration:none;overflow:hidden}
+.card:hover{border-color:#3f4855}
+.chip{padding:3px 8px;border-radius:4px;background:#1f242c;border:1px solid #2e3540;font-size:12px;line-height:16px;font-weight:500}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <dc-import name="Sidebar" active="start" hint-size="72px,684px"></dc-import>
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #0c0e11">
+      <div role="status" style="height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 40px; background: #13241a; border-bottom: 1px solid #1f4230; font-size: 13px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2fd66b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 10l5 5 5-5M5 21h14"/></svg>
+        <span><strong style="font-weight: 600">Blop Launcher 0.3.1</strong> jest gotowy i zainstaluje się przy następnym uruchomieniu.</span>
+        <span style="flex: 1"></span>
+        <a href="#" style="color: #a8b1be; font-size: 13px">Co nowego</a>
+        <button style="height: 28px; padding: 0 12px; border-radius: 6px; border: 0; background: #2fd66b; color: #06210f; font: inherit; font-size: 13px; font-weight: 600">Uruchom ponownie</button>
+      </div>
+
+      <div style="flex: 1; padding: 28px 40px; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box">
+        <div>
+          <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: 0.04em">Start</h1>
+          <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">Cześć, Ziomek_PL. Wszystkie serwery są gotowe do gry.</p>
+        </div>
+
+        <div style="display: flex; gap: 16px">
+          <div class="card" style="flex: 1; flex-direction: row; height: 148px">
+            <div aria-hidden="true" style="position: relative; width: 240px; flex-shrink: 0; background: #1d3346; overflow: hidden">
+              <div style="position: absolute; left: 170px; top: 18px; width: 24px; height: 24px; background: #f5d76e"></div>
+              <div style="position: absolute; left: 0; top: 60px; width: 120px; height: 88px; background: #2a5443"></div>
+              <div style="position: absolute; left: 110px; top: 44px; width: 130px; height: 104px; background: #24493a"></div>
+              <div style="position: absolute; left: 0; top: 96px; width: 240px; height: 10px; background: #4cb944"></div>
+              <div style="position: absolute; left: 0; top: 106px; width: 240px; height: 42px; background: #6b4a2f"></div>
+            </div>
+            <div style="flex: 1; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; justify-content: space-between">
+              <div>
+                <div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a8b1be">Ostatnio grane</div>
+                <div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 24px; line-height: 28px; margin-top: 6px">Survival 2027</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px">
+                <a href="Installing.dc.html" style="height: 40px; padding: 0 20px; border-radius: 6px; background: #2fd66b; color: #06210f; text-decoration: none; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.04em; display: flex; align-items: center">GRAJ</a>
+                <span style="font-size: 13px; line-height: 18px; color: #c9d0da">Aktualizacja 1.4.0 przy starcie · 38 MB</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="card" style="width: 300px; flex-shrink: 0; height: 148px; padding: 16px 18px; box-sizing: border-box; gap: 8px">
+            <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a8b1be">Znajomi online</span><span class="chip" style="background: #2e3540">po MVP</span></div>
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2fd66b"></span><span style="font-weight: 600">Kassek</span><span style="color: #a8b1be">Survival 2027</span></div>
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2fd66b"></span><span style="font-weight: 600">Bartek_77</span><span style="color: #a8b1be">Survival 2027</span></div>
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2fd66b"></span><span style="font-weight: 600">Ola</span><span style="color: #a8b1be">Przygoda</span></div>
+          </aside>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a8b1be">Serwery</h2>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+            <a class="card" href="ServerOverview.dc.html">
+              <div aria-hidden="true" style="position: relative; height: 84px; background: #1d3346"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: #6b4a2f"></div><div style="position: absolute; left: 0; right: 0; bottom: 30px; height: 8px; background: #4cb944"></div><div style="position: absolute; left: 40px; bottom: 38px; width: 80px; height: 26px; background: #2a5443"></div></div>
+              <div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px">
+                <div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px">Survival 2027</div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="chip">Fabric 1.21.x</span><span class="chip">v1.4.0</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; line-height: 18px"><span style="display: flex; align-items: center; gap: 6px; color: #c9d0da"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2fd66b"></span>5/20 online</span><span style="color: #5be68a; font-weight: 600">Aktualizacja</span></div>
+              </div>
+            </a>
+            <a class="card" href="ServerOverview.dc.html">
+              <div aria-hidden="true" style="position: relative; height: 84px; background: #2a1d2e"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: #3a2a22"></div><div style="position: absolute; left: 150px; bottom: 30px; width: 12px; height: 34px; background: #8a5a36"></div><div style="position: absolute; left: 150px; bottom: 64px; width: 12px; height: 10px; background: #f5b83d"></div></div>
+              <div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px">
+                <div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px">Przygoda</div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="chip">NeoForge 1.21.1</span><span class="chip">v0.9.0</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; line-height: 18px"><span style="display: flex; align-items: center; gap: 6px; color: #c9d0da"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2fd66b"></span>2/10 online</span><span style="color: #a8b1be">Nie zainstalowano · 1,6 GB</span></div>
+              </div>
+            </a>
+            <a class="card" href="ServerOverview.dc.html">
+              <div aria-hidden="true" style="position: relative; height: 84px; background: #1a2f3a"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: #3f4855"></div><div style="position: absolute; left: 60px; bottom: 30px; width: 30px; height: 30px; background: #2fd66b"></div><div style="position: absolute; left: 96px; bottom: 30px; width: 30px; height: 18px; background: #4aa8ff"></div><div style="position: absolute; left: 132px; bottom: 30px; width: 30px; height: 42px; background: #f5b83d"></div></div>
+              <div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px">
+                <div style="font-family: 'Pixelify Sans', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px">Kreatywny</div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="chip">Fabric 1.21.x</span><span class="chip">v2.0.1</span></div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; line-height: 18px"><span style="display: flex; align-items: center; gap: 6px; color: #a8b1be"><span style="width: 8px; height: 8px; border-radius: 999px; background: #6c7685"></span>Offline</span><span style="color: #c9d0da">Aktualny</span></div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

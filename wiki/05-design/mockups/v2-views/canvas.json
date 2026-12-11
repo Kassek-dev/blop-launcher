@@ -1,0 +1,26 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-11T14:00:00Z"},"title":"Blop Launcher — ekran główny i logo","launch":{"view":"canvas","page":"v2"},"pages":[{"id":"v2","name":"v2 — wszystkie widoki"},{"id":"v1","name":"v1 — pierwsza makieta"}],"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1200,"h":720,"title":"Ekran główny (V-03) — v1","expand":"fill","is_interactive":true,"page":"v1"},
+"Logo.dc.html":{"x":0,"y":840,"w":1200,"h":520,"title":"Logo — propozycje (wybrane A)","page":"v1"},
+"Typography.dc.html":{"x":0,"y":0,"w":1200,"h":1040,"title":"Typografia v0.2","page":"v2"},
+"Welcome.dc.html":{"x":0,"y":1400,"w":1200,"h":720,"title":"V-01 Powitanie","is_interactive":true,"page":"v2"},
+"Register.dc.html":{"x":1280,"y":1400,"w":1200,"h":720,"title":"V-01 Rejestracja z zaproszeniem","is_interactive":true,"page":"v2"},
+"Login.dc.html":{"x":2560,"y":1400,"w":1200,"h":720,"title":"V-02 Logowanie","is_interactive":true,"page":"v2"},
+"Start.dc.html":{"x":0,"y":2480,"w":1200,"h":720,"title":"V-10 Start + V-08 aktualizacja launchera","is_interactive":true,"page":"v2"},
+"ServerOverview.dc.html":{"x":1280,"y":2480,"w":1200,"h":720,"title":"V-03/V-04 Serwer — Przegląd","is_interactive":true,"page":"v2"},
+"ServerChanges.dc.html":{"x":2560,"y":2480,"w":1200,"h":720,"title":"V-04 Serwer — Zmiany","is_interactive":true,"page":"v2"},
+"ServerSettings.dc.html":{"x":3840,"y":2480,"w":1200,"h":720,"title":"V-06 Serwer — Ustawienia","is_interactive":true,"page":"v2"},
+"Installing.dc.html":{"x":0,"y":3560,"w":1200,"h":720,"title":"V-05 Instalacja / aktualizacja","is_interactive":true,"page":"v2"},
+"LauncherSettings.dc.html":{"x":1280,"y":3560,"w":1200,"h":720,"title":"V-07 Ustawienia launchera","is_interactive":true,"page":"v2"},
+"Crash.dc.html":{"x":2560,"y":3560,"w":1200,"h":720,"title":"V-09 Crash (po MVP)","is_interactive":true,"page":"v2"},
+"Account.dc.html":{"x":3840,"y":3560,"w":1200,"h":720,"title":"V-11 Konto i skin (po MVP)","is_interactive":true,"page":"v2"},
+"TitleBar.dc.html":{"x":0,"y":4640,"w":1200,"h":36,"title":"Komponent: TitleBar","page":"v2"},
+"Sidebar.dc.html":{"x":1280,"y":4640,"w":72,"h":684,"title":"Komponent: Sidebar","is_interactive":true,"page":"v2"},
+"ServerBanner.dc.html":{"x":1432,"y":4640,"w":1128,"h":320,"title":"Komponent: ServerBanner","is_interactive":true,"page":"v2"}
+},"order":["Main.dc.html","Logo.dc.html","Typography.dc.html","Welcome.dc.html","Register.dc.html","Login.dc.html","Start.dc.html","ServerOverview.dc.html","ServerChanges.dc.html","ServerSettings.dc.html","Installing.dc.html","LauncherSettings.dc.html","Crash.dc.html","Account.dc.html","TitleBar.dc.html","Sidebar.dc.html","ServerBanner.dc.html"],
+"notes":{
+"t_typo":{"x":0,"y":-300,"text":"Typografia","kind":"title1","maxW":1200,"page":"v2"},
+"t_auth":{"x":0,"y":1100,"text":"Pierwsze uruchomienie i konto","kind":"title1","maxW":3760,"page":"v2"},
+"t_main":{"x":0,"y":2180,"text":"Start i serwer","kind":"title1","maxW":5040,"page":"v2"},
+"t_more":{"x":0,"y":3260,"text":"Instalacja, ustawienia, po MVP","kind":"title1","maxW":5040,"page":"v2"},
+"t_comp":{"x":0,"y":4340,"text":"Komponenty wspólne","kind":"title1","maxW":2560,"page":"v2"}
+},"designSystems":[]}

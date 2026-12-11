@@ -9,10 +9,10 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 1. [ ] Etap 8: architektura — ADR formatu manifestu + JSON Schema, struktura `app/` (Tauri + Svelte), struktura `server/` (docker-compose: Caddy, Drasl, pack-builder, MC), CI.
 2. [ ] M0: zbudować środowisko Docker symulujące VPS (R-19) + szkielet aplikacji.
-3. [ ] 🧑 Pierwsza paczka do bety: wersja MC i loader.
-4. [ ] Etap 7: makiety v2 — Dashboard „Start” (V-10), zakładki paczki (V-04/V-06), powitanie/zaproszenie (V-01), ustawienia launchera (V-07); aktualizacja makiety V-03 o zakładki.
+3. [x] ~~Pierwsza paczka do bety~~ → Fabric, najnowsza 1.21.x.
+4. [x] Etap 7: typografia v0.2 + makiety v2 wszystkich widoków (kanwa, strona „v2”; kopia `wiki/05-design/mockups/v2-views/`). 🧑 Przejrzeć i zgłosić uwagi (komentarze w artefakcie).
 5. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
-6. [ ] 🧑 Licencja projektu (repo publiczne, brak `LICENSE`).
+6. [x] ~~Licencja projektu~~ → MIT (`LICENSE`).
 7. [ ] Spike Drasl (w lokalnym Dockerze z M0, potem VPS): instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
 - [x] ~~Wniosek do Mojang o Minecraft API~~ — niepotrzebny przy ADR-0003 (logowanie MS przez OIDC w Drasl).
 
@@ -73,7 +73,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [x] Makieta ekranu głównego V-03 (v1) + kopia w `wiki/05-design/mockups/v1-home/`
 - [x] Wybór logo → A „Kropla”
 - [ ] Eksport logo do SVG/ICO/PNG (ikony aplikacji Tauri)
-- [ ] Makiety pozostałych widoków (onboarding/zaproszenie, logowanie, ustawienia paczki, postęp/błędy)
+- [x] Typografia docelowa v0.2 + makiety v2 wszystkich widoków V-01…V-11 (`mockups/v2-views/`)
 - [ ] 🧑 Iteracje i akceptacja
 
 ## Etap 8 — Architektura i luki

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Komponent: pasek boczny</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Nawigacja" style="width: 72px; height: 684px; box-sizing: border-box; background: #111419; border-right: 1px solid #232932; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 8px; font-family: 'Inter', system-ui, sans-serif; color: #e9edf2">
+
+  <div style="position: relative; width: 72px; display: flex; justify-content: center">
+    <sc-if value="{{isStart}}" hint-placeholder-val="{{true}}"><div style="position: absolute; left: 0; top: 8px; width: 4px; height: 32px; border-radius: 0 4px 4px 0; background: #2fd66b"></div></sc-if>
+    <a href="Start.dc.html" aria-label="Start" title="Start" style="width: 48px; height: 48px; border-radius: 8px; background: {{startBg}}; color: {{startFg}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></a>
+  </div>
+
+  <div style="width: 32px; height: 1px; background: #2e3540; margin: 4px 0"></div>
+
+  <div style="position: relative; width: 72px; display: flex; justify-content: center">
+    <sc-if value="{{isS1}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: 0; top: 8px; width: 4px; height: 32px; border-radius: 0 4px 4px 0; background: #2fd66b"></div></sc-if>
+    <a href="ServerOverview.dc.html" aria-label="Survival 2027" title="Survival 2027" style="position: relative; width: 48px; height: 48px; box-sizing: border-box; border-radius: 8px; border: {{s1Ring}}; background: #171b21; display: flex; align-items: center; justify-content: center">
+      <svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><rect x="0" y="0" width="8" height="3" fill="#4cb944"/><rect x="0" y="3" width="8" height="5" fill="#8a5a36"/><rect x="1" y="3" width="1" height="1" fill="#4cb944"/><rect x="4" y="3" width="1" height="2" fill="#4cb944"/><rect x="6" y="3" width="1" height="1" fill="#4cb944"/><rect x="2" y="5" width="1" height="1" fill="#6e4529"/><rect x="5" y="6" width="1" height="1" fill="#6e4529"/><rect x="1" y="1" width="1" height="1" fill="#62d15a"/><rect x="5" y="0" width="1" height="1" fill="#62d15a"/></svg>
+      <span style="position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 999px; background: #2fd66b; border: 2px solid #111419"></span>
+    </a>
+  </div>
+
+  <div style="position: relative; width: 72px; display: flex; justify-content: center">
+    <a href="ServerOverview.dc.html" aria-label="Przygoda" title="Przygoda" style="width: 48px; height: 48px; box-sizing: border-box; border-radius: 8px; border: 2px solid transparent; background: #171b21; display: flex; align-items: center; justify-content: center">
+      <svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><rect x="3" y="0" width="2" height="1" fill="#ffe08a"/><rect x="3" y="1" width="2" height="1" fill="#f5b83d"/><rect x="3" y="2" width="2" height="1" fill="#e0782f"/><rect x="3" y="3" width="2" height="5" fill="#8a5a36"/><rect x="4" y="3" width="1" height="5" fill="#6e4529"/></svg>
+    </a>
+  </div>
+
+  <div style="position: relative; width: 72px; display: flex; justify-content: center">
+    <a href="ServerOverview.dc.html" aria-label="Kreatywny" title="Kreatywny" style="width: 48px; height: 48px; box-sizing: border-box; border-radius: 8px; border: 2px solid transparent; background: #171b21; display: flex; align-items: center; justify-content: center">
+      <svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><rect x="3" y="0" width="2" height="1" fill="#8af0ac"/><rect x="2" y="1" width="4" height="1" fill="#5be68a"/><rect x="1" y="2" width="6" height="3" fill="#2fd66b"/><rect x="2" y="5" width="4" height="1" fill="#22b457"/><rect x="3" y="6" width="2" height="1" fill="#198a43"/><rect x="2" y="2" width="1" height="2" fill="#8af0ac"/></svg>
+    </a>
+  </div>
+
+  <div style="flex: 1"></div>
+
+  <div style="position: relative; width: 72px; display: flex; justify-content: center">
+    <sc-if value="{{isSettings}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: 0; top: 8px; width: 4px; height: 32px; border-radius: 0 4px 4px 0; background: #2fd66b"></div></sc-if>
+    <a href="LauncherSettings.dc.html" aria-label="Ustawienia launchera" title="Ustawienia" style="width: 48px; height: 48px; border-radius: 8px; background: {{setBg}}; color: {{setFg}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+  </div>
+
+  <a href="Account.dc.html" aria-label="Konto: Kassek" title="Konto" style="width: 40px; height: 40px; box-sizing: border-box; border-radius: 6px; border: {{accRing}}; background: #1f242c; display: flex; align-items: center; justify-content: center">
+    <svg width="28" height="28" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><rect width="8" height="8" fill="#c58c5f"/><rect width="8" height="2" fill="#4a3021"/><rect x="0" y="2" width="1" height="2" fill="#4a3021"/><rect x="7" y="2" width="1" height="2" fill="#4a3021"/><rect x="1" y="4" width="2" height="1" fill="#ffffff"/><rect x="2" y="4" width="1" height="1" fill="#2a4fa8"/><rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="5" y="4" width="1" height="1" fill="#2a4fa8"/><rect x="3" y="6" width="2" height="1" fill="#8e5a3c"/></svg>
+  </a>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["start","s1","settings","account","none"],"default":"start"},"$preview":{"width":72,"height":684}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'start';
+    const on = '#1f242c', off = 'transparent';
+    return {
+      isStart: a === 'start', isS1: a === 's1', isSettings: a === 'settings',
+      startBg: a === 'start' ? on : off, startFg: a === 'start' ? '#2fd66b' : '#a8b1be',
+      setBg: a === 'settings' ? on : off, setFg: a === 'settings' ? '#2fd66b' : '#a8b1be',
+      s1Ring: a === 's1' ? '2px solid #2fd66b' : '2px solid transparent',
+      accRing: a === 'account' ? '2px solid #2fd66b' : '2px solid #2e3540'
+    };
+  }
+}
+</script>
+</body>
+</html>

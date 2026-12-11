@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Serwer — Ustawienia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.panel{background:#171b21;border:1px solid #232932;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.h{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;line-height:20px}
+.sw{width:36px;height:20px;border-radius:999px;position:relative;flex-shrink:0}
+.sw i{position:absolute;top:2px;width:16px;height:16px;border-radius:999px;background:#e9edf2}
+input[type=range]{width:100%;accent-color:#2fd66b}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <dc-import name="Sidebar" active="s1" hint-size="72px,684px"></dc-import>
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #0c0e11">
+      <dc-import name="ServerBanner" tab="settings" phase="idle" hint-size="1128px,320px"></dc-import>
+      <div style="flex: 1; padding: 20px 40px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start">
+        <section class="panel">
+          <h2 class="h">Pamięć RAM</h2>
+          <div style="display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums">
+            <span style="font-size: 20px; line-height: 26px; font-weight: 600">{{ramLabel}}</span>
+            <span style="font-size: 13px; color: {{ramHintColor}}">{{ramHint}}</span>
+          </div>
+          <input type="range" min="2" max="16" step="1" value="{{ram}}" aria-label="Pamięć RAM w GB" oninput="{{onRam}}">
+          <div style="position: relative; height: 16px; font-size: 12px; color: #a8b1be; font-variant-numeric: tabular-nums">
+            <span style="position: absolute; left: 0">2 GB</span>
+            <span style="position: absolute; left: 28.5%; transform: translateX(-50%); color: #5be68a; font-weight: 600">▲ zalecane 6 GB</span>
+            <span style="position: absolute; right: 0">16 GB</span>
+          </div>
+          <div style="font-size: 13px; line-height: 18px; color: #a8b1be">Twój komputer ma 16 GB. Zostaw co najmniej 4 GB dla systemu.</div>
+        </section>
+
+        <section class="panel">
+          <h2 class="h">Mody opcjonalne</h2>
+          <div class="row"><div><div>Xaero's Minimap</div><div style="font-size: 12px; color: #a8b1be">Minimapa w rogu ekranu</div></div><button aria-pressed="true" aria-label="Xaero's Minimap" class="sw" style="border: 0; background: #2fd66b"><i style="left: 18px"></i></button></div>
+          <div class="row"><div><div>Iris Shaders</div><div style="font-size: 12px; color: #a8b1be">Wymaga mocnej karty graficznej</div></div><button aria-pressed="false" aria-label="Iris Shaders" class="sw" style="border: 0; background: #3f4855"><i style="left: 2px"></i></button></div>
+          <div class="row"><div><div>Sound Physics</div><div style="font-size: 12px; color: #a8b1be">Realistyczne echo i pogłos</div></div><button aria-pressed="true" aria-label="Sound Physics" class="sw" style="border: 0; background: #2fd66b"><i style="left: 18px"></i></button></div>
+        </section>
+
+        <section class="panel" style="grid-column: 1 / -1; padding: 0; gap: 0">
+          <button aria-expanded="{{adv}}" onclick="{{toggleAdv}}" style="display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border: 0; background: transparent; color: #e9edf2; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Zaawansowane: Java, argumenty JVM, rozdzielczość, folder <span style="color: #a8b1be">{{advArrow}}</span></button>
+          <sc-if value="{{adv}}" hint-placeholder-val="{{false}}">
+            <div style="padding: 0 20px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 13px">
+              <div><div style="color: #a8b1be; margin-bottom: 4px">Java</div><div style="padding: 8px 10px; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540">Automatycznie (21)</div></div>
+              <div><div style="color: #a8b1be; margin-bottom: 4px">Argumenty JVM</div><div style="padding: 8px 10px; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540; font-family: 'JetBrains Mono', monospace">-XX:+UseG1GC</div></div>
+              <div><div style="color: #a8b1be; margin-bottom: 4px">Rozdzielczość</div><div style="padding: 8px 10px; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540">1280 × 720</div></div>
+            </div>
+          </sc-if>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  state = { ram: 6, adv: false };
+  renderVals() {
+    const r = this.state.ram;
+    const low = r < 6, high = r > 12;
+    return {
+      ram: r, ramLabel: r + ' GB',
+      ramHint: low ? 'Poniżej zalecanego: gra może się zacinać' : high ? 'Za mało pamięci dla systemu' : 'W zalecanym zakresie',
+      ramHintColor: low || high ? '#f5b83d' : '#5be68a',
+      onRam: (e) => this.setState({ ram: Number(e.target.value) }),
+      adv: this.state.adv, advArrow: this.state.adv ? '▲' : '▼',
+      toggleAdv: () => this.setState({ adv: !this.state.adv })
+    };
+  }
+}
+</script>
+</body>
+</html>
