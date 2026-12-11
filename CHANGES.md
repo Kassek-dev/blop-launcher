@@ -22,7 +22,8 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   Classic/Slim, przywróć domyślny), awatary z twarzy skina, „Wyślij log” w oknie awarii z kodem do skopiowania. Sprawdzone wizualnie (Playwright + atrapa IPC).
 - Po przeglądzie bezpieczeństwa: cache tokenów w hubie skrócony do 60 s i czyszczony przy wylogowaniu; pola metadanych zgłoszeń
   ograniczone do bezpiecznych znaków, CLI admina usuwa znaki sterujące terminala.
-- Otwarte: przegląd ADR-0009 przez właściciela; peleryny; powiadomienia o nowych zaproszeniach (np. w zasobniku).
+- Właściciel przetestował i potwierdził (widoczność domyślnie „wszyscy”).
+- Otwarte: peleryny; powiadomienia o nowych zaproszeniach (np. w zasobniku).
 
 ## 2026-12-11 · Etap 9 — M6: klucze wydań · po MVP: zakładka Mody, zasobnik
 - Decyzje właściciela: beta jako zwykłe wydania `0.x`; klucz podpisu aktualizacji generuje Claude.
