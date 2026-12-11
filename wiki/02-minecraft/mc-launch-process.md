@@ -60,8 +60,8 @@ To serce launchera. Wszystkie wcześniejsze kroki (pliki, Java, konto, mody) zbi
 
 ## Otwarte pytania
 
-- [ ] Czy launcher ma się chować/zamykać po starcie gry (ustawienie)?
-- [ ] Czy pokazywać konsolę logów (dla graczy raczej „Zaawansowane”)?
+- [x] Czy launcher ma się chować po starcie gry? → **chowa się do zasobnika**, wraca po zamknięciu gry, przy crashu pokazuje okno z „Wyślij log” (V-09, 2026-12-11).
+- [x] Konsola logów → brak w głównym UI; logi wysyłane na VPS przy crashu (R-17).
 
 ## Powiązane
 

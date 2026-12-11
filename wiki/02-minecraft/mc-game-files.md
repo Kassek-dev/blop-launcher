@@ -62,7 +62,7 @@ pobierać tych samych plików dla każdej paczki.
 ## Otwarte pytania
 
 - [ ] Lokalizacja `<data>` per system (np. `%APPDATA%/blop-launcher`, `~/.local/share/blop-launcher`) — do ustalenia w architekturze.
-- [ ] Czy pozwalamy graczowi zmienić folder danych?
+- [x] Czy pozwalamy graczowi zmienić folder danych? → **nie** (stała lokalizacja per system), 2026-12-11.
 
 ## Powiązane
 

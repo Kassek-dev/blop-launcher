@@ -45,7 +45,7 @@ _Po wyborze technologii ([tech-stack-options](../06-tech/tech-stack-options.md))
 
 - [ ] Mapowanie modułów na foldery i warstwy (po ADR technologii).
 - [ ] Format logów, telemetria/raporty błędów (czy w ogóle)?
-- [ ] Internacjonalizacja (PL/EN)?
+- [x] Internacjonalizacja → **PL + EN** ([R-18](../01-project/requirements.md)); wszystkie teksty UI w plikach tłumaczeń od pierwszego commita (np. `src/lib/i18n/pl.json`, `en.json`).
 
 ## Powiązane
 

@@ -32,7 +32,7 @@ Styl musi wynikać z ustalonych w sesji referencji i odpowiedzi właściciela, a
 | Okno | **Własna belka tytułowa** (frameless), logo + min/max/zamknij, spójnie na Win/Linux | Discord, Modrinth App |
 | Kształt | **Lekko zaokrąglone 6–8 px** | Modrinth App, Discord |
 | Fonty | **Pixelify Sans** (display), Inter (body), Monocraft (konsola) | zob. [design-system](design-system.md) |
-| Logo | do zaprojektowania: 2–3 propozycje SVG w etapie 7 | — |
+| Logo | **A „Kropla”** — pikselowa zielona kropla z oczami (wybrana 2026-12-11 z 3 propozycji) | [makieta v1](mockups/README.md) |
 | Tło / ruch | **Statyczny obraz tła per paczka** (screenshot) z gradientem + subtelne przejścia/parallax | Battle.net |
 
 Odrzucone kierunki: pełny styl menu MC (tekstury, pikselowe przyciski), neutralny bez MC, „żelkowy” zabawny styl;

@@ -2,7 +2,7 @@
 id: features
 title: Lista funkcjonalności
 category: product
-status: stub
+status: draft
 updated: 2026-12-11
 depends_on: [requirements, views]
 related: [mvp, launcher-references, ADR-0003]
@@ -30,9 +30,9 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-05 | Synchronizacja/aktualizacja paczki z manifestem | Must | V-05 | R-07 |
 | F-06 | Ustawienia RAM i JVM per paczka | Must | V-06 | R-08 |
 | F-07 | Uruchomienie gry | Must | V-03 | R-04 |
-| F-08 | Samoaktualizacja launchera | Must | V-08 | R-09 |
+| F-08 | Samoaktualizacja launchera — w tle, instalacja przy restarcie | Must | V-08 | R-09 |
 | F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 |
-| F-10 | Mody opcjonalne | Could | V-06 | R-08 |
+| F-10 | Mody opcjonalne (tylko klienckie, oznaczone w manifeście) — przełączniki w zakładce Ustawienia paczki | Should | V-06 | R-08 |
 | F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — |
 | F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 |
 | F-13 | Logowanie kontem Blop (Drasl, Yggdrasil) + authlib-injector | Must | V-02 | R-11 |
@@ -43,6 +43,14 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 |
 | F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — |
 | F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 |
+| F-21 | Znajomi online — kto gra i w której paczce | Could | V-10 | — |
+| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 |
+| F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — |
+| F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 |
+| F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 |
+| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 |
+| F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 |
+| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 |
 
 Priorytety są wstępne — do potwierdzenia przez właściciela.
 
@@ -52,7 +60,8 @@ Priorytety są wstępne — do potwierdzenia przez właściciela.
 
 ## Otwarte pytania
 
-- [ ] Kolejne funkcje z pętli Q&A.
+- [x] Runda widoków (2026-12-11): F-21…F-28.
+- [ ] Priorytety i podział na MVP — etap 6 ([mvp](mvp.md)).
 
 ## Powiązane
 

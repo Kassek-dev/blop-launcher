@@ -4,6 +4,27 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 5 — runda widoków (3 rundy pytań)
+
+### Ustalenia (właściciel)
+- **Logo: wariant A „Kropla”**.
+- V-01 onboarding: ekran powitalny z 2 drogami („Mam zaproszenie” / „Mam już konto”).
+- V-10 **Dashboard „Start” jako ekran startowy** (karty paczek, znajomi online, ostatnio grane); klik → V-03 baner paczki.
+- V-04/V-06: **zakładki pod banerem** Przegląd / Mody / Zmiany / Serwer / Ustawienia.
+- V-05: postęp instalacji/aktualizacji **w miejscu przycisku GRAJ**.
+- V-09: launcher **chowa się do zasobnika** podczas gry; crash → okno + „Wyślij log” **na VPS** (R-17, F-26).
+- V-07: domyślny RAM i Java, limit pobierania, zachowanie okna; folder danych stały.
+- V-08: self-update **w tle, instalacja przy restarcie**.
+- Język: **PL + EN** (R-18). Mody opcjonalne: **tak**, przełączniki w ustawieniach paczki (F-10 → Should).
+- Pomysły przyjęte: znajomi online (F-21), zmiana skina (F-22, V-11), dashboard (F-24). Odrzucone: newsy, screenshoty, backupy światów.
+
+### Zmiany w wiki
+- `views.md` (stub → draft): V-01…V-11 + mapa nawigacji; `features.md` (stub → draft): F-21…F-28;
+  R-17, R-18; endpoint logów i status serwera w `vps-server.md`; zamknięte pytania w self-update, mc-game-files,
+  mc-launch-process, instance-settings, app-structure.
+
+---
+
 ## 2026-12-11 · Etap 7 — makieta ekranu głównego i logo (v1)
 
 ### Zrobione

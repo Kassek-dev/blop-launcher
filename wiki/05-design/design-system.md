@@ -90,7 +90,7 @@ Fonty osadzone lokalnie w aplikacji (bez CDN); w repo plik `LICENSE`/`OFL.txt` p
 | `Toggle`, `Select`, `Tabs` | |
 | `Modal`, `Toast` | info / sukces / ostrzeżenie / błąd |
 | `AccountAvatar` | głowa skina (pikselowa), menu konta |
-| `Logo` | warianty do zaprojektowania w etapie 7 (slime/„blop” + napis) |
+| `Logo` | **wariant A „Kropla”**: znak + napis, sam znak (48/32/16 px), znak ciemny na akcencie |
 
 ## Wpływ na launcher
 
@@ -103,7 +103,7 @@ Fonty osadzone lokalnie w aplikacji (bez CDN); w repo plik `LICENSE`/`OFL.txt` p
 
 - [ ] Potwierdzić licencję Pixelify Sans (OFL) i obsługę polskich znaków (ą, ę, ł…) w Pixelify Sans i Monocraft.
 - [ ] Kontrast WCAG AA dla wszystkich par tekst/tło — przy makietach.
-- [~] Logo — 3 propozycje (A Kropla, B Kostka, C Napis) w makiecie v1: [mockups](mockups/README.md); czeka na wybór właściciela.
+- [x] Logo → **wariant A „Kropla”** (zielona pikselowa kropla z oczami, siatka 12×12 + napis „Blop” Pixelify Sans / „LAUNCHER” Inter) — wybór właściciela 2026-12-11; źródło SVG w [mockups/v1-home/Logo.dc.html](mockups/v1-home/Logo.dc.html). Do zrobienia: eksport SVG/ICO/PNG.
 - [ ] `text.muted` `#6c7685` na `bg.surface` ma ok. 3,9:1 — używać tylko ≥24 px lub dekoracyjnie; drobny tekst → `text.secondary`.
 - [ ] Ikony UI: zestaw (np. Lucide) vs pikselowe ikony własne?
 

@@ -53,7 +53,7 @@ Opcjonalnie `stable` / `beta` (pre-release na GitHub) — przełącznik w ustawi
 ## Otwarte pytania
 
 - [x] Repo GitHub publiczne czy prywatne? → **publiczne** `Kassek-dev/blop-launcher` (2026-12-11) — release'y pobierane bez tokenu.
-- [ ] Aktualizacja wymuszona czy opcjonalna?
+- [x] Aktualizacja wymuszona czy opcjonalna? → **pobieranie w tle, instalacja przy restarcie** (pasek „Uruchom ponownie”; najpóźniej przy następnym starcie), 2026-12-11.
 - [ ] Czy budżet obejmuje certyfikat code signing (Windows)? (macOS poza zakresem — notaryzacja niepotrzebna, 2026-12-11)
 - [ ] Format dla Linux: AppImage (auto-update) czy też .deb/.rpm/AUR?
 

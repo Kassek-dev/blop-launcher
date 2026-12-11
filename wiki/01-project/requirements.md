@@ -40,6 +40,8 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 | R-13 | Możliwość **połączenia konta Blop z kontem Microsoft** (logowanie przez Microsoft, jak w Modrinth) (discovery 2026-12-11) | [drasl-auth-server](../02-minecraft/drasl-auth-server.md) |
 | R-14 | Konta Blop zakładane wyłącznie z **kodem zaproszenia** od właściciela (discovery 2026-12-11) | [drasl-auth-server](../02-minecraft/drasl-auth-server.md) |
 | R-15 | Nowa wersja paczki instalowana **automatycznie przy „Graj”**, gracz widzi changelog (discovery 2026-12-11) | [mod-sync](../04-launcher/mod-sync.md) |
+| R-17 | Logi i crash reporty gry można wysłać na VPS właściciela (discovery 2026-12-11) | [vps-server](../08-architecture/vps-server.md) |
+| R-18 | Interfejs w języku **polskim i angielskim** (discovery 2026-12-11) | [app-structure](../08-architecture/app-structure.md) |
 | R-16 | Launcher obsługuje **wyłącznie paczki z VPS** — bez czystej vanilli, własnych modów i importu paczek (discovery 2026-12-11) | [vision](vision.md) |
 
 ### Wymagania niefunkcjonalne (wstępne)

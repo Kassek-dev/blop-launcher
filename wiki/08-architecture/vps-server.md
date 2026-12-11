@@ -5,7 +5,7 @@ category: architecture
 status: stub
 updated: 2026-12-11
 depends_on: [modpack-manifest]
-related: [architecture-overview, curseforge-api, mc-auth-offline]
+related: [architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server]
 sources: []
 ---
 
@@ -38,9 +38,14 @@ Realizuje [R-05](../01-project/requirements.md). Właściciel musi móc łatwo d
 2. `pack-builder build` → rozwiązuje wersje zgodne z MC/loaderem, pobiera hashe, generuje `manifest.json`, podbija wersję, podpisuje.
 3. Publikacja do `public/` (atomowo).
 
+### Usługi aplikacyjne (poza statycznym hostingiem)
+- **Drasl** — konta Blop ([drasl-auth-server](../02-minecraft/drasl-auth-server.md)).
+- **Odbiór logów/crash reportów** ([R-17](../01-project/requirements.md)): `POST /blop/api/logs` (auth tokenem konta Blop), zapis z nickiem, paczką, wersją; odpowiedź = kod zgłoszenia. Limit rozmiaru i rate limit.
+- **Status serwera gry / znajomi online** (F-19, F-21): ping serwera MC (Server List Ping) — może robić sam launcher lub endpoint na VPS (cache).
+
 ## Wpływ na launcher
 
-- Launcher potrzebuje tylko HTTPS GET — brak backendu aplikacyjnego w MVP.
+- Pobieranie paczek: tylko HTTPS GET (statyczne pliki). Logi: jeden prosty endpoint POST.
 - Cache: nagłówki `ETag`/`Cache-Control` dla manifestów.
 
 ## Otwarte pytania

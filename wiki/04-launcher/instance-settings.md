@@ -33,7 +33,7 @@ Realizuje [R-08](../01-project/requirements.md). Różne paczki mają różne po
 | Rozdzielczość / pełny ekran | 854×480 / nie | feature `has_custom_resolution` |
 | Auto-połącz z serwerem | z manifestu | Quick Play |
 | Zmienne środowiskowe, wrapper (np. `gamemoderun`, `prime-run`) | brak | zaawansowane, Linux |
-| Mody opcjonalne | wg manifestu | włącz/wyłącz — [mod-sync](mod-sync.md) |
+| Mody opcjonalne | wg manifestu | przełączniki w zakładce Ustawienia paczki (F-10, 2026-12-11) — [mod-sync](mod-sync.md) |
 | Po uruchomieniu gry | zminimalizuj launcher | globalne lub per instancja |
 
 ## Wpływ na launcher

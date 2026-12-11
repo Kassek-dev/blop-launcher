@@ -94,9 +94,9 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
-| [Lista funkcjonalności](07-product/features.md) | ⚪ stub | [requirements](01-project/requirements.md), [views](07-product/views.md) | [mvp](07-product/mvp.md) |
+| [Lista funkcjonalności](07-product/features.md) | 🟡 draft | [requirements](01-project/requirements.md), [views](07-product/views.md) | [mvp](07-product/mvp.md) |
 | [Zakres MVP](07-product/mvp.md) | ⚪ stub | [features](07-product/features.md) | — |
-| [Lista widoków](07-product/views.md) | ⚪ stub | [requirements](01-project/requirements.md) | [features](07-product/features.md) |
+| [Lista widoków](07-product/views.md) | 🟡 draft | [requirements](01-project/requirements.md) | [features](07-product/features.md) |
 
 ### `08-architecture/` — architecture
 

@@ -7,8 +7,8 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-1. [ ] 🧑 Feedback do makiety v1: wybór logo (A/B/C), uwagi do ekranu głównego.
-2. [ ] 🧑 Etap 5: `/discovery-loop views` + `features` — szczegóły widoków V-01…V-09, pomysły (newsy, screenshoty, znajomi online), priorytety F-xx.
+1. [ ] 🧑 Etap 6: `/discovery-loop mvp` — podział F-01…F-28 na MVP / później, platformy i loadery w MVP → ADR-0005.
+2. [ ] Etap 7: makiety v2 — Dashboard „Start” (V-10), zakładki paczki (V-04/V-06), powitanie/zaproszenie (V-01), crash (V-09); aktualizacja makiety V-03 o zakładki.
 3. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
 4. [ ] 🧑 Licencja projektu (repo publiczne, brak `LICENSE`).
 5. [ ] 🧑 Spike Drasl na VPS: instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
@@ -59,8 +59,8 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] Biblioteki Rust (HTTP, zip, keyring, hash) i TS (UI, state) — lista w wiki
 
 ## Etap 5 — Widoki i funkcjonalności (pętla Q&A)
-- [ ] 🧑 `/discovery-loop views` — zatwierdzić/uzupełnić V-01…V-09 i pomysły
-- [ ] 🧑 `/discovery-loop features` — priorytety F-xx, nowe funkcje
+- [x] `/discovery-loop views` — V-01…V-11, mapa nawigacji, pomysły (2026-12-11)
+- [x] Funkcje F-21…F-28 (priorytety wstępne)
 - [ ] Przepływy użytkownika (onboarding, pierwsza instalacja, aktualizacja paczki)
 
 ## Etap 6 — MVP
@@ -69,7 +69,8 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 ## Etap 7 — Projekt graficzny (artefakt)
 - [x] 3 propozycje logo (v1)
 - [x] Makieta ekranu głównego V-03 (v1) + kopia w `wiki/05-design/mockups/v1-home/`
-- [ ] 🧑 Wybór logo, eksport do SVG/ICO/PNG
+- [x] Wybór logo → A „Kropla”
+- [ ] Eksport logo do SVG/ICO/PNG (ikony aplikacji Tauri)
 - [ ] Makiety pozostałych widoków (onboarding/zaproszenie, logowanie, ustawienia paczki, postęp/błędy)
 - [ ] 🧑 Iteracje i akceptacja
 

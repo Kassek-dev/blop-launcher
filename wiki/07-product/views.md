@@ -2,7 +2,7 @@
 id: views
 title: Lista widoków
 category: product
-status: stub
+status: draft
 updated: 2026-12-11
 depends_on: [requirements]
 related: [features, design-system, design-references]
@@ -23,18 +23,21 @@ Etap 5. Widoki są podstawą makiet (etap 7) i architektury UI (etap 8).
 ### Widoki wstępne (z wymagań)
 | ID | Widok | Cel | Wymagania | Status |
 |----|-------|-----|-----------|--------|
-| V-01 | Pierwsze uruchomienie / onboarding | powitanie, kod/link zaproszenia → rejestracja konta Blop, opcjonalnie import nicku premium | R-11, R-14 | do ustalenia |
+| V-01 | Pierwsze uruchomienie / onboarding | **ekran powitalny z 2 drogami**: logo + „Mam zaproszenie” (kod/link → rejestracja konta Blop) lub „Mam już konto” (→ V-02); po zalogowaniu od razu V-03 | R-11, R-14 | ustalony 2026-12-11 |
 | V-02 | Logowanie / wybór konta | konto Blop (login + hasło) lub „Zaloguj przez Microsoft” (OIDC Drasl) | R-11, R-13 | do ustalenia |
-| V-03 | Strona główna / lista paczek | pasek boczny z ikonami paczek + duży baner wybranej paczki (tło, nazwa, status serwera, GRAJ) — [design-system](../05-design/design-system.md) | R-04, R-05 | układ ustalony 2026-12-11 |
-| V-04 | Szczegóły paczki | opis, changelog, lista modów, wersja, serwer | R-05, R-07 | do ustalenia |
-| V-05 | Instalacja / synchronizacja (postęp) | postęp pobierania, plan zmian, błędy | R-06, R-07 | do ustalenia |
-| V-06 | Ustawienia paczki | RAM, JVM, Java, mody opcjonalne | R-08 | do ustalenia |
-| V-07 | Ustawienia launchera | konto, folder danych, język, aktualizacje | R-09 | do ustalenia |
-| V-08 | Aktualizacja launchera | dostępna wersja, changelog, restart | R-09 | do ustalenia |
-| V-09 | Gra uruchomiona / konsola | status gry, logi, crash report | — | do ustalenia |
+| V-03 | Widok paczki (baner) | pasek boczny z ikonami paczek + duży baner wybranej paczki (tło, nazwa, status serwera, GRAJ) — [design-system](../05-design/design-system.md) | R-04, R-05 | układ ustalony 2026-12-11 |
+| V-04 | Szczegóły paczki | **zakładki pod banerem V-03**: Przegląd / Mody / Zmiany / Serwer — bez osobnej strony | R-05, R-07 | ustalony 2026-12-11 |
+| V-05 | Instalacja / synchronizacja (postęp) | **postęp w miejscu przycisku GRAJ** (jak makieta v1), szczegóły (pliki, prędkość, błędy) po rozwinięciu; w trakcie można przeglądać inne paczki | R-06, R-07 | ustalony 2026-12-11 |
+| V-06 | Ustawienia paczki | **piąta zakładka „Ustawienia” przy banerze** (⚙ przy GRAJ do niej prowadzi); RAM na wierzchu, JVM/Java/mody opcjonalne w „Zaawansowane” | R-08 | ustalony 2026-12-11 |
+| V-07 | Ustawienia launchera | język (PL/EN), domyślny RAM i zarządzanie Javą, limit pobierania (prędkość, liczba połączeń), zachowanie okna (tray podczas gry, start z systemem, zamknięcie → minimalizacja); **bez** zmiany folderu danych | R-09, R-18 | ustalony 2026-12-11 |
+| V-08 | Aktualizacja launchera | pobieranie **w tle**, dyskretny pasek „Nowa wersja gotowa — Uruchom ponownie” (+ changelog); instalacja najpóźniej przy następnym starcie | R-09 | ustalony 2026-12-11 |
+| V-09 | Gra uruchomiona / konsola | launcher **chowa się do zasobnika** (tray) na czas gry, wraca po jej zamknięciu; przy crashu sam się pokazuje z informacją i „Wyślij log” (log + crash report → VPS, gracz dostaje kod zgłoszenia) | — | ustalony 2026-12-11 |
+| V-10 | Dashboard („Start”) | **ekran startowy**, pierwsza ikona paska bocznego: siatka kart wszystkich paczek (status, aktualizacja, serwer), znajomi online, „ostatnio grane”; klik karty → V-03 | R-04 | ustalony 2026-12-11 |
+| V-11 | Konto i skin | zmiana skina/peleryny konta Blop (Drasl), podgląd | R-11 | do ustalenia |
 
-### Pomysły do omówienia
-Newsy od właściciela, ~~status serwera gry~~ (przyjęte → F-19), screenshoty, lista znajomych online, zarządzanie światami/backupami, skiny.
+### Pomysły (decyzje 2026-12-11)
+- Przyjęte: status serwera gry (F-19), znajomi online (F-21), zmiana skina (F-22), dashboard (F-24).
+- Odrzucone (na teraz): newsy od właściciela, galeria screenshotów, kopie zapasowe światów.
 
 ## Wpływ na launcher
 
@@ -43,7 +46,17 @@ Newsy od właściciela, ~~status serwera gry~~ (przyjęte → F-19), screenshoty
 ## Otwarte pytania
 
 - [x] Nawigacja → **wąski pasek boczny z ikonami** (2026-12-11).
-- [ ] Które pomysły z listy wchodzą do zakresu?
+- [x] Które pomysły wchodzą do zakresu? → znajomi online, zmiana skina, dashboard (2026-12-11).
+- [x] V-10 Dashboard → ekran startowy z kartami paczek, znajomymi online i „ostatnio grane” (2026-12-11).
+
+### Mapa nawigacji
+```
+V-01 Powitanie ─┬─ Mam zaproszenie → rejestracja ─┐
+                └─ Mam konto → V-02 Logowanie ───┴→ V-10 Start (dashboard)
+Pasek boczny: [Start V-10] [ikony paczek → V-03 baner + zakładki Przegląd|Mody|Zmiany|Serwer|Ustawienia] … [⚙ V-07] [awatar → V-11]
+GRAJ → V-05 (postęp w miejscu przycisku) → gra → V-09 (tray / crash)
+V-08 aktualizacja launchera — powiadomienie globalne
+```
 
 ## Powiązane
 
