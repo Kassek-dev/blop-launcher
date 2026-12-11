@@ -45,6 +45,10 @@ export const commands = {
 	systemInfo: (options?: InvokeOptions) => __TAURI_INVOKE<SystemInfo>("system_info", undefined, options),
 	/** The UI asks once at start-up for an invite code from a `blop://invite/…` link. */
 	invitePending: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("invite_pending", undefined, options),
+	updateInfo: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo_Serialize>("update_info", undefined, options),
+	updateCheck: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo_Serialize>("update_check", undefined, options),
+	/** "Uruchom ponownie": install the downloaded version and start it. */
+	updateRestart: (options?: InvokeOptions) => __TAURI_INVOKE<null>("update_restart", undefined, options),
 };
 
 /** Events */
@@ -52,6 +56,7 @@ export const events = {
 	gameExited: makeEvent<GameExited_Serialize, GameExited_Deserialize>("game-exited"),
 	inviteLink: makeEvent<InviteLink, InviteLink>("invite-link"),
 	jobProgress: makeEvent<JobProgress, JobProgress>("job-progress"),
+	updateChanged: makeEvent<UpdateChanged_Serialize, UpdateChanged_Deserialize>("update-changed"),
 };
 
 /** Built-in Tauri events */
@@ -196,6 +201,13 @@ export type GameExited_Serialize = {
 	seconds: number,
 	crash: CrashInfo_Serialize | null,
 };
+
+/**  How this copy was installed: decides whether it can replace itself. */
+export type InstallKind = 
+/**  Debug build or no update key configured: no checks. */
+"dev" | "appimage" | "nsis" | 
+/**  .deb / AUR: the package manager updates it. */
+"system";
 
 /**  `blop://invite/<code>` opened (F-18): the UI goes to registration with the code filled in. */
 export type InviteLink = {
@@ -422,6 +434,45 @@ export type SystemInfo = {
 export type Text = {
 	pl: string,
 	en: string,
+};
+
+/**  Sent when an update has been found or downloaded. */
+export type UpdateChanged = UpdateChanged_Serialize | UpdateChanged_Deserialize;
+
+/**  Sent when an update has been found or downloaded. */
+export type UpdateChanged_Deserialize = {
+	info: UpdateInfo_Deserialize,
+};
+
+/**  Sent when an update has been found or downloaded. */
+export type UpdateChanged_Serialize = {
+	info: UpdateInfo_Serialize,
+};
+
+export type UpdateInfo = UpdateInfo_Serialize | UpdateInfo_Deserialize;
+
+export type UpdateInfo_Deserialize = {
+	kind: InstallKind,
+	current: string,
+	/**  Newer version announced by the latest release. */
+	available?: string | null,
+	/**  Release notes (Markdown from the GitHub release). */
+	notes?: string | null,
+	/**  Downloaded and verified: installs on restart. */
+	ready: boolean,
+	releasesUrl: string,
+};
+
+export type UpdateInfo_Serialize = {
+	kind: InstallKind,
+	current: string,
+	/**  Newer version announced by the latest release. */
+	available: string | null,
+	/**  Release notes (Markdown from the GitHub release). */
+	notes: string | null,
+	/**  Downloaded and verified: installs on restart. */
+	ready: boolean,
+	releasesUrl: string,
 };
 
 /* Tauri Specta runtime */

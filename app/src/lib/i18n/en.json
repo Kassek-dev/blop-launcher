@@ -182,5 +182,15 @@
   "crash.playAgain": "Play again",
   "settings.speed": "Speed limit",
   "settings.speedHint": "For all downloads together",
-  "settings.unlimited": "Unlimited"
+  "settings.unlimited": "Unlimited",
+  "update.ready": "is ready and installs on the next start.",
+  "update.system": "is available — update with your package manager or download it from GitHub.",
+  "update.whatsNew": "What's new",
+  "update.restart": "Restart",
+  "update.readyShort": "{version} available · installs on restart",
+  "update.availableShort": "{version} available",
+  "update.upToDate": "You have the latest version",
+  "update.dev": "development build, no updates",
+  "update.download": "Download",
+  "update.check": "Check"
 }

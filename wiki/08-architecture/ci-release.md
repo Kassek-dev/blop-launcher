@@ -33,15 +33,19 @@ brak certyfikatu podpisu Windows (SmartScreen — opisany w instrukcji instalacj
 
 Stan (M0, 2026-12-11): `.github/workflows/ci.yml` zaimplementowany (filtr ścieżek `dorny/paths-filter`); job `ui` i `app-build`
 połączone w jeden `app` (npm ci → svelte-check → vitest → vite build → clippy workspace → bindings → `tauri build --debug --no-bundle`);
-`docs` sprawdza też `tools/design_tokens.py --check`; `server` uruchamia dev-stack i `dev.sh smoke`. `release.yml` — M6.
+`docs` sprawdza też `tools/design_tokens.py --check`; `server` uruchamia dev-stack i `dev.sh smoke`. `release.yml` — zaimplementowany w M6 (2026-12-11), jeszcze nieuruchomiony (czeka na klucze i infrastrukturę).
 
 ### `release.yml` (tag `v*.*.*`)
-1. Sprawdzenie zgodności wersji: tag = `app/src-tauri/tauri.conf.json` = `Cargo.toml` = `package.json` (skrypt `tools/bump-version`).
+1. Sprawdzenie zgodności wersji: tag = `tauri.conf.json` = `Cargo.toml` (+ `Cargo.lock`) = `package.json` (+ lock) — `python3 tools/bump_version.py X.Y.Z` ustawia, `--check vX.Y.Z` sprawdza;
+   oraz obecności konfiguracji (sekret klucza updatera, zmienne `TAURI_UPDATER_PUBKEY`, `BLOP_CATALOG_URL` — https i nie `localhost`, `BLOP_CATALOG_PUBKEYS`).
 2. Macierz `tauri-apps/tauri-action`:
    - `windows-latest` → NSIS `.exe` + `.nsis.zip.sig`,
    - `ubuntu-22.04` → `.AppImage` + `.AppImage.sig`, `.deb`.
    Env: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; build-time: `BLOP_CATALOG_URL`, publiczne klucze katalogu.
-3. `latest.json` (updater) dołączony do release; release jako **draft** → ręczna publikacja (beta: `prerelease`).
+3. `latest.json` (updater) dołączony do release; release jako **draft** → ręczna publikacja. Updater czyta
+   `releases/latest/download/latest.json`, a GitHub nie traktuje pre-release jako „latest” — dlatego beta = zwykłe wydania `0.x`
+   (pre-release tylko dla wersji, których gracze nie mają dostać). Klucz publiczny updatera trafia do buildu przez
+   `--config src-tauri/tauri.release.json` (generowany w jobie ze zmiennej); w repo `pubkey` jest pusty → buildy lokalne bez auto-update.
 4. `aur` (po publikacji, M6): aktualizacja `PKGBUILD` `blop-launcher-bin` (wersja, sha256 `.deb`) i push do AUR (`AUR_SSH_PRIVATE_KEY`).
 5. (Opcjonalnie) obraz `ghcr.io/kassek-dev/blop-pack-builder` z `tools/pack-builder`.
 

@@ -5,6 +5,7 @@
   import CrashDialog from "./lib/components/CrashDialog.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
+  import UpdateBar from "./lib/components/UpdateBar.svelte";
   import { t } from "./lib/i18n";
   import { app } from "./lib/state/app.svelte";
   import Login from "./lib/views/Login.svelte";
@@ -41,6 +42,7 @@
     <div class="shell">
       <Sidebar />
       <main>
+        {#if route.name === "start"}<UpdateBar />{/if}
         {#if notice}
           <div class="notice alert" class:info={notice.kind === "info"} role="alert">
             <span>{notice.text}</span>

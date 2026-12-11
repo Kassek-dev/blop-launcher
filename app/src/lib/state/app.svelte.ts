@@ -16,6 +16,9 @@ import {
   type PlayStarted,
   type ServerStatusView,
   type SessionInfo,
+  type UpdateInfo,
+  onUpdateChanged,
+  updates,
   windowControls,
 } from "../api/client";
 import { errorMessage, setLang } from "../i18n";
@@ -48,12 +51,19 @@ class AppState {
   notice = $state<{ packId?: string; text: string; kind: "error" | "info" } | null>(null);
   /** V-09: the last failed game run (crash dialog). */
   crash = $state<GameExited | null>(null);
+  /** Launcher self-update (M6). */
+  update = $state<UpdateInfo | null>(null);
 
   async init() {
     void onJobProgress((p) => {
       if (this.job) this.job.progress = p;
     });
     void onGameExited((e) => this.gameExited(e));
+    void onUpdateChanged((u) => (this.update = u));
+    updates
+      .info()
+      .then((u) => (this.update = u))
+      .catch(() => {});
     void onInviteLink((code) => {
       if (!this.session) this.route = { name: "register", invite: code };
     });

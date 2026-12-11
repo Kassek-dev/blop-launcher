@@ -4,6 +4,21 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 9 — M6 (w toku): self-update i pipeline wydań
+- Updater (`src-tauri/src/updater.rs`, `tauri-plugin-updater` 2.14): sprawdzanie przy starcie i co 6 h, pobieranie w tle
+  (AppImage, NSIS), instalacja po „Uruchom ponownie” lub przy zamknięciu launchera; .deb/AUR — tylko informacja z linkiem do
+  release; buildy dev i bez klucza — wyłączony. `requireSignedVersion` (podpis obejmuje wersję → brak downgrade'u podmienionym
+  `latest.json`). Komendy `update_info/check/restart`, zdarzenie `UpdateChanged`.
+- UI: pasek „Blop Launcher X jest gotowy… / Uruchom ponownie” na Start (wg makiety), wiersz w „O launcherze” (sprawdź, pobierz,
+  uruchom ponownie); otwieranie linków przez plugin opener.
+- `.github/workflows/release.yml`: tag `vX.Y.Z` → sprawdzenie wersji i konfiguracji → `tauri-action` (Windows NSIS, Linux AppImage + .deb,
+  podpisy, `latest.json`) → szkic release. `tools/bump_version.py` (ustaw/sprawdź wersję we wszystkich plikach).
+- S-7 ✅ (Linux): lokalnie, bez publikacji — jednorazowy klucz w scratchpadzie, AppImage 0.1.0 → 0.1.1 przez lokalny `latest.json`,
+  podmiana pliku przy zamknięciu okna, nowa wersja startuje. Uwaga z testu: AppImage przy starcie rejestruje `blop://` na swoją ścieżkę
+  (oczekiwane); wpis testowy usunięty.
+- Decyzja techniczna do potwierdzenia: beta jako zwykłe wydania `0.x` (updater bierze „latest”, pre-release go nie dostaje).
+- Otwarte (🧑): klucz updatera i sekrety GitHub, infrastruktura (domena, VM, produkcyjny klucz katalogu), NSIS update na Windows, AUR.
+
 ## 2026-12-11 · Etap 9 — M5 ✅ (domknięcie)
 - Właściciel potwierdził widoki M5 w aplikacji.
 - V-09 okno awarii: `blop-core::crash` (czysta analiza logu gry i crash-reportu z tego uruchomienia → podpowiedź

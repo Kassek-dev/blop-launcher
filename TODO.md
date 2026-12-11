@@ -91,5 +91,5 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [x] M3 Paczki + Fabric: catalog, manifest, sync, mody opcjonalne, pack-builder end-to-end — przetestowane przez właściciela (2026-12-11)
 - [x] M4 NeoForge (processory) — instalator NeoForge (processory) ✅ na Linuksie i Windows, S-6 ✅, potwierdzone w aplikacji (2026-12-11)
 - [~] M5 UI wg makiet: Welcome/Login/Register, sidebar, Start, baner + zakładki (Przegląd/Zmiany/Ustawienia), postęp, ustawienia launchera, status serwera (F-19), deep link (F-18), PL/EN — zrobione i potwierdzone przez właściciela (2026-12-11); domknięte: okno awarii V-09 (analiza logu/crash-reportu, bez wysyłki — F-26 po MVP), limit prędkości pobierania; 🧑 szybki test okna awarii i limitu
-- [ ] M6 Wydanie: self-update, podpisy, pre-release → beta 2–3 osoby → 1.0
+- [~] M6 Wydanie: updater w aplikacji (AppImage/NSIS w tle + instalacja przy restarcie/zamknięciu, .deb/AUR informacja), pasek aktualizacji, `release.yml`, `tools/bump_version.py` — zrobione; S-7 ✅ Linux lokalnie (2026-12-11). 🧑 do bety: klucz podpisu aktualizacji + sekrety/zmienne GitHub, domena + VM (S-2) i produkcyjny klucz katalogu, pierwsze wydanie 0.x; AUR później
 - [ ] Wdrożenie stacku na prawdziwy VPS

@@ -3,6 +3,7 @@
 mod commands;
 mod events;
 mod state;
+mod updater;
 
 use state::AppState;
 use tauri::{Manager, State};
@@ -49,11 +50,15 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::settings::settings_set,
             commands::settings::system_info,
             invite_pending,
+            updater::update_info,
+            updater::update_check,
+            updater::update_restart,
         ])
         .events(tauri_specta::collect_events![
             events::JobProgress,
             events::GameExited,
-            events::InviteLink
+            events::InviteLink,
+            updater::UpdateChanged
         ])
 }
 
@@ -88,11 +93,14 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::UpdateState::default())
         .manage(AppState::from_build_config())
         .manage(PendingInvite::default())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app)?;
+            updater::spawn_checks(app.handle().clone());
             use tauri_plugin_deep_link::DeepLinkExt;
             // Linux/Windows outside an installer (dev, AppImage): register blop:// at runtime (S-9).
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
@@ -112,8 +120,16 @@ pub fn run() {
             });
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Blop Launcher");
+        .build(tauri::generate_context!())
+        .expect("error while building Blop Launcher")
+        .run(|app, event| {
+            // A downloaded update installs at the latest when the launcher closes (self-update.md).
+            if let tauri::RunEvent::Exit = event
+                && let Err(e) = updater::install_pending(app)
+            {
+                eprintln!("update install failed: {e}");
+            }
+        });
 }
 
 /// Debug builds talk to the local dev stack (server/dev.sh): trust Caddy's local CA in the launcher (HTTP)

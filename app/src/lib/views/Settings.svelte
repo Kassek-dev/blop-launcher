@@ -1,6 +1,6 @@
 <!-- V-07 launcher settings: language, after launch, downloads, default RAM, Java, about, account. -->
 <script lang="ts">
-  import { appInfo, type LauncherSettings, launcher } from "../api/client";
+  import { appInfo, type LauncherSettings, launcher, openUrl, updates } from "../api/client";
   import Avatar from "../components/Avatar.svelte";
   import { setLang, t } from "../i18n";
   import { app, describe } from "../state/app.svelte";
@@ -29,6 +29,18 @@
   function language(l: string) {
     s.language = l;
     void save();
+  }
+
+  let checking = $state(false);
+  async function checkNow() {
+    checking = true;
+    try {
+      app.update = await updates.check();
+    } catch (e) {
+      error = describe(e);
+    } finally {
+      checking = false;
+    }
   }
 
   const speedOptions = [0, 1000, 2000, 5000, 10000, 20000, 50000];
@@ -134,8 +146,25 @@
             <div class="row">
               <div>
                 <div>Blop Launcher {i.version}</div>
-                <div class="sub">core {i.coreVersion} · {i.os}</div>
+                {#if app.update?.available}
+                  <div class="sub accent">
+                    {app.update.ready
+                      ? t("update.readyShort", { version: app.update.available })
+                      : t("update.availableShort", { version: app.update.available })}
+                  </div>
+                {:else if app.update && app.update.kind !== "dev"}
+                  <div class="sub">{t("update.upToDate")}</div>
+                {:else}
+                  <div class="sub">core {i.coreVersion} · {i.os}{app.update?.kind === "dev" ? ` · ${t("update.dev")}` : ""}</div>
+                {/if}
               </div>
+              {#if app.update?.ready}
+                <button class="btn sm" disabled={!!app.job} onclick={() => updates.restart().catch((e) => (error = describe(e)))}>{t("update.restart")}</button>
+              {:else if app.update?.available}
+                <button class="btn sm" onclick={() => openUrl(`${app.update!.releasesUrl}/tag/v${app.update!.available}`)}>{t("update.download")}</button>
+              {:else if app.update && app.update.kind !== "dev"}
+                <button class="btn sm" disabled={checking} onclick={checkNow}>{checking ? t("common.wait") : t("update.check")}</button>
+              {/if}
             </div>
             <div class="row">
               <div class="data">
@@ -208,6 +237,9 @@
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     margin-top: 2px;
+  }
+  .accent {
+    color: var(--color-accent-400);
   }
   .sel {
     width: auto;

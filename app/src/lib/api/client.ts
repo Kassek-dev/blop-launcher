@@ -10,7 +10,9 @@ import {
   type LauncherSettings_Deserialize,
   type PackSettings_Deserialize,
   type SessionInfo,
+  type UpdateInfo_Serialize,
 } from "./bindings";
+import { openUrl as openExternal } from "@tauri-apps/plugin-opener";
 
 export type { SessionInfo };
 
@@ -53,6 +55,7 @@ export const windowControls = {
 };
 
 export type {
+  UpdateInfo_Serialize as UpdateInfo,
   CrashInfo,
   GameExited_Serialize as GameExited,
   LauncherSettings_Serialize as LauncherSettings,
@@ -89,6 +92,21 @@ export const launcher = {
   system: () => call(commands.systemInfo()),
   invitePending: () => (inTauri ? call(commands.invitePending()) : Promise.resolve(null)),
 };
+
+export const updates = {
+  info: () => (inTauri ? call(commands.updateInfo()) : Promise.resolve(null)),
+  check: () => call(commands.updateCheck()),
+  restart: () => call(commands.updateRestart()),
+};
+
+export function onUpdateChanged(handler: (info: UpdateInfo_Serialize) => void): Promise<() => void> {
+  return inTauri ? events.updateChanged.listen((e) => handler(e.payload.info as UpdateInfo_Serialize)) : Promise.resolve(() => {});
+}
+
+export function openUrl(url: string) {
+  if (inTauri) void openExternal(url);
+  else window.open(url, "_blank", "noopener");
+}
 
 export function onInviteLink(handler: (code: string) => void): Promise<() => void> {
   return inTauri ? events.inviteLink.listen((e) => handler(e.payload.code)) : Promise.resolve(() => {});

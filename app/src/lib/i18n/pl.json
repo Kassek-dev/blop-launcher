@@ -182,5 +182,15 @@
   "crash.playAgain": "Zagraj ponownie",
   "settings.speed": "Limit prędkości",
   "settings.speedHint": "Dla wszystkich pobrań razem",
-  "settings.unlimited": "Bez limitu"
+  "settings.unlimited": "Bez limitu",
+  "update.ready": "jest gotowy i zainstaluje się przy następnym uruchomieniu.",
+  "update.system": "jest dostępny — zaktualizuj przez menedżer pakietów albo pobierz z GitHub.",
+  "update.whatsNew": "Co nowego",
+  "update.restart": "Uruchom ponownie",
+  "update.readyShort": "Dostępna {version} · zainstaluje się przy restarcie",
+  "update.availableShort": "Dostępna {version}",
+  "update.upToDate": "Masz najnowszą wersję",
+  "update.dev": "build deweloperski, bez aktualizacji",
+  "update.download": "Pobierz",
+  "update.check": "Sprawdź"
 }
