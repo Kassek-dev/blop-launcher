@@ -4,6 +4,22 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-11 · Etap 7 — makieta ekranu głównego i logo (v1)
+
+### Zrobione
+- Artefakt (kanwa Design): https://claude.ai/artifact/797bBfb71u1nx9zeuwtdwV
+  - **Ekran główny V-03** (1200×720, interaktywny): własna belka tytułowa, pasek boczny 72 px z pikselowymi ikonami paczek
+    (zaznaczenie, kropka aktualizacji), baner paczki (slot na screenshot + gradient, chipy loader/wersja/status serwera F-19,
+    nazwa Pixelify 48 px, opis, przycisk GRAJ z poświatą → stan „Aktualizowanie… 42%”), panel „Co nowego” (F-17) i kafelki Mody/RAM/Rozmiar.
+    Kliknięcie ikony paczki przełącza baner (3 przykładowe paczki: Fabric, Forge 1.12.2, NeoForge).
+  - **Logo — 3 propozycje**: A Kropla, B Kostka, C Napis („o” jako kropla); każda w 48/16 px i na tle akcentu.
+- Kopia lokalna: `wiki/05-design/mockups/v1-home/` + `mockups/README.md`.
+
+### Otwarte
+- Wybór logo (A/B/C) i uwagi do ekranu głównego.
+
+---
+
 ## 2026-12-11 · Etap 3 — styl i design system (3 rundy pytań)
 
 ### Ustalenia (właściciel)

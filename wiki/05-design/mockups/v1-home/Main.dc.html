@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Blop Launcher — ekran główny</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0c0e11}
+a{color:#a8b1be}a:hover{color:#e9edf2}
+button{font-family:inherit;cursor:pointer}
+.px{shape-rendering:crispEdges}
+.packbtn:hover{background:#1f242c}
+.winbtn:hover{background:#1f242c;color:#e9edf2}
+.winclose:hover{background:#ef5350;color:#ffffff}
+.play{transition:transform 200ms cubic-bezier(0.3,1.4,0.5,1),box-shadow 200ms}
+.play:hover{transform:translateY(-2px)}
+.play:active{transform:scale(0.97)}
+</style>
+</helmet>
+<div style="width: 100%; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; font-size: 14px; overflow: hidden; border: 1px solid #232932; box-sizing: border-box">
+
+  <!-- Title bar -->
+  <div style="height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding-left: 12px; background: #0c0e11; border-bottom: 1px solid #232932">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <svg class="px" width="18" height="18" viewBox="0 0 12 12" aria-hidden="true"><g fill="{{accent}}"><rect x="5" y="0" width="2" height="1"/><rect x="4" y="1" width="4" height="1"/><rect x="3" y="2" width="6" height="1"/><rect x="2" y="3" width="8" height="1"/><rect x="1" y="4" width="10" height="2"/><rect x="0" y="6" width="12" height="4"/><rect x="1" y="10" width="10" height="1"/><rect x="2" y="11" width="8" height="1"/></g><g fill="#06210f"><rect x="3" y="6" width="2" height="2"/><rect x="7" y="6" width="2" height="2"/></g></svg>
+      <span style="font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.5px">Blop</span>
+      <span style="font-size: 12px; color: #a8b1be">Launcher</span>
+    </div>
+    <div style="display: flex; height: 36px">
+      <button class="winbtn" aria-label="Minimalizuj" style="width: 46px; height: 36px; border: 0; background: transparent; color: #a8b1be; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button class="winbtn" aria-label="Maksymalizuj" style="width: 46px; height: 36px; border: 0; background: transparent; color: #a8b1be; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+      <button class="winclose" aria-label="Zamknij" style="width: 46px; height: 36px; border: 0; background: transparent; color: #a8b1be; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.2"/></svg></button>
+    </div>
+  </div>
+
+  <div style="flex: 1; display: flex; min-height: 0">
+
+    <!-- Sidebar -->
+    <nav aria-label="Paczki" style="width: 72px; flex-shrink: 0; background: #111419; border-right: 1px solid #232932; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 8px; box-sizing: border-box">
+      <sc-for list="{{packs}}" as="p" hint-placeholder-count="3">
+        <div style="position: relative; width: 72px; display: flex; justify-content: center">
+          <sc-if value="{{p.selected}}" hint-placeholder-val="{{false}}">
+            <div style="position: absolute; left: 0; top: 8px; width: 4px; height: 32px; border-radius: 0 4px 4px 0; background: {{accent}}"></div>
+          </sc-if>
+          <button class="packbtn" onClick="{{p.pick}}" aria-label="{{p.name}}" title="{{p.name}}" style="width: 48px; height: 48px; border-radius: 8px; border: {{p.ring}}; background: #171b21; padding: 0; display: flex; align-items: center; justify-content: center; position: relative">
+            <sc-if value="{{p.isGrass}}" hint-placeholder-val="{{true}}">
+              <svg class="px" width="32" height="32" viewBox="0 0 8 8" aria-hidden="true"><rect x="0" y="0" width="8" height="3" fill="#4cb944"/><rect x="0" y="3" width="8" height="5" fill="#8a5a36"/><rect x="1" y="3" width="1" height="1" fill="#4cb944"/><rect x="4" y="3" width="1" height="2" fill="#4cb944"/><rect x="6" y="3" width="1" height="1" fill="#4cb944"/><rect x="2" y="5" width="1" height="1" fill="#6e4529"/><rect x="5" y="6" width="1" height="1" fill="#6e4529"/><rect x="1" y="1" width="1" height="1" fill="#62d15a"/><rect x="5" y="0" width="1" height="1" fill="#62d15a"/></svg>
+            </sc-if>
+            <sc-if value="{{p.isGem}}" hint-placeholder-val="{{false}}">
+              <svg class="px" width="32" height="32" viewBox="0 0 8 8" aria-hidden="true"><rect x="3" y="0" width="2" height="1" fill="#8af0ac"/><rect x="2" y="1" width="4" height="1" fill="#5be68a"/><rect x="1" y="2" width="6" height="3" fill="#2fd66b"/><rect x="2" y="5" width="4" height="1" fill="#22b457"/><rect x="3" y="6" width="2" height="1" fill="#198a43"/><rect x="2" y="2" width="1" height="2" fill="#8af0ac"/></svg>
+            </sc-if>
+            <sc-if value="{{p.isTorch}}" hint-placeholder-val="{{false}}">
+              <svg class="px" width="32" height="32" viewBox="0 0 8 8" aria-hidden="true"><rect x="3" y="0" width="2" height="1" fill="#ffe08a"/><rect x="3" y="1" width="2" height="1" fill="#f5b83d"/><rect x="3" y="2" width="2" height="1" fill="#e0782f"/><rect x="3" y="3" width="2" height="5" fill="#8a5a36"/><rect x="4" y="3" width="1" height="5" fill="#6e4529"/></svg>
+            </sc-if>
+            <sc-if value="{{p.hasUpdate}}" hint-placeholder-val="{{false}}">
+              <span style="position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 999px; background: {{accent}}; border: 2px solid #111419"></span>
+            </sc-if>
+          </button>
+        </div>
+      </sc-for>
+      <div style="flex: 1"></div>
+      <button class="packbtn" aria-label="Ustawienia launchera" style="width: 48px; height: 48px; border-radius: 8px; border: 0; background: transparent; color: #a8b1be; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button aria-label="Konto: Kassek" style="width: 40px; height: 40px; border-radius: 6px; border: 2px solid #2e3540; background: #1f242c; padding: 0; display: flex; align-items: center; justify-content: center"><svg class="px" width="28" height="28" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" fill="#c58c5f"/><rect width="8" height="2" fill="#4a3021"/><rect x="0" y="2" width="1" height="2" fill="#4a3021"/><rect x="7" y="2" width="1" height="2" fill="#4a3021"/><rect x="1" y="4" width="2" height="1" fill="#ffffff"/><rect x="2" y="4" width="1" height="1" fill="#2a4fa8"/><rect x="5" y="4" width="2" height="1" fill="#ffffff"/><rect x="5" y="4" width="1" height="1" fill="#2a4fa8"/><rect x="3" y="6" width="2" height="1" fill="#8e5a3c"/></svg></button>
+    </nav>
+
+    <!-- Main content -->
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #171b21">
+
+      <!-- Banner -->
+      <section style="position: relative; flex: 1; min-height: 380px; overflow: hidden">
+        <div data-picture-slot style="position: absolute; inset: 0; background: #1b2a22; display: flex; align-items: flex-start; justify-content: flex-end; padding: 16px 20px; box-sizing: border-box; color: #a8b1be; font-size: 12px">Tło paczki — screenshot z gry</div>
+        <div style="position: absolute; inset: 0; background: linear-gradient(180deg, #0c0e1100 0%, #0c0e1166 45%, #0c0e11f2 100%); pointer-events: none"></div>
+        <div style="position: absolute; left: 40px; right: 40px; bottom: 32px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <span style="padding: 4px 10px; border-radius: 4px; background: #1f242ccc; border: 1px solid #2e3540; font-size: 12px; font-weight: 500; color: #e9edf2">{{sel.loader}}</span>
+            <span style="padding: 4px 10px; border-radius: 4px; background: #1f242ccc; border: 1px solid #2e3540; font-size: 12px; font-weight: 500; color: #e9edf2">v{{sel.version}}</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 4px; background: #1f242ccc; border: 1px solid #2e3540; font-size: 12px; font-weight: 500; color: #e9edf2"><span style="width: 8px; height: 8px; border-radius: 999px; background: {{sel.dot}}"></span>{{sel.server}}</span>
+          </div>
+          <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 48px; line-height: 1.05; letter-spacing: 0.5px">{{sel.name}}</h1>
+          <p style="margin: 0; max-width: 560px; color: #c9d0da; font-size: 15px; line-height: 1.45">{{sel.desc}}</p>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 8px">
+            <sc-if value="{{idle}}" hint-placeholder-val="{{true}}">
+              <button class="play" onClick="{{play}}" style="height: 64px; min-width: 240px; padding: 0 32px; border: 0; border-radius: 6px; background: {{accent}}; color: #06210f; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 0 24px #2fd66b59"><svg class="px" width="20" height="20" viewBox="0 0 5 5" aria-hidden="true"><g fill="#06210f"><rect x="0" y="0" width="1" height="5"/><rect x="1" y="1" width="1" height="3"/><rect x="2" y="1" width="1" height="3"/><rect x="3" y="2" width="1" height="1"/></g></svg>GRAJ</button>
+            </sc-if>
+            <sc-if value="{{updating}}" hint-placeholder-val="{{false}}">
+              <div style="width: 320px; height: 64px; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540; padding: 12px 16px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 8px">
+                <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 600">Aktualizowanie paczki…</span><span style="color: #a8b1be">42% · 5,1 MB/s</span></div>
+                <div style="height: 6px; border-radius: 999px; background: #2e3540; overflow: hidden"><div style="width: 42%; height: 6px; background: {{accent}}"></div></div>
+              </div>
+            </sc-if>
+            <button aria-label="Ustawienia paczki" style="width: 48px; height: 48px; border-radius: 6px; border: 1px solid #3f4855; background: #1f242ccc; color: #e9edf2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+            <span style="font-size: 13px; color: #c9d0da">{{sel.note}}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom panels -->
+      <section style="flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 40px 20px; border-top: 1px solid #232932; background: #171b21">
+        <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #a8b1be; text-transform: uppercase; letter-spacing: 0.8px">Co nowego w {{sel.version}}</h2>
+          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.4">
+            <li style="display: flex; gap: 8px"><span style="color: #2fd66b; font-weight: 700">+</span><span>Dodano Create 0.5.1 i Farmer's Delight</span></li>
+            <li style="display: flex; gap: 8px"><span style="color: #4aa8ff; font-weight: 700">↑</span><span>Sodium 0.6.0 → 0.6.5, Iris 1.8.1</span></li>
+            <li style="display: flex; gap: 8px"><span style="color: #ef5350; font-weight: 700">−</span><span>Usunięto OptiFine (zastąpiony przez Sodium + Iris)</span></li>
+          </ul>
+        </div>
+        <div style="flex: 1 1 320px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <div style="background: #1f242c; border: 1px solid #232932; border-radius: 8px; padding: 10px 12px"><div style="font-size: 12px; color: #a8b1be">Mody</div><div style="font-size: 20px; font-weight: 600; margin-top: 2px">{{sel.mods}}</div></div>
+          <div style="background: #1f242c; border: 1px solid #232932; border-radius: 8px; padding: 10px 12px"><div style="font-size: 12px; color: #a8b1be">RAM</div><div style="font-size: 20px; font-weight: 600; margin-top: 2px">{{sel.ram}}</div></div>
+          <div style="background: #1f242c; border: 1px solid #232932; border-radius: 8px; padding: 10px 12px"><div style="font-size: 12px; color: #a8b1be">Rozmiar</div><div style="font-size: 20px; font-weight: 600; margin-top: 2px">{{sel.size}}</div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#2fd66b","options":["#2fd66b","#5be68a","#22b457"]},"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { picked: 0, phase: 'idle' };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#2fd66b';
+    const data = [
+      { name: 'Survival 2027', kind: 'grass', loader: 'Fabric 1.21.1', version: '1.4.0', online: true, server: 'Serwer online · 5/20', desc: 'Lekka paczka survivalowa: technika z Create, gotowanie, minimapa i shadery. Gramy na mc.example.com.', note: 'Aktualizacja 1.3.0 → 1.4.0 zainstaluje się przy starcie (38 MB)', mods: '84', ram: '6 GB', size: '1,2 GB', hasUpdate: true },
+      { name: 'Klasyka 1.12', kind: 'gem', loader: 'Forge 1.12.2', version: '2.1.3', online: false, server: 'Serwer offline', desc: 'Stare, dobre mody techniczne i magiczne na Forge 1.12.2.', note: 'Paczka aktualna', mods: '142', ram: '8 GB', size: '2,4 GB', hasUpdate: false },
+      { name: 'Przygoda', kind: 'torch', loader: 'NeoForge 1.21.1', version: '0.9.0', online: true, server: 'Serwer online · 2/10', desc: 'Eksploracja, nowe wymiary i bossowie. Wersja testowa.', note: 'Nie zainstalowano — instalacja przy pierwszym GRAJ (1,6 GB)', mods: '118', ram: '8 GB', size: '1,6 GB', hasUpdate: false }
+    ];
+    const packs = data.map((d, i) => ({
+      name: d.name,
+      selected: i === this.state.picked,
+      ring: i === this.state.picked ? '2px solid ' + accent : '2px solid transparent',
+      isGrass: d.kind === 'grass', isGem: d.kind === 'gem', isTorch: d.kind === 'torch',
+      hasUpdate: d.hasUpdate,
+      pick: () => this.setState({ picked: i, phase: 'idle' })
+    }));
+    const s = data[this.state.picked];
+    const sel = { ...s, dot: s.online ? '#2fd66b' : '#6c7685' };
+    return {
+      accent, packs, sel,
+      idle: this.state.phase === 'idle',
+      updating: this.state.phase === 'updating',
+      play: () => this.setState({ phase: 'updating' })
+    };
+  }
+}
+</script>
+</body>
+</html>

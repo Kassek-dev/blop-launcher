@@ -103,7 +103,8 @@ Fonty osadzone lokalnie w aplikacji (bez CDN); w repo plik `LICENSE`/`OFL.txt` p
 
 - [ ] Potwierdzić licencję Pixelify Sans (OFL) i obsługę polskich znaków (ą, ę, ł…) w Pixelify Sans i Monocraft.
 - [ ] Kontrast WCAG AA dla wszystkich par tekst/tło — przy makietach.
-- [ ] Logo — 2–3 propozycje w etapie 7.
+- [~] Logo — 3 propozycje (A Kropla, B Kostka, C Napis) w makiecie v1: [mockups](mockups/README.md); czeka na wybór właściciela.
+- [ ] `text.muted` `#6c7685` na `bg.surface` ma ok. 3,9:1 — używać tylko ≥24 px lub dekoracyjnie; drobny tekst → `text.secondary`.
 - [ ] Ikony UI: zestaw (np. Lucide) vs pikselowe ikony własne?
 
 ## Powiązane

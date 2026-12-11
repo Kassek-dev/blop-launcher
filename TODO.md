@@ -7,11 +7,11 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-1. [ ] 🧑 Etap 5: `/discovery-loop views` + `features` — szczegóły widoków V-01…V-09, pomysły (newsy, screenshoty, znajomi online), priorytety F-xx.
-   (Alternatywa: najpierw makieta ekranu głównego z etapu 7, żeby dyskutować widoki na obrazie.)
-2. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
-3. [ ] 🧑 Licencja projektu (repo publiczne, brak `LICENSE`).
-4. [ ] 🧑 Spike Drasl na VPS: instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
+1. [ ] 🧑 Feedback do makiety v1: wybór logo (A/B/C), uwagi do ekranu głównego.
+2. [ ] 🧑 Etap 5: `/discovery-loop views` + `features` — szczegóły widoków V-01…V-09, pomysły (newsy, screenshoty, znajomi online), priorytety F-xx.
+3. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
+4. [ ] 🧑 Licencja projektu (repo publiczne, brak `LICENSE`).
+5. [ ] 🧑 Spike Drasl na VPS: instalacja, `RequireInvite`, OIDC z Microsoft Entra (consumers), serwer testowy z authlib-injector.
 - [x] ~~Wniosek do Mojang o Minecraft API~~ — niepotrzebny przy ADR-0003 (logowanie MS przez OIDC w Drasl).
 
 ---
@@ -67,9 +67,10 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] 🧑 ADR-0003: zakres MVP (funkcje, loadery, platformy)
 
 ## Etap 7 — Projekt graficzny (artefakt)
-- [ ] 2–3 propozycje logo (SVG)
-- [ ] Makiety kluczowych widoków jako artefakt HTML
-- [ ] Kopia w `wiki/05-design/mockups/` (lokalnie)
+- [x] 3 propozycje logo (v1)
+- [x] Makieta ekranu głównego V-03 (v1) + kopia w `wiki/05-design/mockups/v1-home/`
+- [ ] 🧑 Wybór logo, eksport do SVG/ICO/PNG
+- [ ] Makiety pozostałych widoków (onboarding/zaproszenie, logowanie, ustawienia paczki, postęp/błędy)
 - [ ] 🧑 Iteracje i akceptacja
 
 ## Etap 8 — Architektura i luki
