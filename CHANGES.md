@@ -13,6 +13,8 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - Ścieżki względne (Maven, runtime, manifest) składane segmentami (`paths::join_rel`) — natywne separatory na Windows (poprawka testu z CI).
 - Workflow `spike-install` (ręczny): instalacja Javy i 1.21.4 + komenda startu na Windows i Linuksie.
 - Wiki: wyniki S-4/S-5 (`implementation-readiness`), szczegóły formatów (`mc-java-runtime`, `mc-launch-process`; log gry w XML log4j).
+- Windows (CI, `spike-install`): Java Mojanga + gra w 23 s, ponowna weryfikacja 2,3 s, Adoptium zip ✅.
+- Rozpakowywanie tar: odrzucamy dowiązania wychodzące poza folder runtime (uwaga z przeglądu bezpieczeństwa).
 - Do zrobienia: kliknięcie panelu w UI i start gry na Windows (właściciel).
 
 ---
