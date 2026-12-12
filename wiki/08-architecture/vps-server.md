@@ -109,6 +109,7 @@ Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://
 - [x] Format źródła paczki → **własny `pack.toml` + lockfile** ([pack-builder](pack-builder.md), 2026-12-11).
 - [x] Publiczny punkt wejścia → **tymczasowo** stack działa na publicznym VPS właściciela za jego systemowym Caddy (`BEHIND_PROXY`, `compose.proxy.yaml`, domena `bloppo.pl`); docelowo inny serwer — przeniesienie wg [deployment](deployment.md) „Przeniesienie na inny serwer” (decyzja właściciela, 2026-12-12).
 
+- [x] Serwer gry → `blopctl game`, serwer na paczkę, na tej samej lub osobnej maszynie — [ADR-0012](../01-project/decisions/ADR-0012.md) (2026-12-12).
 - [x] Instalacja i zarządzanie → instalator jedną komendą + program `blopctl` w Rust (usługi w Dockerze, układ `/etc/blop`, `/var/lib/blop`), wspólna wersja z launcherem (tag `v*`), obrazy w GHCR — [ADR-0011](../01-project/decisions/ADR-0011.md) (2026-12-12); wdrożenie w toku, do tego czasu `prod.sh`.
 
 ## Powiązane

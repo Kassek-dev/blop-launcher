@@ -4,6 +4,14 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Pętla ustaleń: serwer gry (ADR-0012, 0.3.0)
+- Trzy rundy → **ADR-0012 (accepted)**, R-23, F-38 (0.3.0), F-39 (0.3.x): serwer **na paczkę** przez `blopctl game`, maszyna
+  jeszcze niewybrana (oba warianty: ta sama co usługi / osobna), aktualizacja przy wydaniu paczki (pusty — od razu, ktoś gra —
+  czat + restart po 5 min, kopia świata przed, ogłoszenie w launcherze), zawsze włączony, mody tylko-serwerowe w paczce, RAM
+  proponowany wg maszyny, kopie świata, konsola/`say`/`op` (admin automatycznie + wybrani), whitelista, ustawienia, statystyki,
+  pre-generacja; mapa BlueMap tylko dla zalogowanych — po 0.3.0.
+- Plan 0.3.0 w `TODO.md`; następny krok: strona architektury serwera gry.
+
 ## 2026-12-12 · Wydanie 0.2.0 (`blopctl`)
 - Klucz wydań serwera wygenerowany (`tools/release_sign.mjs keygen`), sekret `BLOPCTL_SIGNING_KEY` i zmienna `BLOPCTL_RELEASE_PUBKEY`
   ustawione (sekret przez stdin), oryginał u właściciela `~/.tauri/blopctl-release.key` (0600) — 🧑 kopia zapasowa.

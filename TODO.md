@@ -98,6 +98,12 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [x] 0.1.2 (2026-12-12): F-34 ogłoszenia, pobieranie aktualizacji w tle, `blop://` w AppImage.
 - [ ] Po MVP — plan (pętla 2026-12-12): **0.2.0: `blopctl`** (niżej); potem serwer gry + `pack-builder export-server`; F-35 „Dołącz do znajomego”, F-36 powiadomienia; lokalne paczki F-30/F-33/F-31/F-32/F-37
       (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); CurseForge, Forge, F-12, peleryny — gdy potrzebne
+- [ ] **0.3.0 serwer gry** (ADR-0012, R-23, F-38): (1) strona architektury `game-server.md` (kontener itzg + authlib-injector,
+      porty, `export-server` i mody tylko-serwerowe, wykrywanie nowej wersji z katalogu, odliczanie, RCON, kopie świata);
+      (2) pack-builder: `--server-only`, `export-server` (pomija client-only wg Modrinth); (3) `blopctl game add|list|start|stop|status|
+      console|say|op|deop|allow|deny|config|pregen|backup|restore|update` + rola „serwer gry” w `setup`; (4) aktualizacja z odliczaniem
+      + ogłoszenie; (5) CI: serwer gry z paczką testową, wejście gracza (S-1 jak w dev). 🧑 wybór maszyny przy wdrożeniu.
+      0.3.x: F-39 mapa (BlueMap, logowanie kontem Blop).
 - [x] **0.2.0 `blopctl`** (wydane 2026-12-12) (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem ([blopctl](wiki/08-architecture/blopctl.md)):
       (1) ✅ architektura, jedna wersja projektu, spike API Drasla (2026-12-12);
       (2) ✅ `release.yml`: binarki musl x86_64/aarch64, obrazy GHCR, `SHA256SUMS` + podpis, `install.sh`; CI job `blopctl` (install → setup → komendy → backup → restore);
