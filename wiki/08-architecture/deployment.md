@@ -98,6 +98,22 @@ Kopia zawiera **klucz podpisu katalogu** — jego utrata oznacza nowe wydanie la
 `./prod.sh update` = `git pull --ff-only`, odświeżenie konfiguracji Drasla, `pull` przypiętych obrazów (Caddy, Drasl),
 przebudowa huba i pack-buildera, restart. Dane zostają. Przed większą zmianą: `./prod.sh backup`.
 
+### Przeniesienie na inny serwer
+
+Pierwsze wdrożenie (2026-12-12) stoi tymczasowo na publicznym VPS właściciela (`bloppo.pl`, za systemowym Caddy — `BEHIND_PROXY`);
+docelowo stack trafi na inny serwer. Dopóki domena i klucz katalogu się nie zmieniają, **launchery graczy niczego nie zauważą**
+(adres katalogu i klucz są w wydaniu, konta i znajomi są w kopii):
+
+1. Nowy serwer: kroki 1–5 z [server-setup-guide](server-setup-guide.md) (system, Docker, repo, `.env` z tą samą `DOMAIN`;
+   `BEHIND_PROXY` tylko jeśli tam też stoi inne proxy).
+2. Stary serwer: `./prod.sh backup` → skopiuj archiwum na nowy (`scp`).
+3. Nowy serwer: `./prod.sh restore <plik>` (odtwarza konta, hub, klucz katalogu, paczki).
+4. Przełącz ruch: rekordy DNS `auth.`/`packs.`/`hub.` albo `reverse_proxy` w zewnętrznym proxy na nowy adres; poczekaj na certyfikaty
+   (`./prod.sh status`).
+5. Stary serwer: `./prod.sh down` (dane zostaw kilka dni jako zapas); serwer gry — `AUTH_URL` bez zmian.
+
+Między kopią a przełączeniem nowe rejestracje i zmiany skinów na starym serwerze przepadną — rób to wieczorem, z ogłoszeniem.
+
 ### Codzienna praca admina
 
 | Zadanie | Polecenie |

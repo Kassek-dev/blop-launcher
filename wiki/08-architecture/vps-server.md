@@ -107,7 +107,7 @@ Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://
 - [x] System i reverse proxy → VM na Proxmoxie (rekomendacja Debian 13), Caddy przejmuje 80/443 przez tunel (2026-12-11).
 - [x] Serwer gry → **osobna maszyna z pełną kontrolą** (2026-12-11).
 - [x] Format źródła paczki → **własny `pack.toml` + lockfile** ([pack-builder](pack-builder.md), 2026-12-11).
-- [~] Publiczny punkt wejścia: na serwerze właściciela 80/443 obsługuje już systemowy Caddy z innymi stronami (2026-12-12) → tryb `BEHIND_PROXY` (`compose.proxy.yaml`, [server-setup-guide](server-setup-guide.md) 4.5); 🧑 potwierdzić docelowe miejsce stacku (ten serwer czy VM w domu).
+- [x] Publiczny punkt wejścia → **tymczasowo** stack działa na publicznym VPS właściciela za jego systemowym Caddy (`BEHIND_PROXY`, `compose.proxy.yaml`, domena `bloppo.pl`); docelowo inny serwer — przeniesienie wg [deployment](deployment.md) „Przeniesienie na inny serwer” (decyzja właściciela, 2026-12-12).
 
 ## Powiązane
 

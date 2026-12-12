@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — M6: serwer produkcyjny działa (`bloppo.pl`)
+- Właściciel postawił stack na publicznym VPS za systemowym Caddy (`BEHIND_PROXY`) — **tymczasowo**, docelowo inny serwer
+  (decyzja właściciela); opis przeniesienia w `deployment` („Przeniesienie na inny serwer”: backup → restore → DNS, launchery bez zmian).
+- Sprawdzone z zewnątrz: `auth.`/`packs.`/`hub.bloppo.pl` → 200, katalog serial 1 (`initial-pack`) z `authServer`/`hubServer`,
+  podpis zgodny z `BLOP_CATALOG_PUBKEYS` (keyId `42c7ff88c5681795`).
+- Poprawka: zmienna GitHub `BLOP_CATALOG_URL` miała przykładową domenę z instrukcji → `https://packs.bloppo.pl/catalog.json`.
+  `release.yml` (job `check`) pobiera teraz katalog spod `BLOP_CATALOG_URL` i weryfikuje podpis kluczami `BLOP_CATALOG_PUBKEYS` —
+  zła domena lub klucz zatrzymują wydanie przed budowaniem.
+
 ## 2026-12-12 · Etap 9 — M6: tryb „za innym proxy” (pierwsze wdrożenie)
 - Pierwsze `./prod.sh up` na serwerze właściciela: porty 80/443 zajmuje systemowy Caddy, który obsługuje już inne strony
   (przez WireGuard). Zamiast go wyłączać: nowy tryb `BEHIND_PROXY=<host:port>` w `.env` → `prod.sh` dołącza `compose.proxy.yaml`,
