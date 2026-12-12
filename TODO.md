@@ -98,5 +98,11 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] Po MVP — plan (pętla 2026-12-12): **0.1.2: F-34 ogłoszenia** + pobieranie aktualizacji w tle (gotowe) + `blop://` w AppImage;
       potem serwer gry + `pack-builder export-server`; F-35 „Dołącz do znajomego”, F-36 powiadomienia; lokalne paczki F-30/F-33/F-31/F-32/F-37
       (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); CurseForge, Forge, F-12, peleryny — gdy potrzebne
+- [ ] **`blopctl`** (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem. Plan etapów (do potwierdzenia):
+      (1) strona architektury `blopctl.md` (komendy, konfiguracja `/etc/blop/blop.toml`, generowany compose, systemd);
+      (2) `server-release.yml`: tag `server-v*` → obrazy GHCR (hub) + binarka `blopctl` (x86_64/arm64) + `install.sh` z sumami i podpisem;
+      (3) `blopctl setup` (kreator, Docker, role, wykrywanie proxy), `status/start/stop/logs/doctor/update`;
+      (4) `invite`, `user`, `backup/restore` + timer; (5) `pack`/`announce` przepisane z pack-buildera (TS → Rust);
+      (6) `game` (serwer gry, authlib-injector, mody z paczki); (7) przejście `bloppo.pl` przez backup → restore; później panel www.
 - [x] Instrukcja wdrożenia, `prod.sh` (backup/restore/update), próba produkcji `rehearsal.sh` w CI, rozdzielenie dev/wydania launchera (2026-12-12) — [deployment](wiki/08-architecture/deployment.md)
 - [ ] Wdrożenie stacku na prawdziwy VPS (kroki 1–11 w deployment.md); 🧑 miejsce na kopie poza VM

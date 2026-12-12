@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Pętla ustaleń: instalator i zarządzanie serwerem (ADR-0011)
+- Właściciel: instalacja serwera (`git clone`, budowanie obrazów, edycja plików, `prod.sh`) ma za dużo ręcznych kroków
+  i pobiera kod launchera. Trzy rundy pytań → **ADR-0011 (accepted)**, wymaganie **R-22**:
+  - monorepo zostaje; tag `server-vX.Y.Z` → gotowe obrazy w GHCR + binarka `blopctl` + `install.sh` w GitHub Releases;
+  - `blopctl` w Rust (komendy, pomoc, podpowiadanie, man), instalacja `curl … releases/latest/download/install.sh | sudo sh`
+    → kreator `blopctl setup` (Docker, DNS/porty/proxy, role: usługi Blop / serwer gry / obie);
+  - układ jak usługi systemowe: `/etc/blop/blop.toml`, `/var/lib/blop/`, `/var/backups/blop/`, `blop.service`, journald; usługi w Dockerze
+    z konfiguracją generowaną przez `blopctl`;
+  - zakres: status/start/stop/logi, `doctor`, `update` (z listą zmian i kopią przed), paczki i ogłoszenia (pack-builder przepisany
+    do Rusta), gracze i zaproszenia (API Drasla), kopie z timerem, serwer gry na dowolnej maszynie; później panel www;
+  - bez `blopctl migrate`: `bloppo.pl` przejdzie przez backup → restore przy przeprowadzce.
+- Plan etapów w `TODO.md`; kolejność względem innych funkcji do potwierdzenia przez właściciela.
+
 ## 2026-12-12 · Etap 9 — F-34 ogłoszenia + `blop://` w AppImage (do 0.1.2)
 - Katalog: opcjonalne `announcements` (id, level info/important, tekst PL/EN, `packId`, `url`, `published`, `until`; max 20) — schemat,
   `blop-core` (`Announcement`, test kontraktu), widok `AnnouncementView` w `catalog_get`.
