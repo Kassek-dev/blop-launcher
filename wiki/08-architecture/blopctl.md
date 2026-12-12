@@ -14,7 +14,7 @@ sources: [https://github.com/unmojang/drasl/blob/v4.0.2/main.go, https://github.
 > **TL;DR:** `blopctl` to jedna binarka w Rust (crate `server/blopctl`), która instaluje i obsługuje serwer Blop:
 > kreator `setup`, usługi w Dockerze z generowanym compose, `blop.service` w systemd, konfiguracja `/etc/blop/blop.toml`,
 > dane `/var/lib/blop/`. Wersja 0.2.0 zastępuje `prod.sh` (instalacja, status, doctor, update, zaproszenia, gracze, kopie);
-> przepisanie pack-buildera i serwer gry — 0.3.0. **Stan (2026-12-12): zaimplementowane, czeka na wydanie 0.2.0** (sekcja „Stan implementacji”).
+> przepisanie pack-buildera i serwer gry — 0.3.0. **Stan: wydane w 0.2.0 (2026-12-12)** (sekcja „Stan implementacji”).
 
 ## Kontekst
 
@@ -163,9 +163,9 @@ Później (0.3.0+): `pack` natywnie, `game setup|start|stop|console|sync`, panel
   ban/unban/hasło/usunięcie, `pack`/`announce`, kopia, przywrócenie kopii z `prod.sh` (`rehearsal.sh`), przeprowadzka
   `uninstall --purge` → `setup --restore` (domena, admin, tryb i porty z kopii, ten sam klucz katalogu); `install.sh` z podpisem
   i odrzuceniem podrobionego podpisu; statyczna binarka musl (4,4 MB).
-- 🧑 Przed pierwszym wydaniem: klucz wydań (`node tools/release_sign.mjs keygen` → sekret `BLOPCTL_SIGNING_KEY`, zmienna
-  `BLOPCTL_RELEASE_PUBKEY`), po pierwszym wydaniu **pakiety GHCR `blop-hub` i `blop-pack-builder` → Public** (GitHub domyślnie
-  tworzy je jako prywatne; bez tego serwer nie pobierze obrazów).
+- Wydanie 0.2.0 (2026-12-12): klucz wydań ustawiony (kopia u właściciela `~/.tauri/blopctl-release.key`); pliki serwera sprawdzone
+  po pobraniu (sumy, `self-verify`, statyczne binarki x86_64/aarch64); obrazy `blop-hub`/`blop-pack-builder` 0.2.0 (amd64 + arm64)
+  pobierają się anonimowo — pakiety GHCR dziedziczą widoczność publicznego repo; opublikowany `install.sh --no-setup` działa.
 
 ## Wpływ na launcher
 

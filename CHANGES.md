@@ -4,6 +4,13 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Wydanie 0.2.0 (`blopctl`)
+- Klucz wydań serwera wygenerowany (`tools/release_sign.mjs keygen`), sekret `BLOPCTL_SIGNING_KEY` i zmienna `BLOPCTL_RELEASE_PUBKEY`
+  ustawione (sekret przez stdin), oryginał u właściciela `~/.tauri/blopctl-release.key` (0600) — 🧑 kopia zapasowa.
+- **0.2.0 opublikowane**: launcher bez zmian + serwer (`install.sh`, `blopctl` x86_64/aarch64, `SHA256SUMS(.sig)`, obrazy GHCR
+  multi-arch). Sprawdzone: sumy i podpis pobranych plików, `self-verify`, anonimowe pobieranie obrazów (publiczne bez zmian
+  ustawień), `latest.json` = 0.2.0, opublikowany instalator z `releases/latest` instaluje `blopctl` 0.2.0.
+
 ## 2026-12-12 · Etap 9 — `blopctl` (0.2.0): instalator i program zarządzania serwerem
 - Decyzja właściciela: **jedna wersja** dla launchera i serwera (ADR-0011 pkt 16, tag `vX.Y.Z`).
 - Spike API Drasla 4.0.2 (czysty kontener): pierwsze konto admina przez `POST /drasl/api/v3/users` z kodem z logu pierwszego startu

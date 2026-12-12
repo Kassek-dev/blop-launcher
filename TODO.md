@@ -98,13 +98,13 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [x] 0.1.2 (2026-12-12): F-34 ogłoszenia, pobieranie aktualizacji w tle, `blop://` w AppImage.
 - [ ] Po MVP — plan (pętla 2026-12-12): **0.2.0: `blopctl`** (niżej); potem serwer gry + `pack-builder export-server`; F-35 „Dołącz do znajomego”, F-36 powiadomienia; lokalne paczki F-30/F-33/F-31/F-32/F-37
       (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); CurseForge, Forge, F-12, peleryny — gdy potrzebne
-- [~] **0.2.0 `blopctl`** (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem ([blopctl](wiki/08-architecture/blopctl.md)):
+- [x] **0.2.0 `blopctl`** (wydane 2026-12-12) (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem ([blopctl](wiki/08-architecture/blopctl.md)):
       (1) ✅ architektura, jedna wersja projektu, spike API Drasla (2026-12-12);
       (2) ✅ `release.yml`: binarki musl x86_64/aarch64, obrazy GHCR, `SHA256SUMS` + podpis, `install.sh`; CI job `blopctl` (install → setup → komendy → backup → restore);
       (3)–(4) ✅ `setup`, `status`, `doctor`, `start/stop/restart/logs`, `update`/`--rollback`, `invite`, `user`, `admin login`, `backup`/`restore` (+ kopie z `prod.sh`), `config`, `uninstall`, timer kopii;
       `pack`/`announce` przez obraz pack-buildera — sprawdzone lokalnie w piaskownicy (2026-12-12);
       ✅ klucz wydań ustawiony (sekret `BLOPCTL_SIGNING_KEY`, zmienna `BLOPCTL_RELEASE_PUBKEY`; kopia u właściciela `~/.tauri/blopctl-release.key`, 2026-12-12) — 🧑 kopia zapasowa poza komputer;
-      po wydaniu: pakiety GHCR `blop-hub`, `blop-pack-builder` → Public; potem próba `install.sh` na czystej VM.
+      obrazy GHCR publiczne od razu (dziedziczą widoczność repo); 🧑 próba `install.sh` na czystej VM (np. docelowy serwer).
       0.3.0: (5) `pack`/`announce` natywnie w Rust (pack-builder TS → Rust); (6) `game` (serwer gry, authlib-injector, mody z paczki);
       (7) przeprowadzka `bloppo.pl` (`prod.sh backup` → `blopctl setup --restore`); później panel www.
 - [x] Instrukcja wdrożenia, `prod.sh` (backup/restore/update), próba produkcji `rehearsal.sh` w CI, rozdzielenie dev/wydania launchera (2026-12-12) — [deployment](wiki/08-architecture/deployment.md)
