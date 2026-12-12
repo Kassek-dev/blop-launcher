@@ -4,6 +4,14 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · 0.3.0 krok 5: wejście gracza w CI
+- `server/seed/join.ts`: minimalny klient Minecraft Java (protokół 769 = 1.21.4) — konto Blop → Drasl Yggdrasil → dołączenie
+  do sesji → szyfrowanie i kompresja → konfiguracja → stan gry; `--skip-session` sprawdza, że serwer odrzuca gracza bez sesji.
+- CI (job `blopctl`): `CiPlayer` wchodzi na serwer `demo` z modami (log „joined the game”), bez sesji dostaje `unverified_username`.
+- Sprawdzone lokalnie na serwerze gry z dev-stacku (kontener testowy usunięty po próbie).
+- Hub: lista serwerów dla graczy zawiera tylko liczbę graczy (bez nicków — uwaga z przeglądu bezpieczeństwa: nicki omijały
+  „widoczny tylko dla znajomych”).
+
 ## 2026-12-12 · 0.3.0 krok 4: raport serwera gry do huba + zapowiedź restartu
 - Hub: tabela `game_servers`, `PUT /v1/game-servers/<pack>` (token maszyn gry z `<data>/game-token`, porównanie w stałym
   czasie), `GET /v1/game-servers` dla graczy, CLI `game-servers|game-report|game-remove`; raport bez świeżości > 10 min = `unknown`.

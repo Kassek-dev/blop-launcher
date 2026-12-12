@@ -253,6 +253,13 @@ jobs:
           sudo ls /var/lib/blop/game/demo/data/mods | grep -qi chunky
           ! sudo grep -q '"failed"' /var/lib/blop/game/demo/state.json
           sudo blopctl game pregen demo 32
+          # Step 5: a real player joins in online mode (Blop account → Drasl session → authlib-injector), and a
+          # player without a session is refused. Protocol 769 = 1.21.4 (the demo pack).
+          port=$(grep -o '"[0-9]*:25565"' /var/lib/blop/compose.yaml | head -1 | tr -d '"' | cut -d: -f1)
+          node server/seed/join.ts --auth http://127.0.0.1:25585 --user CiPlayer --password ci-player-pass --port "$port"
+          sudo grep -q 'CiPlayer joined the game' /var/lib/blop/game/demo/data/logs/latest.log
+          ! node server/seed/join.ts --auth http://127.0.0.1:25585 --user CiPlayer --password ci-player-pass --port "$port" --skip-session > refused.txt 2>&1
+          cat refused.txt; grep -q unverified_username refused.txt
           # Step 4 (ADR-0012 point 15): state reported to the hub, game token for other machines.
           sudo blopctl game token | grep -qE '^[0-9a-f]{64}$'
           hub() { sudo docker compose -p blop -f /var/lib/blop/compose.yaml exec -T hub node src/cli.ts "$@"; }

@@ -170,6 +170,10 @@ Krok 4 (2026-12-12) — raport stanu do huba (ADR-0012 pkt 15), `server/blopctl/
 - CI (job `blopctl`, rola `both`): `pack release` → `game add` (zdrowy = authlib-injector doszedł do `auth.ci.localhost`) → `op`
   (też odrzucenie nieistniejącego gracza), `say`, `config difficulty`, kopia świata → `pack add modrinth:chunky --server-only` +
   `release` → timer instaluje nową wersję sam → Chunky w `mods/` → `pregen` → `game token`, hub zna `demo` 1.0.1 `running`.
+- Wejście gracza (krok 5, `server/seed/join.ts`): minimalny klient protokołu (Node, bez zależności) — logowanie Yggdrasil
+  w Draslu, `session/minecraft/join`, szyfrowanie AES-CFB8, kompresja, faza konfiguracji, stan gry; w CI `CiPlayer` wchodzi
+  na `demo` (Fabric + Chunky) i jest w `latest.log` („joined the game”), a bez dołączenia do sesji serwer go odrzuca
+  (`unverified_username`). Sprawdzone też lokalnie na serwerze z `./dev.sh game`.
 - Hub (`server/hub/test`): raport tylko z tokenem gry (token gracza odrzucony), walidacja, `restartAt`, `unknown` po 10 min.
 
 ## Wpływ na launcher
