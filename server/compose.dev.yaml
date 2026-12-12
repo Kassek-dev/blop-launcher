@@ -45,7 +45,8 @@ services:
     extends:
       file: game/compose.yaml
       service: minecraft
-    # Inside the Docker network the game server talks to Drasl directly (AUTH_URL in .env.dev: no TLS, no *.localhost).
+    # authlib-injector must use https://auth.localhost: Drasl redirects it to its public BaseURL anyway (spike 2026-12-12);
+    # Caddy answers that name inside the Docker network (alias above), Java trusts its local CA via the truststore.
     volumes:
       - ${DATA_DIR:-./data}/game:/data
       - truststore:/trust:ro

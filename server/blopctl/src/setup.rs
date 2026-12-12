@@ -8,10 +8,27 @@ use std::time::{Duration, Instant};
 use crate::config::{self, Config, Mode};
 use crate::drasl::{self, Drasl};
 use crate::paths::Paths;
-use crate::{backup, docker, doctor, fsx, net, render, service, ui};
+use crate::{backup, docker, doctor, fsx, game, net, render, service, ui};
+
+/// What this machine does (ADR-0011 point 14, ADR-0012).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum Role {
+    /// Usługi Blop: konta, paczki, znajomi (główny serwer)
+    Services,
+    /// Usługi Blop i serwery gry na tej samej maszynie
+    Both,
+    /// Tylko serwery gry — usługi Blop działają na innej maszynie
+    Game,
+}
 
 #[derive(Debug, Default, clap::Args)]
 pub struct SetupArgs {
+    /// Rola maszyny: services, both (usługi + serwery gry) albo game (tylko serwery gry)
+    #[arg(long, value_enum)]
+    pub role: Option<Role>,
+    /// Rola game: klucz publiczny katalogu z `blopctl status` na maszynie z usługami
+    #[arg(long, value_name = "BASE64")]
+    pub catalog_key: Option<String>,
     /// Domena serwera, np. bloppo.pl (usługi: auth., packs., hub.)
     #[arg(long)]
     pub domain: Option<String>,
@@ -157,6 +174,24 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
         )
     );
 
+    let role = match args.role {
+        Some(r) => r,
+        None if interactive(&args) && args.restore.is_none() => {
+            let options = vec![
+                "Usługi Blop — konta, paczki, znajomi (główny serwer)",
+                "Usługi Blop i serwer gry na tej samej maszynie",
+                "Tylko serwer gry — usługi Blop są na innej maszynie",
+            ];
+            let pick = inquire::Select::new("Co ma robić ta maszyna?", options.clone()).prompt()?;
+            [Role::Services, Role::Both, Role::Game]
+                [options.iter().position(|o| *o == pick).unwrap_or(0)]
+        }
+        None => Role::Services,
+    };
+    if role == Role::Game {
+        return run_game_only(paths, &args);
+    }
+
     // Settings saved in the backup are the defaults when moving a server.
     let from_backup = match &args.restore {
         Some(f) => {
@@ -191,6 +226,9 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
     // From a backup only the plain settings carry over; images and the off-site copy target could point
     // anywhere, so they are never taken silently (remote: asked below, images: never).
     let mut cfg = Config::new(&domain, &admin);
+    if role == Role::Both {
+        cfg.role.push("game".into());
+    }
     if let Some(b) = &from_backup {
         cfg.network = b.network.clone();
         cfg.backup.daily = b.backup.daily;
@@ -311,22 +349,7 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
         bail!("przerwano — nic nie zmieniono");
     }
 
-    // Docker
-    if let Err(e) = docker::check() {
-        ui::warn(&format!("{e:#}"));
-        if paths.sandbox
-            || !ui::confirm(
-                "Zainstalować Dockera (oficjalny skrypt get.docker.com)?",
-                true,
-                args.yes,
-            )
-        {
-            bail!("Blop potrzebuje Dockera: https://docs.docker.com/engine/install/");
-        }
-        ui::step("instaluję Dockera…");
-        docker::install()?;
-    }
-    ui::ok("Docker gotowy");
+    ensure_docker(paths, &args)?;
 
     // Files
     cfg.save(paths)?;
@@ -427,6 +450,9 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
     println!("\n  Dalej:");
     println!("    blopctl invite create        link zaproszenia dla gracza");
     println!("    blopctl pack init <id>       pierwsza paczka modów (blopctl pack --help)");
+    if cfg.has_game() {
+        println!("    blopctl game add <id>        serwer gry dla wydanej paczki");
+    }
     println!("    blopctl status | doctor      stan i diagnoza");
     if report.worst() == doctor::Level::Fail {
         println!(
@@ -436,6 +462,130 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
             )
         );
     }
+    Ok(())
+}
+
+fn ensure_docker(paths: &Paths, args: &SetupArgs) -> Result<()> {
+    if let Err(e) = docker::check() {
+        ui::warn(&format!("{e:#}"));
+        if paths.sandbox
+            || !ui::confirm(
+                "Zainstalować Dockera (oficjalny skrypt get.docker.com)?",
+                true,
+                args.yes,
+            )
+        {
+            bail!("Blop potrzebuje Dockera: https://docs.docker.com/engine/install/");
+        }
+        ui::step("instaluję Dockera…");
+        docker::install()?;
+    }
+    ui::ok("Docker gotowy");
+    Ok(())
+}
+
+fn check_key(k: &str) -> Result<()> {
+    blop_core::packs::TrustedKeys::parse(k)
+        .ok()
+        .filter(|t| !t.is_empty())
+        .map(|_| ())
+        .ok_or_else(|| {
+            anyhow::anyhow!("klucz w base64 (44 znaki) — skopiuj „klucz katalogu” z blopctl status")
+        })
+}
+
+/// Game servers only: the services (Drasl, packs) run on another machine at `domain`.
+fn run_game_only(paths: &Paths, args: &SetupArgs) -> Result<()> {
+    if args.restore.is_some() {
+        bail!("--restore dotyczy maszyny z usługami Blop; światy przywraca: blopctl game restore");
+    }
+    let domain = ask_text(
+        args,
+        "Domena usług Blop:",
+        "domena głównego serwera, np. bloppo.pl — tam działają auth. i packs.",
+        args.domain.as_ref(),
+        None,
+        config::check_domain,
+    )?;
+    let admin = ask_text(
+        args,
+        "Nick admina Blop:",
+        "dostaje uprawnienia operatora na serwerach gry",
+        args.admin.as_ref(),
+        Some("blopadmin"),
+        config::check_admin,
+    )?;
+    let key = ask_text(
+        args,
+        "Klucz publiczny katalogu:",
+        "na maszynie z usługami: blopctl status → „klucz katalogu”",
+        args.catalog_key.as_ref(),
+        None,
+        check_key,
+    )?;
+    let mut cfg = Config::new(&domain, &admin);
+    cfg.role = vec!["game".into()];
+    cfg.catalog_key = Some(key);
+    cfg.backup.daily = !args.no_daily_backup;
+    if let Some(k) = args.keep {
+        cfg.backup.keep = k;
+    }
+    cfg.validate()?;
+
+    ui::step(&format!(
+        "sprawdzam katalog paczek na https://packs.{domain}…"
+    ));
+    let catalog = game::Source::new(&cfg, paths)?.catalog().context(
+        "nie mogę pobrać podpisanego katalogu — sprawdź domenę i klucz (blopctl status na maszynie z usługami)",
+    )?;
+    ui::ok(&format!(
+        "katalog podpisany tym kluczem, paczki: {}",
+        catalog
+            .packs
+            .iter()
+            .map(|p| p.id.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    ));
+
+    ui::heading("Podsumowanie");
+    println!("  rola:     tylko serwery gry");
+    println!("  usługi:   https://auth.{domain}, https://packs.{domain}");
+    println!("  admin:    {admin} (operator na serwerach gry)");
+    println!(
+        "  kopie:    światy {}",
+        if cfg.backup.daily {
+            "codziennie o 4:00"
+        } else {
+            "ręcznie"
+        }
+    );
+    if !ui::confirm("Instalować?", true, args.yes || !interactive(args)) {
+        bail!("przerwano — nic nie zmieniono");
+    }
+    ensure_docker(paths, args)?;
+    cfg.save(paths)?;
+    render::apply_files(&cfg, paths)?;
+    service::install_units(&cfg, paths)?;
+    if !paths.sandbox {
+        crate::install_extras(paths);
+    }
+    if !args.no_pull {
+        ui::step("pobieram obrazy…");
+        docker::pull(paths)?;
+    }
+    service::start_all(paths)?;
+    ui::heading("Gotowe");
+    println!(
+        "  Dalej: sudo blopctl game add <paczka>   (paczki: {})",
+        catalog
+            .packs
+            .iter()
+            .map(|p| p.id.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    println!("         blopctl status | doctor");
     Ok(())
 }
 

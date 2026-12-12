@@ -124,6 +124,21 @@ export class Pack {
     return false;
   }
 
+  /** Replaces the [server] table (game server address shown in the launcher); keeps auto_connect. */
+  setServer(host: string, port?: number) {
+    const autoConnect = this.data.server?.auto_connect;
+    const lines = this.text.split("\n");
+    const start = lines.findIndex((l) => /^\s*\[server\]\s*$/.test(l));
+    if (start >= 0) {
+      let end = start + 1;
+      while (end < lines.length && !/^\s*\[/.test(lines[end])) end++;
+      while (end > start + 1 && /^\s*(#.*)?$/.test(lines[end - 1])) end--; // trailing comments belong to the next block
+      lines.splice(start, end - start);
+    }
+    const block = [`[server]`, `host = ${tomlInline(host)}`, ...(port && port !== 25565 ? [`port = ${port}`] : []), ...(autoConnect !== undefined ? [`auto_connect = ${autoConnect}`] : [])];
+    this.text = `${lines.join("\n").replace(/\s*$/, "\n")}\n${block.join("\n")}\n`;
+  }
+
   /** Sets `version = "…"` inside the [pack] table only. */
   setVersion(version: string) {
     const lines = this.text.split("\n");

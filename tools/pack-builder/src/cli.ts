@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { Command, Option } from "commander";
 import { addAnnouncement, readAnnouncements, removeAnnouncement, republish } from "./announce.ts";
-import { add, init, keygen, remove, update } from "./commands.ts";
+import { add, init, keygen, remove, setServer, update } from "./commands.ts";
 import { loadConfig } from "./config.ts";
 import { release } from "./release.ts";
 import { Schemas } from "./schema.ts";
@@ -68,6 +68,14 @@ program
   .command("remove <id> <ref>")
   .description("remove a mod by key (e.g. sodium, modrinth:sodium, direct:files/x.jar)")
   .action((id, ref) => log(`removed ${remove(cfg, schemas(), id, ref)}`));
+
+program
+  .command("set-server <id> <address>")
+  .description("game server address shown in the launcher (host or host:port); publish with release")
+  .action((id, address) => {
+    const s = setServer(cfg, schemas(), id, address);
+    log(`server ${s.host}${s.port ? `:${s.port}` : ""} set in pack.toml; publish with: pack-builder release ${id}`);
+  });
 
 program
   .command("update <id> [mods...]")

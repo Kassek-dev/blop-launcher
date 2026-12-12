@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use crate::config::{Config, Mode};
 use crate::paths::Paths;
-use crate::{backup, docker, fsx, net, release, service, ui};
+use crate::{backup, docker, fsx, game, net, release, service, ui};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
@@ -59,7 +59,7 @@ impl Report {
     }
 }
 
-pub fn containers(paths: &Paths, r: &mut Report) {
+pub fn containers(cfg: &Config, paths: &Paths, r: &mut Report) {
     if let Err(e) = docker::check() {
         r.fail(
             format!("Docker: {e:#}"),
@@ -77,7 +77,54 @@ pub fn containers(paths: &Paths, r: &mut Report) {
             return;
         }
     };
-    for svc in docker::SERVICES {
+    let services: &[&str] = if cfg.has_services() {
+        &docker::SERVICES
+    } else {
+        &[]
+    };
+    for g in &cfg.games {
+        let svc = game::service(&g.pack);
+        let st = game::State::load(paths, &g.pack).unwrap_or_default();
+        if let Some(v) = &st.failed {
+            r.fail(
+                format!("{svc}: wersja paczki {v} nie wstała — serwer wyłączony"),
+                format!(
+                    "blopctl game logs {} — po naprawie: blopctl game start {}",
+                    g.pack, g.pack
+                ),
+            );
+            continue;
+        }
+        if st.runtime.is_none() {
+            r.warn(
+                format!("{svc}: jeszcze nie zainstalowany"),
+                format!("blopctl game update {}", g.pack),
+            );
+            continue;
+        }
+        match ps.iter().find(|c| c.service == svc) {
+            Some(c) if c.state == "running" && c.health == "healthy" => r.ok(format!(
+                "{svc}: działa (paczka {})",
+                st.version.as_deref().unwrap_or("?")
+            )),
+            Some(c) if c.state == "running" && c.health != "unhealthy" => r.warn(
+                format!("{svc}: uruchamia się"),
+                format!("blopctl game logs {} -f", g.pack),
+            ),
+            Some(c) => r.fail(
+                format!("{svc}: {} {}", c.state, c.health),
+                format!(
+                    "blopctl game logs {} — potem blopctl game start {}",
+                    g.pack, g.pack
+                ),
+            ),
+            None => r.fail(
+                format!("{svc}: nie uruchomiony"),
+                format!("blopctl game start {}", g.pack),
+            ),
+        }
+    }
+    for &svc in services {
         match ps.iter().find(|c| c.service == svc) {
             Some(c) if c.state == "running" && c.health != "unhealthy" => {
                 let h = if c.health.is_empty() {
@@ -333,27 +380,92 @@ fn version(cfg: &Config, paths: &Paths, r: &mut Report) {
     }
 }
 
+/// Game-only machine: the services machine must serve a correctly signed catalog and the auth API.
+fn remote_services(cfg: &Config, paths: &Paths, r: &mut Report) {
+    match game::Source::new(cfg, paths).and_then(|mut s| s.catalog()) {
+        Ok(c) => r.ok(format!(
+            "katalog paczek https://packs.{}: podpis zgodny, paczek: {}",
+            cfg.domain,
+            c.packs.len()
+        )),
+        Err(e) => r.fail(
+            format!("katalog paczek: {e:#}"),
+            "sprawdź na maszynie z usługami: blopctl doctor; klucz tutaj: blopctl config get catalog_key",
+        ),
+    }
+    let url = format!("https://auth.{}/authlib-injector", cfg.domain);
+    match net::client().and_then(|c| Ok(c.get(&url).timeout(Duration::from_secs(15)).send()?)) {
+        Ok(resp) if resp.status().is_success() => {
+            r.ok(format!("{url} — logowanie graczy na serwer gry"))
+        }
+        Ok(resp) => r.fail(
+            format!("{url} → {}", resp.status()),
+            "blopctl doctor na maszynie z usługami",
+        ),
+        Err(e) => r.fail(
+            format!("{url} niedostępny: {e:#}"),
+            "bez tego gracze nie wejdą na serwer gry (DNS, zapora)",
+        ),
+    }
+}
+
+fn world_backups(cfg: &Config, paths: &Paths, r: &mut Report) {
+    for g in &cfg.games {
+        if !paths.game(&g.pack).join("data/world").is_dir() {
+            continue;
+        }
+        match game::world_backups(paths, &g.pack).first() {
+            None => r.warn(
+                format!("świat {}: brak kopii", g.pack),
+                format!("blopctl game backup {}", g.pack),
+            ),
+            Some((_, when, _)) => {
+                let hours = SystemTime::now()
+                    .duration_since(*when)
+                    .unwrap_or_default()
+                    .as_secs()
+                    / 3600;
+                if cfg.backup.daily && hours > 36 {
+                    r.warn(
+                        format!("świat {}: ostatnia kopia {hours} h temu", g.pack),
+                        "systemctl status blop-backup.timer",
+                    )
+                } else {
+                    r.ok(format!("świat {}: kopia {hours} h temu", g.pack))
+                }
+            }
+        }
+    }
+}
+
 pub fn doctor(cfg: &Config, paths: &Paths) -> Report {
     let mut r = Report::default();
     ui::heading("Usługi");
-    containers(paths, &mut r);
+    containers(cfg, paths, &mut r);
     r.print();
     let mut sections = vec![];
-    for (title, f) in [
-        (
-            "Sieć",
-            (|c: &Config, p: &Paths, r: &mut Report| {
-                dns(c, r);
-                https(c, p, r);
-            }) as fn(&Config, &Paths, &mut Report),
-        ),
-        ("Dane i kopie", |c, p, r| {
+    type Check = fn(&Config, &Paths, &mut Report);
+    let mut checks: Vec<(&str, Check)> = vec![];
+    if cfg.has_services() {
+        checks.push(("Sieć", |c, p, r| {
+            dns(c, r);
+            https(c, p, r);
+        }));
+        checks.push(("Dane i kopie", |c, p, r| {
             disk(p, r);
             backups(c, p, r);
             secrets(p, r);
-        }),
-        ("Wersja", |c, p, r| version(c, p, r)),
-    ] {
+            world_backups(c, p, r);
+        }));
+    } else {
+        checks.push(("Usługi Blop", remote_services));
+        checks.push(("Dane i kopie", |c, p, r| {
+            disk(p, r);
+            world_backups(c, p, r);
+        }));
+    }
+    checks.push(("Wersja", version));
+    for (title, f) in checks {
         ui::heading(title);
         let mut part = Report::default();
         f(cfg, paths, &mut part);
@@ -378,9 +490,25 @@ pub fn status(cfg: &Config, paths: &Paths) -> Result<()> {
         ui::warn(&format!("dostępna wersja {v}: blopctl update"));
     }
     let mut r = Report::default();
-    containers(paths, &mut r);
+    containers(cfg, paths, &mut r);
     ui::heading("Usługi");
     r.print();
+    if !cfg.games.is_empty() {
+        ui::heading("Serwery gry");
+        for g in &cfg.games {
+            game::print_status(cfg, paths, g);
+        }
+    }
+    if !cfg.has_services() {
+        println!(
+            "\n{}",
+            ui::dim(&format!(
+                "usługi Blop: {} — szczegóły: blopctl doctor",
+                cfg.domain
+            ))
+        );
+        return Ok(());
+    }
     ui::heading("Adresy");
     for (sub, what) in [
         ("auth", "konta i logowanie"),
@@ -409,6 +537,19 @@ pub fn status(cfg: &Config, paths: &Paths) -> Result<()> {
         })
         .unwrap_or(0);
     println!("  paczki: {packs}");
+    if let Some(key) = std::fs::read_to_string(paths.catalog_pubkey())
+        .ok()
+        .and_then(|t| {
+            t.lines()
+                .find(|l| !l.starts_with('#') && !l.trim().is_empty())
+                .map(|l| l.trim().to_string())
+        })
+    {
+        println!(
+            "  klucz katalogu: {key}  {}",
+            ui::dim("(serwer gry na innej maszynie: blopctl setup --role game)")
+        );
+    }
     match backup::list(paths).first() {
         Some((f, _, _)) => println!(
             "  ostatnia kopia: {}",

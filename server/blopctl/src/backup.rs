@@ -266,7 +266,7 @@ pub fn unpack(cfg: &Config, paths: &Paths, file: &Path) -> Result<()> {
 }
 
 /// Give a restored tree to the containers' app user; lchown never follows a link (and the archive had none).
-fn chown_tree(dir: &Path, uid: u32) -> Result<()> {
+pub fn chown_tree(dir: &Path, uid: u32) -> Result<()> {
     if !fsx::is_root() {
         return Ok(());
     }

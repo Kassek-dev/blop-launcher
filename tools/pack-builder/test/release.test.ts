@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { addAnnouncement, readAnnouncements, readCatalog, removeAnnouncement, republish } from "../src/announce.ts";
-import { add, init, keygen, remove } from "../src/commands.ts";
+import { add, init, keygen, remove, setServer } from "../src/commands.ts";
 import { type Config, loadConfig } from "../src/config.ts";
 import { Pack } from "../src/pack.ts";
 import { release } from "../src/release.ts";
@@ -112,6 +112,15 @@ describe("release flow", () => {
     expect(m.serverFiles.map((f: { name: string }) => f.name)).toEqual(["Server Only", "Server Lib", "Lithium"]);
     expect(m.serverOverrides).toEqual([expect.objectContaining({ path: "config/srv.toml", policy: "always", url: "https://packs.test/packs/demo/1.0.0/server-overrides/config/srv.toml" })]);
     expect(verifyPublic(cfg, schemas)).toEqual([]);
+  });
+
+  it("set-server writes the [server] table (replacing an old one) and keeps the file valid", () => {
+    setServer(cfg, schemas, "demo", "mc.example.com:25566");
+    setServer(cfg, schemas, "demo", "MC.example.com");
+    const p = new Pack(cfg.srcDir, "demo");
+    expect(p.data.server).toEqual({ host: "mc.example.com" });
+    expect(p.text.match(/^\[server\]/gm)?.length).toBe(1);
+    expect(() => setServer(cfg, schemas, "demo", "https://x")).toThrow(/host/);
   });
 
   it("second release: changelog from the lockfile diff, serial and version bumped", async () => {

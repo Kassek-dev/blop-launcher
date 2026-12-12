@@ -167,6 +167,18 @@ export function remove(cfg: Config, schemas: Schemas, id: string, ref: string) {
   return key;
 }
 
+/** `set-server <id> <host[:port]>` — address of the pack's game server (launcher: status + connect). */
+export function setServer(cfg: Config, schemas: Schemas, id: string, address: string) {
+  const m = address.match(/^([a-z0-9.-]+)(?::(\d{1,5}))?$/i);
+  if (!m) throw new PbError(`expected host or host:port, got "${address}"`);
+  const port = m[2] ? Number(m[2]) : undefined;
+  if (port !== undefined && (port < 1 || port > 65535)) throw new PbError(`bad port ${port}`);
+  const pack = new Pack(cfg.srcDir, id, schemas);
+  pack.setServer(m[1].toLowerCase(), port);
+  pack.save(schemas);
+  return pack.data.server!;
+}
+
 /** Re-resolves "latest" for the given keys (or all) and writes the lockfile; does not publish. */
 export async function update(cfg: Config, schemas: Schemas, id: string, keys: string[] | "all", opts: ResolveOptions = {}) {
   const pack = new Pack(cfg.srcDir, id, schemas);

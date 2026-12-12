@@ -87,6 +87,19 @@ impl Paths {
         self.under("etc/systemd/system")
     }
     /// Cached result of the last update check (status shows it without asking GitHub every time).
+    /// Game servers (ADR-0012): `game/<pack>/{data,state.json,staging}`, shared `.authlib`, `.trust`.
+    pub fn games(&self) -> PathBuf {
+        self.lib().join("game")
+    }
+    pub fn game(&self, pack: &str) -> PathBuf {
+        self.games().join(pack)
+    }
+    pub fn game_backups(&self, pack: &str) -> PathBuf {
+        self.backups().join("game").join(pack)
+    }
+    pub fn public(&self) -> PathBuf {
+        self.lib().join("public")
+    }
     pub fn update_cache(&self) -> PathBuf {
         self.lib().join(".update-check.json")
     }

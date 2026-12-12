@@ -6,6 +6,7 @@ mod docker;
 mod doctor;
 mod drasl;
 mod fsx;
+mod game;
 mod net;
 mod paths;
 mod release;
@@ -88,6 +89,9 @@ enum Cmd {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// Serwery gry Minecraft dla paczek (rola game) — blopctl game --help
+    #[command(subcommand)]
+    Game(GameCmd),
     /// Zgłoszenia awarii z launcherów (ostatnie N)
     Reports {
         #[arg(default_value_t = 20)]
@@ -190,6 +194,126 @@ enum AdminCmd {
 }
 
 #[derive(Subcommand)]
+enum GameCmd {
+    /// Nowy serwer gry dla wydanej paczki: instaluje mody i uruchamia
+    Add {
+        pack: String,
+        /// Port gry (domyślnie pierwszy wolny od 25565)
+        #[arg(long)]
+        port: Option<u16>,
+        /// Pamięć serwera, np. 6G (domyślnie propozycja wg paczki i maszyny)
+        #[arg(long)]
+        memory: Option<String>,
+        /// Adres dla graczy, np. mc.bloppo.pl albo mc.bloppo.pl:25566
+        #[arg(long)]
+        address: Option<String>,
+        /// Akceptuję EULA Minecrafta: https://aka.ms/MinecraftEULA
+        #[arg(long)]
+        accept_eula: bool,
+        #[arg(short, long)]
+        yes: bool,
+    },
+    /// Serwery gry na tej maszynie
+    List,
+    /// Stan: wersja paczki, gracze, TPS, RAM, rozmiar świata, kopie
+    Status { pack: Option<String> },
+    /// Uruchom serwer (także po nieudanej aktualizacji, gdy już naprawione)
+    Start { pack: String },
+    /// Zatrzymaj serwer (gdy ktoś gra — odliczanie 5 min na czacie)
+    Stop {
+        pack: String,
+        /// Bez odliczania
+        #[arg(long)]
+        now: bool,
+    },
+    /// Uruchom ponownie (gdy ktoś gra — odliczanie)
+    Restart {
+        pack: String,
+        #[arg(long)]
+        now: bool,
+    },
+    /// Logi serwera gry
+    Logs {
+        pack: String,
+        #[arg(short, long)]
+        follow: bool,
+        #[arg(short = 'n', long, default_value_t = 100)]
+        lines: u32,
+    },
+    /// Konsola serwera (komendy na żywo, RCON); wyjście: Ctrl+D
+    Console { pack: String },
+    /// Komunikat na czacie
+    Say {
+        pack: String,
+        #[arg(required = true, trailing_var_arg = true)]
+        text: Vec<String>,
+    },
+    /// Nadaj uprawnienia operatora (admin Blop ma je zawsze)
+    Op { pack: String, name: String },
+    /// Odbierz uprawnienia operatora
+    Deop { pack: String, name: String },
+    /// Whitelista: on = wchodzą tylko dopuszczeni (game allow) i operatorzy
+    Whitelist {
+        pack: String,
+        #[arg(value_parser = ["on", "off"])]
+        state: String,
+    },
+    /// Dopuść gracza (whitelista)
+    Allow { pack: String, name: String },
+    /// Usuń gracza z whitelisty
+    Deny { pack: String, name: String },
+    /// Ustawienia: bez klucza — lista; z wartością — zmiana i restart (np. difficulty hard, memory 8G, motd "…")
+    Config {
+        pack: String,
+        key: Option<String>,
+        /// Pusta wartość ("") usuwa ustawienie gry
+        value: Option<String>,
+        /// Restart bez odliczania
+        #[arg(long)]
+        now: bool,
+    },
+    /// Zaktualizuj do najnowszej wersji paczki teraz (zwykle robi to sam co 2 min)
+    Update {
+        /// Paczka (domyślnie wszystkie serwery)
+        pack: Option<String>,
+        #[arg(long)]
+        now: bool,
+        /// Zainstaluj ponownie, także wersję oznaczoną jako nieudana
+        #[arg(long)]
+        force: bool,
+    },
+    /// Sprawdź nowe wersje paczek i zaktualizuj (timer blop-game-watch)
+    #[command(hide = true)]
+    Watch {
+        #[arg(long)]
+        quiet: bool,
+    },
+    /// Kopia świata teraz (albo --list)
+    Backup {
+        pack: String,
+        #[arg(long)]
+        list: bool,
+    },
+    /// Przywróć świat z kopii (domyślnie najnowszej)
+    Restore {
+        pack: String,
+        file: Option<PathBuf>,
+        #[arg(short, long)]
+        yes: bool,
+    },
+    /// Wygeneruj teren w promieniu N bloków od spawnu (mod Chunky w paczce: pack add <id> modrinth:chunky --server-only)
+    Pregen { pack: String, radius: u32 },
+    /// Usuń serwer gry (świat zostaje, chyba że --purge)
+    Remove {
+        pack: String,
+        #[arg(long)]
+        purge: bool,
+        #[arg(short, long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum BackupCmd {
     /// Lista kopii
     List,
@@ -201,7 +325,7 @@ enum ConfigCmd {
     Show,
     /// Odczytaj jedno ustawienie
     Get { key: String },
-    /// Zmień ustawienie i zastosuj (np. backup.remote, backup.keep, backup.daily, network.mode, network.listen, updates.check)
+    /// Zmień ustawienie i zastosuj (np. backup.remote, backup.keep, backup.daily, network.mode, network.listen, updates.check, role)
     Set { key: String, value: String },
     /// Wygeneruj pliki usług z blop.toml i zastosuj (po ręcznej edycji)
     Apply {
@@ -327,12 +451,32 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
             ui::ok(&format!("zalogowano jako {}", cfg.admin));
         }
         Cmd::Pack { args } => {
+            if !cfg.has_services() {
+                bail!(
+                    "paczki są na maszynie z usługami Blop ({}) — tam: blopctl pack …",
+                    cfg.domain
+                );
+            }
             if args.is_empty() || args.iter().any(|a| a == "-h") {
                 docker::run_pack_builder(paths, &["--help".to_string()])?;
             } else {
                 docker::run_pack_builder(paths, &args)?;
+                // A release on this machine updates its game server right away instead of at the next watch.
+                if args.first().map(String::as_str) == Some("release")
+                    && let Some(pack) = args.get(1)
+                    && cfg.games.iter().any(|g| &g.pack == pack)
+                {
+                    if service::trigger_game_watch(paths) {
+                        ui::ok(&format!(
+                            "serwer gry {pack} aktualizuje się w tle (odliczanie, gdy ktoś gra): blopctl game status {pack}"
+                        ));
+                    } else {
+                        ui::hint(&format!("serwer gry {pack}: blopctl game update {pack}"));
+                    }
+                }
             }
         }
+        Cmd::Game(c) => game_cmd(cfg, paths, c)?,
         Cmd::Announce { args } => {
             let mut all = vec!["announce".to_string()];
             all.extend(if args.is_empty() {
@@ -364,12 +508,23 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
         }
         Cmd::Backup { cmd: None, quiet } => {
             need_root(paths)?;
-            let f = backup::create(&cfg, paths, quiet)?;
-            if !quiet {
-                ui::ok(&format!("kopia: {}", f.display()));
-                ui::hint(
-                    "zawiera klucz podpisu katalogu i konta — trzymaj kopię także poza tym serwerem",
-                );
+            if cfg.has_services() {
+                let f = backup::create(&cfg, paths, quiet)?;
+                if !quiet {
+                    ui::ok(&format!("kopia: {}", f.display()));
+                    ui::hint(
+                        "zawiera klucz podpisu katalogu i konta — trzymaj kopię także poza tym serwerem",
+                    );
+                }
+            }
+            let mut errors = vec![];
+            for g in &cfg.games {
+                if let Err(e) = game::backup_world(&cfg, paths, &g.pack, quiet) {
+                    errors.push(format!("świat {}: {e:#}", g.pack));
+                }
+            }
+            if !errors.is_empty() {
+                bail!("{}", errors.join("\n"));
             }
         }
         Cmd::Restore { file, yes } => {
@@ -409,6 +564,580 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
+    use game::{Outcome, UpdateOpts};
+    if !cfg.has_game() {
+        bail!(
+            "ta maszyna nie ma roli serwera gry — włącz ją: blopctl config set role {}",
+            if cfg.has_services() {
+                "services,game"
+            } else {
+                "game"
+            }
+        );
+    }
+    let running = |pack: &str| game::is_running(paths, pack);
+    let save = |cfg: &Config| -> Result<()> {
+        cfg.save(paths)?;
+        render::apply_files(cfg, paths)
+    };
+    match c {
+        GameCmd::List => {
+            if cfg.games.is_empty() {
+                println!("brak serwerów gry (blopctl game add <paczka>)");
+            }
+            for g in &cfg.games {
+                let st = game::State::load(paths, &g.pack).unwrap_or_default();
+                let state = match game::container(paths, &g.pack) {
+                    Some(c) if c.state == "running" => ui::green("działa"),
+                    Some(c) => ui::red(&c.state),
+                    None => ui::yellow("zatrzymany"),
+                };
+                println!(
+                    "{:<16} {}  port {:<5}  paczka {}{}",
+                    g.pack,
+                    state,
+                    g.port,
+                    st.version.as_deref().unwrap_or("—"),
+                    if st.failed.is_some() {
+                        ui::red("  (nieudana aktualizacja)")
+                    } else {
+                        String::new()
+                    }
+                );
+            }
+        }
+        GameCmd::Status { pack } => {
+            let list: Vec<_> = match &pack {
+                Some(p) => vec![cfg.game(p)?.clone()],
+                None => cfg.games.clone(),
+            };
+            if list.is_empty() {
+                println!("brak serwerów gry (blopctl game add <paczka>)");
+            }
+            for (i, g) in list.iter().enumerate() {
+                if i > 0 {
+                    println!();
+                }
+                game::print_status(&cfg, paths, g);
+            }
+        }
+        GameCmd::Add {
+            pack,
+            port,
+            memory,
+            address,
+            accept_eula,
+            yes,
+        } => {
+            need_root(paths)?;
+            config::check_pack_id(&pack)?;
+            if cfg.games.iter().any(|g| g.pack == pack) {
+                bail!("serwer gry dla {pack} już jest (blopctl game status {pack})");
+            }
+            let mut src = game::Source::new(&cfg, paths)?;
+            let catalog = src.catalog()?;
+            let Some(entry) = catalog.packs.iter().find(|e| e.id == pack) else {
+                let known = catalog
+                    .packs
+                    .iter()
+                    .map(|e| e.id.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                bail!(
+                    "paczki \"{pack}\" nie ma w katalogu (są: {known}) — najpierw: blopctl pack release {pack}"
+                );
+            };
+            let (manifest, _) = src.manifest(entry)?;
+            println!(
+                "{} {} {} (Minecraft {}, {:?})",
+                ui::bold("Serwer gry dla paczki"),
+                entry.name,
+                entry.version,
+                manifest.minecraft,
+                manifest.loader.kind
+            );
+            if !accept_eula
+                && !ui::confirm(
+                    "Uruchomienie serwera Minecraft wymaga akceptacji EULA (https://aka.ms/MinecraftEULA). Akceptujesz?",
+                    false,
+                    false,
+                )
+            {
+                bail!("bez akceptacji EULA serwer gry nie ruszy (--accept-eula)");
+            }
+            let port = port.unwrap_or_else(|| game::free_port(&cfg));
+            let proposal = game::propose_memory(manifest.memory.recommended_mb);
+            let memory = match memory {
+                Some(m) => m,
+                None if !yes && std::io::IsTerminal::is_terminal(&std::io::stdin()) => inquire::Text::new("Pamięć serwera:")
+                    .with_default(&proposal)
+                    .with_help_message("np. 6G — paczka zaleca graczom więcej niż minimum; serwer potrzebuje zwykle +1 GB")
+                    .prompt()?
+                    .trim()
+                    .to_string(),
+                None => proposal,
+            };
+            config::check_memory(&memory)?;
+            if let Some(total) = game::total_memory_mb() {
+                let used: u64 = cfg
+                    .games
+                    .iter()
+                    .filter_map(|g| config::memory_mb(&g.memory))
+                    .sum::<u64>()
+                    + config::memory_mb(&memory).unwrap_or(0)
+                    + if cfg.has_services() { 1024 } else { 0 };
+                if used + 512 > total {
+                    ui::warn(&format!(
+                        "serwery gry{} potrzebują ok. {} GB, a maszyna ma {} GB — możliwe braki pamięci",
+                        if cfg.has_services() {
+                            " i usługi Blop"
+                        } else {
+                            ""
+                        },
+                        used.div_ceil(1024),
+                        total / 1024
+                    ));
+                }
+            }
+            let default_address = if port == 25565 {
+                cfg.domain.clone()
+            } else {
+                format!("{}:{port}", cfg.domain)
+            };
+            let address = address.or_else(|| cfg.has_services().then_some(default_address));
+            cfg.games.push(config::GameServer {
+                pack: pack.clone(),
+                port,
+                memory,
+                address: address.clone(),
+                whitelist: false,
+                allow: vec![],
+                ops: vec![],
+                properties: Default::default(),
+            });
+            save(&cfg)?;
+            service::install_units(&cfg, paths)?;
+            let _lock = game::Lock::take(paths, true)?;
+            let o = UpdateOpts {
+                now: true,
+                ..Default::default()
+            };
+            game::update(&cfg, paths, &pack, &mut src, &catalog, o)?;
+            ui::ok(&format!("serwer gry {pack} działa na porcie {port}"));
+            match (&address, cfg.has_services()) {
+                (Some(a), true) => {
+                    docker::run_pack_builder(
+                        paths,
+                        &["set-server".into(), pack.clone(), a.clone()],
+                    )?;
+                    ui::hint(&format!(
+                        "adres {a} trafi do launcherów z następnym wydaniem: blopctl pack release {pack}"
+                    ));
+                }
+                (a, _) => ui::hint(&format!(
+                    "na maszynie z usługami Blop ustaw adres dla launcherów: blopctl pack set-server {pack} {} && blopctl pack release {pack}",
+                    a.clone()
+                        .unwrap_or_else(|| format!("<adres-tej-maszyny>:{port}"))
+                )),
+            }
+            ui::hint(&format!(
+                "port {port}/tcp musi być otwarty z internetu (zapora, przekierowanie na routerze)"
+            ));
+        }
+        GameCmd::Start { pack } => {
+            need_root(paths)?;
+            cfg.game(&pack)?;
+            let mut st = game::State::load(paths, &pack).unwrap_or_default();
+            if st.runtime.is_none() {
+                bail!("serwer {pack} nie jest jeszcze zainstalowany: blopctl game update {pack}");
+            }
+            fsx::run(docker::compose(paths).args(["up", "-d", &game::service(&pack)]))?;
+            game::wait_healthy(paths, &pack, std::time::Duration::from_secs(600), false)?;
+            if st.failed.take().is_some() {
+                st.save(paths, &pack)?;
+            }
+            game::reconcile(&cfg, paths, cfg.game(&pack)?);
+            ui::ok(&format!("{pack} działa"));
+        }
+        GameCmd::Stop { pack, now } => {
+            need_root(paths)?;
+            cfg.game(&pack)?;
+            if running(&pack) && !now {
+                game::countdown(paths, &pack, "wyłączenie serwera", false);
+            }
+            docker::stop(paths, &[&game::service(&pack)])?;
+            ui::ok(&format!("{pack} zatrzymany (blopctl game start {pack})"));
+        }
+        GameCmd::Restart { pack, now } => {
+            need_root(paths)?;
+            cfg.game(&pack)?;
+            restart_game(&cfg, paths, &pack, now)?;
+            ui::ok(&format!("{pack} uruchomiony ponownie"));
+        }
+        GameCmd::Logs {
+            pack,
+            follow,
+            lines,
+        } => {
+            cfg.game(&pack)?;
+            let mut c = docker::compose(paths);
+            c.args(["logs", "--no-log-prefix", "--tail", &lines.to_string()]);
+            if follow {
+                c.arg("-f");
+            }
+            fsx::run(c.arg(game::service(&pack)))?;
+        }
+        GameCmd::Console { pack } => {
+            cfg.game(&pack)?;
+            if !running(&pack) {
+                bail!("{pack} nie działa (blopctl game start {pack})");
+            }
+            println!(
+                "{}",
+                ui::dim("konsola serwera — komendy bez ukośnika, np. list; wyjście: Ctrl+D")
+            );
+            let status = docker::compose(paths)
+                .args(["exec", &game::service(&pack), "rcon-cli"])
+                .status()?;
+            if !status.success() {
+                bail!("konsola zakończona błędem ({status})");
+            }
+        }
+        GameCmd::Say { pack, text } => {
+            cfg.game(&pack)?;
+            let out = game::rcon(paths, &pack, &format!("say {}", text.join(" ")))?;
+            if !out.is_empty() {
+                println!("{out}");
+            }
+        }
+        GameCmd::Op { pack, name } => {
+            need_root(paths)?;
+            config::check_admin(&name)?;
+            cfg.game(&pack)?;
+            if running(&pack) {
+                let out = game::rcon(paths, &pack, &format!("op {name}"))?;
+                if out.contains("does not exist") {
+                    bail!("nie ma gracza {name} (konta Blop: blopctl user list)");
+                }
+            }
+            let admin = cfg.admin.clone();
+            let g = cfg.game_mut(&pack)?;
+            if !name.eq_ignore_ascii_case(&admin)
+                && !g.ops.iter().any(|o| o.eq_ignore_ascii_case(&name))
+            {
+                g.ops.push(name.clone());
+            }
+            save(&cfg)?;
+            ui::ok(&format!("{name} jest operatorem na {pack}"));
+        }
+        GameCmd::Deop { pack, name } => {
+            need_root(paths)?;
+            if name.eq_ignore_ascii_case(&cfg.admin) {
+                bail!("{name} to admin Blop — jest operatorem zawsze");
+            }
+            cfg.game_mut(&pack)?
+                .ops
+                .retain(|o| !o.eq_ignore_ascii_case(&name));
+            if running(&pack) {
+                game::rcon(paths, &pack, &format!("deop {name}"))?;
+            }
+            save(&cfg)?;
+            ui::ok(&format!("{name} nie jest już operatorem na {pack}"));
+        }
+        GameCmd::Whitelist { pack, state } => {
+            need_root(paths)?;
+            let on = state == "on";
+            cfg.game_mut(&pack)?.whitelist = on;
+            save(&cfg)?;
+            if running(&pack) {
+                game::rcon(
+                    paths,
+                    &pack,
+                    if on { "whitelist on" } else { "whitelist off" },
+                )?;
+                game::reconcile(&cfg, paths, cfg.game(&pack)?);
+            }
+            if on {
+                ui::ok(&format!(
+                    "whitelista na {pack} włączona — dopuść graczy: blopctl game allow {pack} <nick>"
+                ));
+            } else {
+                ui::ok(&format!(
+                    "whitelista na {pack} wyłączona — wejdzie każdy z kontem Blop"
+                ));
+            }
+        }
+        GameCmd::Allow { pack, name } => {
+            need_root(paths)?;
+            config::check_admin(&name)?;
+            cfg.game(&pack)?;
+            if running(&pack) {
+                let out = game::rcon(paths, &pack, &format!("whitelist add {name}"))?;
+                if out.contains("does not exist") {
+                    bail!("nie ma gracza {name} (konta Blop: blopctl user list)");
+                }
+            }
+            let g = cfg.game_mut(&pack)?;
+            if !g.allow.iter().any(|a| a.eq_ignore_ascii_case(&name)) {
+                g.allow.push(name.clone());
+            }
+            let whitelist = g.whitelist;
+            save(&cfg)?;
+            ui::ok(&format!("{name} dopuszczony na {pack}"));
+            if !whitelist {
+                ui::hint(&format!(
+                    "whitelista jest wyłączona (wchodzi każdy): blopctl game whitelist {pack} on"
+                ));
+            }
+        }
+        GameCmd::Deny { pack, name } => {
+            need_root(paths)?;
+            cfg.game_mut(&pack)?
+                .allow
+                .retain(|a| !a.eq_ignore_ascii_case(&name));
+            if running(&pack) {
+                game::rcon(paths, &pack, &format!("whitelist remove {name}"))?;
+            }
+            save(&cfg)?;
+            ui::ok(&format!("{name} usunięty z whitelisty {pack}"));
+        }
+        GameCmd::Config {
+            pack,
+            key,
+            value,
+            now,
+        } => {
+            let g = cfg.game(&pack)?.clone();
+            let Some(key) = key else {
+                println!(
+                    "memory = {}\nport = {}\naddress = {}\nwhitelist = {}",
+                    g.memory,
+                    g.port,
+                    g.address.as_deref().unwrap_or("—"),
+                    g.whitelist
+                );
+                for (k, _, help) in config::GAME_PROPERTIES {
+                    match g.properties.get(k) {
+                        Some(v) => println!("{k} = {v}"),
+                        None => println!("{}", ui::dim(&format!("{k} — {help}"))),
+                    }
+                }
+                return Ok(());
+            };
+            let Some(value) = value else {
+                let v = match key.as_str() {
+                    "memory" => g.memory,
+                    "port" => g.port.to_string(),
+                    "address" => g.address.unwrap_or_default(),
+                    k if config::GameServer::property_env(k).is_some() => {
+                        g.properties.get(k).cloned().unwrap_or_default()
+                    }
+                    _ => bail!("nieznane ustawienie {key} (blopctl game config {pack})"),
+                };
+                println!("{v}");
+                return Ok(());
+            };
+            need_root(paths)?;
+            {
+                let g = cfg.game_mut(&pack)?;
+                match key.as_str() {
+                    "memory" => g.memory = value.clone(),
+                    "port" => g.port = value.parse().context("port: liczba")?,
+                    "address" => g.address = (!value.is_empty()).then(|| value.clone()),
+                    k if config::GameServer::property_env(k).is_some() => {
+                        if value.is_empty() {
+                            g.properties.remove(k);
+                        } else {
+                            g.properties.insert(k.to_string(), value.clone());
+                        }
+                    }
+                    _ => bail!("nieznane ustawienie {key} (blopctl game config {pack})"),
+                }
+            }
+            cfg.validate()?;
+            save(&cfg)?;
+            ui::ok(&format!("{pack}: {key} = {value}"));
+            if key == "address" {
+                ui::hint(&format!(
+                    "dla launcherów: blopctl pack set-server {pack} {value} && blopctl pack release {pack} (na maszynie z usługami)"
+                ));
+            } else if running(&pack) {
+                if !now {
+                    game::countdown(paths, &pack, &format!("zmiana ustawień ({key})"), false);
+                }
+                fsx::run(docker::compose(paths).args(["up", "-d", &game::service(&pack)]))?;
+                game::wait_healthy(paths, &pack, std::time::Duration::from_secs(600), false)?;
+                game::reconcile(&cfg, paths, cfg.game(&pack)?);
+                ui::ok("serwer uruchomiony z nowymi ustawieniami");
+            }
+            if ["seed", "level-type"].contains(&key.as_str()) {
+                ui::hint(
+                    "ziarno i typ świata działają tylko dla nowego świata (blopctl game remove + add, albo przywróć pustą kopię)",
+                );
+            }
+        }
+        GameCmd::Update { pack, now, force } => {
+            need_root(paths)?;
+            let packs: Vec<String> = match pack {
+                Some(p) => vec![cfg.game(&p)?.pack.clone()],
+                None => cfg.games.iter().map(|g| g.pack.clone()).collect(),
+            };
+            let _lock = game::Lock::take(paths, true)?;
+            let mut src = game::Source::new(&cfg, paths)?;
+            let catalog = src.catalog()?;
+            for p in packs {
+                match game::update(
+                    &cfg,
+                    paths,
+                    &p,
+                    &mut src,
+                    &catalog,
+                    UpdateOpts {
+                        now,
+                        force,
+                        quiet: false,
+                    },
+                )? {
+                    Outcome::Current => ui::ok(&format!("{p}: aktualny")),
+                    Outcome::SkippedFailed(v) => ui::warn(&format!(
+                        "{p}: wersja {v} nie wstała wcześniej — po naprawie: blopctl game start {p} albo blopctl game update {p} --force"
+                    )),
+                    Outcome::Updated { from, to } => {
+                        ui::ok(&format!("{p}: {} → {to}", from.as_deref().unwrap_or("—")))
+                    }
+                }
+            }
+        }
+        GameCmd::Watch { quiet } => {
+            need_root(paths)?;
+            game::watch(&cfg, paths, quiet)?;
+        }
+        GameCmd::Backup { pack, list } => {
+            cfg.game(&pack)?;
+            if list {
+                let l = game::world_backups(paths, &pack);
+                if l.is_empty() {
+                    println!("brak kopii świata {pack}");
+                }
+                for (f, when, size) in l {
+                    let when: chrono::DateTime<chrono::Local> = when.into();
+                    println!(
+                        "{}  {:>8.1} MB  {}",
+                        when.format("%Y-%m-%d %H:%M"),
+                        size as f64 / 1048576.0,
+                        f.display()
+                    );
+                }
+                return Ok(());
+            }
+            need_root(paths)?;
+            if game::backup_world(&cfg, paths, &pack, false)?.is_none() {
+                println!("{pack}: świat jeszcze nie istnieje");
+            }
+        }
+        GameCmd::Restore { pack, file, yes } => {
+            need_root(paths)?;
+            cfg.game(&pack)?;
+            let file = match file {
+                Some(f) => f
+                    .canonicalize()
+                    .with_context(|| format!("nie ma pliku {}", f.display()))?,
+                None => game::world_backups(paths, &pack)
+                    .into_iter()
+                    .next()
+                    .map(|b| b.0)
+                    .ok_or_else(|| anyhow::anyhow!("brak kopii świata {pack}"))?,
+            };
+            ui::warn(&format!(
+                "świat {pack} zostanie zastąpiony kopią {} (obecny zostanie odłożony obok)",
+                file.display()
+            ));
+            if !ui::confirm("Przywrócić?", false, yes) {
+                bail!("przerwano");
+            }
+            game::restore_world(&cfg, paths, &pack, &file)?;
+            ui::ok(&format!("świat {pack} przywrócony"));
+        }
+        GameCmd::Pregen { pack, radius } => {
+            cfg.game(&pack)?;
+            let st = game::State::load(paths, &pack).unwrap_or_default();
+            if !st
+                .files
+                .keys()
+                .any(|p| p.starts_with("mods/") && p.to_lowercase().contains("chunky"))
+            {
+                bail!(
+                    "w paczce {pack} nie ma moda Chunky — dodaj go tylko dla serwera: blopctl pack add {pack} modrinth:chunky --server-only && blopctl pack release {pack}"
+                );
+            }
+            if !running(&pack) {
+                bail!("{pack} nie działa (blopctl game start {pack})");
+            }
+            for cmd in [
+                format!("chunky radius {radius}"),
+                "chunky start".to_string(),
+            ] {
+                let out = game::rcon(paths, &pack, &cmd)?;
+                if !out.is_empty() {
+                    println!("{out}");
+                }
+            }
+            ui::ok(&format!(
+                "generowanie terenu w promieniu {radius} bloków ruszyło"
+            ));
+            ui::hint(&format!(
+                "postęp: blopctl game logs {pack} -f; zatrzymanie: blopctl game console {pack} → chunky cancel"
+            ));
+        }
+        GameCmd::Remove { pack, purge, yes } => {
+            need_root(paths)?;
+            cfg.game(&pack)?;
+            let what = if purge {
+                "serwer, świat i kopie świata"
+            } else {
+                "serwer (świat zostaje na dysku)"
+            };
+            if !ui::confirm(&format!("Usunąć {what} {pack}?"), false, yes) {
+                bail!("przerwano");
+            }
+            if running(&pack) {
+                let _ = game::rcon(paths, &pack, "say [Blop] Serwer jest wyłączany");
+            }
+            let _ =
+                fsx::run(docker::compose(paths).args(["rm", "-s", "-f", &game::service(&pack)]));
+            cfg.games.retain(|g| g.pack != pack);
+            save(&cfg)?;
+            if purge {
+                let _ = std::fs::remove_dir_all(paths.game(&pack));
+                let _ = std::fs::remove_dir_all(paths.game_backups(&pack));
+                ui::ok(&format!("{pack} usunięty razem ze światem"));
+            } else {
+                ui::ok(&format!(
+                    "{pack} usunięty; świat: {}",
+                    paths.game(&pack).join("data").display()
+                ));
+            }
+            if cfg.has_services() {
+                ui::hint(&format!(
+                    "adres serwera zostaje w paczce, dopóki go nie zmienisz w packs-src/{pack}/pack.toml ([server])"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn restart_game(cfg: &Config, paths: &Paths, pack: &str, now: bool) -> Result<()> {
+    if game::is_running(paths, pack) && !now {
+        game::countdown(paths, pack, "restart", false);
+    }
+    fsx::run(docker::compose(paths).args(["up", "-d", "--force-recreate", &game::service(pack)]))?;
+    game::wait_healthy(paths, pack, std::time::Duration::from_secs(600), false)?;
+    game::reconcile(cfg, paths, cfg.game(pack)?);
+    Ok(())
 }
 
 fn read_password(file: Option<&Path>, prompt: &str, confirm: bool) -> Result<String> {
@@ -556,6 +1285,7 @@ fn config_cmd(mut cfg: Config, paths: &Paths, c: ConfigCmd) -> Result<()> {
         Ok(match key {
             "domain" => cfg.domain.clone(),
             "admin" => cfg.admin.clone(),
+            "role" => cfg.role.join(","),
             "network.mode" => if cfg.network.mode == Mode::Direct {
                 "direct"
             } else {
@@ -602,6 +1332,20 @@ fn config_cmd(mut cfg: Config, paths: &Paths, c: ConfigCmd) -> Result<()> {
                 "updates.check" => cfg.updates.check = b(&value)?,
                 "images.hub" => cfg.images.hub = opt(&value),
                 "images.pack_builder" => cfg.images.pack_builder = opt(&value),
+                "role" => {
+                    let roles: Vec<String> = value
+                        .split([',', ' '])
+                        .map(str::trim)
+                        .filter(|r| !r.is_empty())
+                        .map(String::from)
+                        .collect();
+                    if roles.iter().any(|r| r == "services") != cfg.has_services() {
+                        bail!(
+                            "usług Blop (services) nie da się dodać ani zabrać w miejscu — instalacja usług: blopctl setup na czystej maszynie, przeprowadzka: backup → setup --restore"
+                        );
+                    }
+                    cfg.role = roles;
+                }
                 "domain" | "admin" => bail!(
                     "{key} zmienia adresy i konta — tego nie da się bezpiecznie przestawić w miejscu. Przeprowadzka: blopctl backup → nowy serwer: blopctl setup --restore"
                 ),

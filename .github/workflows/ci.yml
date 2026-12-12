@@ -198,10 +198,10 @@ jobs:
       - run: |
           docker build -q -f server/hub/Dockerfile -t blop-hub:ci .
           docker build -q -f tools/pack-builder/Dockerfile -t blop-pack-builder:ci .
-      - name: install.sh + setup (direct mode, *.localhost, systemd)
+      - name: install.sh + setup (services + game, direct mode, *.localhost, systemd)
         run: |
           printf 'ci-admin-pass-1\n' > /tmp/pw
-          sudo BLOP_BASE_URL="file://$PWD/rel" sh server/install.sh --yes --domain ci.localhost --admin blopadmin \
+          sudo BLOP_BASE_URL="file://$PWD/rel" sh server/install.sh --yes --role both --domain ci.localhost --admin blopadmin \
             --password-file /tmp/pw --mode direct --hub-image blop-hub:ci --pack-builder-image blop-pack-builder:ci --no-pull
           systemctl is-enabled blop.service blop-backup.timer
           test -f /etc/blop/admin.token && test "$(sudo stat -c %a /etc/blop/admin.token)" = 600
@@ -225,6 +225,35 @@ jobs:
           test "$(sudo blopctl config get backup.keep)" = 5
           curl -sk --resolve auth.ci.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://auth.ci.localhost/ | grep -q 200
           sudo blopctl doctor || true
+      - name: Game server (ADR-0012)
+        run: |
+          set -x
+          sudo blopctl status | grep -q 'klucz katalogu'
+          sudo blopctl pack release demo --no-announce
+          sudo blopctl game add demo --accept-eula --memory 1G --yes
+          sudo blopctl game list | grep -q 'demo.*działa'
+          # Healthy = authlib-injector reached auth.ci.localhost through Caddy (it stops the server otherwise).
+          ! sudo grep -q ERROR /var/lib/blop/game/demo/data/authlib-injector.log
+          sudo blopctl game op demo CiPlayer
+          sudo grep -q CiPlayer /var/lib/blop/game/demo/data/ops.json
+          sudo grep -q blopadmin /var/lib/blop/game/demo/data/ops.json
+          ! sudo blopctl game op demo NoSuchPlayer
+          sudo blopctl game say demo hello from CI
+          sudo blopctl game config demo difficulty hard --now
+          sudo grep -q '^difficulty=hard' /var/lib/blop/game/demo/data/server.properties
+          sudo blopctl game backup demo
+          sudo ls /var/backups/blop/game/demo/ | grep -q '^world-'
+          systemctl is-enabled blop-game-watch.timer
+          # New pack version with a server-only mod: the watch service installs it by itself.
+          sudo blopctl pack add demo modrinth:chunky --server-only
+          sudo blopctl pack release demo --no-announce
+          for i in $(seq 90); do sudo grep -q '"version": "0.0.2"' /var/lib/blop/game/demo/state.json && break; sleep 5; done
+          sudo blopctl game status demo
+          sudo grep -q '"version": "0.0.2"' /var/lib/blop/game/demo/state.json
+          sudo ls /var/lib/blop/game/demo/data/mods | grep -qi chunky
+          ! sudo grep -q '"failed"' /var/lib/blop/game/demo/state.json
+          sudo blopctl game pregen demo 32
+          sudo blopctl doctor || true
       - name: Backup → uninstall --purge → setup --restore
         run: |
           set -x
@@ -239,4 +268,8 @@ jobs:
           sudo test -d /var/lib/blop/packs-src/demo
           test "$(sudo blopctl config get backup.keep)" = 5
       - if: failure()
-        run: sudo blopctl logs -n 80 || true
+        run: |
+          sudo blopctl logs -n 80 || true
+          sudo blopctl game logs demo -n 120 || true
+          sudo journalctl -u blop-game-watch.service --no-pager -n 80 || true
+          sudo cat /var/lib/blop/game/demo/state.json || true

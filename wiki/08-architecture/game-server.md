@@ -156,8 +156,8 @@ Po każdym starcie `blopctl` uzgadnia listy z `blop.toml`.
 - [x] Nieudany start po aktualizacji → serwer się wyłącza, bez cofania modów (2026-12-12, ADR-0012 pkt 14).
 - [x] Raport stanu serwera gry do huba, widoczny w `blopctl status` na ServerA, ogłoszenie o restarcie z huba (2026-12-12, ADR-0012 pkt 15).
 - [ ] Raport: uwierzytelnienie serwera gry w hubie (token z `blopctl game add`/kreatora roli `game`) i endpoint — do zaprojektowania przy kroku 4.
-- [ ] Spike: `op`/`whitelist add` przez RCON dla kont Drasl (authlib-injector) bez wcześniejszego wejścia gracza.
-- [ ] Tagi obrazu itzg dla Javy 25 (MC 26.x) i przypięcie wersji obrazu.
+- [x] Spike (2026-12-12, dev-stack): `op`/`whitelist add` przez RCON znajdują konto Drasl bez wcześniejszego wejścia gracza (UUID z Drasl, v4); nieistniejący nick → „That player does not exist”; `tick query` działa (1.21.4).
+- [x] Obraz: przypięte wydanie itzg `2026.12.0-java{8,11,16,17,21,25}` — tag wg `manifest.java.major` (najbliższy ≥).
 
 ## Powiązane
 

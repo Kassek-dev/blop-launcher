@@ -2,6 +2,7 @@
 
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
 
 use crate::paths::Paths;
@@ -12,13 +13,16 @@ pub const CONFIG_VERSION: u32 = 1;
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub version: u32,
-    /// Roles of this machine: "services" (Caddy, Drasl, hub, packs); "game" comes in 0.3.0.
+    /// Roles of this machine: "services" (Caddy, Drasl, hub, packs) and/or "game" (Minecraft servers, ADR-0012).
     #[serde(default = "default_roles")]
     pub role: Vec<String>,
-    /// Serves auth.<domain>, packs.<domain>, hub.<domain>.
+    /// Serves auth.<domain>, packs.<domain>, hub.<domain> (on a game-only machine: where those services run).
     pub domain: String,
-    /// Drasl username that is a permanent admin (DefaultAdmins).
+    /// Drasl username that is a permanent admin (DefaultAdmins); operator on every game server.
     pub admin: String,
+    /// Game-only machine: the catalog's public signing key (base64), as `blopctl status` shows it on the services machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_key: Option<String>,
     #[serde(default)]
     pub network: Network,
     #[serde(default)]
@@ -27,6 +31,124 @@ pub struct Config {
     pub updates: Updates,
     #[serde(default, skip_serializing_if = "Images::is_default")]
     pub images: Images,
+    /// Game servers, one per pack (`blopctl game add`).
+    #[serde(default, rename = "game", skip_serializing_if = "Vec::is_empty")]
+    pub games: Vec<GameServer>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GameServer {
+    /// Pack id from the catalog.
+    pub pack: String,
+    pub port: u16,
+    /// Java heap, e.g. "6G".
+    pub memory: String,
+    /// What players connect to (shown in the launcher), e.g. "mc.bloppo.pl:25565".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
+    /// Only `allow` (and operators) may join.
+    #[serde(default)]
+    pub whitelist: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub allow: Vec<String>,
+    /// Operators besides the Blop admin (who always is one).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ops: Vec<String>,
+    /// Game settings (keys from [`GAME_PROPERTIES`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub properties: BTreeMap<String, String>,
+}
+
+/// `blopctl game config` keys → environment variables of the itzg/minecraft-server image (server.properties).
+pub const GAME_PROPERTIES: [(&str, &str, &str); 13] = [
+    (
+        "difficulty",
+        "DIFFICULTY",
+        "peaceful | easy | normal | hard",
+    ),
+    (
+        "mode",
+        "MODE",
+        "survival | creative | adventure | spectator",
+    ),
+    ("hardcore", "HARDCORE", "true | false"),
+    ("pvp", "PVP", "true | false"),
+    (
+        "seed",
+        "SEED",
+        "ziarno świata (działa przed utworzeniem świata)",
+    ),
+    (
+        "level-type",
+        "LEVEL_TYPE",
+        "np. minecraft:normal, minecraft:flat (przed utworzeniem świata)",
+    ),
+    ("max-players", "MAX_PLAYERS", "liczba"),
+    ("view-distance", "VIEW_DISTANCE", "chunki, np. 10"),
+    (
+        "simulation-distance",
+        "SIMULATION_DISTANCE",
+        "chunki, np. 8",
+    ),
+    ("motd", "MOTD", "opis na liście serwerów"),
+    (
+        "spawn-protection",
+        "SPAWN_PROTECTION",
+        "promień w blokach, 0 = wyłączona",
+    ),
+    (
+        "allow-flight",
+        "ALLOW_FLIGHT",
+        "true | false (mody z lataniem)",
+    ),
+    (
+        "idle-timeout",
+        "PLAYER_IDLE_TIMEOUT",
+        "minuty bezczynności do wyrzucenia, 0 = nigdy",
+    ),
+];
+
+impl GameServer {
+    pub fn property_env(key: &str) -> Option<&'static str> {
+        GAME_PROPERTIES
+            .iter()
+            .find(|(k, _, _)| *k == key)
+            .map(|(_, env, _)| *env)
+    }
+}
+
+/// Pack ids as pack-builder accepts them.
+pub fn check_pack_id(id: &str) -> Result<()> {
+    let ok = (2..=48).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && !id.starts_with('-');
+    if !ok {
+        bail!("nieprawidłowy identyfikator paczki \"{id}\" (małe litery, cyfry, myślniki)");
+    }
+    Ok(())
+}
+
+/// Java heap like "4G" or "4096M", at least 1 GB.
+pub fn check_memory(m: &str) -> Result<()> {
+    let mb = memory_mb(m)
+        .ok_or_else(|| anyhow::anyhow!("pamięć w postaci np. 6G albo 6144M, jest \"{m}\""))?;
+    if mb < 1024 {
+        bail!("co najmniej 1G pamięci dla serwera gry");
+    }
+    Ok(())
+}
+
+pub fn memory_mb(m: &str) -> Option<u64> {
+    let (num, unit) = m.split_at(m.len().checked_sub(1)?);
+    let n: u64 = num.parse().ok()?;
+    match unit {
+        "G" | "g" => Some(n * 1024),
+        "M" | "m" => Some(n),
+        _ => None,
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -129,6 +251,29 @@ impl Config {
             backup: Backup::default(),
             updates: Updates::default(),
             images: Images::default(),
+            catalog_key: None,
+            games: vec![],
+        }
+    }
+
+    pub fn has_services(&self) -> bool {
+        self.role.iter().any(|r| r == "services")
+    }
+
+    pub fn has_game(&self) -> bool {
+        self.role.iter().any(|r| r == "game")
+    }
+
+    pub fn game(&self, pack: &str) -> Result<&GameServer> {
+        self.games.iter().find(|g| g.pack == pack).ok_or_else(|| {
+            anyhow::anyhow!("brak serwera gry dla paczki \"{pack}\" (blopctl game list, blopctl game add {pack})")
+        })
+    }
+
+    pub fn game_mut(&mut self, pack: &str) -> Result<&mut GameServer> {
+        match self.games.iter_mut().find(|g| g.pack == pack) {
+            Some(g) => Ok(g),
+            None => bail!("brak serwera gry dla paczki \"{pack}\" (blopctl game list)"),
         }
     }
 
@@ -168,9 +313,78 @@ impl Config {
         }
         check_domain(&self.domain)?;
         check_admin(&self.admin)?;
-        for r in &self.role {
-            if r != "services" {
-                bail!("nieznana rola \"{r}\" (dostępna: services; serwer gry — w kolejnej wersji)");
+        if self.role.is_empty() {
+            bail!("role: co najmniej jedna z services, game");
+        }
+        for (i, r) in self.role.iter().enumerate() {
+            if r != "services" && r != "game" {
+                bail!("nieznana rola \"{r}\" (dostępne: services, game)");
+            }
+            if self.role[..i].contains(r) {
+                bail!("rola \"{r}\" podana dwa razy");
+            }
+        }
+        match &self.catalog_key {
+            Some(k) => {
+                blop_core::packs::TrustedKeys::parse(k)
+                    .ok()
+                    .filter(|t| !t.is_empty())
+                    .ok_or_else(|| {
+                        anyhow::anyhow!("catalog_key: klucz publiczny katalogu w base64 (32 bajty)")
+                    })?;
+            }
+            None if !self.has_services() => {
+                bail!(
+                    "maszyna bez usług Blop potrzebuje catalog_key (klucz publiczny katalogu z blopctl status na serwerze usług)"
+                )
+            }
+            None => {}
+        }
+        if !self.games.is_empty() && !self.has_game() {
+            bail!("są sekcje [[game]], ale ta maszyna nie ma roli game");
+        }
+        for (i, g) in self.games.iter().enumerate() {
+            check_pack_id(&g.pack)?;
+            check_memory(&g.memory).with_context(|| format!("serwer gry {}", g.pack))?;
+            if g.port < 1024 {
+                bail!(
+                    "serwer gry {}: port {} — użyj portu ≥ 1024 (domyślnie 25565)",
+                    g.pack,
+                    g.port
+                );
+            }
+            for other in &self.games[..i] {
+                if other.pack == g.pack {
+                    bail!("dwa serwery gry dla paczki {}", g.pack);
+                }
+                if other.port == g.port {
+                    bail!(
+                        "serwery {} i {} mają ten sam port {}",
+                        other.pack,
+                        g.pack,
+                        g.port
+                    );
+                }
+            }
+            for n in g.allow.iter().chain(&g.ops) {
+                check_admin(n).with_context(|| format!("serwer gry {}", g.pack))?;
+            }
+            if let Some(a) = &g.address
+                && (a.is_empty() || a.contains(['/', ' ', '"']))
+            {
+                bail!("serwer gry {}: adres w postaci host albo host:port", g.pack);
+            }
+            for (k, v) in &g.properties {
+                if GameServer::property_env(k).is_none() {
+                    bail!(
+                        "serwer gry {}: nieznane ustawienie \"{k}\" (dostępne: {})",
+                        g.pack,
+                        GAME_PROPERTIES.map(|p| p.0).join(", ")
+                    );
+                }
+                if v.contains(['\n', '\r']) {
+                    bail!("serwer gry {}: {k} — wartość w jednej linii", g.pack);
+                }
             }
         }
         if self.network.mode == Mode::Proxy {
@@ -284,5 +498,50 @@ mod tests {
             Config::parse("version = 1\ndomain = \"bloppo.pl\"\nadmin = \"blopadmin\"\ntypo = 1\n")
                 .is_err()
         );
+    }
+
+    #[test]
+    fn game_role_and_servers() {
+        let mut c = Config::new("bloppo.pl", "blopadmin");
+        c.games.push(GameServer {
+            pack: "survival".into(),
+            port: 25565,
+            memory: "6G".into(),
+            address: None,
+            whitelist: false,
+            allow: vec![],
+            ops: vec!["Kassek".into()],
+            properties: [("difficulty".to_string(), "hard".to_string())].into(),
+        });
+        assert!(c.validate().is_err(), "games need the game role");
+        c.role.push("game".into());
+        c.validate().unwrap();
+        let back = Config::parse(&c.to_toml()).unwrap();
+        assert_eq!(back, c);
+        assert!(c.to_toml().contains("[[game]]"));
+
+        let mut bad = c.clone();
+        bad.games[0]
+            .properties
+            .insert("op-permission-level".into(), "4".into());
+        assert!(bad.validate().is_err());
+        let mut bad = c.clone();
+        bad.games.push(GameServer {
+            pack: "other".into(),
+            ..c.games[0].clone()
+        });
+        assert!(bad.validate().is_err(), "same port");
+        let mut bad = c.clone();
+        bad.games[0].memory = "512M".into();
+        assert!(bad.validate().is_err());
+
+        let mut game_only = Config::new("bloppo.pl", "blopadmin");
+        game_only.role = vec!["game".into()];
+        assert!(game_only.validate().is_err(), "catalog_key required");
+        game_only.catalog_key = Some("ZYbPhUOWoyJHqgYf25LHRpBtYZh29PXHTfsYo3Km1EQ=".into());
+        game_only.validate().unwrap();
+        assert_eq!(memory_mb("6G"), Some(6144));
+        assert_eq!(memory_mb("6144M"), Some(6144));
+        assert_eq!(memory_mb("6T"), None);
     }
 }
