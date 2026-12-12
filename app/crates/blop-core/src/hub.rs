@@ -63,7 +63,7 @@ pub struct GameServer {
     /// running | starting | stopped | updating | failed | unknown
     pub state: String,
     #[serde(default)]
-    pub players: Vec<String>,
+    pub player_count: u32,
     pub max_players: Option<u32>,
     pub failed: Option<String>,
     /// Unix ms of an announced restart (update countdown).

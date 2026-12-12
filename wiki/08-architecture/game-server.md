@@ -157,7 +157,7 @@ Krok 4 (2026-12-12) — raport stanu do huba (ADR-0012 pkt 15), `server/blopctl/
 | Kiedy | każdy przebieg `watch` (co 2 min, puls), start odliczania (`updating` + `restartAt = teraz + 5 min`, tylko gdy ktoś gra), po aktualizacji, po nieudanym starcie |
 | Ta sama maszyna co hub | `docker compose exec hub node src/cli.ts game-report <pack>` (JSON na stdin) — bez tokenu i TLS |
 | Inna maszyna | `PUT https://hub.<domena>/v1/game-servers/<pack>`, `Authorization: Bearer <token>`; token = `<lib>/hub/game-token` (32 B losowe, hex, tworzy `blopctl` przy renderze usług, hub czyta plik przy każdym raporcie, porównanie w stałym czasie); na maszynie gry `<lib>/game/.hub-token` (0600) z `blopctl game token <TOKEN>` lub kreatora |
-| Odczyt | gracze: `GET /v1/game-servers` (token Drasl); `blopctl status` na ServerA: sekcja „Serwery gry na innych maszynach” (`cli.ts game-servers`) |
+| Odczyt | gracze: `GET /v1/game-servers` (token Drasl; tylko liczba graczy, bez nicków — szanuje „widoczny tylko dla znajomych”); `blopctl status` na ServerA: sekcja „Serwery gry na innych maszynach” (`cli.ts game-servers`) |
 | Nieświeży raport | > 10 min bez raportu → `unknown` (bez graczy i TPS); `restartAt` tylko z przedziału (teraz − 1 min, teraz + 1 h) |
 | Launcher | `social_get` dokłada `servers`; baner serwera (V-03): „Serwer zrestartuje się za N min — aktualizacja do X” albo „nie wystartował po aktualizacji” |
 | Usunięcie | `game remove` na maszynie z hubem usuwa wpis; z innej maszyny wpis zostaje jako `unknown` |

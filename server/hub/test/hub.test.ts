@@ -147,7 +147,7 @@ describe("blop-hub", () => {
     // Players see it (game token cannot read: GET needs a Drasl token).
     assert.equal((await call("game-token-123", "GET", "/v1/game-servers")).status, 401);
     let s = (await call(A, "GET", "/v1/game-servers")).json.servers;
-    assert.deepEqual(s[0], { packId: "survival", version: "1.2.0", state: "running", players: ["Bob"], maxPlayers: 20, tps: 19.9, failed: null, restartAt: null, restartVersion: null, updated: clock });
+    assert.deepEqual(s[0], { packId: "survival", version: "1.2.0", state: "running", playerCount: 1, maxPlayers: 20, tps: 19.9, failed: null, restartAt: null, restartVersion: null, updated: clock });
     // Countdown: restart announced 5 minutes ahead; a far-future time is ignored.
     await call("game-token-123", "PUT", "/v1/game-servers/survival", { ...report, state: "updating", restartAt: clock + 300_000, restartVersion: "1.3.0" });
     s = (await call(A, "GET", "/v1/game-servers")).json.servers;
@@ -161,7 +161,7 @@ describe("blop-hub", () => {
     clock += GAME_STALE_MS + 1;
     s = (await call(A, "GET", "/v1/game-servers")).json.servers;
     assert.equal(s[0].state, "unknown");
-    assert.deepEqual(s[0].players, []);
+    assert.equal(s[0].playerCount, 0);
     gameToken = null;
   });
 });
