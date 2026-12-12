@@ -7,6 +7,9 @@ import { PbError } from "./util.ts";
 
 export type LocalizedText = string | { pl: string; en?: string };
 export type Policy = "always" | "if-unmodified" | "once";
+/** "client" = players only (game server skips), "server" = game server only (ADR-0012). In pack.toml it overrides
+ *  the side read from Modrinth (kept in pack.lock.json); "both" forces both sides. */
+export type Side = "client" | "server" | "both";
 
 export interface ModSpec {
   source: "modrinth" | "curseforge" | "direct";
@@ -17,6 +20,7 @@ export interface ModSpec {
   name?: string;
   optional?: { default: boolean; description?: LocalizedText };
   replaces?: string;
+  side?: Side;
 }
 
 export interface PackSource {

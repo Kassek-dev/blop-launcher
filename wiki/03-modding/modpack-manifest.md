@@ -27,6 +27,11 @@ Zobacz [ADR-0006](../01-project/decisions/ADR-0006.md) oraz pliki `schemas/catal
 `schemas/signature.schema.json`. Zmiany względem szkicu: `serial` + `authServer` w katalogu, manifest w ścieżce wersjonowanej i wskazywany przez sha256,
 brak `env` i `visibility`, `memory.minMb/recommendedMb`, `hashes.sha1` wymagany, changelog strukturalny w manifeście, teksty PL/EN.
 
+**Rozszerzenie 0.3 (serwer gry, [ADR-0012](../01-project/decisions/ADR-0012.md), zgodne wstecz, `schemaVersion` 1):** wpis pliku może mieć
+`side: "client"` (serwer gry pomija), nowe tablice `serverFiles[]` (format jak `files[]`) i `serverOverrides[]` (format jak
+`overrides[]`, `policy: always`) są tylko dla serwera gry — launchery ≤ 0.2 ich nie znają, więc nie pobierają. `blop-core`:
+`Manifest::player_files()` / `game_server_files()`. Szczegóły: [game-server](../08-architecture/game-server.md).
+
 ### `catalog.json` (szkic historyczny)
 ```json
 {

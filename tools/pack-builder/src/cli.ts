@@ -48,6 +48,8 @@ program
   .option("--path <folder>", "target folder, e.g. shaderpacks/ (auto from Modrinth project type)")
   .option("--name <name>", "display name")
   .option("--allow-beta", "accept beta builds when no release exists")
+  .addOption(new Option("--server-only", "game server only (players do not download it), e.g. Chunky").conflicts(["clientOnly"]))
+  .option("--client-only", "players only (the game server skips it); automatic for Modrinth mods marked so")
   .action(async (id, ref, o) => {
     const r = await add(cfg, schemas(), id, ref, {
       optional: o.optional,
@@ -56,6 +58,7 @@ program
       path: o.path,
       name: o.name,
       allowBeta: o.allowBeta,
+      side: o.serverOnly ? "server" : o.clientOnly ? "client" : undefined,
       log,
     });
     log(`added ${r.length} entr${r.length === 1 ? "y" : "ies"} to pack.toml; publish with: pack-builder release ${id}`);

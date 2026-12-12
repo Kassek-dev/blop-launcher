@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import type { Config } from "./config.ts";
 import { readLock, writeLock } from "./lock.ts";
-import { type ModSpec, modKey, Pack, packTemplate } from "./pack.ts";
+import { type ModSpec, modKey, Pack, packTemplate, type Side } from "./pack.ts";
 import { resolveLock, type ResolveOptions } from "./release.ts";
 import type { Schemas } from "./schema.ts";
 import { generateSigningKey, keyId } from "./sign.ts";
 import { curseforgeNotYet } from "./sources/curseforge.ts";
-import { defaultFolder, Modrinth } from "./sources/modrinth.ts";
+import { defaultFolder, Modrinth, modrinthSide } from "./sources/modrinth.ts";
 import { type Fetch, isFile, PbError } from "./util.ts";
 
 export function keygen(cfg: Config, force = false) {
@@ -68,6 +68,7 @@ export function init(cfg: Config, id: string, minecraft: string, loader: string)
   if (existsSync(join(dir, "pack.toml"))) throw new PbError(`${dir}/pack.toml already exists`);
   mkdirSync(join(dir, "overrides"), { recursive: true });
   mkdirSync(join(dir, "files"), { recursive: true });
+  mkdirSync(join(dir, "server-overrides"), { recursive: true });
   writeFileSync(join(dir, "pack.toml"), packTemplate(id, minecraft, loader));
   if (!isFile(join(dir, "icon.png"))) writeFileSync(join(dir, "icon.png"), placeholderPng());
   return dir;
@@ -81,6 +82,8 @@ export interface AddOptions {
   version?: string;
   name?: string;
   allowBeta?: boolean;
+  /** Explicit side (written to pack.toml); otherwise Modrinth's, kept in the lockfile. */
+  side?: Side;
   fetchFn?: Fetch;
   log?: (msg: string) => void;
 }
@@ -101,7 +104,7 @@ export async function add(cfg: Config, schemas: Schemas, id: string, ref: string
 
   if (source === "curseforge") curseforgeNotYet();
   if (source === "direct") {
-    const spec: ModSpec = { source: "direct", file: target, path: opts.path, name: opts.name, optional };
+    const spec: ModSpec = { source: "direct", file: target, path: opts.path, name: opts.name, optional, side: opts.side };
     if (!isFile(join(pack.dir, target))) throw new PbError(`${join(pack.dir, target)} not found (put the file in the pack's files/ folder)`);
     if (pack.hasMod(modKey(spec))) throw new PbError(`${modKey(spec)} is already in the pack`);
     pack.appendMod(spec);
@@ -119,7 +122,7 @@ export async function add(cfg: Config, schemas: Schemas, id: string, ref: string
     else present.add((await modrinth.project(String(mod.id))).id);
   }
 
-  const queue: { slug: string; pin?: string; comment?: string; top: boolean }[] = [{ slug: target, pin: version, top: true }];
+  const queue: { slug: string; pin?: string; comment?: string; top: boolean; parentSide?: Side }[] = [{ slug: target, pin: version, top: true }];
   while (queue.length) {
     const item = queue.shift()!;
     const project = await modrinth.project(item.slug);
@@ -127,9 +130,12 @@ export async function add(cfg: Config, schemas: Schemas, id: string, ref: string
       if (item.top) throw new PbError(`${project.slug} is already in the pack`);
       continue;
     }
-    if (project.client_side === "unsupported") {
-      throw new PbError(`${project.slug} is server-side only (client_side = unsupported) — it does not belong in the client pack`);
-    }
+    // pack.toml gets `side` only when it differs from Modrinth's (kept in the lockfile): an explicit flag, or a dependency
+    // of a server-only mod (server-only too, unless the pack already has it).
+    const own = modrinthSide(project);
+    const forced = item.top && opts.side ? opts.side : item.parentSide === "server" && own !== "server" ? "server" : undefined;
+    const effective = forced ?? own;
+    if (optional && item.top && effective === "server") throw new PbError("--optional applies to player-side mods, not server-only ones");
     const v = await modrinth.pickVersion(project, p.minecraft, p.loader.type, item.pin ?? "latest", !!opts.allowBeta);
     const folder = opts.path && item.top ? opts.path : defaultFolder(project.project_type);
     const spec: ModSpec = {
@@ -139,13 +145,14 @@ export async function add(cfg: Config, schemas: Schemas, id: string, ref: string
       ...(folder !== "mods/" ? { path: folder } : {}),
       ...(item.top && opts.name ? { name: opts.name } : {}),
       ...(item.top && optional ? { optional } : {}),
+      ...(forced ? { side: forced } : {}),
     };
     pack.appendMod(spec, item.comment);
     present.add(project.id);
     added.push(`${modKey(spec)} (${v.version_number})`);
-    log(`+ ${project.title} ${v.version_number}${item.comment ? ` — ${item.comment}` : ""}`);
+    log(`+ ${project.title} ${v.version_number}${effective !== "both" ? ` [${effective === "server" ? "server only" : "client only"}]` : ""}${item.comment ? ` — ${item.comment}` : ""}`);
     for (const dep of v.dependencies.filter((d) => d.dependency_type === "required" && d.project_id)) {
-      if (!present.has(dep.project_id!)) queue.push({ slug: dep.project_id!, comment: `required by ${project.slug}`, top: false });
+      if (!present.has(dep.project_id!)) queue.push({ slug: dep.project_id!, comment: `required by ${project.slug}`, top: false, parentSide: effective });
     }
   }
   pack.save(schemas);

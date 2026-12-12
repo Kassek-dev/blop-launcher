@@ -158,6 +158,14 @@
           "replaces": {
             "type": "string",
             "description": "Notatka: zamiennik moda CF bez zgody na dystrybucję."
+          },
+          "side": {
+            "enum": [
+              "client",
+              "server",
+              "both"
+            ],
+            "description": "Nadpisuje stronę z Modrinth (zapisaną w pack.lock.json): client — tylko gracze (serwer gry pomija), server — tylko serwer gry, both — obie strony."
           }
         },
         "required": [

@@ -8,7 +8,7 @@ import { javaMajorFor, resolveLoaderVersion } from "./minecraft.ts";
 import { type LocalizedText, modKey, Pack, type Policy } from "./pack.ts";
 import type { Schemas } from "./schema.ts";
 import { curseforgeNotYet } from "./sources/curseforge.ts";
-import { Modrinth } from "./sources/modrinth.ts";
+import { Modrinth, modrinthSide } from "./sources/modrinth.ts";
 import {
   type Bump,
   bumpVersion,
@@ -78,7 +78,9 @@ export async function resolveLock(cfg: Config, pack: Pack, opts: ResolveOptions 
     }
     const locked = prev?.mods.find((m) => m.key === key);
     if (sameBase && locked && locked.spec === pin && !mustRefresh(key) && loaderVersion === prev.loader.version) {
-      mods.push({ ...locked, name: spec.name ?? locked.name });
+      // Locks from before 0.3 have no side: read it from Modrinth once (game servers must skip client-only mods).
+      const side = locked.side ?? (locked.source.type === "modrinth" ? modrinthSide(await modrinth.project(locked.source.projectId)) : undefined);
+      mods.push({ ...locked, name: spec.name ?? locked.name, ...(side ? { side } : {}) });
       continue;
     }
     if (spec.source === "curseforge") curseforgeNotYet();
@@ -181,8 +183,10 @@ export async function release(cfg: Config, schemas: Schemas, id: string, opts: R
   }
 
   const specByKey = new Map(pack.data.mods.map((m) => [modKey(m), m]));
-  const files = lock.mods.map((m) => {
+  const sideOf = (m: LockedMod) => specByKey.get(m.key)?.side ?? m.side ?? "both";
+  const fileEntry = (m: LockedMod) => {
     const spec = specByKey.get(m.key);
+    const side = sideOf(m);
     return {
       path: m.path,
       name: m.name,
@@ -190,25 +194,34 @@ export async function release(cfg: Config, schemas: Schemas, id: string, opts: R
       url: m.url,
       hashes: m.hashes,
       size: m.size,
-      ...(spec?.optional ? { optional: spec.optional } : {}),
+      ...(spec?.optional && side !== "server" ? { optional: spec.optional } : {}),
+      ...(side === "client" ? { side: "client" as const } : {}),
     };
-  });
+  };
+  // Players get files[] (client-only marked, the game server skips them); server-only files go to serverFiles[],
+  // which launchers ≤ 0.2 do not know and therefore never download (ADR-0012, wiki game-server).
+  const isServer = (m: LockedMod) => sideOf(m) === "server";
+  const files = lock.mods.filter((m) => !isServer(m)).map(fileEntry);
+  const serverFiles = lock.mods.filter(isServer).map(fileEntry);
 
   const ov = pack.data.overrides ?? {};
-  const overrides = listFiles(join(pack.dir, "overrides")).map((rel) => {
-    const data = readFileSync(join(pack.dir, "overrides", rel));
-    const h = hashes(data);
-    const dst = join(stage, "overrides", rel);
-    mkdirSync(dirname(dst), { recursive: true });
-    writeFileSync(dst, data);
-    return {
-      path: rel,
-      url: `${cfg.publicUrl}/packs/${id}/${version}/overrides/${urlPath(rel)}`,
-      hashes: { sha1: h.sha1, sha512: h.sha512 },
-      size: data.length,
-      policy: policyFor(rel, ov.default_policy ?? "if-unmodified", ov.rules ?? []),
-    };
-  });
+  const publishOverrides = (folder: string, policy: (rel: string) => Policy) =>
+    listFiles(join(pack.dir, folder)).map((rel) => {
+      const data = readFileSync(join(pack.dir, folder, rel));
+      const h = hashes(data);
+      const dst = join(stage, folder, rel);
+      mkdirSync(dirname(dst), { recursive: true });
+      writeFileSync(dst, data);
+      return {
+        path: rel,
+        url: `${cfg.publicUrl}/packs/${id}/${version}/${folder}/${urlPath(rel)}`,
+        hashes: { sha1: h.sha1, sha512: h.sha512 },
+        size: data.length,
+        policy: policy(rel),
+      };
+    });
+  const overrides = publishOverrides("overrides", (rel) => policyFor(rel, ov.default_policy ?? "if-unmodified", ov.rules ?? []));
+  const serverOverrides = publishOverrides("server-overrides", () => "always");
 
   // Changelog: diff against the previous release snapshot + admin note (--note or NOTES.md).
   const prevManifestPath = join(packPublic, prevVersion, "manifest.json");
@@ -240,6 +253,8 @@ export async function release(cfg: Config, schemas: Schemas, id: string, opts: R
     ...(pack.data.jvm?.args?.length ? { jvmArgs: pack.data.jvm.args } : {}),
     files,
     overrides,
+    ...(serverFiles.length ? { serverFiles } : {}),
+    ...(serverOverrides.length ? { serverOverrides } : {}),
     changelog,
   };
   schemas.assert("manifest", manifest, `manifest ${id} ${version}`);

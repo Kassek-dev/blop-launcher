@@ -30,7 +30,7 @@ klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamien
 | Komenda | Działanie |
 |---------|-----------|
 | `init <id>` | szkielet paczki (pack.toml, ikona zastępcza) |
-| `add <źródło:id> [--optional] [--path shaderpacks/]` | dopisuje mod (np. `add modrinth:sodium`, `add cf:238222`), rozwiązuje wymagane zależności |
+| `add <źródło:id> [--optional] [--path shaderpacks/] [--server-only \| --client-only]` | dopisuje mod (np. `add modrinth:sodium`, `add cf:238222`), rozwiązuje wymagane zależności; strona z Modrinth albo z flagi (ADR-0012) |
 | `remove <id>` | usuwa mod |
 | `update [id] [--all]` | odświeża `latest` w lockfile (loader `latest`: Fabric — najnowszy stabilny z meta; NeoForge — najnowszy bez `-beta` z Mavena dla prefiksu wersji MC, od M4) |
 | `check` | walidacja pack.toml, zgodność MC/loader, dostępność plików (CF `allowModDistribution`), duplikaty, konflikty zależności |
@@ -56,7 +56,7 @@ klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamien
 - **Modrinth**: `GET /v2/project/{id|slug}/version?loaders=["fabric"]&game_versions=["1.21.4"]` → najnowsza `release` (fallback `beta` z flagą `--allow-beta`); plik `primary`; hashe z API.
 - **CurseForge**: `GET /v1/mods/{id}/files?gameVersion=…&modLoaderType=…` z `x-api-key`; jeśli `downloadUrl == null` (dystrybucja zablokowana) → błąd z podpowiedzią zamiennika z Modrinth (wyszukiwanie po nazwie).
 - **Zależności**: wymagane (`required`) dodawane automatycznie z adnotacją; opcjonalne tylko jako sugestia.
-- Pliki tylko klienta/serwera: Modrinth `client_side/server_side`; mody serwerowe pomijane w manifeście klienta.
+- **Strona (0.3, ADR-0012)**: lockfile zapisuje stronę z Modrinth (`client_side`/`server_side = unsupported` → `server`/`client`; paczki zasobów i shadery → `client`); `side` w `pack.toml` (`client` | `server` | `both`) ją nadpisuje. Stare lockfile bez strony: `release` dociąga ją z Modrinth. Mody `server` → `serverFiles[]`, `client` → `files[]` z `side: "client"`; folder `server-overrides/` → `serverOverrides[]`. Zależności moda tylko-serwerowego dostają `side = "server"`.
 
 ### Uruchamianie
 `docker compose run --rm pack-builder release survival-2027` (wolumeny: `packs-src`, `public`, `secrets`); lokalnie `npm run pb -- …`.

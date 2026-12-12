@@ -151,8 +151,39 @@ pub struct Manifest {
     pub files: Vec<FileEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overrides: Vec<OverrideEntry>,
+    /// Game server only (ADR-0012); launchers never download these.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub server_files: Vec<FileEntry>,
+    /// Game server configs, always overwritten (ADR-0012).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub server_overrides: Vec<OverrideEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub changelog: Vec<ChangelogEntry>,
+}
+
+impl Manifest {
+    /// Files a player's instance gets: `files[]` without anything marked server-only.
+    pub fn player_files(&self) -> impl Iterator<Item = &FileEntry> {
+        self.files.iter().filter(|f| f.side != Some(Side::Server))
+    }
+
+    /// Files a game server gets: `files[]` without client-only entries, plus `serverFiles[]`.
+    pub fn game_server_files(&self) -> impl Iterator<Item = &FileEntry> {
+        self.files
+            .iter()
+            .filter(|f| f.side != Some(Side::Client))
+            .chain(self.server_files.iter())
+    }
+}
+
+/// Which side a file is for; absent = both (ADR-0012). Unknown future values are kept as `Other` (both sides).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Side {
+    Client,
+    Server,
+    #[serde(other)]
+    Other,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -213,6 +244,8 @@ pub struct FileEntry {
     pub size: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optional: Option<Optional>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub side: Option<Side>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

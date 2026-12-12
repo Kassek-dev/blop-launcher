@@ -25,6 +25,17 @@ export interface MrVersion {
   dependencies: { project_id: string | null; version_id: string | null; dependency_type: "required" | "optional" | "incompatible" | "embedded" }[];
 }
 
+/** Side of a Modrinth project (ADR-0012): non-mod types (resource packs, shaders) are client-only. */
+export function modrinthSide(project: Pick<MrProject, "slug" | "project_type" | "client_side" | "server_side">): "client" | "server" | "both" {
+  if (project.project_type !== "mod") return "client";
+  if (project.client_side === "unsupported" && project.server_side === "unsupported") {
+    throw new PbError(`${project.slug} supports neither client nor server`);
+  }
+  if (project.client_side === "unsupported") return "server";
+  if (project.server_side === "unsupported") return "client";
+  return "both";
+}
+
 /** Default target folder per Modrinth project type. */
 export function defaultFolder(projectType: string): string {
   if (projectType === "resourcepack") return "resourcepacks/";
@@ -102,6 +113,7 @@ export class Modrinth {
         url: file.url,
         hashes: { sha1: file.hashes.sha1, sha512: file.hashes.sha512 },
         size: file.size,
+        side: modrinthSide(project),
       },
     };
   }

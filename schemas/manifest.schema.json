@@ -106,6 +106,20 @@
         "$ref": "#/$defs/override"
       }
     },
+    "serverFiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file"
+      },
+      "description": "Pliki tylko dla serwera gry (blopctl game, ADR-0012); launcher ich nie pobiera."
+    },
+    "serverOverrides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/override"
+      },
+      "description": "Configi tylko dla serwera gry (folder server-overrides/ paczki); launcher ich nie pobiera."
+    },
     "changelog": {
       "type": "array",
       "description": "Ostatnie wersje (najnowsza pierwsza), max ok. 10. Pozycje generowane z różnic lockfile + notatki admina.",
@@ -227,6 +241,13 @@
           ],
           "additionalProperties": false,
           "description": "Obecne = mod opcjonalny (F-10); gracz włącza/wyłącza w Ustawieniach serwera."
+        },
+        "side": {
+          "enum": [
+            "client",
+            "server"
+          ],
+          "description": "Brak = obie strony. client: serwer gry pomija (launcher pobiera). server: tylko w serverFiles (launcher pomija)."
         }
       },
       "required": [

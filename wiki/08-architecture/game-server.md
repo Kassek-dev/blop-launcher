@@ -61,9 +61,12 @@ Obecne launchery (≤ 0.2.0) ignorują nieznane pola manifestu, ale pobrałyby k
 
 - `schemaVersion` zostaje 1 (pola opcjonalne); `schemas/manifest.schema.json` + `blop-core` dostają `side`, `serverFiles`,
   `serverOverrides`; nowy launcher pomija wpisy `side: "server"` dla porządku, choć tam ich nie będzie.
-- pack-builder: w `pack.toml` przy modzie `side = "client" | "server"` (domyślnie z Modrinth: `client_side = unsupported` →
-  `server`, `server_side = unsupported` → `client`; jawne `side` wygrywa). `pack add … --server-only` / `--client-only`.
-  Dziś `add` odrzuca mody tylko-serwerowe (`commands.ts`) — to zniknie. Zestaw serwera widać w `pack diff`/`pack list`.
+- pack-builder (**zrobione**, 2026-12-12): strona z Modrinth w `pack.lock.json` (`client_side = unsupported` → `server`,
+  `server_side = unsupported` → `client`, paczki zasobów/shadery → `client`), `side = "client" | "server" | "both"` w `pack.toml`
+  ją nadpisuje; `pack add … --server-only` / `--client-only`; stare lockfile — strona dociągana przy `release`, więc istniejące
+  paczki (np. bloppo.pl) dostaną `side: "client"` przy Sodium itd. przy najbliższym wydaniu, bez zmian w `pack.toml`.
+- `blop-core` (**zrobione**): `Side`, `FileEntry.side`, `Manifest.server_files`/`server_overrides`, `player_files()` (launcher)
+  i `game_server_files()` (blopctl); nieznana wartość `side` = obie strony.
 - Loader: `TYPE=FABRIC|NEOFORGE` + `FABRIC_LOADER_VERSION|NEOFORGE_VERSION` i `VERSION` z manifestu; obraz Javy wg
   `manifest.java.major` albo wersji MC (≤1.16 → `java8`, 1.17–1.20.4 → `java17`, 1.20.5+ → `java21`, nowsze — wg manifestu);
   tag obrazu przypięty do wydania itzg (nie pływające `java21`).
@@ -82,7 +85,9 @@ co launcher, ten sam podpis katalogu:
 5. **Podmiana**: stop kontenera → usunięcie plików zarządzanych spoza nowej listy (pliki dodane ręcznie przez admina zostają,
    z ostrzeżeniem) → przeniesienie ze `staging/` → configi → nowe `env` (loader/MC) → start.
 6. **Sprawdzenie**: zdrowie kontenera (`mc-health` z itzg) w limicie (domyślnie 10 min dla dużych paczek), potem `state.json`.
-   Nieudany start → patrz otwarte pytania (automatyczny powrót).
+   Nieudany start → **serwer zostaje wyłączony** (bez cofania modów; ADR-0012 pkt 14), w `state.json` wersja oznaczona
+   `failed` — watch nie ponawia jej, dopóki admin nie uruchomi serwera (`game start`) albo nie wyjdzie nowsza wersja paczki;
+   raport `failed` do huba.
 
 Ręcznie: `blopctl game update <paczka> [--now]`, `game status` pokazuje „czeka na restart (gracze: 3, za 4 min)”.
 
@@ -148,8 +153,9 @@ Po każdym starcie `blopctl` uzgadnia listy z `blop.toml`.
 
 ## Otwarte pytania
 
-- [ ] Nieudany start po aktualizacji: automatyczny powrót do poprzednich modów i świata sprzed aktualizacji (rekomendacja) czy serwer zostaje wyłączony do ręcznej naprawy? — 🧑
-- [ ] Raport stanu z ServerB do ServerA (hub, wychodzące HTTPS: wersja, stan, gracze) widoczny w `blopctl status` na ServerA — i przez to ogłoszenie o restarcie w launcherze, gdy serwer gry jest na osobnej maszynie (podpisać katalogu może tylko ServerA) — 🧑
+- [x] Nieudany start po aktualizacji → serwer się wyłącza, bez cofania modów (2026-12-12, ADR-0012 pkt 14).
+- [x] Raport stanu serwera gry do huba, widoczny w `blopctl status` na ServerA, ogłoszenie o restarcie z huba (2026-12-12, ADR-0012 pkt 15).
+- [ ] Raport: uwierzytelnienie serwera gry w hubie (token z `blopctl game add`/kreatora roli `game`) i endpoint — do zaprojektowania przy kroku 4.
 - [ ] Spike: `op`/`whitelist add` przez RCON dla kont Drasl (authlib-injector) bez wcześniejszego wejścia gracza.
 - [ ] Tagi obrazu itzg dla Javy 25 (MC 26.x) i przypięcie wersji obrazu.
 

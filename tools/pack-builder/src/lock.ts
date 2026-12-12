@@ -18,6 +18,8 @@ export interface LockedMod {
   url: string; // absolute https URL; for direct files filled at release time
   hashes: { sha1: string; sha512?: string };
   size: number;
+  /** Side from Modrinth (client_side/server_side); pack.toml `side` overrides it. Absent in locks made before 0.3. */
+  side?: "client" | "server" | "both";
 }
 
 export interface Lock {

@@ -63,6 +63,8 @@ export function verifyPublic(cfg: Config, schemas: Schemas, trustedKeys?: Buffer
     if (manifest.version !== e.version) problems.push(`${e.id}: catalog version ${e.version} ≠ manifest ${manifest.version}`);
     for (const f of manifest.files ?? []) checkFile(e.id, f);
     for (const f of manifest.overrides ?? []) checkFile(e.id, f);
+    for (const f of manifest.serverFiles ?? []) checkFile(e.id, f);
+    for (const f of manifest.serverOverrides ?? []) checkFile(e.id, f);
   }
   return problems;
 }

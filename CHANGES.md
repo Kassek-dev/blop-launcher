@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · 0.3.0 krok 2: mody serwera w manifeście i pack-builderze
+- ADR-0012 runda 4: nieudany start po aktualizacji → **serwer się wyłącza, bez cofania modów**; **raport stanu serwera gry do huba**
+  (widoczny na ServerA, ogłoszenie o restarcie także dla osobnej maszyny).
+- Schematy: `side` przy pliku manifestu, `serverFiles[]`, `serverOverrides[]` (zgodne wstecz, `schemaVersion` 1); `side`
+  (`client|server|both`) przy modzie w `pack.toml`.
+- pack-builder: `add` przyjmuje mody tylko-serwerowe (wcześniej błąd), `--server-only`/`--client-only`; strona z Modrinth w
+  `pack.lock.json` (stare lockfile uzupełniane przy `release`); folder `server-overrides/` (tworzony przez `init`); `verify`
+  sprawdza też pliki serwera. Testy 13/13.
+- `blop-core`: `Side`, `FileEntry.side`, `Manifest.server_files/server_overrides`, `player_files()` (używane przez synchronizację
+  launchera) i `game_server_files()`; ścieżki plików serwera walidowane. Testy 34 + 8 (+ test stron), clippy czysty (app, blopctl).
+
 ## 2026-12-12 · Architektura serwera gry (`wiki/08-architecture/game-server.md`)
 - Mody serwera z **tego samego podpisanego manifestu** co launcher: `side: "client"` przy wpisach `files[]` (serwer pomija),
   nowe `serverFiles[]` i `serverOverrides[]` (stare launchery ich nie widzą) — zgodne wstecz, `schemaVersion` 1; zastępuje

@@ -84,7 +84,7 @@ pub fn plan(
     let mut out = Plan::default();
     let mut wanted: BTreeSet<&str> = BTreeSet::new();
 
-    for f in &manifest.files {
+    for f in manifest.player_files() {
         let target = Target {
             path: f.path.clone(),
             url: f.url.clone(),
@@ -161,8 +161,7 @@ pub fn plan(
     }
     // Disabled optional files we may have installed before (or that match the pack file).
     for f in manifest
-        .files
-        .iter()
+        .player_files()
         .filter(|f| !wanted.contains(f.path.as_str()))
     {
         if local.contains_key(&f.path) && !out.delete.contains(&f.path) {
@@ -181,7 +180,7 @@ pub fn plan(
 
 /// Every path whose on-disk state matters for [`plan`].
 fn candidates(manifest: &Manifest, prev: Option<&InstanceState>) -> BTreeSet<String> {
-    let mut set: BTreeSet<String> = manifest.files.iter().map(|f| f.path.clone()).collect();
+    let mut set: BTreeSet<String> = manifest.player_files().map(|f| f.path.clone()).collect();
     set.extend(manifest.overrides.iter().map(|o| o.path.clone()));
     if let Some(p) = prev {
         set.extend(
@@ -336,6 +335,7 @@ mod tests {
                 default: d,
                 description: None,
             }),
+            side: None,
         }
     }
 
@@ -374,6 +374,8 @@ mod tests {
             jvm_args: vec![],
             files,
             overrides,
+            server_files: vec![],
+            server_overrides: vec![],
             changelog: vec![],
         }
     }
