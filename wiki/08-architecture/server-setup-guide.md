@@ -266,7 +266,9 @@ Gdy porty 80/443 na maszynie zajmuje już Twój reverse proxy z innymi stronami 
    Caddy domyślnie przekazuje oryginalny `Host`, więc nic więcej nie trzeba. Inny proxy (nginx itp.) musi przekazywać
    `Host` i `X-Forwarded-Proto: https`.
 3. Jeśli stack Blop stoi na innej maszynie niż proxy (np. w domu za WireGuardem), ustaw `BEHIND_PROXY=<adres-WireGuard-tej-maszyny>:8480`
-   i w proxy `reverse_proxy <ten adres>:8480`; port 8480 wpuść w zaporze tylko z adresu proxy.
+   i w proxy `reverse_proxy <ten adres>:8480`; port 8480 wpuść w zaporze tylko z adresu proxy
+   (Caddy Blop ufa `X-Forwarded-For` od adresów prywatnych — nikt poza proxy nie powinien móc się z nim połączyć).
+
 
 Sprawdzone lokalnie (2026-12-12): zewnętrzny Caddy z TLS → `127.0.0.1:8480` → rejestracja w Draslu, logowanie Yggdrasil,
 hub i podpisany katalog (adresy `https://` w `authServer`/`hubServer`); dev-stack na 80/443 działał równolegle. Ten tryb sprawdza też CI.
