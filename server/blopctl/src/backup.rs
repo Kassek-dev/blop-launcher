@@ -93,14 +93,44 @@ fn copy_remote(file: &Path, remote: &str) -> Result<()> {
     }
 }
 
-/// Files inside the archive (also checks that it is a Blop backup at all).
+/// Files inside the archive, checked before anything is unpacked as root: only plain files and folders under the
+/// known top-level names — no symlinks or hard links, no absolute paths, no `..` (a crafted archive must not make the
+/// later `chown -R`/`chmod` or the extraction touch anything outside /var/lib/blop).
 fn entries(file: &Path) -> Result<Vec<String>> {
-    let out = fsx::output(Command::new("tar").arg("tzf").arg(file))
+    use std::path::Component;
+    let f = std::fs::File::open(file)
         .with_context(|| format!("nie mogę odczytać {}", file.display()))?;
-    let names: Vec<String> = out
-        .lines()
-        .map(|l| l.trim_start_matches("./").to_string())
-        .collect();
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(f));
+    let mut names = vec![];
+    for entry in archive
+        .entries()
+        .with_context(|| format!("{} nie jest archiwum tar.gz", file.display()))?
+    {
+        let entry = entry.with_context(|| format!("uszkodzone archiwum {}", file.display()))?;
+        let path = entry.path()?.into_owned();
+        let shown = path.display().to_string();
+        let kind = entry.header().entry_type();
+        if !(kind.is_file() || kind.is_dir()) {
+            bail!("kopia zawiera niedozwolony wpis {shown} ({kind:?}) — przerywam");
+        }
+        let parts: Vec<String> = path
+            .components()
+            .filter(|c| !matches!(c, Component::CurDir))
+            .map(|c| match c {
+                Component::Normal(n) => Ok(n.to_string_lossy().into_owned()),
+                _ => Err(anyhow::anyhow!(
+                    "kopia zawiera niedozwoloną ścieżkę {shown} — przerywam"
+                )),
+            })
+            .collect::<Result<_>>()?;
+        let Some(top) = parts.first() else { continue };
+        let allowed = Paths::DATA_DIRS.contains(&top.as_str())
+            || (parts.len() == 1 && (top == SETTINGS || top == LEGACY_SETTINGS));
+        if !allowed {
+            bail!("kopia zawiera nieznany wpis {shown} — przerywam");
+        }
+        names.push(parts.join("/"));
+    }
     if !names.iter().any(|n| n == "secrets/catalog-signing.key") {
         bail!(
             "{} nie jest kopią serwera Blop (brak secrets/catalog-signing.key)",
@@ -181,6 +211,11 @@ pub fn unpack(cfg: &Config, paths: &Paths, file: &Path) -> Result<()> {
     fsx::ensure_dir(&paths.backups(), 0o700, None)?;
     let staged = paths.backups().join(".restore.tar.gz");
     std::fs::copy(file, &staged).context("nie mogę skopiować kopii")?;
+    // Check the copy that will be unpacked (root-only folder), not a path someone could swap in between.
+    if let Err(e) = entries(&staged) {
+        let _ = std::fs::remove_file(&staged);
+        return Err(e);
+    }
     let dirs = Paths::DATA_DIRS.join(" ");
     let app_dirs = Paths::APP_DIRS.join(" ");
     let unpacked = docker::in_box(
@@ -226,6 +261,59 @@ pub fn restore(cfg: &Config, paths: &Paths, file: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Archive with raw entry names (bypassing the tar crate's own path checks, like a crafted file would).
+    fn archive(name: &str, entries: &[(&str, tar::EntryType)]) -> std::path::PathBuf {
+        let path =
+            std::env::temp_dir().join(format!("blopctl-test-{}-{name}.tar.gz", std::process::id()));
+        let gz = flate2::write::GzEncoder::new(
+            std::fs::File::create(&path).unwrap(),
+            flate2::Compression::fast(),
+        );
+        let mut b = tar::Builder::new(gz);
+        for (n, kind) in entries {
+            let mut h = tar::Header::new_gnu();
+            h.as_old_mut().name[..n.len()].copy_from_slice(n.as_bytes());
+            h.set_entry_type(*kind);
+            if *kind == tar::EntryType::Symlink {
+                h.set_link_name("/etc").unwrap();
+            }
+            h.set_size(0);
+            h.set_mode(0o600);
+            h.set_cksum();
+            b.append(&h, std::io::empty()).unwrap();
+        }
+        b.into_inner().unwrap().finish().unwrap();
+        path
+    }
+
+    #[test]
+    fn rejects_crafted_archives() {
+        use tar::EntryType::{Directory, Regular, Symlink};
+        let key = ("secrets/catalog-signing.key", Regular);
+        let good = archive(
+            "good",
+            &[
+                ("secrets/", Directory),
+                key,
+                ("drasl/state/drasl.db", Regular),
+                ("blop.toml.backup", Regular),
+            ],
+        );
+        assert_eq!(entries(&good).unwrap().len(), 4);
+        for (name, bad) in [
+            ("link", vec![key, ("hub/x", Symlink)]),
+            ("dotdot", vec![key, ("public/../../etc/passwd", Regular)]),
+            ("absolute", vec![key, ("/etc/cron.d/x", Regular)]),
+            ("unknown", vec![key, ("etc/blop/blop.toml", Regular)]),
+            ("nokey", vec![("hub/hub.sqlite", Regular)]),
+        ] {
+            let f = archive(name, &bad);
+            assert!(entries(&f).is_err(), "{name} should be rejected");
+            let _ = std::fs::remove_file(f);
+        }
+        let _ = std::fs::remove_file(good);
+    }
 
     #[test]
     fn reads_prod_sh_env() {

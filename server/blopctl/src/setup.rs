@@ -188,11 +188,24 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
         ),
         config::check_admin,
     )?;
-    let mut cfg = from_backup
-        .clone()
-        .unwrap_or_else(|| Config::new(&domain, &admin));
-    cfg.domain = domain;
-    cfg.admin = admin;
+    // From a backup only the plain settings carry over; images and the off-site copy target could point
+    // anywhere, so they are never taken silently (remote: asked below, images: never).
+    let mut cfg = Config::new(&domain, &admin);
+    if let Some(b) = &from_backup {
+        cfg.network = b.network.clone();
+        cfg.backup.daily = b.backup.daily;
+        cfg.backup.keep = b.backup.keep;
+        cfg.updates = b.updates.clone();
+        if b.images != Default::default() {
+            ui::warn(
+                "kopia wskazuje własne obrazy usług — pomijam je, serwer użyje obrazów tej wersji blopctl",
+            );
+        }
+    }
+    let backup_remote = from_backup
+        .as_ref()
+        .map(|b| b.backup.remote.clone())
+        .unwrap_or_default();
 
     // Network: who owns 80/443 already?
     let owners: Vec<(u16, String)> = if paths.sandbox {
@@ -240,6 +253,17 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
     }
     if let Some(r) = &args.remote {
         cfg.backup.remote = r.clone();
+    } else if !backup_remote.is_empty() && !interactive(&args) {
+        ui::warn(&format!(
+            "kopia wysyłała kopie na {backup_remote} — nie przejmuję tego bez potwierdzenia (--remote {backup_remote} albo blopctl config set backup.remote …)"
+        ));
+    } else if !backup_remote.is_empty() {
+        ui::warn(&format!(
+            "kopia wysyłała kopie zapasowe na: {backup_remote}"
+        ));
+        if ui::confirm("Wysyłać kopie zapasowe w to samo miejsce?", false, false) {
+            cfg.backup.remote = backup_remote.clone();
+        }
     } else if interactive(&args) {
         let r = inquire::Text::new("Kopia poza serwer (opcjonalnie):")
             .with_help_message("rsync:user@host:/ścieżka albo rclone:zdalny:ścieżka; Enter = tylko na tym serwerze")
@@ -247,8 +271,8 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
             .prompt()?;
         cfg.backup.remote = r.trim().to_string();
     }
-    cfg.images.hub = args.hub_image.clone().or(cfg.images.hub);
-    cfg.images.pack_builder = args.pack_builder_image.clone().or(cfg.images.pack_builder);
+    cfg.images.hub = args.hub_image.clone();
+    cfg.images.pack_builder = args.pack_builder_image.clone();
     cfg.validate()?;
 
     let restoring = args.restore.is_some();

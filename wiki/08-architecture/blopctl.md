@@ -71,7 +71,7 @@ Pytania (domyślne w nawiasach, wszystkie też jako flagi / `--answers file.toml
 Potem: instalacja Dockera (oficjalne repo dla Debian/Ubuntu; inne systemy — komunikat), zapis konfiguracji, `blop.service`,
 start, `doctor`, podsumowanie (adresy, klucz publiczny, link zaproszenia dla pierwszego gracza).
 
-Przywracanie: `blopctl setup --restore <kopia.tar.gz>` — ten sam kreator, ale dane i klucze z kopii (przeprowadzka `bloppo.pl`;
+Przywracanie (archiwum sprawdzane przed rozpakowaniem: tylko pliki i foldery w znanych katalogach — bez dowiązań, ścieżek bezwzględnych i `..`; z ustawień kopii przechodzą domena, admin, sieć i liczba kopii — obrazy nigdy, `backup.remote` tylko po potwierdzeniu albo z `--remote`): `blopctl setup --restore <kopia.tar.gz>` — ten sam kreator, ale dane i klucze z kopii (przeprowadzka `bloppo.pl`;
 format kopii z `prod.sh backup` też wczytywany).
 
 ### Układ plików

@@ -233,7 +233,8 @@ jobs:
           sudo cp "/var/backups/blop/$f" /tmp/moved.tar.gz
           sudo blopctl uninstall --purge --yes
           ! test -e /etc/blop/blop.toml
-          sudo blopctl setup --yes --restore /tmp/moved.tar.gz --password-file /tmp/pw --no-pull
+          sudo blopctl setup --yes --restore /tmp/moved.tar.gz --password-file /tmp/pw --no-pull \
+            --hub-image blop-hub:ci --pack-builder-image blop-pack-builder:ci
           sudo blopctl user list | grep -q CiPlayer
           sudo test -d /var/lib/blop/packs-src/demo
           test "$(sudo blopctl config get backup.keep)" = 5

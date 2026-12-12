@@ -29,6 +29,13 @@ pub fn write_file(path: &Path, data: &[u8], mode: u32) -> Result<()> {
 /// Create a folder (and parents) with the given mode; `owner` = uid:gid to hand it to (only when running as root).
 pub fn ensure_dir(path: &Path, mode: u32, owner: Option<u32>) -> Result<()> {
     fs::create_dir_all(path).with_context(|| format!("nie mogę utworzyć {}", path.display()))?;
+    // Never change mode or owner through a symlink (data folders may come from a backup).
+    if fs::symlink_metadata(path)?.file_type().is_symlink() {
+        bail!(
+            "{} jest dowiązaniem symbolicznym — odmawiam zmiany praw",
+            path.display()
+        );
+    }
     fs::set_permissions(path, fs::Permissions::from_mode(mode))?;
     if let Some(uid) = owner
         && is_root()
