@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Architektura serwera gry (`wiki/08-architecture/game-server.md`)
+- Mody serwera z **tego samego podpisanego manifestu** co launcher: `side: "client"` przy wpisach `files[]` (serwer pomija),
+  nowe `serverFiles[]` i `serverOverrides[]` (stare launchery ich nie widzą) — zgodne wstecz, `schemaVersion` 1; zastępuje
+  osobny `export-server`. pack-builder: `side` w `pack.toml` (domyślnie z Modrinth), `--server-only`/`--client-only`.
+- `blop-game-watch` (co 2 min + od razu po `pack release` lokalnie): staging z weryfikacją sum → czekanie na graczy (RCON) →
+  kopia świata (`save-off`) → podmiana → start i sprawdzenie zdrowia. ServerB: domena ServerA + klucz publiczny katalogu w kreatorze.
+- Komendy `blopctl game …`, `[[game]]` w `blop.toml`, porty 25565+, op/whitelista przez RCON (spike: konta Drasl).
+- Otwarte dla właściciela: automatyczny powrót po nieudanej aktualizacji; raport stanu ServerB → ServerA.
+
 ## 2026-12-12 · Pętla ustaleń: serwer gry (ADR-0012, 0.3.0)
 - Trzy rundy → **ADR-0012 (accepted)**, R-23, F-38 (0.3.0), F-39 (0.3.x): serwer **na paczkę** przez `blopctl game`, maszyna
   jeszcze niewybrana (oba warianty: ta sama co usługi / osobna), aktualizacja przy wydaniu paczki (pusty — od razu, ktoś gra —

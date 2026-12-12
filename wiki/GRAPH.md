@@ -64,6 +64,7 @@ graph LR
     ci_release["ci-release"]
     data_flows["data-flows"]
     deployment["deployment"]
+    game_server["game-server"]
     implementation_readiness["implementation-readiness"]
     pack_builder["pack-builder"]
     server_setup_guide["server-setup-guide"]
@@ -128,6 +129,9 @@ graph LR
   deployment --> ci_release
   deployment --> ADR_0007
   deployment --> ADR_0009
+  game_server --> ADR_0012
+  game_server --> blopctl
+  game_server --> modpack_manifest
   implementation_readiness --> architecture_overview
   implementation_readiness --> mvp
   pack_builder --> modpack_manifest

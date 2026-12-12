@@ -1,0 +1,160 @@
+---
+id: game-server
+title: Serwer gry (blopctl game)
+category: architecture
+status: draft
+updated: 2026-12-12
+depends_on: [ADR-0012, blopctl, modpack-manifest]
+related: [pack-builder, vps-server, drasl-auth-server, ADR-0007, ADR-0011, deployment]
+sources: []
+---
+
+# Serwer gry (blopctl game)
+
+> **TL;DR:** `blopctl game` uruchamia serwer Minecraft na paczkę w kontenerze `itzg/minecraft-server` z authlib-injector
+> (logowanie kontami Blop). Mody czyta z **tego samego podpisanego manifestu co launcher** — nowe pola `side: "client"`
+> i `serverFiles[]` (zgodne wstecz) zastępują osobny `export-server`. Usługa `blop-game-watch` co 2 min sprawdza katalog
+> i przy nowej wersji paczki: synchronizacja modów → kopia świata → restart od razu albo po 5 min z komunikatem na czacie.
+> Działa tak samo na tej samej maszynie co usługi Blop (ServerA) i na osobnej (ServerB).
+
+## Kontekst
+
+[ADR-0012](../01-project/decisions/ADR-0012.md) ustala zakres (serwer na paczkę, aktualizacja przy wydaniu, kopie świata,
+konsola, whitelista, ustawienia, statystyki, pre-generacja). Ta strona opisuje, jak to zbudować w [blopctl](blopctl.md),
+zanim powstanie kod. Punkt wyjścia: testowy serwer z dev-stacku (`server/game/compose.yaml`, spike S-1).
+
+## Szczegóły
+
+### Role i przepływ
+
+```mermaid
+flowchart LR
+  subgraph A[ServerA: usługi Blop]
+    PB[blopctl pack release] --> CAT[packs./catalog.json + manifest\npodpisane Ed25519]
+    D[Drasl auth.]
+  end
+  subgraph B[ServerB: serwer gry]
+    W[blop-game-watch\nco 2 min] -->|nowa wersja?| CAT
+    W --> S[sync modów\nsha1/sha512] --> K[kopia świata] --> R[restart\nod razu / 5 min]
+    MC[itzg/minecraft-server\n+ authlib-injector] -->|hasJoined| D
+  end
+  L[Launcher gracza] --> CAT
+  L -->|gra| MC
+```
+
+- Rola z [ADR-0011](../01-project/decisions/ADR-0011.md) pkt 14: `services`, `game` albo obie. Na jednej maszynie `blopctl` zna
+  wszystko lokalnie; na ServerB kreator pyta o **domenę ServerA** i **klucz publiczny katalogu** (wklejony z `blopctl status`
+  na ServerA — bez zaufania „przy pierwszym użyciu”), sprawdza katalog i zapisuje je w `blop.toml`.
+- Między maszynami nie ma osobnego kanału: ServerB czyta to samo co launcher (katalog, manifest, pliki) i loguje graczy przez Drasl.
+
+### Mody serwera: rozszerzenie manifestu (zgodne wstecz)
+
+Obecne launchery (≤ 0.2.0) ignorują nieznane pola manifestu, ale pobrałyby każdy wpis z `files[]`. Dlatego:
+
+| Rodzaj moda | Gdzie w manifeście | Launcher | Serwer |
+|-------------|--------------------|----------|--------|
+| obie strony (domyślnie) | `files[]` | pobiera | pobiera |
+| tylko klient (minimapy, shadery, menu) | `files[]` + `"side": "client"` | pobiera (stare też) | **pomija** |
+| tylko serwer (Chunky, mody admina) | **`serverFiles[]`** (ten sam format wpisu) | nie widzi (stare też) | pobiera |
+| configi | `overrides[]` (jak dziś) | wg `policy` | tylko ścieżki `config/`, `defaultconfigs/` |
+| configi tylko serwera | **`serverOverrides[]`** (z folderu `server-overrides/` paczki) | nie widzi | zawsze nadpisuje |
+
+- `schemaVersion` zostaje 1 (pola opcjonalne); `schemas/manifest.schema.json` + `blop-core` dostają `side`, `serverFiles`,
+  `serverOverrides`; nowy launcher pomija wpisy `side: "server"` dla porządku, choć tam ich nie będzie.
+- pack-builder: w `pack.toml` przy modzie `side = "client" | "server"` (domyślnie z Modrinth: `client_side = unsupported` →
+  `server`, `server_side = unsupported` → `client`; jawne `side` wygrywa). `pack add … --server-only` / `--client-only`.
+  Dziś `add` odrzuca mody tylko-serwerowe (`commands.ts`) — to zniknie. Zestaw serwera widać w `pack diff`/`pack list`.
+- Loader: `TYPE=FABRIC|NEOFORGE` + `FABRIC_LOADER_VERSION|NEOFORGE_VERSION` i `VERSION` z manifestu; obraz Javy wg
+  `manifest.java.major` albo wersji MC (≤1.16 → `java8`, 1.17–1.20.4 → `java17`, 1.20.5+ → `java21`, nowsze — wg manifestu);
+  tag obrazu przypięty do wydania itzg (nie pływające `java21`).
+
+### Synchronizacja i aktualizacja
+
+`blopctl` sam układa `/var/lib/blop/game/<paczka>/data/mods` (nie mechanizmy pobierania z itzg) — te same sumy kontrolne
+co launcher, ten sam podpis katalogu:
+
+1. **Watch** (`blop-game-watch.timer`, co 2 min; na maszynie z usługami też od razu po `pack release`): katalog → podpis →
+   wersja paczki ≠ zainstalowana (`game/<paczka>/state.json`: wersja, sha256 manifestu, lista plików zarządzanych)?
+2. **Przygotowanie bez przerwy w grze**: pobranie nowych plików do `game/<paczka>/staging/` z weryfikacją sha1/sha512.
+3. **Czekanie na graczy**: RCON `list` (`docker compose exec game-<paczka> rcon-cli`, port RCON nie jest wystawiany).
+   Pusto → od razu. Ktoś gra → `say` z odliczaniem (5 min, 1 min, 30 s, 10 s) i ogłoszenie w launcherze (patrz otwarte pytania).
+4. **Kopia świata**: `save-off` + `save-all flush` → tar świata do `/var/backups/blop/game/<paczka>/` → `save-on`.
+5. **Podmiana**: stop kontenera → usunięcie plików zarządzanych spoza nowej listy (pliki dodane ręcznie przez admina zostają,
+   z ostrzeżeniem) → przeniesienie ze `staging/` → configi → nowe `env` (loader/MC) → start.
+6. **Sprawdzenie**: zdrowie kontenera (`mc-health` z itzg) w limicie (domyślnie 10 min dla dużych paczek), potem `state.json`.
+   Nieudany start → patrz otwarte pytania (automatyczny powrót).
+
+Ręcznie: `blopctl game update <paczka> [--now]`, `game status` pokazuje „czeka na restart (gracze: 3, za 4 min)”.
+
+### Kontener i porty
+
+- Usługa `game-<paczka>` w generowanym `compose.yaml` (ta sama maszyna) albo jedynej konfiguracji roli `game`;
+  wspólna usługa `authlib` (jak w dev-stacku, suma pinowana).
+- Porty: 25565, 25566, … (`game add` wybiera wolny, można podać `--port`); wystawiony tylko port gry.
+- authlib-injector: na tej samej maszynie `http://drasl:25585/authlib-injector` (sieć Dockera, bez pętli przez publiczny adres
+  — jak w dev-stacku); na ServerB `https://auth.<domena>/authlib-injector`. `ONLINE_MODE=TRUE`, `ENFORCE_SECURE_PROFILE=FALSE`.
+- Adres w katalogu (`server` w `pack.toml` → manifest): `game add` ustawia go sam, gdy usługi są na tej maszynie
+  (`--address mc.bloppo.pl` albo domyślnie `<domena>:<port>`); na ServerB wypisuje komendę do wykonania na ServerA
+  (`blopctl pack set-server <paczka> <adres>`), bo źródła paczek są tylko tam.
+- `blop.toml`:
+
+```toml
+[[game]]
+pack = "survival"
+port = 25565
+memory = "6G"
+address = "mc.bloppo.pl:25565"
+whitelist = false
+allow = []                 # gdy whitelist = true
+ops = ["Kassek"]           # admin Blop dodawany zawsze
+[game.properties]          # whitelista kluczy → zmienne itzg (DIFFICULTY, MODE, SEED, MAX_PLAYERS, VIEW_DISTANCE, MOTD, PVP …)
+difficulty = "normal"
+```
+
+### Komendy
+
+| Komenda | Działanie |
+|---------|-----------|
+| `game add <paczka> [--port] [--memory] [--address]` | nowy serwer; RAM proponowany: wolna pamięć vs `memory.recommendedMb` paczki + zapas, ostrzeżenie przy przekroczeniu sumy |
+| `game list` / `game status [<paczka>]` | wersja paczki, stan, gracze (`list`), TPS (`tick query`, MC ≥ 1.20.3; starsze — „—”), RAM (`docker stats`), rozmiar świata, ostatnia kopia |
+| `game start\|stop\|restart <paczka>` | restart też z odliczaniem, gdy ktoś gra (`--now` pomija) |
+| `game logs <paczka> [-f]` | logi serwera |
+| `game console <paczka>` | interaktywna konsola RCON (`rcon-cli`) |
+| `game say <paczka> "<tekst>"` | komunikat na czacie |
+| `game op\|deop <paczka> <nick>` | operatorzy (zapis w `blop.toml` + RCON) |
+| `game whitelist <paczka> on\|off`, `game allow\|deny <paczka> <nick>` | whitelista |
+| `game config <paczka> [<klucz> [<wartość>]]` | ustawienia gry i `memory` → przebudowa kontenera (restart jak wyżej) |
+| `game update <paczka> [--now]` | aktualizacja bez czekania na watch |
+| `game backup <paczka>` / `game restore <paczka> [<kopia>]` | kopie świata (retencja `game_backup_keep`, domyślnie 7; codziennie z timerem kopii) |
+| `game pregen <paczka> <promień>` | Chunky (musi być w paczce jako tylko-serwerowy; inaczej podpowiedź `pack add … modrinth:chunky --server-only`) |
+| `game remove <paczka> [--keep-world]` | usunięcie serwera |
+
+Op i whitelista przez **RCON w działającym serwerze** (`op`, `whitelist add`) — serwer rozwiązuje nick przez authlib-injector
+w Drasl; zmienne `OPS`/`WHITELIST` z itzg pytają API Mojanga, więc dla kont Blop się nie nadają (do sprawdzenia w spike'u).
+Po każdym starcie `blopctl` uzgadnia listy z `blop.toml`.
+
+### Testy
+
+- Jednostkowe: wybór zestawu plików (side/serverFiles/overrides), mapowanie Javy, generowanie usług `game-*`, plan synchronizacji.
+- CI (job `blopctl`): paczka testowa Fabric z jednym modem obustronnym, jednym tylko-klienckim i jednym tylko-serwerowym →
+  `game add` → serwer zdrowy, w `mods/` właściwe pliki → `pack release` nowej wersji → watch → aktualizacja → kopia świata;
+  gracz testowy przez spike S-1 (`hasJoined`).
+
+## Wpływ na launcher
+
+- `blop-core`: `FileEntry.side` (opcjonalne), `Manifest.server_files`, `server_overrides` — launcher pierwszych nie używa,
+  drugich nie zna. Zgodność: stare launchery działają z nowymi manifestami bez zmian.
+- Status serwera i „Graj → połącz” już istnieją (F-19, `server` w manifeście).
+
+## Otwarte pytania
+
+- [ ] Nieudany start po aktualizacji: automatyczny powrót do poprzednich modów i świata sprzed aktualizacji (rekomendacja) czy serwer zostaje wyłączony do ręcznej naprawy? — 🧑
+- [ ] Raport stanu z ServerB do ServerA (hub, wychodzące HTTPS: wersja, stan, gracze) widoczny w `blopctl status` na ServerA — i przez to ogłoszenie o restarcie w launcherze, gdy serwer gry jest na osobnej maszynie (podpisać katalogu może tylko ServerA) — 🧑
+- [ ] Spike: `op`/`whitelist add` przez RCON dla kont Drasl (authlib-injector) bez wcześniejszego wejścia gracza.
+- [ ] Tagi obrazu itzg dla Javy 25 (MC 26.x) i przypięcie wersji obrazu.
+
+## Powiązane
+
+- [ADR-0012](../01-project/decisions/ADR-0012.md) — decyzje; [blopctl](blopctl.md) — program; [pack-builder](pack-builder.md) — `side`, `--server-only`.
+- [modpack-manifest](../03-modding/modpack-manifest.md) — format manifestu; [drasl-auth-server](../02-minecraft/drasl-auth-server.md) — authlib-injector, `hasJoined`.
+- [vps-server](vps-server.md), [deployment](deployment.md), [ADR-0007](../01-project/decisions/ADR-0007.md), [ADR-0011](../01-project/decisions/ADR-0011.md).
