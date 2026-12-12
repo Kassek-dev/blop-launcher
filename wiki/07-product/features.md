@@ -3,9 +3,9 @@ id: features
 title: Lista funkcjonalności
 category: product
 status: draft
-updated: 2026-12-11
+updated: 2026-12-12
 depends_on: [requirements, views]
-related: [mvp, launcher-references, ADR-0003, ADR-0005]
+related: [mvp, launcher-references, ADR-0003, ADR-0005, ADR-0010]
 sources: []
 ---
 
@@ -52,8 +52,21 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ |
 | F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ (Przegląd, Mody, Zmiany, Ustawienia; dane serwera w Przeglądzie) |
 | F-29 | „Otwórz folder paczki” — otwiera `instances/<pack-id>/.minecraft` w menedżerze plików (zrzuty, światy, własne resourcepacki) | Should | V-04 | R-08 | ✅ |
+| F-30 | Lokalna paczka gracza: wersja MC + loader (Fabric/NeoForge) + mody z Modrinth (wyszukiwarka, wersje i zależności automatycznie, aktualizacje) | Should | V-12 | R-20 | po MVP ([ADR-0010](../01-project/decisions/ADR-0010.md)) |
+| F-31 | „Zaproponuj adminowi” — eksport lokalnej paczki do `pack.toml` pack-buildera | Could | V-12 | R-20 | po MVP |
+| F-32 | Gra w lokalnej paczce widoczna u znajomych („Teraz online”) | Could | V-10 | R-20 | po MVP |
+| F-33 | Kopia lokalna paczki serwera — **niezależna**: zamraża stan z chwili utworzenia, dalej zwykła paczka lokalna (2026-12-12) | Should | V-04, V-12 | R-20 | po MVP |
+| F-34 | Ogłoszenia admina: globalne na Start i przypięte do paczki, poziom info/ważne, data wygaśnięcia, zamykane przez gracza; w podpisanym katalogu (pack-builder); `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą) | Should | V-10, V-03 | R-21 | 0.1.2 |
+| F-35 | „Dołącz do znajomego” — z „Teraz online”: instalacja paczki znajomego i połączenie z jego serwerem | Could | V-10 | — | po MVP |
+| F-36 | Powiadomienia (systemowe, gdy okno schowane + plakietka): zaproszenie do znajomych / przyjęte zaproszenie, ważne ogłoszenie, nowa wersja zainstalowanej paczki | Could | — | R-21 | po MVP |
+| F-37 | Udostępnij lokalną paczkę znajomemu przez hub (lista modów + wersje, bez plików) → u znajomego powstaje taka sama paczka lokalna | Could | V-12, V-10 | R-20 | po MVP |
 
 Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
+
+### Runda 2026-12-12 (po wydaniu 0.1.x)
+- Przyjęte: F-30…F-37 (lokalne paczki — [ADR-0010](../01-project/decisions/ADR-0010.md), ogłoszenia z auto-ogłoszeniem wydania, dołącz do znajomego, powiadomienia, udostępnianie paczki znajomemu).
+- Szczegóły: lokalne paczki w pasku bocznym pod serwerami (+ „+”); kopia paczki serwera niezależna; powiadomienia: zaproszenia, ważne ogłoszenia, nowa wersja paczki (bez „znajomy zaczął grać”).
+- Na teraz nie: import .mrpack/zip, czysta vanilla jako osobna funkcja, Discord Rich Presence, galeria zrzutów ekranu, powiadomienie „znajomy zaczął grać”, ostrzeżenia zgodności modów jako osobna funkcja.
 
 ## Wpływ na launcher
 

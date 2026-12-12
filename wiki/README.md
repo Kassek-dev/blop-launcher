@@ -34,7 +34,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
 | [Słownik pojęć](01-project/glossary.md) | 🟡 draft | — | — |
-| [Wymagania](01-project/requirements.md) | 🟡 draft | [vision](01-project/vision.md) | [features](07-product/features.md), [tech-stack-options](06-tech/tech-stack-options.md), [views](07-product/views.md) |
+| [Wymagania](01-project/requirements.md) | 🟡 draft | [vision](01-project/vision.md) | [ADR-0010](01-project/decisions/ADR-0010.md), [features](07-product/features.md), [tech-stack-options](06-tech/tech-stack-options.md), [views](07-product/views.md) |
 | [Wizja projektu](01-project/vision.md) | 🟡 draft | — | [architecture-overview](08-architecture/architecture-overview.md), [design-references](05-design/design-references.md), [requirements](01-project/requirements.md) |
 
 ### `01-project/decisions/` — decision
@@ -50,6 +50,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [Monorepo i wdrożenie serwera (Proxmox, WireGuard, Caddy)](01-project/decisions/ADR-0007.md) | 🟢 accepted | [architecture-overview](08-architecture/architecture-overview.md) | [ADR-0009](01-project/decisions/ADR-0009.md), [ci-release](08-architecture/ci-release.md), [deployment](08-architecture/deployment.md), [server-setup-guide](08-architecture/server-setup-guide.md), [vps-server](08-architecture/vps-server.md) |
 | [Dystrybucja i środowisko uruchomieniowe launchera](01-project/decisions/ADR-0008.md) | 🟢 accepted | [self-update](04-launcher/self-update.md), [mc-java-runtime](02-minecraft/mc-java-runtime.md) | [app-structure](08-architecture/app-structure.md), [ci-release](08-architecture/ci-release.md), [data-flows](08-architecture/data-flows.md) |
 | [Usługa blop-hub: znajomi, obecność online, zgłoszenia awarii](01-project/decisions/ADR-0009.md) | 🟢 accepted | [ADR-0003](01-project/decisions/ADR-0003.md), [ADR-0006](01-project/decisions/ADR-0006.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [deployment](08-architecture/deployment.md) |
+| [Lokalne paczki gracza](01-project/decisions/ADR-0010.md) | 🟢 accepted | [requirements](01-project/requirements.md), [features](07-product/features.md) | — |
 
 ### `02-minecraft/` — minecraft
 
@@ -99,7 +100,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
-| [Lista funkcjonalności](07-product/features.md) | 🟡 draft | [requirements](01-project/requirements.md), [views](07-product/views.md) | [mvp](07-product/mvp.md) |
+| [Lista funkcjonalności](07-product/features.md) | 🟡 draft | [requirements](01-project/requirements.md), [views](07-product/views.md) | [ADR-0010](01-project/decisions/ADR-0010.md), [mvp](07-product/mvp.md) |
 | [Zakres MVP](07-product/mvp.md) | 🟡 draft | [features](07-product/features.md) | [ADR-0005](01-project/decisions/ADR-0005.md), [implementation-readiness](08-architecture/implementation-readiness.md) |
 | [Lista widoków](07-product/views.md) | 🟡 draft | [requirements](01-project/requirements.md) | [features](07-product/features.md) |
 

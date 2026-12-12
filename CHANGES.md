@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 5 (powrót) — pętla funkcji po wydaniu 0.1.x
+- **ADR-0010 (accepted, właściciel):** lokalne paczki gracza — R-16 („tylko paczki z VPS”) zmienione na R-20: wersja MC + loader +
+  mody z Modrinth (F-30), niezależna kopia paczki serwera (F-33), „Zaproponuj adminowi” → `pack.toml` (F-31), gra widoczna u znajomych
+  (F-32), udostępnianie znajomemu przez hub (F-37); UI: ikony pod serwerami w pasku bocznym + „+” (V-12). Bez importu .mrpack/zip.
+- **R-21 / F-34 ogłoszenia** (do 0.1.2): globalne na Start + przypięte do paczki, info/ważne, wygasanie, zamykanie przez gracza,
+  w podpisanym katalogu; `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą).
+- Backlog: F-35 „Dołącz do znajomego”, F-36 powiadomienia (zaproszenia, ważne ogłoszenia, nowa wersja paczki).
+- Na teraz nie: import paczek, czysta vanilla, Discord RPC, galeria zrzutów, „znajomy zaczął grać”.
+
 ## 2026-12-12 · Etap 9 — test aktualizacji 0.1.0 → 0.1.1
 - Windows (NSIS): aktualizacja zadziałała. Linux (AppImage): też zadziałała — plik na Pulpicie (nazwa bez zmian, `…0.1.0…AppImage`)
   ma rozmiar wydania 0.1.1 i został podmieniony przy zamknięciu launchera. Mylący był interfejs: w trakcie pobierania w tle

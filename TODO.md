@@ -94,6 +94,9 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [~] M6 Wydanie: updater w aplikacji (AppImage/NSIS w tle + instalacja przy restarcie/zamknięciu, .deb/AUR informacja), pasek aktualizacji, `release.yml`, `tools/bump_version.py` — zrobione; S-7 ✅ Linux lokalnie (2026-12-11). klucz podpisu aktualizacji + sekrety GitHub ustawione (2026-12-11); beta = zwykłe wydania 0.x (decyzja właściciela). serwer produkcyjny działa (`bloppo.pl`, tymczasowo na VPS za systemowym Caddy, 2026-12-12), klucz katalogu i zmienne `BLOP_CATALOG_URL`/`BLOP_CATALOG_PUBKEYS` ustawione i sprawdzone; wydania 0.1.0 i 0.1.1 opublikowane (2026-12-12); samoczynna aktualizacja 0.1.0 → 0.1.1 sprawdzona na Windows i AppImage (2026-12-12); stan „pobieranie w tle” w UI — do 0.1.2, 🧑 kopie z crona + kopia poza VPS, serwer gry; później przeniesienie na docelowy serwer; 🧑 kopia zapasowa `~/.tauri/blop-updater.*`; AUR później; PR-y Dependabota (główne wersje akcji) — przejrzeć przy pierwszym wydaniu
 - [~] Po MVP — zrobione: F-25 zakładka Mody, F-23 zasobnik, F-26 wysyłka logów, F-22 skiny, F-21 znajomi + „Teraz online” (blop-hub, ADR-0009) (2026-12-11); dalej do ustalenia: F-12 wiele kont, F-15 Microsoft (OIDC), peleryny, powiadomienia o zaproszeniach
   - [x] ADR-0009 potwierdzony przez właściciela, widoczność domyślnie „wszyscy” (2026-12-11)
-  - [ ] 🧑 Na produkcji: rekord DNS `hub.` i `PB_HUB_URL`
+  - [x] 🧑 Na produkcji: rekord DNS `hub.` i `PB_HUB_URL`
+- [ ] Po MVP — plan (pętla 2026-12-12): **0.1.2: F-34 ogłoszenia** + pobieranie aktualizacji w tle (gotowe) + `blop://` w AppImage;
+      potem serwer gry + `pack-builder export-server`; F-35 „Dołącz do znajomego”, F-36 powiadomienia; lokalne paczki F-30/F-33/F-31/F-32/F-37
+      (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); CurseForge, Forge, F-12, peleryny — gdy potrzebne
 - [x] Instrukcja wdrożenia, `prod.sh` (backup/restore/update), próba produkcji `rehearsal.sh` w CI, rozdzielenie dev/wydania launchera (2026-12-12) — [deployment](wiki/08-architecture/deployment.md)
 - [ ] Wdrożenie stacku na prawdziwy VPS (kroki 1–11 w deployment.md); 🧑 miejsce na kopie poza VM
