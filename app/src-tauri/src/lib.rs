@@ -209,18 +209,6 @@ fn export_bindings_dev(builder: &tauri_specta::Builder<tauri::Wry>) {
         .expect("failed to export TypeScript bindings");
 }
 
-#[cfg(test)]
-mod tests {
-    /// `cargo test -p blop-launcher` regenerates src/lib/api/bindings.ts; CI fails if it differs from the commit.
-    #[test]
-    fn export_typescript_bindings() {
-        super::export_bindings(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../src/lib/api/bindings.ts"
-        ));
-    }
-}
-
 /// AppImage: the deep-link plugin writes `<exe>-handler.desktop`, but the helper tools it then runs inherit the AppImage's
 /// library path (`LD_LIBRARY_PATH` etc. pointing into the mount) and can crash on the host's binaries
 /// (`update-desktop-database: undefined symbol`), so `xdg-mime default` never runs. Repeat both with the AppImage-only
@@ -265,5 +253,17 @@ fn register_scheme_outside_appimage() -> Result<(), String> {
         Ok(())
     } else {
         Err(format!("xdg-mime: {status}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// `cargo test -p blop-launcher` regenerates src/lib/api/bindings.ts; CI fails if it differs from the commit.
+    #[test]
+    fn export_typescript_bindings() {
+        super::export_bindings(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../src/lib/api/bindings.ts"
+        ));
     }
 }
