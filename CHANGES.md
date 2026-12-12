@@ -4,7 +4,7 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-12 · Etap 9 — poprawki po teście 0.1.0 (do wydania 0.1.1)
+## 2026-12-12 · Etap 9 — wydanie 0.1.1 (poprawki po teście 0.1.0; opublikowane, `latest.json` → 0.1.1)
 - Błąd „Lista serwerów ma nieprawidłowy podpis” u właściciela: wydanie odziedziczyło stary folder danych wersji dev
   (zapamiętany numer katalogu 5 > produkcyjny 1 → ochrona przed cofnięciem). Dane przeniesione do `blop-launcher-dev`;
   cofnięcie katalogu ma teraz osobny kod i komunikat (`rollback`) zamiast „zły podpis”.
