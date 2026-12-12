@@ -151,6 +151,14 @@ export function createHandler(deps: Deps) {
         hub.unfriend(db, p, seg[1]);
         return send(res, 204);
       }
+      if (m === "POST" && path === "/v1/play-invites") {
+        hub.invite(db, p, await readJson(req, SMALL_BODY), t);
+        return send(res, 204);
+      }
+      if (m === "DELETE" && seg[0] === "play-invites" && seg.length === 2 && ID.test(seg[1])) {
+        hub.dropInvite(db, p, seg[1]);
+        return send(res, 204);
+      }
       if (m === "GET" && path === "/v1/game-servers") {
         // Players get only the count: names would bypass "visible to friends only" (the admin CLI has the full list).
         const servers = hub.gameServers(db, t).map(({ players, ...s }) => ({ ...s, playerCount: players.length }));

@@ -289,6 +289,12 @@ enum GameCmd {
         #[arg(long)]
         quiet: bool,
     },
+    /// Wyślij stan serwerów gry do huba (timer blop-game-report, co 30 s)
+    #[command(hide = true)]
+    Report {
+        #[arg(long)]
+        quiet: bool,
+    },
     /// Kopia świata teraz (albo --list)
     Backup {
         pack: String,
@@ -1052,6 +1058,21 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
         GameCmd::Watch { quiet } => {
             need_root(paths)?;
             game::watch(&cfg, paths, quiet)?;
+        }
+        GameCmd::Report { quiet } => {
+            need_root(paths)?;
+            // During an update the update itself reports ("updating"); a snapshot then would say "stopped".
+            if let Some(_lock) = game::Lock::take(paths, false)? {
+                for g in &cfg.games {
+                    report::report(
+                        &cfg,
+                        paths,
+                        &g.pack,
+                        &report::snapshot(paths, &g.pack),
+                        quiet,
+                    );
+                }
+            }
         }
         GameCmd::Backup { pack, list } => {
             cfg.game(&pack)?;

@@ -4,6 +4,14 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · 0.4.0 F-35: hub („Dołącz” i zaproszenia)
+- Hub: `join` przy grającym znajomym (`ok|singleplayer|restarting|serverDown|noServer` z raportów serwerów gry),
+  `playInvites` w `GET /v1/friends`, `POST /v1/play-invites` (tylko znajomi, tylko z serwera, limit), `DELETE` (odrzucenie);
+  ważność 30 min i tylko dopóki nadawca gra tę paczkę. Testy: 6/6.
+- `blopctl`: `blop-game-report.timer` co 30 s (`game report`) — lista graczy w hubie bez czekania na 2-minutowy cykl aktualizacji.
+- `seed/join.ts --stay N`: gracz zostaje w grze, odpowiada na keep-alive (sprawdzone lokalnie 45 s); CI sprawdza, że hub
+  widzi gracza na serwerze.
+
 ## 2026-12-12 · Pętla F-35 „Dołącz do znajomego” → ADR-0013
 - Ustalenia właściciela (3 rundy): dołączanie na **serwer gry paczki** znajomego; „Dołącz” przy znajomym (Start „Teraz online”,
   Znajomi) aktywne tylko, gdy znajomy jest na serwerze (wg raportu serwera gry), nieaktywne, gdy sam grasz; zaproszenie

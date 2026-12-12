@@ -154,7 +154,7 @@ Krok 4 (2026-12-12) — raport stanu do huba (ADR-0012 pkt 15), `server/blopctl/
 | Element | Jak |
 |---|---|
 | Treść | `{version, state: running\|starting\|stopped\|updating\|failed, players[], maxPlayers, tps, failed, restartAt (ms), restartVersion}` |
-| Kiedy | każdy przebieg `watch` (co 2 min, puls), start odliczania (`updating` + `restartAt = teraz + 5 min`, tylko gdy ktoś gra), po aktualizacji, po nieudanym starcie |
+| Kiedy | `blop-game-report.timer` co 30 s (od 0.4.0, ADR-0013), każdy przebieg `watch` (co 2 min), start odliczania (`updating` + `restartAt = teraz + 5 min`, tylko gdy ktoś gra), po aktualizacji, po nieudanym starcie |
 | Ta sama maszyna co hub | `docker compose exec hub node src/cli.ts game-report <pack>` (JSON na stdin) — bez tokenu i TLS |
 | Inna maszyna | `PUT https://hub.<domena>/v1/game-servers/<pack>`, `Authorization: Bearer <token>`; token = `<lib>/hub/game-token` (32 B losowe, hex, tworzy `blopctl` przy renderze usług, hub czyta plik przy każdym raporcie, porównanie w stałym czasie); na maszynie gry `<lib>/game/.hub-token` (0600) z `blopctl game token <TOKEN>` lub kreatora |
 | Odczyt | gracze: `GET /v1/game-servers` (token Drasl; tylko liczba graczy, bez nicków — szanuje „widoczny tylko dla znajomych”); `blopctl status` na ServerA: sekcja „Serwery gry na innych maszynach” (`cli.ts game-servers`) |

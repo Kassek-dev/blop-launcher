@@ -265,6 +265,12 @@ jobs:
           hub() { sudo docker compose -p blop -f /var/lib/blop/compose.yaml exec -T hub node src/cli.ts "$@"; }
           hub game-servers | tee /dev/stderr | grep -q '"packId":"demo","version":"1.0.1","state":"running"'
           sudo blopctl status | grep -q demo
+          # ADR-0013: while a player stays on the server, the 30 s report puts them in the hub's list ("Join" in the launcher).
+          systemctl is-enabled blop-game-report.timer
+          node server/seed/join.ts --auth http://127.0.0.1:25585 --user CiPlayer --password ci-player-pass --port "$port" --stay 75 &
+          for i in $(seq 35); do hub game-servers | grep -q '"players":\["CiPlayer"\]' && break; sleep 2; done
+          hub game-servers | tee /dev/stderr | grep -q '"players":\["CiPlayer"\]'
+          wait
           sudo blopctl doctor || true
       - name: Backup → uninstall --purge → setup --restore
         run: |

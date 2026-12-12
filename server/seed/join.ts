@@ -22,6 +22,8 @@ const { values: a } = parseArgs({
     timeout: { type: "string", default: "60" },
     // Negative check: skip the session join — an online-mode server must refuse the player.
     "skip-session": { type: "boolean", default: false },
+    // Seconds to stay in the game (answering keep-alives) before leaving.
+    stay: { type: "string", default: "3" },
   },
 });
 if (!a.auth || !a.user || !a.password) {
@@ -32,7 +34,7 @@ const fail = (msg: string): never => {
   console.error(`FAIL ${msg}`);
   process.exit(1);
 };
-setTimeout(() => fail(`timeout after ${a.timeout}s`), Number(a.timeout) * 1000).unref();
+setTimeout(() => fail(`timeout after ${a.timeout}s`), (Number(a.timeout) + Number(a.stay ?? 0)) * 1000).unref();
 
 // --- Yggdrasil sign-in ------------------------------------------------------------------------------------------
 const post = async (url: string, body: unknown) => {
@@ -247,13 +249,16 @@ for (let configured = false; !configured; ) {
 }
 console.log("configuration done — in the play state");
 
-// A moment in play: answer keep-alives, then leave like a player closing the game.
-const until = Date.now() + 3000;
+// Stay in play answering keep-alives, then leave like a player closing the game.
+const until = Date.now() + Number(a.stay) * 1000;
 while (Date.now() < until) {
   const got = await Promise.race([next(), new Promise<null>((res) => setTimeout(() => res(null), until - Date.now()))]);
   if (!got) break;
   if (got.id === 0x1d) fail(`kicked: ${got.r.rest().toString("utf8").replace(/[^\x20-\x7e]+/g, " ").trim()}`); // Disconnect (play)
-  if (got.id === 0x27) send(0x1a, got.r.take(8)); // Keep Alive (clientbound 0x27 → serverbound 0x1a in 1.21.4)
+  if (got.id === 0x27) {
+    send(0x1a, got.r.take(8)); // Keep Alive (clientbound 0x27 → serverbound 0x1a in 1.21.4)
+    console.log("keep-alive answered");
+  }
 }
 sock.end();
 console.log("OK joined");

@@ -1,4 +1,4 @@
-// SQLite storage (node:sqlite): players, presence, friendships, crash reports, game server state.
+// SQLite storage (node:sqlite): players, presence, friendships, play invites, crash reports, game server state.
 import { DatabaseSync } from "node:sqlite";
 
 export type Db = DatabaseSync;
@@ -43,6 +43,15 @@ export function open(path: string): Db {
       size INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS reports_player ON reports (player_id, created);
+    -- "Play with me" invites (ADR-0013): one per pair, valid while the sender plays that pack (max 30 min).
+    CREATE TABLE IF NOT EXISTS play_invites (
+      from_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      to_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      pack_id TEXT NOT NULL,
+      created INTEGER NOT NULL,
+      PRIMARY KEY (from_id, to_id)
+    );
+    CREATE INDEX IF NOT EXISTS play_invites_to ON play_invites (to_id);
     -- Game servers (ADR-0012): last report from blopctl on the machine running them.
     CREATE TABLE IF NOT EXISTS game_servers (
       pack_id TEXT PRIMARY KEY,

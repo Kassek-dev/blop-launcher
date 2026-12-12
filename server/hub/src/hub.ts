@@ -103,6 +103,71 @@ export function unfriend(db: Db, p: Player, otherId: string) {
   db.prepare(`DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)`).run(p.id, otherId, otherId, p.id);
 }
 
+// --- Join a friend (ADR-0013) ----------------------------------------------------------------------------------
+
+/** Whether a player playing `packId` can be joined: on the pack's game server (from its reports) or why not. */
+export type JoinState = "ok" | "singleplayer" | "restarting" | "serverDown" | "noServer";
+export const INVITE_MS = 30 * 60_000;
+const INVITES_PER_10_MIN = 30;
+
+export function joinState(db: Db, packId: string, name: string, now: number): JoinState {
+  const r = db.prepare(`SELECT * FROM game_servers WHERE pack_id = ?`).get(packId) as Row | undefined;
+  if (!r) return "noServer";
+  if (now - Number(r.updated) > GAME_STALE_MS) return "serverDown";
+  const restart = r.restart_at !== null && Number(r.restart_at) > now - 60_000;
+  if (restart || r.state === "updating" || r.state === "starting") return "restarting";
+  if (r.state !== "running") return "serverDown";
+  const players = JSON.parse(String(r.players)) as string[];
+  return players.some((n) => n.toLowerCase() === name.toLowerCase()) ? "ok" : "singleplayer";
+}
+
+function playingPack(db: Db, id: string, now: number): string | null {
+  const r = db.prepare(`SELECT * FROM players WHERE id = ?`).get(id) as Row | undefined;
+  return r && status(r, now) === "playing" ? str(r.pack_id) : null;
+}
+
+/** "Play with me": only between friends, only while the sender is on their pack's game server. */
+export function invite(db: Db, p: Player, body: unknown, now: number) {
+  const to = (body as Row | null)?.to;
+  if (typeof to !== "string" || !/^[0-9a-f]{32}$/.test(to)) throw new HubError(400, "bad_player");
+  if (!areFriends(db, p.id, to)) throw new HubError(404, "not_friend");
+  const pack = playingPack(db, p.id, now);
+  if (!pack || joinState(db, pack, p.name, now) !== "ok") throw new HubError(409, "not_on_server");
+  const recent = db.prepare(`SELECT COUNT(*) AS n FROM play_invites WHERE from_id = ? AND created > ?`).get(p.id, now - 600_000) as Row;
+  if (Number(recent.n) >= INVITES_PER_10_MIN) throw new HubError(429, "rate_limited");
+  db.prepare(
+    `INSERT INTO play_invites (from_id, to_id, pack_id, created) VALUES (?, ?, ?, ?)
+     ON CONFLICT (from_id, to_id) DO UPDATE SET pack_id = excluded.pack_id, created = excluded.created`,
+  ).run(p.id, to, pack, now);
+}
+
+/** Dismisses an invite (declined, or accepted — the launcher then joins). */
+export function dropInvite(db: Db, p: Player, fromId: string) {
+  db.prepare(`DELETE FROM play_invites WHERE from_id = ? AND to_id = ?`).run(fromId, p.id);
+}
+
+/** Valid incoming invites: younger than 30 min, sender still a friend and still playing the same pack. */
+function invites(db: Db, p: Player, now: number) {
+  db.prepare(`DELETE FROM play_invites WHERE created < ?`).run(now - INVITE_MS);
+  const rows = db
+    .prepare(
+      `SELECT i.pack_id AS invite_pack, i.created, pl.* FROM play_invites i
+       JOIN players pl ON pl.id = i.from_id
+       JOIN friends f ON f.a = i.to_id AND f.b = i.from_id
+       WHERE i.to_id = ? ORDER BY i.created DESC`,
+    )
+    .all(p.id) as Row[];
+  return rows
+    .filter((r) => status(r, now) === "playing" && r.pack_id === r.invite_pack)
+    .map((r) => ({
+      from: { id: String(r.id), name: String(r.name) },
+      packId: String(r.invite_pack),
+      packName: str(r.pack_name),
+      created: Number(r.created),
+      expires: Number(r.created) + INVITE_MS,
+    }));
+}
+
 export function friends(db: Db, p: Player, now: number) {
   const list = (
     db
@@ -118,6 +183,7 @@ export function friends(db: Db, p: Player, now: number) {
       status: s,
       packId: s === "playing" ? str(r.pack_id) : null,
       packName: s === "playing" ? str(r.pack_name) : null,
+      join: s === "playing" && str(r.pack_id) ? joinState(db, String(r.pack_id), String(r.name), now) : null,
       lastSeen: Number(r.last_seen) || null,
       since: Number(r.since),
     };
@@ -130,6 +196,7 @@ export function friends(db: Db, p: Player, now: number) {
     friends: list,
     incoming: reqs(`SELECT pl.id, pl.name, r.created FROM friend_requests r JOIN players pl ON pl.id = r.from_id WHERE r.to_id = ? ORDER BY r.created DESC`),
     outgoing: reqs(`SELECT pl.id, pl.name, r.created FROM friend_requests r JOIN players pl ON pl.id = r.to_id WHERE r.from_id = ? ORDER BY r.created DESC`),
+    playInvites: invites(db, p, now),
   };
 }
 

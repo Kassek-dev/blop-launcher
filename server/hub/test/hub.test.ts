@@ -8,7 +8,7 @@ import { after, before, describe, it } from "node:test";
 import { gunzipSync } from "node:zlib";
 import type { Drasl, Player } from "../src/auth.ts";
 import { open } from "../src/db.ts";
-import { GAME_STALE_MS, newCode, ONLINE_MS, pruneReports } from "../src/hub.ts";
+import { GAME_STALE_MS, INVITE_MS, newCode, ONLINE_MS, pruneReports } from "../src/hub.ts";
 import { createHandler } from "../src/server.ts";
 
 const players: Record<string, Player> = {
@@ -162,6 +162,55 @@ describe("blop-hub", () => {
     s = (await call(A, "GET", "/v1/game-servers")).json.servers;
     assert.equal(s[0].state, "unknown");
     assert.equal(s[0].playerCount, 0);
+    gameToken = null;
+  });
+
+  it("join a friend: join state from game server reports, play invites (ADR-0013)", async () => {
+    gameToken = "game-token-123";
+    const G = "game-token-123";
+    const report = (players: string[], extra: object = {}) =>
+      call(G, "PUT", "/v1/game-servers/survival", { version: "1.0.0", state: "running", players, maxPlayers: 20, ...extra });
+    const bobFor = async (token: string) =>
+      (await call(token, "GET", "/v1/friends")).json.friends.find((f: { name: string }) => f.name === "Bob");
+    // Alice and Bob are friends (earlier test); Bob plays "survival" and is on its server.
+    await call(B, "POST", "/v1/presence", { state: "playing", packId: "survival", packName: "Survival" });
+    await call(A, "POST", "/v1/presence", { state: "online" });
+    await report(["Bob"]);
+    assert.equal((await bobFor(A)).join, "ok");
+    await report([]);
+    assert.equal((await bobFor(A)).join, "singleplayer");
+    await report(["Bob"], { state: "updating", restartAt: clock + 300_000 });
+    assert.equal((await bobFor(A)).join, "restarting");
+    await call(B, "POST", "/v1/presence", { state: "playing", packId: "creative", packName: "Creative" });
+    assert.equal((await bobFor(A)).join, "noServer");
+    await call(B, "POST", "/v1/presence", { state: "playing", packId: "survival", packName: "Survival" });
+    await report(["Bob"]);
+
+    // Invites: only friends, only while on the server.
+    assert.equal((await call(B, "POST", "/v1/play-invites", { to: "c".repeat(32) })).status, 404); // Carol is not Bob's friend
+    assert.equal((await call(A, "POST", "/v1/play-invites", { to: "b".repeat(32) })).status, 409); // Alice is not playing
+    assert.equal((await call(B, "POST", "/v1/play-invites", { to: "nope" })).status, 400);
+    assert.equal((await call(B, "POST", "/v1/play-invites", { to: "a".repeat(32) })).status, 204);
+    let inv = (await call(A, "GET", "/v1/friends")).json.playInvites;
+    assert.deepEqual(inv, [{ from: { id: "b".repeat(32), name: "Bob" }, packId: "survival", packName: "Survival", created: clock, expires: clock + INVITE_MS }]);
+    assert.deepEqual((await call(B, "GET", "/v1/friends")).json.playInvites, []);
+    // Dismissed by Alice.
+    assert.equal((await call(A, "DELETE", `/v1/play-invites/${"b".repeat(32)}`)).status, 204);
+    assert.equal((await call(A, "GET", "/v1/friends")).json.playInvites.length, 0);
+    // Gone when Bob stops playing that pack, and after 30 minutes.
+    await call(B, "POST", "/v1/play-invites", { to: "a".repeat(32) });
+    await call(B, "POST", "/v1/presence", { state: "online" });
+    assert.equal((await call(A, "GET", "/v1/friends")).json.playInvites.length, 0);
+    await call(B, "POST", "/v1/presence", { state: "playing", packId: "survival", packName: "Survival" });
+    assert.equal((await call(A, "GET", "/v1/friends")).json.playInvites.length, 1);
+    clock += INVITE_MS + 1;
+    await call(B, "POST", "/v1/presence", { state: "playing", packId: "survival", packName: "Survival" });
+    assert.equal((await call(A, "GET", "/v1/friends")).json.playInvites.length, 0);
+    // Not friends any more: an old invite is not shown.
+    await report(["Bob"]);
+    await call(B, "POST", "/v1/play-invites", { to: "a".repeat(32) });
+    await call(A, "DELETE", `/v1/friends/${"b".repeat(32)}`);
+    assert.equal((await call(A, "GET", "/v1/friends")).json.playInvites.length, 0);
     gameToken = null;
   });
 });
