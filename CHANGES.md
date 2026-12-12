@@ -4,6 +4,12 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Wydanie 0.4.0
+- `bump_version.py 0.4.0`, tag `v0.4.0`, `release.yml` zielone; sprawdzone: `SHA256SUMS` + podpis, `install.sh`, `latest.json`,
+  obrazy GHCR 0.4.0. Opublikowane jako „latest” (F-35 „Dołącz do znajomego”, zaproszenia, poprawka `game add`).
+- Produkcja `bloppo.pl` działa już na `blopctl` z serwerem gry `initial-pack` (auto-połączenie przez `[server] auto_connect`).
+- 🧑 Dalej: `sudo blopctl update` na VPS, test na dwóch kontach.
+
 ## 2026-12-12 · Przeprowadzka `bloppo.pl` na `blopctl` + poprawka `game add`
 - Właściciel przeniósł produkcję: `prod.sh backup` → `blopctl setup --restore … --role both` (VPS aarch64, za systemowym Caddy).
 - Błąd: `game add` zapisywał serwer i włączał `blop-game-watch.timer` przed wzięciem blokady — timer zaczynał instalację
