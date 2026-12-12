@@ -54,7 +54,7 @@
             <span>{notice.text}</span>
             <span class="grow"></span>
             {#if notice.packId && notice.kind === "error"}
-              <button class="btn sm" onclick={() => app.play(notice.packId!, true)} disabled={!!app.job || !!app.running}>{t("packs.repair")}</button>
+              <button class="btn sm" onclick={() => app.repair(notice.packId!)} disabled={!!app.job || !!app.running}>{t("packs.repair")}</button>
             {/if}
             <button class="btn sm icon" aria-label={t("common.close")} onclick={() => (app.notice = null)}>✕</button>
           </div>

@@ -286,7 +286,7 @@
               {/if}
               <div class="tools span">
                 <button class="btn sm" disabled={!installed} onclick={() => packs.openFolder(id).catch((e) => (error = describe(e)))}>{t("server.openFolder")}</button>
-                <button class="btn sm" disabled={!installed || !!app.job || !!app.running} onclick={() => app.play(id, true)}>{t("packs.repair")}</button>
+                <button class="btn sm" disabled={!installed || !!app.job || !!app.running} onclick={() => app.repair(id)}>{t("packs.repair")}</button>
                 {#if saved}<span class="hint ok">{t("common.saved")}</span>{/if}
               </div>
             </div>

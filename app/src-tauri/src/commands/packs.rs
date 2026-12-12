@@ -181,13 +181,14 @@ pub async fn catalog_get(state: State<'_, AppState>) -> Result<CatalogView, AppE
 }
 
 /// GRAJ: sync the pack and start the game. Resolves once the game has started; its exit arrives as `game-exited`.
-/// `repair` = hash every file (F-09 "Napraw").
+/// `repair` = hash every file (F-09 "Napraw"); `launch = false` only syncs (standalone "Napraw").
 #[tauri::command]
 pub async fn pack_play(
     app: AppHandle,
     state: State<'_, AppState>,
     pack_id: String,
     repair: bool,
+    launch: bool,
 ) -> Result<PlayStarted, AppError> {
     let (paths, http) = deps(&state)?;
     let job_id = NEXT_JOB.fetch_add(1, Ordering::Relaxed);
@@ -243,6 +244,17 @@ pub async fn pack_play(
             env!("CARGO_PKG_VERSION"),
         )
         .await?;
+        let summary = PlayStarted {
+            pack_id: pack_id.clone(),
+            version: p.manifest.version.clone(),
+            changes: p.changes.iter().map(changelog_view).collect(),
+            downloaded: p.sync.downloaded as u32,
+            deleted: p.sync.deleted.len() as u32,
+            offline: p.offline,
+        };
+        if !launch {
+            return Ok(summary);
+        }
         let started = std::time::SystemTime::now();
         let game = launch::spawn(
             &p.prepared.command,
@@ -298,14 +310,7 @@ pub async fn pack_play(
             }
             .emit(&app2);
         });
-        Ok::<_, blop_core::Error>(PlayStarted {
-            pack_id: pack_id.clone(),
-            version: p.manifest.version.clone(),
-            changes: p.changes.iter().map(changelog_view).collect(),
-            downloaded: p.sync.downloaded as u32,
-            deleted: p.sync.deleted.len() as u32,
-            offline: p.offline,
-        })
+        Ok::<_, blop_core::Error>(summary)
     }
     .await;
     *state.job.lock().unwrap() = None;

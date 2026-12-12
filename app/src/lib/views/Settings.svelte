@@ -38,10 +38,15 @@
     .catch(() => {});
 
   let checking = $state(false);
+  let upToDateNote = $state(false);
   async function checkNow() {
     checking = true;
     try {
       app.update = await updates.check();
+      if (!app.update?.available) {
+        upToDateNote = true;
+        setTimeout(() => (upToDateNote = false), 2500);
+      }
     } catch (e) {
       error = describe(e);
     } finally {
@@ -197,6 +202,7 @@
     </div>
   </div>
   {#if saved}<p class="saved" role="status">{t("common.saved")}</p>{/if}
+  {#if upToDateNote}<p class="saved" role="status">{t("update.checkedUpToDate")}</p>{/if}
 </div>
 
 <style>

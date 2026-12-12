@@ -24,7 +24,7 @@ import {
   updates,
   windowControls,
 } from "../api/client";
-import { errorMessage, setLang } from "../i18n";
+import { errorMessage, setLang, t } from "../i18n";
 
 export type Route =
   | { name: "welcome" }
@@ -197,6 +197,27 @@ class AppState {
       if (after === "minimize") void windowControls.minimize();
       else if (after === "hide") void windowControls.hide();
       else if (after === "close") void windowControls.close();
+      void this.loadCatalog();
+    } catch (e) {
+      if (!(e instanceof CoreError && e.code === "cancelled")) this.notice = { packId, text: describe(e), kind: "error" };
+    } finally {
+      this.job = null;
+    }
+  }
+
+  /** F-09 "Napraw pliki": verify every file and fix what differs; the game is not started. */
+  async repair(packId: string) {
+    if (this.job || this.running) return;
+    this.job = { packId, progress: null };
+    this.notice = null;
+    try {
+      const r = await packs.repair(packId);
+      const fixed = r.downloaded + r.deleted;
+      this.notice = {
+        packId,
+        kind: "info",
+        text: fixed ? t("packs.repaired", { count: fixed }) : t("packs.repairedClean"),
+      };
       void this.loadCatalog();
     } catch (e) {
       if (!(e instanceof CoreError && e.code === "cancelled")) this.notice = { packId, text: describe(e), kind: "error" };

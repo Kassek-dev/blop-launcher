@@ -83,7 +83,9 @@ export type {
 
 export const packs = {
   catalog: () => call(commands.catalogGet()),
-  play: (packId: string, repair = false) => call(commands.packPlay(packId, repair)),
+  play: (packId: string, repair = false) => call(commands.packPlay(packId, repair, true)),
+  /** Hash every file and fix what differs, without starting the game (F-09 "Napraw"). */
+  repair: (packId: string) => call(commands.packPlay(packId, true, false)),
   optional: (packId: string) => call(commands.packOptionalGet(packId)),
   setOptional: (packId: string, path: string, enabled: boolean) => call(commands.packOptionalSet(packId, path, enabled)),
   details: (packId: string) => call(commands.packDetails(packId)),

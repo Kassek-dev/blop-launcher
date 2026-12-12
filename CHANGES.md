@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — poprawki po teście 0.1.0 (do wydania 0.1.1)
+- Błąd „Lista serwerów ma nieprawidłowy podpis” u właściciela: wydanie odziedziczyło stary folder danych wersji dev
+  (zapamiętany numer katalogu 5 > produkcyjny 1 → ochrona przed cofnięciem). Dane przeniesione do `blop-launcher-dev`;
+  cofnięcie katalogu ma teraz osobny kod i komunikat (`rollback`) zamiast „zły podpis”.
+- Podgląd skina nie przełączał classic ↔ slim (model czytany tylko w `img.onload`, więc efekt Svelte go nie śledził) — poprawione,
+  plus pomijanie spóźnionego rysowania starego obrazka.
+- „Napraw pliki” uruchamiało grę: `pack_play` ma parametr `launch`; samodzielne „Napraw pliki” (widok serwera, komunikat błędu)
+  tylko sprawdza i poprawia pliki, potem komunikat „Pliki naprawione — poprawiono N” / „wszystko w porządku”.
+  „Napraw i graj” w oknie awarii działa jak dotąd.
+- „Sprawdź” (aktualizacje) bez widocznego efektu, gdy wersja jest aktualna → krótki komunikat „Sprawdzono — masz najnowszą wersję”.
+
 ## 2026-12-12 · Etap 9 — M6: pierwsze wydanie 0.1.0 (szkic)
 - Tag `v0.1.0` → pierwsze uruchomienie `release.yml` zatrzymała nowa kontrola: GitHub Actions dostawał 403 od `packs.bloppo.pl`
   (rekordy w trybie proxy Cloudflare blokującym centra danych — groziło to też sprawdzaniem logowania przez serwer gry).

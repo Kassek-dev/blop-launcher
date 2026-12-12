@@ -21,10 +21,14 @@
   }
 
   $effect(() => {
+    // Read the props synchronously: values used only inside img.onload would not be tracked, so switching
+    // classic ↔ slim with the same texture URL would not redraw.
+    const arm = slim ? 3 : 4;
+    const url = src;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, 16, 32);
-    if (!src) {
+    if (!url) {
       // Default look (no skin uploaded): a plain figure in launcher colours, same as the Account mockup.
       const fill = (c: string, x: number, y: number, w: number, h: number) => ((ctx.fillStyle = c), ctx.fillRect(x, y, w, h));
       fill("#c58c5f", 4, 0, 8, 8);
@@ -44,9 +48,10 @@
       return;
     }
     const img = new Image();
+    let stale = false;
     img.onload = () => {
+      if (stale) return; // a newer skin or model was chosen meanwhile
       const legacy = img.naturalHeight === 32;
-      const arm = slim ? 3 : 4;
       const { base, over } = parts(legacy, arm);
       ctx.clearRect(0, 0, 16, 32);
       for (const [sx, sy, w, h, dx, dy] of [...base, ...over]) ctx.drawImage(img, sx, sy, w, h, dx, dy, w, h);
@@ -64,7 +69,8 @@
         }
       }
     };
-    img.src = src;
+    img.src = url;
+    return () => (stale = true);
   });
 </script>
 

@@ -20,9 +20,9 @@ export const commands = {
 	catalogGet: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogView_Serialize>("catalog_get", undefined, options),
 	/**
 	 * GRAJ: sync the pack and start the game. Resolves once the game has started; its exit arrives as `game-exited`.
-	 * `repair` = hash every file (F-09 "Napraw").
+	 * `repair` = hash every file (F-09 "Napraw"); `launch = false` only syncs (standalone "Napraw").
 	 */
-	packPlay: (packId: string, repair: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PlayStarted_Serialize>("pack_play", { packId, repair }, options),
+	packPlay: (packId: string, repair: boolean, launch: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PlayStarted_Serialize>("pack_play", { packId, repair, launch }, options),
 	/** Optional files of an installed pack with the player's choices (F-10). */
 	packOptionalGet: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<OptionalFile_Serialize[]>("pack_optional_get", { packId }, options),
 	/** Saves a choice; files change at the next Play. */
