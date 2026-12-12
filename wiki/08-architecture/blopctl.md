@@ -130,7 +130,9 @@ check = true                   # status pokazuje nową wersję; bez automatyczny
 | `config show\|get\|set\|apply [--pull]` | `set` dla `network.*`, `backup.*`, `updates.check`, `images.*`; `domain`/`admin` tylko przez przeprowadzkę |
 | `uninstall [--purge]`, `completions <shell>`, `--version` | |
 
-Później (0.3.0+): `pack` natywnie, `game setup|start|stop|console|sync`, panel www (`blopctl web` / usługa).
+**0.3.0:** `game …` — serwery gry na paczkę, rola `game` w kreatorze (`setup --role services|both|game [--catalog-key …]`),
+`config set role services,game`, `pack set-server` — szczegóły: [game-server](game-server.md).
+Później: `pack` natywnie w Rust, panel www (`blopctl web` / usługa).
 
 ### Budowa programu
 

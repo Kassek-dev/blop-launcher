@@ -96,8 +96,11 @@ Ręcznie: `blopctl game update <paczka> [--now]`, `game status` pokazuje „czek
 - Usługa `game-<paczka>` w generowanym `compose.yaml` (ta sama maszyna) albo jedynej konfiguracji roli `game`;
   wspólna usługa `authlib` (jak w dev-stacku, suma pinowana).
 - Porty: 25565, 25566, … (`game add` wybiera wolny, można podać `--port`); wystawiony tylko port gry.
-- authlib-injector: na tej samej maszynie `http://drasl:25585/authlib-injector` (sieć Dockera, bez pętli przez publiczny adres
-  — jak w dev-stacku); na ServerB `https://auth.<domena>/authlib-injector`. `ONLINE_MODE=TRUE`, `ENFORCE_SECURE_PROFILE=FALSE`.
+- authlib-injector: zawsze `https://auth.<domena>/authlib-injector` — **spike 2026-12-12**: adres wewnętrzny
+  (`http://drasl:25585/…`) nic nie daje, Drasl przekierowuje authlib-injector na swój publiczny BaseURL. Na tej samej maszynie
+  (tryb direct) Caddy ma w sieci Dockera aliasy `auth.<domena>`/`packs.<domena>`, więc kontener gry trafia do niego bez pętli
+  przez publiczny adres; domeny próbne `*.localhost` dostają truststore z lokalnym CA Caddy (usługa `truststore`, jak dev-stack).
+  `ONLINE_MODE=TRUE`, `ENFORCE_SECURE_PROFILE=FALSE`; obraz `itzg/minecraft-server:2026.12.0-java{8,11,16,17,21,25}`.
 - Adres w katalogu (`server` w `pack.toml` → manifest): `game add` ustawia go sam, gdy usługi są na tej maszynie
   (`--address mc.bloppo.pl` albo domyślnie `<domena>:<port>`); na ServerB wypisuje komendę do wykonania na ServerA
   (`blopctl pack set-server <paczka> <adres>`), bo źródła paczek są tylko tam.
@@ -130,20 +133,32 @@ difficulty = "normal"
 | `game whitelist <paczka> on\|off`, `game allow\|deny <paczka> <nick>` | whitelista |
 | `game config <paczka> [<klucz> [<wartość>]]` | ustawienia gry i `memory` → przebudowa kontenera (restart jak wyżej) |
 | `game update <paczka> [--now]` | aktualizacja bez czekania na watch |
-| `game backup <paczka>` / `game restore <paczka> [<kopia>]` | kopie świata (retencja `game_backup_keep`, domyślnie 7; codziennie z timerem kopii) |
+| `game backup <paczka> [--list]` / `game restore <paczka> [<kopia>]` | kopie świata (7 najnowszych w `/var/backups/blop/game/<paczka>/`; codziennie z `blopctl backup`/timerem) |
 | `game pregen <paczka> <promień>` | Chunky (musi być w paczce jako tylko-serwerowy; inaczej podpowiedź `pack add … modrinth:chunky --server-only`) |
-| `game remove <paczka> [--keep-world]` | usunięcie serwera |
+| `game remove <paczka> [--purge]` | usunięcie serwera (świat zostaje, `--purge` usuwa też świat i kopie) |
 
 Op i whitelista przez **RCON w działającym serwerze** (`op`, `whitelist add`) — serwer rozwiązuje nick przez authlib-injector
-w Drasl; zmienne `OPS`/`WHITELIST` z itzg pytają API Mojanga, więc dla kont Blop się nie nadają (do sprawdzenia w spike'u).
+w Drasl (sprawdzone w spike'u: działa przed pierwszym wejściem gracza); zmienne `OPS`/`WHITELIST` z itzg pytają API Mojanga, więc dla kont Blop się nie nadają.
 Po każdym starcie `blopctl` uzgadnia listy z `blop.toml`.
+
+### Stan implementacji (2026-12-12)
+
+Zrobione w `server/blopctl/src/game.rs` (+ `config.rs`, `render.rs`, `service.rs`, `setup.rs`, `doctor.rs`, `main.rs`):
+rola `game` (kreator: „usługi”, „usługi + serwer gry”, „tylko serwer gry” z kluczem katalogu sprawdzanym od razu), wszystkie
+komendy z tabeli, `blop-game-watch.timer` (co 2 min, po `pack release` na tej maszynie od razu przez `systemctl start --no-block`),
+blokada `game/.lock` (watch nie wchodzi w ręczną aktualizację), anty-rollback numeru katalogu, kopie świata w codziennym
+`blopctl backup`, `status`/`doctor` wg ról (na maszynie tylko z grą: katalog + podpis + `auth.…/authlib-injector`),
+`status` pokazuje klucz katalogu. pack-builder: `set-server <id> <host[:port]>` (używa go `game add`).
+Brakuje (krok 4): raport stanu do huba i ogłoszenie o restarcie w launcherze.
 
 ### Testy
 
 - Jednostkowe: wybór zestawu plików (side/serverFiles/overrides), mapowanie Javy, generowanie usług `game-*`, plan synchronizacji.
-- CI (job `blopctl`): paczka testowa Fabric z jednym modem obustronnym, jednym tylko-klienckim i jednym tylko-serwerowym →
-  `game add` → serwer zdrowy, w `mods/` właściwe pliki → `pack release` nowej wersji → watch → aktualizacja → kopia świata;
-  gracz testowy przez spike S-1 (`hasJoined`).
+- Jednostkowe (zrobione): zestaw plików serwera, podmiana plików (zmienione przez admina zostają), polityki configów,
+  parsowanie `list`/`tick query`, usługi `game-*` w compose (role, aliasy Caddy, truststore), zgodność authlib z `server/game/compose.yaml`.
+- CI (job `blopctl`, rola `both`): `pack release` → `game add` (zdrowy = authlib-injector doszedł do `auth.ci.localhost`) → `op`
+  (też odrzucenie nieistniejącego gracza), `say`, `config difficulty`, kopia świata → `pack add modrinth:chunky --server-only` +
+  `release` → timer instaluje nową wersję sam → Chunky w `mods/` → `pregen`.
 
 ## Wpływ na launcher
 

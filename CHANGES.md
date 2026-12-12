@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · 0.3.0 krok 3: `blopctl game` (serwery gry)
+- Spike'i: `op`/`whitelist add` przez RCON działają dla kont Drasl przed pierwszym wejściem; adres wewnętrzny Drasla nie pomaga
+  (Drasl przekierowuje authlib-injector na publiczny BaseURL) → `https://auth.<domena>` przez aliasy Caddy w sieci Dockera,
+  dla `*.localhost` truststore z lokalnym CA; obraz itzg przypięty `2026.12.0-java{8..25}`.
+- `blopctl`: rola `game` (kreator: usługi / usługi + gra / tylko gra z kluczem katalogu), `config set role`, komendy
+  `game add|list|status|start|stop|restart|logs|console|say|op|deop|whitelist|allow|deny|config|update|backup|restore|pregen|remove`,
+  timer `blop-game-watch` (co 2 min; po `pack release` od razu), aktualizacja: staging z weryfikacją sum → odliczanie → kopia
+  świata → podmiana → zdrowie; nieudany start = serwer wyłączony, wersja nie ponawiana. `status`/`doctor` wg ról, klucz katalogu
+  w `status`, kopie światów w `blopctl backup`. pack-builder: `set-server`.
+- CI (job `blopctl`, rola `both`): serwer gry z authlib-injector przez Caddy, op/say/config/kopia, nowe wydanie z modem
+  tylko-serwerowym instalowane przez timer, `pregen`.
+- Zostało (krok 4): raport stanu do huba + ogłoszenie o restarcie w launcherze.
+
 ## 2026-12-12 · 0.3.0 krok 2: mody serwera w manifeście i pack-builderze
 - ADR-0012 runda 4: nieudany start po aktualizacji → **serwer się wyłącza, bez cofania modów**; **raport stanu serwera gry do huba**
   (widoczny na ServerA, ogłoszenie o restarcie także dla osobnej maszyny).

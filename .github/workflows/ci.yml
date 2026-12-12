@@ -247,9 +247,9 @@ jobs:
           # New pack version with a server-only mod: the watch service installs it by itself.
           sudo blopctl pack add demo modrinth:chunky --server-only
           sudo blopctl pack release demo --no-announce
-          for i in $(seq 90); do sudo grep -q '"version": "0.0.2"' /var/lib/blop/game/demo/state.json && break; sleep 5; done
+          for i in $(seq 90); do sudo grep -q '"version": "1.0.1"' /var/lib/blop/game/demo/state.json && break; sleep 5; done
           sudo blopctl game status demo
-          sudo grep -q '"version": "0.0.2"' /var/lib/blop/game/demo/state.json
+          sudo grep -q '"version": "1.0.1"' /var/lib/blop/game/demo/state.json
           sudo ls /var/lib/blop/game/demo/data/mods | grep -qi chunky
           ! sudo grep -q '"failed"' /var/lib/blop/game/demo/state.json
           sudo blopctl game pregen demo 32
