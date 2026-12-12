@@ -4,6 +4,14 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Wydanie 0.1.2 + projekt `blopctl` (start 0.2.0)
+- **0.1.2 opublikowane**: ogłoszenia (F-34), stan „pobieranie w tle” w UI aktualizacji, rejestracja `blop://` w AppImage.
+  Wydanie zbudowane w CI (Windows NSIS, AppImage, .deb), `latest.json` = 0.1.2.
+- Nowa strona [blopctl](wiki/08-architecture/blopctl.md): instalator (`install.sh` → `self-verify` → `setup`), pytania kreatora,
+  układ plików i `blop.toml`, komendy 0.2.0 (setup, status, doctor, update, invite, user, backup/restore; `pack` przez obecny
+  pack-builder do 0.3.0), crate `server/blopctl` + feature `client` w `blop-core`, test CI `server-e2e` zamiast `rehearsal.sh`.
+- Do decyzji: **jedna wersja** dla launchera i serwera (tag `vX.Y.Z`) zamiast `server-v*` (rekomendacja); spike API Drasla.
+
 ## 2026-12-12 · Pętla ustaleń: instalator i zarządzanie serwerem (ADR-0011)
 - Właściciel: instalacja serwera (`git clone`, budowanie obrazów, edycja plików, `prod.sh`) ma za dużo ręcznych kroków
   i pobiera kod launchera. Trzy rundy pytań → **ADR-0011 (accepted)**, wymaganie **R-22**:

@@ -51,7 +51,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [Dystrybucja i środowisko uruchomieniowe launchera](01-project/decisions/ADR-0008.md) | 🟢 accepted | [self-update](04-launcher/self-update.md), [mc-java-runtime](02-minecraft/mc-java-runtime.md) | [app-structure](08-architecture/app-structure.md), [ci-release](08-architecture/ci-release.md), [data-flows](08-architecture/data-flows.md) |
 | [Usługa blop-hub: znajomi, obecność online, zgłoszenia awarii](01-project/decisions/ADR-0009.md) | 🟢 accepted | [ADR-0003](01-project/decisions/ADR-0003.md), [ADR-0006](01-project/decisions/ADR-0006.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [deployment](08-architecture/deployment.md) |
 | [Lokalne paczki gracza](01-project/decisions/ADR-0010.md) | 🟢 accepted | [requirements](01-project/requirements.md), [features](07-product/features.md) | — |
-| [Instalator i program zarządzania serwerem (blopctl)](01-project/decisions/ADR-0011.md) | 🟢 accepted | [ADR-0007](01-project/decisions/ADR-0007.md), [deployment](08-architecture/deployment.md) | — |
+| [Instalator i program zarządzania serwerem (blopctl)](01-project/decisions/ADR-0011.md) | 🟢 accepted | [ADR-0007](01-project/decisions/ADR-0007.md), [deployment](08-architecture/deployment.md) | [blopctl](08-architecture/blopctl.md) |
 
 ### `02-minecraft/` — minecraft
 
@@ -111,12 +111,13 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 |--------|--------|-----------|---------------|
 | [Struktura aplikacji (moduły, foldery)](08-architecture/app-structure.md) | 🟡 draft | [architecture-overview](08-architecture/architecture-overview.md), [ADR-0004](01-project/decisions/ADR-0004.md), [ADR-0008](01-project/decisions/ADR-0008.md) | — |
 | [Architektura — przegląd systemu](08-architecture/architecture-overview.md) | 🟡 draft | [vision](01-project/vision.md), [modpack-manifest](03-modding/modpack-manifest.md) | [ADR-0007](01-project/decisions/ADR-0007.md), [app-structure](08-architecture/app-structure.md), [data-flows](08-architecture/data-flows.md), [implementation-readiness](08-architecture/implementation-readiness.md) |
+| [blopctl — instalator i program zarządzania serwerem](08-architecture/blopctl.md) | 🟡 draft | [ADR-0011](01-project/decisions/ADR-0011.md), [vps-server](08-architecture/vps-server.md), [deployment](08-architecture/deployment.md) | — |
 | [CI/CD i wydania](08-architecture/ci-release.md) | 🟡 draft | [ADR-0007](01-project/decisions/ADR-0007.md), [ADR-0008](01-project/decisions/ADR-0008.md) | [deployment](08-architecture/deployment.md) |
 | [Przepływy danych](08-architecture/data-flows.md) | 🟡 draft | [architecture-overview](08-architecture/architecture-overview.md), [ADR-0006](01-project/decisions/ADR-0006.md), [ADR-0008](01-project/decisions/ADR-0008.md) | — |
-| [Wdrożenie, konfiguracja dev/produkcja i kopie zapasowe](08-architecture/deployment.md) | 🟡 draft | [vps-server](08-architecture/vps-server.md), [ci-release](08-architecture/ci-release.md), [ADR-0007](01-project/decisions/ADR-0007.md), [ADR-0009](01-project/decisions/ADR-0009.md) | [ADR-0011](01-project/decisions/ADR-0011.md), [server-setup-guide](08-architecture/server-setup-guide.md) |
+| [Wdrożenie, konfiguracja dev/produkcja i kopie zapasowe](08-architecture/deployment.md) | 🟡 draft | [vps-server](08-architecture/vps-server.md), [ci-release](08-architecture/ci-release.md), [ADR-0007](01-project/decisions/ADR-0007.md), [ADR-0009](01-project/decisions/ADR-0009.md) | [ADR-0011](01-project/decisions/ADR-0011.md), [blopctl](08-architecture/blopctl.md), [server-setup-guide](08-architecture/server-setup-guide.md) |
 | [Gotowość do wdrożenia — luki i spike'i](08-architecture/implementation-readiness.md) | 🟡 draft | [architecture-overview](08-architecture/architecture-overview.md), [mvp](07-product/mvp.md) | — |
 | [Narzędzie admina pack-builder](08-architecture/pack-builder.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [ADR-0006](01-project/decisions/ADR-0006.md) | — |
 | [Instrukcja krok po kroku — serwer Blop od czystego Ubuntu Server](08-architecture/server-setup-guide.md) | 🟡 draft | [deployment](08-architecture/deployment.md), [vps-server](08-architecture/vps-server.md), [ADR-0007](01-project/decisions/ADR-0007.md) | — |
-| [Serwer VPS — hosting paczek i narzędzie admina](08-architecture/vps-server.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [deployment](08-architecture/deployment.md), [server-setup-guide](08-architecture/server-setup-guide.md) |
+| [Serwer VPS — hosting paczek i narzędzie admina](08-architecture/vps-server.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [blopctl](08-architecture/blopctl.md), [deployment](08-architecture/deployment.md), [server-setup-guide](08-architecture/server-setup-guide.md) |
 
 <!-- INDEX:END -->

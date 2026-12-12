@@ -59,6 +59,7 @@ graph LR
   subgraph architecture[08-architecture]
     app_structure["app-structure"]
     architecture_overview["architecture-overview"]
+    blopctl["blopctl"]
     ci_release["ci-release"]
     data_flows["data-flows"]
     deployment["deployment"]
@@ -112,6 +113,9 @@ graph LR
   app_structure --> ADR_0008
   architecture_overview --> vision
   architecture_overview --> modpack_manifest
+  blopctl --> ADR_0011
+  blopctl --> vps_server
+  blopctl --> deployment
   ci_release --> ADR_0007
   ci_release --> ADR_0008
   data_flows --> architecture_overview
