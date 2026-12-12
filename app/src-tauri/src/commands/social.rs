@@ -1,7 +1,7 @@
 //! Friends, online presence and crash reports through blop-hub (ADR-0009); skins through Drasl (F-22).
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     future::Future,
     sync::Mutex,
     time::{Duration, Instant},
@@ -18,6 +18,8 @@ use blop_core::{
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_notification::NotificationExt;
+use tauri_specta::Event;
 use tokio::sync::Notify;
 
 use super::AppError;
@@ -32,6 +34,8 @@ pub struct SocialState {
     pub kick: Notify,
     /// Player id → skin PNG as a data URL (None = default look), with fetch time.
     skins: Mutex<HashMap<String, (Option<String>, Instant)>>,
+    /// Play invites already announced (sender id + time sent), so each one notifies once.
+    seen_invites: Mutex<HashSet<String>>,
 }
 
 const SKIN_TTL: Duration = Duration::from_secs(10 * 60);
@@ -113,8 +117,22 @@ pub struct FriendView {
     pub status: String,
     pub pack_id: Option<String>,
     pub pack_name: Option<String>,
+    /// While playing: ok | singleplayer | restarting | serverDown | noServer (ADR-0013 "Join").
+    pub join: Option<String>,
     /// Unix seconds of the last heartbeat.
     pub last_seen: Option<u32>,
+}
+
+/// "Play with me" from a friend (ADR-0013).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct InviteView {
+    pub from_id: String,
+    pub from_name: String,
+    pub pack_id: String,
+    pub pack_name: Option<String>,
+    /// Unix seconds.
+    pub expires: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -158,6 +176,7 @@ pub struct Social {
     /// Shown in "online now" to everyone (true) or only to friends.
     pub visible_to_all: bool,
     pub servers: Vec<GameServerView>,
+    pub play_invites: Vec<InviteView>,
 }
 
 fn request_view(r: hub::Request) -> RequestView {
@@ -189,7 +208,19 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
                 status: x.status,
                 pack_id: x.pack_id,
                 pack_name: x.pack_name,
+                join: x.join,
                 last_seen: x.last_seen.map(|ms| (ms / 1000.0) as u32),
+            })
+            .collect(),
+        play_invites: f
+            .play_invites
+            .into_iter()
+            .map(|i| InviteView {
+                from_id: i.from.id,
+                from_name: i.from.name,
+                pack_id: i.pack_id,
+                pack_name: i.pack_name,
+                expires: (i.expires / 1000.0) as u32,
             })
             .collect(),
         incoming: f.incoming.into_iter().map(request_view).collect(),
@@ -245,6 +276,29 @@ pub async fn friend_decline(state: State<'_, AppState>, player_id: String) -> Re
     with_hub(&state, |h| {
         let id = player_id.clone();
         async move { h.drop_request(&id).await }
+    })
+    .await
+}
+
+/// "Play with me" to a friend (also from the tray menu).
+#[tauri::command]
+pub async fn play_invite_send(
+    state: State<'_, AppState>,
+    player_id: String,
+) -> Result<(), AppError> {
+    with_hub(&state, |h| {
+        let id = player_id.clone();
+        async move { h.invite(&id).await }
+    })
+    .await
+}
+
+/// Dismisses an invite (declined, or accepted — the UI then joins).
+#[tauri::command]
+pub async fn play_invite_drop(state: State<'_, AppState>, from_id: String) -> Result<(), AppError> {
+    with_hub(&state, |h| {
+        let id = from_id.clone();
+        async move { h.drop_invite(&id).await }
     })
     .await
 }
@@ -472,18 +526,109 @@ async fn beat(app: &AppHandle) -> bool {
     let Ok(Some(s)) = store::load(&paths).await else {
         return false;
     };
-    let presence = match social.playing.lock().unwrap().clone() {
+    let playing = social.playing.lock().unwrap().clone();
+    let presence = match playing.clone() {
         Some((pack_id, pack_name)) => Presence::Playing { pack_id, pack_name },
         None => Presence::Online,
     };
     // No refresh here: a refresh could invalidate the token of a running game; the next user action refreshes.
-    if let Err(e) = HubClient::new(http, &url, s.access_token)
-        .presence(&presence)
-        .await
-    {
+    let client = HubClient::new(http, &url, s.access_token);
+    if let Err(e) = client.presence(&presence).await {
         eprintln!("presence: {e}");
     }
+    // ADR-0013: invites reach the player even with the window hidden; the tray menu lists whom to invite.
+    if let Ok(f) = client.friends().await {
+        let invitable: Vec<(String, String)> = match &playing {
+            Some((pack_id, _)) => f
+                .friends
+                .iter()
+                .filter(|x| x.status != "offline")
+                .filter(|x| {
+                    !(x.pack_id.as_ref() == Some(pack_id) && x.join.as_deref() == Some("ok"))
+                })
+                .map(|x| (x.id.clone(), x.name.clone()))
+                .collect(),
+            None => vec![],
+        };
+        crate::tray::set_invitable(app, playing.is_some().then_some(invitable));
+        announce_invites(app, &f.play_invites);
+    }
     true
+}
+
+/// New invites: an event for the UI (refresh now) and a system notification when the window is not in view.
+fn announce_invites(app: &AppHandle, invites: &[hub::PlayInvite]) {
+    let social = app.state::<SocialState>();
+    let fresh: Vec<&hub::PlayInvite> = {
+        let mut seen = social.seen_invites.lock().unwrap();
+        if seen.len() > 1000 {
+            seen.clear();
+        }
+        invites
+            .iter()
+            .filter(|i| seen.insert(format!("{}@{}", i.from.id, i.created)))
+            .collect()
+    };
+    if fresh.is_empty() {
+        return;
+    }
+    let _ = crate::events::PlayInvitesChanged {}.emit(app);
+    let hidden = app
+        .get_webview_window("main")
+        .map(|w| !w.is_visible().unwrap_or(true) || w.is_minimized().unwrap_or(false))
+        .unwrap_or(true);
+    if !hidden {
+        return;
+    }
+    let pl = crate::tray::polish(app);
+    for i in fresh {
+        let pack = i.pack_name.clone().unwrap_or_else(|| i.pack_id.clone());
+        let (title, body) = if pl {
+            (
+                format!("{} zaprasza Cię do gry", i.from.name),
+                format!("{pack} — otwórz Blop Launcher, żeby dołączyć"),
+            )
+        } else {
+            (
+                format!("{} invites you to play", i.from.name),
+                format!("{pack} — open Blop Launcher to join"),
+            )
+        };
+        let _ = app.notification().builder().title(title).body(body).show();
+    }
+}
+
+/// Tray menu "Invite to play" → friend: sends the invite and confirms with a notification (no other feedback there).
+pub fn invite_from_tray(app: &AppHandle, player_id: String, name: String) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<AppState>();
+        let id = player_id.clone();
+        let r = with_hub(&state, |h| {
+            let id = id.clone();
+            async move { h.invite(&id).await }
+        })
+        .await;
+        let pl = crate::tray::polish(&app);
+        let body = match (&r, pl) {
+            (Ok(()), true) => format!("Zaproszenie wysłane do {name}"),
+            (Ok(()), false) => format!("Invite sent to {name}"),
+            (Err(e), true) if e.code == "hub.not_on_server" => {
+                "Zaproszenie można wysłać tylko z serwera paczki — wejdź na serwer i spróbuj za chwilę".into()
+            }
+            (Err(e), false) if e.code == "hub.not_on_server" => {
+                "You can invite only from the pack's server — join it and try again in a moment".into()
+            }
+            (Err(_), true) => format!("Nie udało się zaprosić {name}"),
+            (Err(_), false) => format!("Could not invite {name}"),
+        };
+        let _ = app
+            .notification()
+            .builder()
+            .title("Blop Launcher")
+            .body(body)
+            .show();
+    });
 }
 
 /// Heartbeat every minute (and right after a change) while the launcher runs.

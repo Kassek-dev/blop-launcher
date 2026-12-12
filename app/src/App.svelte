@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { inTauri } from "./lib/api/client";
   import CrashDialog from "./lib/components/CrashDialog.svelte";
+  import JoinDialog from "./lib/components/JoinDialog.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import UpdateBar from "./lib/components/UpdateBar.svelte";
@@ -54,6 +55,14 @@
       <Sidebar />
       <main>
         {#if route.name === "start"}<UpdateBar />{/if}
+        {#each app.invites.slice(0, 1) as inv (inv.fromId)}
+          <div class="notice invite" role="status" aria-live="polite">
+            <span>{t("join.invite", { name: inv.fromName, pack: inv.packName ?? app.pack(inv.packId)?.name ?? inv.packId })}</span>
+            <span class="grow"></span>
+            <button class="btn sm primary" disabled={!!app.job || !!app.running} title={app.running || app.job ? t("join.closeGame") : undefined} onclick={() => app.acceptInvite(inv)}>{t("join.button")}</button>
+            <button class="btn sm" onclick={() => app.declineInvite(inv)}>{t("join.decline")}</button>
+          </div>
+        {/each}
         {#if notice}
           <div class="notice alert" class:info={notice.kind === "info"} role="alert">
             <span>{notice.text}</span>
@@ -85,6 +94,7 @@
     <Welcome />
   {/if}
   {#if app.crash && signedIn}<CrashDialog exit={app.crash} />{/if}
+  {#if app.joinAsk && signedIn}<JoinDialog ask={app.joinAsk} />{/if}
   {#if !inTauri}<p class="preview">{t("m0.browser")}</p>{/if}
 </div>
 
@@ -114,6 +124,14 @@
     border-radius: 0;
     border-width: 0 0 1px;
     padding: 8px 40px;
+  }
+  .invite {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: color-mix(in srgb, var(--color-accent-500) 12%, var(--color-bg-surface));
+    border-bottom: 1px solid color-mix(in srgb, var(--color-accent-500) 40%, transparent);
+    font-weight: 600;
   }
   .grow {
     flex: 1;

@@ -22,7 +22,7 @@ export const commands = {
 	 * GRAJ: sync the pack and start the game. Resolves once the game has started; its exit arrives as `game-exited`.
 	 * `repair` = hash every file (F-09 "Napraw"); `launch = false` only syncs (standalone "Napraw").
 	 */
-	packPlay: (packId: string, repair: boolean, launch: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PlayStarted_Serialize>("pack_play", { packId, repair, launch }, options),
+	packPlay: (packId: string, repair: boolean, launch: boolean, join: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PlayStarted_Serialize>("pack_play", { packId, repair, launch, join }, options),
 	/** Optional files of an installed pack with the player's choices (F-10). */
 	packOptionalGet: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<OptionalFile_Serialize[]>("pack_optional_get", { packId }, options),
 	/** Saves a choice; files change at the next Play. */
@@ -58,6 +58,10 @@ export const commands = {
 	/** Declines an incoming or cancels an outgoing request. */
 	friendDecline: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("friend_decline", { playerId }, options),
 	friendRemove: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("friend_remove", { playerId }, options),
+	/** "Play with me" to a friend (also from the tray menu). */
+	playInviteSend: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("play_invite_send", { playerId }, options),
+	/** Dismisses an invite (declined, or accepted — the UI then joins). */
+	playInviteDrop: (fromId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("play_invite_drop", { fromId }, options),
 	socialVisibilitySet: (everyone: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("social_visibility_set", { everyone }, options),
 	/** Sends the last game log (and the crash report of that run) to the hub; returns the report code. */
 	crashReportSend: (packId: string, exitCode: number | null, hint: string | null, crashReport: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("crash_report_send", { packId, exitCode, hint, crashReport }, options),
@@ -82,6 +86,7 @@ export const events = {
 	gameExited: makeEvent<GameExited_Serialize, GameExited_Deserialize>("game-exited"),
 	inviteLink: makeEvent<InviteLink, InviteLink>("invite-link"),
 	jobProgress: makeEvent<JobProgress, JobProgress>("job-progress"),
+	playInvitesChanged: makeEvent<PlayInvitesChanged, PlayInvitesChanged>("play-invites-changed"),
 	updateChanged: makeEvent<UpdateChanged_Serialize, UpdateChanged_Deserialize>("update-changed"),
 };
 
@@ -259,6 +264,8 @@ export type FriendView_Deserialize = {
 	status: string,
 	packId?: string | null,
 	packName?: string | null,
+	/**  While playing: ok | singleplayer | restarting | serverDown | noServer (ADR-0013 "Join"). */
+	join?: string | null,
 	/**  Unix seconds of the last heartbeat. */
 	lastSeen?: number | null,
 };
@@ -270,6 +277,8 @@ export type FriendView_Serialize = {
 	status: string,
 	packId: string | null,
 	packName: string | null,
+	/**  While playing: ok | singleplayer | restarting | serverDown | noServer (ADR-0013 "Join"). */
+	join: string | null,
 	/**  Unix seconds of the last heartbeat. */
 	lastSeen: number | null,
 };
@@ -332,6 +341,29 @@ export type InstallKind =
 /**  `blop://invite/<code>` opened (F-18): the UI goes to registration with the code filled in. */
 export type InviteLink = {
 	code: string,
+};
+
+/**  "Play with me" from a friend (ADR-0013). */
+export type InviteView = InviteView_Serialize | InviteView_Deserialize;
+
+/**  "Play with me" from a friend (ADR-0013). */
+export type InviteView_Deserialize = {
+	fromId: string,
+	fromName: string,
+	packId: string,
+	packName?: string | null,
+	/**  Unix seconds. */
+	expires: number,
+};
+
+/**  "Play with me" from a friend (ADR-0013). */
+export type InviteView_Serialize = {
+	fromId: string,
+	fromName: string,
+	packId: string,
+	packName: string | null,
+	/**  Unix seconds. */
+	expires: number,
 };
 
 export type JobProgress = {
@@ -565,6 +597,9 @@ export type PackSummary_Serialize = {
 	hasBanner: boolean,
 };
 
+/**  A new "Play with me" invite arrived (ADR-0013): the UI refreshes the friends data. */
+export type PlayInvitesChanged = Record<string, never>;
+
 export type PlayStarted = PlayStarted_Serialize | PlayStarted_Deserialize;
 
 export type PlayStarted_Deserialize = {
@@ -634,6 +669,7 @@ export type Social_Deserialize = {
 	/**  Shown in "online now" to everyone (true) or only to friends. */
 	visibleToAll: boolean,
 	servers: GameServerView_Deserialize[],
+	playInvites: InviteView_Deserialize[],
 };
 
 export type Social_Serialize = {
@@ -644,6 +680,7 @@ export type Social_Serialize = {
 	/**  Shown in "online now" to everyone (true) or only to friends. */
 	visibleToAll: boolean,
 	servers: GameServerView_Serialize[],
+	playInvites: InviteView_Serialize[],
 };
 
 export type SystemInfo = {

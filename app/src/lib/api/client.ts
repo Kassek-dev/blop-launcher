@@ -78,6 +78,7 @@ export type {
   Text,
   Social_Serialize as Social,
   FriendView,
+  InviteView,
   OnlineView,
   RequestView,
   SkinView_Serialize as SkinView,
@@ -85,9 +86,9 @@ export type {
 
 export const packs = {
   catalog: () => call(commands.catalogGet()),
-  play: (packId: string, repair = false) => call(commands.packPlay(packId, repair, true)),
+  play: (packId: string, repair = false, join = false) => call(commands.packPlay(packId, repair, true, join)),
   /** Hash every file and fix what differs, without starting the game (F-09 "Napraw"). */
-  repair: (packId: string) => call(commands.packPlay(packId, true, false)),
+  repair: (packId: string) => call(commands.packPlay(packId, true, false, false)),
   optional: (packId: string) => call(commands.packOptionalGet(packId)),
   setOptional: (packId: string, path: string, enabled: boolean) => call(commands.packOptionalSet(packId, path, enabled)),
   details: (packId: string) => call(commands.packDetails(packId)),
@@ -132,6 +133,10 @@ export function onInviteLink(handler: (code: string) => void): Promise<() => voi
   return inTauri ? events.inviteLink.listen((e) => handler(e.payload.code)) : Promise.resolve(() => {});
 }
 
+export function onPlayInvitesChanged(handler: () => void): Promise<() => void> {
+  return inTauri ? events.playInvitesChanged.listen(() => handler()) : Promise.resolve(() => {});
+}
+
 export function onGameExited(handler: (e: GameExited_Serialize) => void): Promise<() => void> {
   return inTauri ? events.gameExited.listen((e) => handler(e.payload as GameExited_Serialize)) : Promise.resolve(() => {});
 }
@@ -158,6 +163,8 @@ export const social = {
   accept: (playerId: string) => call(commands.friendAccept(playerId)),
   decline: (playerId: string) => call(commands.friendDecline(playerId)),
   remove: (playerId: string) => call(commands.friendRemove(playerId)),
+  invite: (playerId: string) => call(commands.playInviteSend(playerId)),
+  dropInvite: (fromId: string) => call(commands.playInviteDrop(fromId)),
   setVisibility: (everyone: boolean) => call(commands.socialVisibilitySet(everyone)),
   sendReport: (packId: string, exitCode: number | null, hint: string | null, crashReport: string | null) =>
     call(commands.crashReportSend(packId, exitCode, hint, crashReport)),

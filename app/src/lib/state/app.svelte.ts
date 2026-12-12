@@ -12,6 +12,8 @@ import {
   onGameExited,
   onInviteLink,
   onJobProgress,
+  onPlayInvitesChanged,
+  type InviteView,
   type PackAssets,
   packs,
   type PlayStarted,
@@ -86,6 +88,7 @@ class AppState {
     });
     void onGameExited((e) => this.gameExited(e));
     void onUpdateChanged((u) => (this.update = u));
+    void onPlayInvitesChanged(() => void this.refreshSocial());
     updates
       .info()
       .then((u) => (this.update = u))
@@ -201,13 +204,58 @@ class AppState {
     return played[0] ?? list[0] ?? null;
   }
 
-  async play(packId: string, repair = false) {
+  /** ADR-0013: pack not installed yet → ask first, showing the download size. */
+  joinAsk = $state<{ packId: string; name: string; bytes: number | null } | null>(null);
+
+  /** Valid "Play with me" invites, newest first (they also vanish on the hub when the sender stops playing). */
+  get invites(): InviteView[] {
+    return (this.social?.playInvites ?? []).filter((i) => i.expires * 1000 > this.clock);
+  }
+
+  /** "Join a friend": play the pack connected to its server; asks before a first install (ADR-0013). */
+  async join(packId: string) {
+    if (this.job || this.running) return;
+    if (!this.pack(packId)) {
+      this.notice = { text: t("join.notInCatalog"), kind: "error" };
+      return;
+    }
+    try {
+      const d = await packs.details(packId);
+      if (!d.installedVersion) {
+        this.joinAsk = { packId, name: d.name, bytes: d.installSize ?? null };
+        return;
+      }
+    } catch (e) {
+      this.notice = { packId, text: describe(e), kind: "error" };
+      return;
+    }
+    await this.play(packId, false, true);
+  }
+
+  confirmJoin() {
+    const a = this.joinAsk;
+    this.joinAsk = null;
+    if (a) void this.play(a.packId, false, true);
+  }
+
+  async acceptInvite(i: InviteView) {
+    void social.dropInvite(i.fromId).catch(() => {});
+    if (this.social) this.social.playInvites = this.social.playInvites.filter((x) => x.fromId !== i.fromId);
+    await this.join(i.packId);
+  }
+
+  declineInvite(i: InviteView) {
+    void social.dropInvite(i.fromId).catch(() => {});
+    if (this.social) this.social.playInvites = this.social.playInvites.filter((x) => x.fromId !== i.fromId);
+  }
+
+  async play(packId: string, repair = false, join = false) {
     if (this.job || this.running) return;
     this.job = { packId, progress: null };
     this.notice = null;
     this.crash = null;
     try {
-      this.lastStart = await packs.play(packId, repair);
+      this.lastStart = await packs.play(packId, repair, join);
       this.running = packId;
       const after = this.settings?.afterLaunch ?? "minimize";
       if (after === "minimize") void windowControls.minimize();

@@ -59,6 +59,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::social::friend_accept,
             commands::social::friend_decline,
             commands::social::friend_remove,
+            commands::social::play_invite_send,
+            commands::social::play_invite_drop,
             commands::social::social_visibility_set,
             commands::social::crash_report_send,
             commands::social::skin_get,
@@ -75,6 +77,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             events::GameExited,
             events::InviteLink,
             events::DataMoveProgress,
+            events::PlayInvitesChanged,
             updater::UpdateChanged
         ])
 }
@@ -109,6 +112,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::UpdateState::default())
         .manage(AppState::from_build_config())

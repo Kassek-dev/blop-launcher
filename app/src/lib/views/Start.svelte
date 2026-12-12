@@ -3,6 +3,7 @@
   import type { PackSummary } from "../api/client";
   import Announcements from "../components/Announcements.svelte";
   import Avatar from "../components/Avatar.svelte";
+  import JoinButton from "../components/JoinButton.svelte";
   import PackArt from "../components/PackArt.svelte";
   import ServerStatus from "../components/ServerStatus.svelte";
   import { formatBytes, t, tx } from "../i18n";
@@ -80,6 +81,7 @@
           <Avatar size={20} id={f.id} />
           <span class="fn">{f.name}</span>
           <span class="fp">{f.status === "playing" ? (f.packName ?? t("friends.inGame")) : t("friends.inLauncher")}</span>
+          <JoinButton friend={f} small />
         </div>
       {:else}
         <p class="fp wrap">{app.social.friends.length ? t("friends.noneOnline") : t("friends.noFriendsYet")}</p>

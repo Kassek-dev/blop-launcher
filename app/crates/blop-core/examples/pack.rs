@@ -155,6 +155,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 id,
                 &player,
                 verify,
+                false,
                 blop_core::VERSION,
             )
             .await?;

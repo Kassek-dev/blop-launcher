@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · 0.4.0 F-35: launcher („Dołącz”, zaproszenia, powiadomienia)
+- `blop-core`: `Friend.join`, `Friends.play_invites` (stary hub → puste), `HubClient::invite|drop_invite`, kody
+  `hub.not_friend|not_on_server|not_found` (poprawka: `game_servers` na starym hubie faktycznie daje pustą listę);
+  `prepare_pack(…, connect)` — połączenie z serwerem paczki niezależnie od auto-połączenia.
+- Tauri: `pack_play(…, join)`, `play_invite_send|drop`, `Social.playInvites`, `FriendView.join`; pętla obecności pobiera
+  zaproszenia (zdarzenie `PlayInvitesChanged` + powiadomienie systemowe przy schowanym oknie, `tauri-plugin-notification`),
+  podmenu „Zaproś do gry” w zasobniku w trakcie gry (potwierdzenie powiadomieniem). Nowe zależności zbus 6 sprawdzone
+  (`zruntime`, `zocket`, `zcheapstr` — autor zbus, organizacja z-galaxy).
+- UI: `JoinButton` (Znajomi, Start), `JoinDialog` z rozmiarem, pasek zaproszenia, teksty PL/EN.
+- Do sprawdzenia ręcznie na dwóch kontach (GUI poza CI).
+
 ## 2026-12-12 · 0.4.0 F-35: hub („Dołącz” i zaproszenia)
 - Hub: `join` przy grającym znajomym (`ok|singleplayer|restarting|serverDown|noServer` z raportów serwerów gry),
   `playInvites` w `GET /v1/friends`, `POST /v1/play-invites` (tylko znajomi, tylko z serwera, limit), `DELETE` (odrzucenie);

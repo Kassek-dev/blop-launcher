@@ -24,8 +24,29 @@ pub struct Friend {
     pub status: String,
     pub pack_id: Option<String>,
     pub pack_name: Option<String>,
+    /// While playing: ok (on the pack's game server) | singleplayer | restarting | serverDown | noServer (ADR-0013).
+    #[serde(default)]
+    pub join: Option<String>,
     /// unix ms
     pub last_seen: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PlayerRef {
+    pub id: String,
+    pub name: String,
+}
+
+/// "Play with me" from a friend (ADR-0013); valid while they play that pack, at most 30 minutes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayInvite {
+    pub from: PlayerRef,
+    pub pack_id: String,
+    pub pack_name: Option<String>,
+    /// unix ms
+    pub created: f64,
+    pub expires: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -42,6 +63,9 @@ pub struct Friends {
     pub friends: Vec<Friend>,
     pub incoming: Vec<Request>,
     pub outgoing: Vec<Request>,
+    /// Older hubs do not send it.
+    #[serde(default)]
+    pub play_invites: Vec<PlayInvite>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -105,6 +129,9 @@ fn hub_code(code: &str, status: u16) -> &'static str {
         "rate_limited" | "too_many_requests" => "hub.rate_limited",
         "too_large" => "hub.too_large",
         "no_request" => "hub.no_request",
+        "not_found" => "hub.not_found",
+        "not_friend" => "hub.not_friend",
+        "not_on_server" => "hub.not_on_server",
         "unauthorized" => "auth.expired",
         _ if status >= 500 => "network",
         _ => "hub.error",
@@ -218,7 +245,7 @@ impl HubClient {
             .await
         {
             Ok(l) => Ok(l.map(|l| l.servers).unwrap_or_default()),
-            Err(Error::Hub("not_found")) => Ok(vec![]),
+            Err(Error::Hub("hub.not_found")) => Ok(vec![]),
             Err(e) => Err(e),
         }
     }
@@ -256,6 +283,26 @@ impl HubClient {
         )
         .await
         .map(|_| ())
+    }
+
+    /// "Play with me" to a friend; the hub accepts it only while we are on our pack's game server.
+    pub async fn invite(&self, player_id: &str) -> Result<()> {
+        let id = check_id(player_id)?;
+        self.call::<Value>(
+            reqwest::Method::POST,
+            "play-invites",
+            Some(&json!({ "to": id })),
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Dismisses an incoming invite (declined, or accepted and joining).
+    pub async fn drop_invite(&self, from_id: &str) -> Result<()> {
+        let id = check_id(from_id)?;
+        self.call::<Value>(reqwest::Method::DELETE, &format!("play-invites/{id}"), None)
+            .await
+            .map(|_| ())
     }
 
     pub async fn unfriend(&self, player_id: &str) -> Result<()> {
@@ -304,5 +351,20 @@ mod tests {
         assert_eq!(hub_code("no_player", 404), "hub.no_player");
         assert_eq!(hub_code("internal", 500), "network");
         assert_eq!(hub_code("whatever", 400), "hub.error");
+    }
+
+    #[test]
+    fn friends_with_join_state_and_invites() {
+        let new = r#"{"friends":[{"id":"bb","name":"Bob","status":"playing","packId":"survival","packName":"Survival","join":"ok","lastSeen":1,"since":1}],
+            "incoming":[],"outgoing":[],
+            "playInvites":[{"from":{"id":"bb","name":"Bob"},"packId":"survival","packName":"Survival","created":5,"expires":1800005}]}"#;
+        let f: Friends = serde_json::from_str(new).unwrap();
+        assert_eq!(f.friends[0].join.as_deref(), Some("ok"));
+        assert_eq!(f.play_invites[0].from.name, "Bob");
+        assert_eq!(f.play_invites[0].expires, 1_800_005.0);
+        // A hub before 0.4.0: no join state, no invites.
+        let old = r#"{"friends":[{"id":"bb","name":"Bob","status":"online","packId":null,"packName":null,"lastSeen":1}],"incoming":[],"outgoing":[]}"#;
+        let f: Friends = serde_json::from_str(old).unwrap();
+        assert!(f.friends[0].join.is_none() && f.play_invites.is_empty());
     }
 }

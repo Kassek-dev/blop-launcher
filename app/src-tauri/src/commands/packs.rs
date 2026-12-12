@@ -222,6 +222,8 @@ pub async fn pack_play(
     pack_id: String,
     repair: bool,
     launch: bool,
+    // "Join a friend": connect to the pack's server whatever the auto-connect setting (ADR-0013).
+    join: bool,
 ) -> Result<PlayStarted, AppError> {
     let (paths, http) = deps(&state)?;
     let job_id = NEXT_JOB.fetch_add(1, Ordering::Relaxed);
@@ -274,6 +276,7 @@ pub async fn pack_play(
             &pack_id,
             &player,
             verify,
+            join,
             env!("CARGO_PKG_VERSION"),
         )
         .await?;

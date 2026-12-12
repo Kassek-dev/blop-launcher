@@ -30,3 +30,4 @@ base64 = "0.22"
 tokio = { version = "1", default-features = false, features = ["macros"] }
 tauri-plugin-updater = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
