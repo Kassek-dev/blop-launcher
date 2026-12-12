@@ -72,5 +72,7 @@ SemVer; `0.x` do bety, `1.0.0` po kryteriach z [mvp](../07-product/mvp.md). Chan
 
 ## Powiązane
 
+- [deployment](deployment.md) — skąd wydanie bierze adresy i klucze, wdrożenie serwera, kopie zapasowe
+
 - [Self-update](../04-launcher/self-update.md), [Struktura aplikacji](app-structure.md), [pack-builder](pack-builder.md).
 - [Gotowość do wdrożenia](implementation-readiness.md).

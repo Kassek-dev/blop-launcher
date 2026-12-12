@@ -33,7 +33,7 @@ blop-launcher/        (lokalny folder: mcblop/)
 │   ├── 07-product/    ← widoki, funkcjonalności, zakres MVP
 │   └── 08-architecture/ ← architektura aplikacji, serwera VPS, przepływy danych
 ├── app/               ← kod launchera: Tauri 2 + Svelte 5, crate `blop-core` (etap 9; struktura: wiki/08-architecture/app-structure.md)
-├── server/            ← stack serwera: docker compose (Caddy, Drasl, dev: serwer MC); lokalnie `server/dev.sh up|seed|smoke|game` (ADR-0007)
+├── server/            ← stack serwera: docker compose (Caddy, Drasl, blop-hub, dev: serwer MC); lokalnie `server/dev.sh up|seed|smoke|game`, produkcja `server/prod.sh`, próba `server/rehearsal.sh` (ADR-0007, wiki/08-architecture/deployment.md)
 ├── schemas/           ← JSON Schema kontraktów (catalog, manifest, podpis, instance, settings, pack.toml) + examples/ (ADR-0006)
 ├── tools/wiki.py      ← narzędzie do wiki: check / index / new
 ├── tools/schemas.py   ← walidacja schematów i przykładów: check

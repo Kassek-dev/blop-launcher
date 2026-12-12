@@ -95,4 +95,5 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [~] Po MVP — zrobione: F-25 zakładka Mody, F-23 zasobnik, F-26 wysyłka logów, F-22 skiny, F-21 znajomi + „Teraz online” (blop-hub, ADR-0009) (2026-12-11); dalej do ustalenia: F-12 wiele kont, F-15 Microsoft (OIDC), peleryny, powiadomienia o zaproszeniach
   - [x] ADR-0009 potwierdzony przez właściciela, widoczność domyślnie „wszyscy” (2026-12-11)
   - [ ] 🧑 Na produkcji: rekord DNS `hub.` i `PB_HUB_URL`
-- [ ] Wdrożenie stacku na prawdziwy VPS
+- [x] Instrukcja wdrożenia, `prod.sh` (backup/restore/update), próba produkcji `rehearsal.sh` w CI, rozdzielenie dev/wydania launchera (2026-12-12) — [deployment](wiki/08-architecture/deployment.md)
+- [ ] Wdrożenie stacku na prawdziwy VPS (kroki 1–11 w deployment.md); 🧑 miejsce na kopie poza VM

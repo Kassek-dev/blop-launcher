@@ -10,10 +10,11 @@ set -a; source "$env_file"; set +a
 : "${DOMAIN:?DOMAIN not set in $env_file}"
 : "${DRASL_ADMIN:?DRASL_ADMIN not set in $env_file}"
 
-mkdir -p data/public data/packs-src data/drasl/state data/game
-mkdir -p -m 700 data/secrets
+data="${DATA_DIR:-./data}"
+mkdir -p "$data/public" "$data/packs-src" "$data/drasl/state" "$data/game" "$data/hub"
+mkdir -p -m 700 "$data/secrets"
 
 sed -e "s/@DOMAIN@/${DOMAIN}/g" -e "s/@DRASL_ADMIN@/${DRASL_ADMIN}/g" \
-  drasl/config.toml.tmpl > data/drasl/config.toml
+  drasl/config.toml.tmpl > "$data/drasl/config.toml"
 
-echo "server/data ready for DOMAIN=${DOMAIN}"
+echo "$data ready for DOMAIN=${DOMAIN}"

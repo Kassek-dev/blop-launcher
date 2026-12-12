@@ -1,0 +1,18 @@
+{
+  "productName": "Blop Launcher Dev",
+  "identifier": "io.github.kassek-dev.blop-launcher.dev",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Blop Launcher Dev",
+        "width": 1200,
+        "height": 720,
+        "minWidth": 960,
+        "minHeight": 600,
+        "decorations": false,
+        "center": true
+      }
+    ]
+  }
+}

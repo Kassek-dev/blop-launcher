@@ -80,7 +80,7 @@
           <span class="fp">{f.status === "playing" ? (f.packName ?? t("friends.inGame")) : t("friends.inLauncher")}</span>
         </div>
       {:else}
-        <p class="fp">{app.social.friends.length ? t("friends.noneOnline") : t("friends.noFriendsYet")}</p>
+        <p class="fp wrap">{app.social.friends.length ? t("friends.noneOnline") : t("friends.noFriendsYet")}</p>
       {/each}
       {#if online.length > 4}<span class="fp">{t("friends.more", { n: online.length - 4 })}</span>{/if}
     </aside>
@@ -177,6 +177,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .fp.wrap {
+    white-space: normal;
   }
   .recent {
     display: flex;

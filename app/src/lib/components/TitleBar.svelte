@@ -9,7 +9,7 @@
   <div class="brand" data-tauri-drag-region>
     <Logo size={18} />
     <span class="word">Blop</span>
-    <span class="sub">Launcher</span>
+    <span class="sub">Launcher{import.meta.env.DEV ? " · DEV" : ""}</span>
   </div>
   <div class="controls">
     <button aria-label={t("titlebar.minimize")} onclick={windowControls.minimize}>

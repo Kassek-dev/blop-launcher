@@ -12,6 +12,7 @@
 #   ./dev.sh <any docker compose args>
 set -euo pipefail
 cd "$(dirname "$0")"
+export HUB_USER="${HUB_USER:-$(id -u):$(id -g)}"
 dc() { docker compose --env-file .env.dev -f compose.yaml -f compose.dev.yaml "$@"; }
 
 case "${1:-}" in

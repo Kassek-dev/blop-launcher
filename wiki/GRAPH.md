@@ -59,6 +59,7 @@ graph LR
     architecture_overview["architecture-overview"]
     ci_release["ci-release"]
     data_flows["data-flows"]
+    deployment["deployment"]
     implementation_readiness["implementation-readiness"]
     pack_builder["pack-builder"]
     vps_server["vps-server"]
@@ -109,6 +110,10 @@ graph LR
   data_flows --> architecture_overview
   data_flows --> ADR_0006
   data_flows --> ADR_0008
+  deployment --> vps_server
+  deployment --> ci_release
+  deployment --> ADR_0007
+  deployment --> ADR_0009
   implementation_readiness --> architecture_overview
   implementation_readiness --> mvp
   pack_builder --> modpack_manifest

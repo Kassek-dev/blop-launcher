@@ -1,6 +1,8 @@
 # Blop server stack (ADR-0007): Caddy (TLS, packs. + auth. + hub.), Drasl (Blop accounts), blop-hub (ADR-0009).
-# Production: `docker compose up -d` with server/.env (see .env.example).
+# Production: ./prod.sh (server/.env, see .env.example and wiki/08-architecture/deployment.md).
 # Development: ./dev.sh up   (adds compose.dev.yaml, DOMAIN=localhost, local CA, test MC server).
+# Production rehearsal on this machine: ./rehearsal.sh (DOMAIN=prod.localhost, own project and data folder).
+# DATA_DIR (default ./data) holds everything worth backing up; HUB_USER = uid:gid owning DATA_DIR/hub.
 name: blop
 
 services:
@@ -15,7 +17,7 @@ services:
       DOMAIN: ${DOMAIN:?set DOMAIN in server/.env}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./data/public:/srv/public:ro
+      - ${DATA_DIR:-./data}/public:/srv/public:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
@@ -26,8 +28,8 @@ services:
     image: unmojang/drasl:4.0.2
     restart: unless-stopped
     volumes:
-      - ./data/drasl/config.toml:/etc/drasl/config.toml:ro
-      - ./data/drasl/state:/var/lib/drasl
+      - ${DATA_DIR:-./data}/drasl/config.toml:/etc/drasl/config.toml:ro
+      - ${DATA_DIR:-./data}/drasl/state:/var/lib/drasl
 
   # Friends, online presence, crash reports (ADR-0009). Admin: docker compose exec hub node src/cli.ts reports
   hub:
@@ -35,10 +37,11 @@ services:
       context: ..
       dockerfile: server/hub/Dockerfile
     restart: unless-stopped
+    user: ${HUB_USER:-1000:1000}
     environment:
       HUB_DRASL_URL: http://drasl:25585
     volumes:
-      - hub-data:/data
+      - ${DATA_DIR:-./data}/hub:/data
     depends_on:
       - drasl
 
@@ -56,11 +59,10 @@ services:
       PB_AUTH_URL: https://auth.${DOMAIN}
       PB_HUB_URL: https://hub.${DOMAIN}
     volumes:
-      - ./data/packs-src:/data/packs-src
-      - ./data/public:/data/public
-      - ./data/secrets:/data/secrets
+      - ${DATA_DIR:-./data}/packs-src:/data/packs-src
+      - ${DATA_DIR:-./data}/public:/data/public
+      - ${DATA_DIR:-./data}/secrets:/data/secrets
 
 volumes:
-  hub-data:
   caddy-data:
   caddy-config:

@@ -132,5 +132,23 @@ jobs:
           ./dev.sh seed
       - run: ./dev.sh smoke
       - run: ./dev.sh --profile tools build pack-builder
+      - run: ./dev.sh down
+      # Production rehearsal (deployment.md): production compose + prod.sh on DOMAIN=prod.localhost, backup → wipe → restore.
+      - run: bash -n prod.sh && bash -n rehearsal.sh
+      - run: ./rehearsal.sh init && ./rehearsal.sh up
+      - run: ./rehearsal.sh keygen
+      - run: |
+          for i in $(seq 30); do ./rehearsal.sh admin | grep -q "invite=" && break; sleep 2; done
+          ./rehearsal.sh admin
+      - run: |
+          ./rehearsal.sh backup
+          ./rehearsal.sh down
+          docker run --rm -v "$PWD:/s" alpine:3.22 rm -rf /s/data-rehearsal
+          ./rehearsal.sh restore "$(ls -1t backups-rehearsal/*.tar.gz | head -1)"
+          test -s data-rehearsal/secrets/catalog-signing.key
+      - run: |
+          sleep 5 && ./rehearsal.sh ca
+          ./rehearsal.sh status | tee status.txt
+          grep -q "auth.prod.localhost/ → 200" status.txt && grep -q "hub.prod.localhost/healthz → 200" status.txt
       - if: always()
-        run: ./dev.sh down
+        run: ./dev.sh down; ./rehearsal.sh clean

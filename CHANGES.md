@@ -4,6 +4,22 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — M6: wdrożenie, kopie zapasowe, próba produkcji
+- Prośba właściciela: zachować lokalny stack Dockera do dalszego rozwoju, a wydania mają same brać produkcyjne domeny i klucze.
+  Odpowiedź: tak już działa — `release.yml` po tagu wstrzykuje zmienne GitHub przy budowaniu (`build.rs`), adresy `auth.`/`hub.`
+  przychodzą z podpisanego katalogu; nic w kodzie nie jest podmieniane. Opis: nowa strona wiki `deployment`.
+- `server/prod.sh` (init, up, status, admin, keygen, pb, reports, backup, restore, update, logs) i `server/rehearsal.sh`
+  (ten sam proces na `*.prod.localhost`, projekt `blop-rehearsal`, `data-rehearsal/`); `compose.yaml` z `DATA_DIR` i `HUB_USER`,
+  dane huba w `data/hub` zamiast wolumenu (prostsza kopia); `.dockerignore` wyklucza `server/data*`, `server/backups*`.
+- Kopia zapasowa: krótki stop Drasla i huba (spójne SQLite), tar w kontenerze (pliki Drasla należą do roota), 600, 14 ostatnich.
+- Próba produkcji przeprowadzona: init → up → admin (link z logu) → keygen → `pb release` → launcher zbudowany jak w wydaniu
+  (tylko adres i klucz próby w binarce, brak śladów dev) zalogował się, pobrał katalog, hub działał → backup → skasowanie danych →
+  restore → gracz loguje się, klucz katalogu ten sam → update. Próba dołączona do CI (job `server`).
+- Launcher: wersja debug ma osobny folder danych `blop-launcher-dev`, identyfikator `….dev` i tytuł „Blop Launcher Dev” (`npm run app`),
+  znacznik „· DEV” w pasku; rejestruje `blop://` tylko z `BLOP_DEV_DEEPLINK=1` — nie zabiera linków zainstalowanemu wydaniu.
+- Poprawka: pusty komunikat w karcie „Znajomi online” zawijany zamiast ucinany.
+- Otwarte (🧑): miejsce kopii poza VM; dalej infrastruktura i pierwsze wydanie.
+
 ## 2026-12-11 · Etap 9 — po MVP: znajomi i „Teraz online” (F-21), skiny (F-22), wysyłka logów (F-26)
 - **ADR-0009** (zakres: właściciel; szczegóły: Claude, do przeglądu): nowa usługa **blop-hub** (`server/hub/`, TypeScript na Node 24,
   `node:http` + `node:sqlite`, zero zależności) pod `hub.<domena>`; gracza uwierzytelnia jego token Drasla sprawdzany w Draslu.

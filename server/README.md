@@ -36,11 +36,19 @@ Uwagi:
 
 ## Produkcja (VM na Proxmoxie)
 
+Pełna instrukcja, kopie zapasowe i różnice dev/produkcja: [wiki/08-architecture/deployment.md](../wiki/08-architecture/deployment.md).
+
 ```bash
 cp .env.example .env          # DOMAIN, DRASL_ADMIN
-scripts/init.sh .env          # data/, konfiguracja Drasla z szablonu, data/secrets (0700)
-docker compose up -d          # Caddy pobiera certyfikaty Let's Encrypt (HTTP-01) — porty 80/443 muszą dochodzić do VM
-docker compose run --rm --user "$(id -u):$(id -g)" pack-builder keygen
+./prod.sh init && ./prod.sh up   # Caddy pobiera certyfikaty Let's Encrypt — porty 80/443 muszą dochodzić do VM
+./prod.sh admin               # link do rejestracji konta admina (z logu Drasla)
+./prod.sh keygen              # klucz katalogu (raz) → BLOP_CATALOG_PUBKEYS w GitHub
+./prod.sh pb release <id>     # publikacja paczki
+./prod.sh backup              # kopia data/ + .env → backups/ (codziennie z crona, kopiuj poza VM)
+./prod.sh update              # git pull + przebudowa + restart
 ```
-Pierwsze konto admina: Drasl wypisuje w logach link z zaproszeniem (`docker compose logs drasl`) — zarejestruj się nim jako `DRASL_ADMIN`.
-Serwer gry na osobnej maszynie: [game/compose.yaml](game/compose.yaml) z `AUTH_URL=https://auth.<domena>/authlib-injector`.
+
+## Próba produkcji na komputerze deweloperskim
+
+`./dev.sh down && ./rehearsal.sh init && ./rehearsal.sh up` — produkcyjny `compose.yaml` i `prod.sh` na `*.prod.localhost`,
+własne `data-rehearsal/`; wszystkie polecenia `prod.sh` działają przez `./rehearsal.sh …`. Sprzątanie: `./rehearsal.sh clean`, potem `./dev.sh up`.

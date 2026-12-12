@@ -89,6 +89,7 @@ pub fn run() {
     #[cfg(debug_assertions)]
     {
         export_bindings_dev(&builder);
+        use_dev_data_dir();
         use_dev_stack_certificates();
     }
 
@@ -120,8 +121,11 @@ pub fn run() {
             tray::create(app.handle());
             use tauri_plugin_deep_link::DeepLinkExt;
             // Linux/Windows outside an installer (dev, AppImage): register blop:// at runtime (S-9).
+            // A debug build would take blop:// links away from an installed release: only with BLOP_DEV_DEEPLINK=1.
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
-            if let Err(e) = app.deep_link().register_all() {
+            if (!cfg!(debug_assertions) || std::env::var_os("BLOP_DEV_DEEPLINK").is_some())
+                && let Err(e) = app.deep_link().register_all()
+            {
                 eprintln!("blop:// registration failed: {e}");
             }
             if let Ok(Some(urls)) = app.deep_link().get_current() {
@@ -151,6 +155,22 @@ pub fn run() {
                 }
             }
         });
+}
+
+/// Debug builds keep their own data folder (`blop-launcher-dev`): the dev stack's session, catalog serial and
+/// instances never mix with an installed release on the same machine (deployment.md). BLOP_DATA_DIR still wins.
+#[cfg(debug_assertions)]
+fn use_dev_data_dir() {
+    if std::env::var_os("BLOP_DATA_DIR").is_some() {
+        return;
+    }
+    if let Some(p) = blop_core::paths::Paths::from_env() {
+        let dir = p
+            .root()
+            .with_file_name(format!("{}-dev", blop_core::paths::APP_DIR));
+        // SAFETY: called at start-up before any other thread exists.
+        unsafe { std::env::set_var("BLOP_DATA_DIR", dir) };
+    }
 }
 
 /// Debug builds talk to the local dev stack (server/dev.sh): trust Caddy's local CA in the launcher (HTTP)

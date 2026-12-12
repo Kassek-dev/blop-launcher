@@ -47,7 +47,7 @@ services:
       service: minecraft
     # Inside the Docker network the game server talks to Drasl directly (AUTH_URL in .env.dev: no TLS, no *.localhost).
     volumes:
-      - ./data/game:/data
+      - ${DATA_DIR:-./data}/game:/data
       - truststore:/trust:ro
     depends_on:
       authlib:
