@@ -67,6 +67,7 @@ export type {
   PackSettings_Serialize as PackSettings,
   ServerStatusView,
   SystemInfo,
+  DataDirInfo,
   JobProgress,
   CatalogView_Serialize as CatalogView,
   AnnouncementView_Serialize as AnnouncementView,
@@ -102,7 +103,15 @@ export const launcher = {
   saveSettings: (s: LauncherSettings_Deserialize) => call(commands.settingsSet(s)),
   system: () => call(commands.systemInfo()),
   invitePending: () => (inTauri ? call(commands.invitePending()) : Promise.resolve(null)),
+  dataDir: () => call(commands.dataDirGet()),
+  pickFolder: () => call(commands.dataDirPick()),
+  checkFolder: (path: string) => call(commands.dataDirCheck(path)),
+  moveData: (path: string) => call(commands.dataDirMove(path)),
 };
+
+export function onDataMoveProgress(handler: (p: { doneMb: number; totalMb: number }) => void): Promise<() => void> {
+  return inTauri ? events.dataMoveProgress.listen((e) => handler(e.payload)) : Promise.resolve(() => {});
+}
 
 export const updates = {
   info: () => (inTauri ? call(commands.updateInfo()) : Promise.resolve(null)),

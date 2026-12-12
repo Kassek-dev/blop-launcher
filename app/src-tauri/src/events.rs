@@ -17,6 +17,14 @@ pub struct JobProgress {
     pub bytes_per_sec: f64,
 }
 
+/// Moving the data folder (F-40), in MB.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+pub struct DataMoveProgress {
+    pub done_mb: u32,
+    pub total_mb: u32,
+}
+
 /// What the crash dialog (V-09) shows after a failed run.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]

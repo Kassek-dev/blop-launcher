@@ -33,6 +33,9 @@ pub enum Error {
     Skin(String),
     #[error("cancelled")]
     Cancelled,
+    /// Data folder change refused (F-40): sameFolder | nested | notEmpty | notAbsolute | gameRunning.
+    #[error("data folder: {0}")]
+    DataDir(&'static str),
     #[error("JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error("I/O: {0}")]
@@ -55,6 +58,7 @@ impl Error {
             Error::Hub(code) => code,
             Error::Skin(_) => "skin",
             Error::Cancelled => "cancelled",
+            Error::DataDir(code) => code,
             Error::Io(_) => "io",
         }
     }

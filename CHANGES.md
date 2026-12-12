@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · F-40 zmiana folderu danych + poprawka `blopctl game`
+- Decyzje właściciela: jeden „Folder danych” (Java, pliki gry, instancje razem), istniejące pliki przenoszone, docelowo tylko
+  pusty folder lub folder z danymi Blop (cudze pliki odrzucane) — F-40, notka w ADR-0008.
+- `blop-core`: `Paths::at_base` czyta wskaźnik `data-location.json` w domyślnym folderze; `inspect_target` (ścieżka
+  bezwzględna, nie ten sam / zagnieżdżony, pusty albo Blop) i `relocate` (rename z wycofaniem; między dyskami kopia z postępem,
+  przełączenie, dopiero potem usunięcie oryginałów; powrót do domyślnego usuwa wskaźnik); `Error::DataDir`; test e2e na plikach.
+- Aplikacja: komendy `data_dir_get|pick|check|move` (wybór folderu przez `tauri-plugin-dialog`, blokada przy grze/zadaniu,
+  zdarzenie `DataMoveProgress`, restart po sukcesie), sekcja w Ustawieniach, teksty PL/EN; buildy debug liczą folder `-dev`
+  od domyślnego folderu, nie od przeniesionego.
+- `blopctl game`: komendy RCON (`op`, `say`, `console`, `whitelist`, `pregen`…) czekają, aż serwer startujący po aktualizacji
+  będzie zdrowy (CI padało na `pregen` tuż po aktualizacji). CI zielone, w tym pełny test serwera gry.
+- Otwarte: ręczny test przeniesienia między dyskami na Windows.
+
 ## 2026-12-12 · 0.3.0 krok 3: `blopctl game` (serwery gry)
 - Spike'i: `op`/`whitelist add` przez RCON działają dla kont Drasl przed pierwszym wejściem; adres wewnętrzny Drasla nie pomaga
   (Drasl przekierowuje authlib-injector na publiczny BaseURL) → `https://auth.<domena>` przez aliasy Caddy w sieci Dockera,

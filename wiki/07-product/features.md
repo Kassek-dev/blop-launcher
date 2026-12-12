@@ -60,6 +60,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-35 | „Dołącz do znajomego” — z „Teraz online”: instalacja paczki znajomego i połączenie z jego serwerem | Could | V-10 | — | po MVP |
 | F-36 | Powiadomienia (systemowe, gdy okno schowane + plakietka): zaproszenie do znajomych / przyjęte zaproszenie, ważne ogłoszenie, nowa wersja zainstalowanej paczki | Could | — | R-21 | po MVP |
 | F-38 | Serwer gry na paczkę (`blopctl game`): mody z paczki, aktualizacja przy wydaniu (od razu / odliczanie 5 min + ogłoszenie w launcherze), kopie świata, konsola/`say`/`op`, whitelista, ustawienia, statystyki, pre-generacja | Must | V-03 | R-23 | 0.3.0 |
+| F-40 | Zmiana folderu danych (Ustawienia → Gra): jeden folder na Javę, pliki gry i instancje; przeniesienie z paskiem postępu przy zamkniętej grze, tylko do pustego folderu lub istniejącego folderu Blop; „Przywróć domyślny” | Should | V-07 | — | 0.3.0 |
 | F-39 | Mapa świata w przeglądarce (BlueMap, `map.<domena>`, tylko zalogowani kontem Blop); w launcherze przycisk „Mapa” | Could | V-03 | R-23 | 0.3.x |
 | F-37 | Udostępnij lokalną paczkę znajomemu przez hub (lista modów + wersje, bez plików) → u znajomego powstaje taka sama paczka lokalna | Could | V-12, V-10 | R-20 | po MVP |
 

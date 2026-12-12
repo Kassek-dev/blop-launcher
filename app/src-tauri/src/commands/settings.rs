@@ -3,7 +3,8 @@
 use blop_core::settings::{Defaults, DownloadSettings, Settings};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
+use tauri_specta::Event;
 
 use super::AppError;
 use crate::state::AppState;
@@ -90,5 +91,110 @@ pub fn system_info() -> SystemInfo {
     SystemInfo {
         total_memory_mb: (sys.total_memory() / (1024 * 1024)) as u32,
         tray: crate::tray::available(),
+    }
+}
+
+/// Data folder (F-40): where Java, game files and instances live.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DataDirInfo {
+    pub current: String,
+    /// The default location (used again when chosen).
+    pub default_dir: String,
+    pub moved: bool,
+}
+
+fn data_paths(state: &AppState) -> Result<blop_core::paths::Paths, AppError> {
+    state
+        .paths
+        .clone()
+        .ok_or_else(|| AppError::new("io", "no data folder"))
+}
+
+#[tauri::command]
+pub fn data_dir_get(state: State<'_, AppState>) -> Result<DataDirInfo, AppError> {
+    let p = data_paths(&state)?;
+    Ok(DataDirInfo {
+        current: p.root().display().to_string(),
+        default_dir: p.base().display().to_string(),
+        moved: p.root() != p.base(),
+    })
+}
+
+/// Native folder picker; None when cancelled.
+#[tauri::command]
+pub async fn data_dir_pick(app: AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().pick_folder(move |f| {
+        let _ = tx.send(f.and_then(|f| f.into_path().ok()));
+    });
+    rx.await.ok().flatten().map(|p| p.display().to_string())
+}
+
+/// "empty" (data will be moved there) or "blopData" (switch to it, nothing moved).
+#[tauri::command]
+pub fn data_dir_check(state: State<'_, AppState>, path: String) -> Result<String, AppError> {
+    let p = data_paths(&state)?;
+    Ok(
+        match blop_core::paths::inspect_target(&p, std::path::Path::new(&path))? {
+            blop_core::paths::Target::Empty => "empty".into(),
+            blop_core::paths::Target::BlopData => "blopData".into(),
+        },
+    )
+}
+
+/// Moves the data (game closed, no download running) and restarts the launcher in the new place.
+#[tauri::command]
+pub async fn data_dir_move(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<(), AppError> {
+    let p = data_paths(&state)?;
+    let target = std::path::PathBuf::from(&path);
+    blop_core::paths::inspect_target(&p, &target)?;
+    if app
+        .state::<super::social::SocialState>()
+        .playing
+        .lock()
+        .unwrap()
+        .is_some()
+    {
+        return Err(blop_core::Error::DataDir("gameRunning").into());
+    }
+    let cancel = tokio_util::sync::CancellationToken::new();
+    {
+        let mut job = state.job.lock().unwrap();
+        if job.is_some() {
+            return Err(AppError::new("busy", "another job is running"));
+        }
+        *job = Some((u64::MAX, cancel));
+    }
+    let app2 = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let last =
+            std::sync::Mutex::new(std::time::Instant::now() - std::time::Duration::from_secs(1));
+        blop_core::paths::relocate(&p, &target, &|done, total| {
+            let mut l = last.lock().unwrap();
+            if l.elapsed().as_millis() >= 200 || done == total {
+                *l = std::time::Instant::now();
+                let mb = |b: u64| (b / (1024 * 1024)).min(u32::MAX as u64) as u32;
+                let _ = crate::events::DataMoveProgress {
+                    done_mb: mb(done),
+                    total_mb: mb(total),
+                }
+                .emit(&app2);
+            }
+        })
+    })
+    .await
+    .map_err(|e| AppError::new("io", e.to_string()))?;
+    match result {
+        Ok(_) => app.restart(),
+        Err(e) => {
+            *state.job.lock().unwrap() = None;
+            Err(e.into())
+        }
     }
 }

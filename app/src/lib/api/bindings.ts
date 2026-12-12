@@ -43,6 +43,13 @@ export const commands = {
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<LauncherSettings_Serialize>("settings_get", undefined, options),
 	settingsSet: (settings: LauncherSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
 	systemInfo: (options?: InvokeOptions) => __TAURI_INVOKE<SystemInfo>("system_info", undefined, options),
+	dataDirGet: (options?: InvokeOptions) => __TAURI_INVOKE<DataDirInfo>("data_dir_get", undefined, options),
+	/** Native folder picker; None when cancelled. */
+	dataDirPick: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("data_dir_pick", undefined, options),
+	/** "empty" (data will be moved there) or "blopData" (switch to it, nothing moved). */
+	dataDirCheck: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("data_dir_check", { path }, options),
+	/** Moves the data (game closed, no download running) and restarts the launcher in the new place. */
+	dataDirMove: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("data_dir_move", { path }, options),
 	/** Friends, requests and who is online; None = no hub on this server. */
 	socialGet: (options?: InvokeOptions) => __TAURI_INVOKE<Social_Serialize | null>("social_get", undefined, options),
 	/** Friend request by player name; returns sent | accepted | already. */
@@ -71,6 +78,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	dataMoveProgress: makeEvent<DataMoveProgress, DataMoveProgress>("data-move-progress"),
 	gameExited: makeEvent<GameExited_Serialize, GameExited_Deserialize>("game-exited"),
 	inviteLink: makeEvent<InviteLink, InviteLink>("invite-link"),
 	jobProgress: makeEvent<JobProgress, JobProgress>("job-progress"),
@@ -226,6 +234,20 @@ export type CrashInfo_Serialize = {
 	crashReport: string | null,
 	/**  Last lines of the game log (token masked). */
 	tail: string[],
+};
+
+/**  Data folder (F-40): where Java, game files and instances live. */
+export type DataDirInfo = {
+	current: string,
+	/**  The default location (used again when chosen). */
+	defaultDir: string,
+	moved: boolean,
+};
+
+/**  Moving the data folder (F-40), in MB. */
+export type DataMoveProgress = {
+	doneMb: number,
+	totalMb: number,
 };
 
 export type FriendView = FriendView_Serialize | FriendView_Deserialize;

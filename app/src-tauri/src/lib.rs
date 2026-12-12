@@ -50,6 +50,10 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::settings::settings_get,
             commands::settings::settings_set,
             commands::settings::system_info,
+            commands::settings::data_dir_get,
+            commands::settings::data_dir_pick,
+            commands::settings::data_dir_check,
+            commands::settings::data_dir_move,
             commands::social::social_get,
             commands::social::friend_request,
             commands::social::friend_accept,
@@ -70,6 +74,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             events::JobProgress,
             events::GameExited,
             events::InviteLink,
+            events::DataMoveProgress,
             updater::UpdateChanged
         ])
 }
@@ -103,6 +108,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::UpdateState::default())
         .manage(AppState::from_build_config())
@@ -173,7 +179,7 @@ fn use_dev_data_dir() {
     }
     if let Some(p) = blop_core::paths::Paths::from_env() {
         let dir = p
-            .root()
+            .base()
             .with_file_name(format!("{}-dev", blop_core::paths::APP_DIR));
         // SAFETY: called at start-up before any other thread exists.
         unsafe { std::env::set_var("BLOP_DATA_DIR", dir) };

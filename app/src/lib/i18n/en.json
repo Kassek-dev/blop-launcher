@@ -285,5 +285,20 @@
   "announce.label": "Announcements",
   "announce.important": "Important:",
   "announce.more": "More",
-  "announce.dismiss": "Dismiss announcement"
+  "announce.dismiss": "Dismiss announcement",
+  "common.cancel": "Cancel",
+  "settings.dataDir": "Data folder",
+  "settings.dataDirHint": "Java, game files and server instances. You can move it, e.g. to another drive.",
+  "settings.dataDirChange": "Change…",
+  "settings.dataDirDefault": "Restore default",
+  "settings.dataDirMove": "Move all data to this folder?",
+  "settings.dataDirAdopt": "This folder already holds Blop Launcher data. Use it instead of the current one? Nothing will be moved.",
+  "settings.dataDirRestart": "The game must be closed. The launcher restarts when done.",
+  "settings.dataDirMoveGo": "Move",
+  "settings.dataDirAdoptGo": "Use this folder",
+  "error.sameFolder": "This is already the data folder.",
+  "error.nested": "The data folder cannot be inside the current one or contain it.",
+  "error.notEmpty": "Pick an empty folder or one with Blop Launcher data — this one holds other files.",
+  "error.notAbsolute": "Enter the full folder path.",
+  "error.gameRunning": "Close the game before moving the data."
 }

@@ -285,5 +285,20 @@
   "announce.label": "Ogłoszenia",
   "announce.important": "Ważne:",
   "announce.more": "Więcej",
-  "announce.dismiss": "Zamknij ogłoszenie"
+  "announce.dismiss": "Zamknij ogłoszenie",
+  "common.cancel": "Anuluj",
+  "settings.dataDir": "Folder danych",
+  "settings.dataDirHint": "Java, pliki gry i instancje serwerów. Można go przenieść, np. na inny dysk.",
+  "settings.dataDirChange": "Zmień…",
+  "settings.dataDirDefault": "Przywróć domyślny",
+  "settings.dataDirMove": "Przenieść wszystkie dane do tego folderu?",
+  "settings.dataDirAdopt": "Ten folder zawiera już dane Blop Launchera. Używać go zamiast obecnego? Nic nie zostanie przeniesione.",
+  "settings.dataDirRestart": "Gra musi być zamknięta. Po zakończeniu launcher uruchomi się ponownie.",
+  "settings.dataDirMoveGo": "Przenieś",
+  "settings.dataDirAdoptGo": "Użyj tego folderu",
+  "error.sameFolder": "To już jest obecny folder danych.",
+  "error.nested": "Folder danych nie może leżeć wewnątrz obecnego ani go zawierać.",
+  "error.notEmpty": "Wybierz pusty folder albo folder z danymi Blop Launchera — ten zawiera inne pliki.",
+  "error.notAbsolute": "Podaj pełną ścieżkę folderu.",
+  "error.gameRunning": "Zamknij grę przed przeniesieniem danych."
 }
