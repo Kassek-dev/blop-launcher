@@ -4,6 +4,16 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — M6: tryb „za innym proxy” (pierwsze wdrożenie)
+- Pierwsze `./prod.sh up` na serwerze właściciela: porty 80/443 zajmuje systemowy Caddy, który obsługuje już inne strony
+  (przez WireGuard). Zamiast go wyłączać: nowy tryb `BEHIND_PROXY=<host:port>` w `.env` → `prod.sh` dołącza `compose.proxy.yaml`,
+  Caddy Blop słucha tylko tam na zwykłym HTTP (`SITE_SCHEME=http://` w tym samym Caddyfile), ufa `X-Forwarded-*` z adresów prywatnych;
+  zewnętrzny proxy robi TLS i `reverse_proxy` dla `auth.`/`packs.`/`hub.`.
+- Sprawdzone lokalnie z zewnętrznym Caddy (TLS) obok działającego dev-stacku: rejestracja w Draslu, Yggdrasil, hub, podpisany katalog
+  z adresami `https://`; dev smoke bez błędów. CI: walidacja Caddyfile w obu trybach i start stacku w trybie proxy.
+- `server-setup-guide`: wariant C (4.5), wiersze w rozwiązywaniu problemów, zapora Oracle Cloud; `deployment`, `vps-server`, `server/README`, `.env.example`.
+- Otwarte (🧑): docelowe miejsce stacku — ten publiczny serwer czy VM w domu (ADR-0007 zakładał VM w domu).
+
 ## 2026-12-12 · Etap 9 — M6: instrukcja serwera od czystego Ubuntu Server
 - Nowa strona wiki `server-setup-guide`: krok po kroku od instalacji Ubuntu Server w Proxmoxie (dysk LVM, stały adres, SSH na klucze,
   UFW, unattended-upgrades), Docker z oficjalnego repozytorium, DNS (`auth.`, `packs.`, `hub.`, `mc.`), sieć (przekierowanie

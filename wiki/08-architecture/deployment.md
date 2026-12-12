@@ -54,6 +54,9 @@ w binarce jest tylko ten adres i klucz (brak `packs.localhost`), launcher logowa
 | Dane | `data/` | `data-rehearsal/`, projekt `blop-rehearsal` | `data/` |
 | Dodatki | serwer gry, seed, smoke | — | — |
 
+Gdy porty 80/443 zajmuje już inne proxy z TLS (np. systemowy Caddy z innymi stronami), `.env` dostaje `BEHIND_PROXY=127.0.0.1:8480`:
+`prod.sh` dołącza `compose.proxy.yaml` i Caddy Blop serwuje zwykłe HTTP pod tym adresem ([server-setup-guide](server-setup-guide.md), wariant C).
+
 `compose.yaml` przyjmuje `DATA_DIR` (wszystko, co warte kopii) i `HUB_USER` (właściciel `DATA_DIR/hub`). Dev i próba używają
 portów 80/443 — przed próbą `./dev.sh down` (dane zostają), potem `./dev.sh up`. CI uruchamia próbę po teście dev-stacku.
 

@@ -125,6 +125,7 @@ jobs:
       - run: DOMAIN=example.com docker compose config --quiet
       - run: ./dev.sh --profile game --profile tools config --quiet
       - run: docker run --rm -e DOMAIN=example.com -v "$PWD/caddy:/etc/caddy:ro" caddy:2.11 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - run: docker run --rm -e DOMAIN=example.com -e SITE_SCHEME=http:// -e TRUSTED_PROXIES=private_ranges -v "$PWD/caddy:/etc/caddy:ro" caddy:2.11 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       # Smoke test of the dev stack: Drasl registration with invite + Yggdrasil through Caddy TLS (spike S-1).
       - run: ./dev.sh up
       - run: |
@@ -150,5 +151,17 @@ jobs:
           sleep 5 && ./rehearsal.sh ca
           ./rehearsal.sh status | tee status.txt
           grep -q "auth.prod.localhost/ → 200" status.txt && grep -q "hub.prod.localhost/healthz → 200" status.txt
+      # Behind another TLS proxy (BEHIND_PROXY, compose.proxy.yaml): plain HTTP on a local port, routed by Host.
+      - run: |
+          ./rehearsal.sh down
+          printf 'DOMAIN=prod.localhost\nDRASL_ADMIN=blopadmin\nBEHIND_PROXY=127.0.0.1:8480\n' > .env.proxytest
+          export BLOP_ENV=.env.proxytest BLOP_PROJECT=blop-proxytest DATA_DIR=./data-proxytest BLOP_NO_PULL=1
+          ./prod.sh init && ./prod.sh up
+          for i in $(seq 30); do curl -sf -H 'Host: hub.prod.localhost' http://127.0.0.1:8480/healthz && break; sleep 2; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: auth.prod.localhost' http://127.0.0.1:8480/)" = 200
+          ./prod.sh ps --format '{{.Ports}}' | grep -q '127.0.0.1:8480->80/tcp'
+          ! ./prod.sh ps --format '{{.Ports}}' | grep -q '0.0.0.0:443'
       - if: always()
-        run: ./dev.sh down; ./rehearsal.sh clean
+        run: |
+          ./dev.sh down; ./rehearsal.sh clean
+          BLOP_ENV=.env.proxytest BLOP_PROJECT=blop-proxytest DATA_DIR=./data-proxytest ./prod.sh down -v || true

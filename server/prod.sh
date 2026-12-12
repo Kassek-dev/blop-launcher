@@ -12,6 +12,7 @@
 #   ./prod.sh update            git pull, rebuild, pull pinned images, restart (data stays)
 #   ./prod.sh logs [service] | down | <any docker compose args>
 # Env: BLOP_ENV (.env), BLOP_PROJECT (blop), DATA_DIR (./data), BACKUP_DIR (./backups), BACKUP_KEEP (14).
+# .env: DOMAIN, DRASL_ADMIN; optional BEHIND_PROXY=127.0.0.1:8480 when another proxy owns 80/443 (compose.proxy.yaml).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -20,12 +21,15 @@ project="${BLOP_PROJECT:-blop}"
 export DATA_DIR="${DATA_DIR:-./data}"
 export HUB_USER="${HUB_USER:-$(id -u):$(id -g)}"
 backups="${BACKUP_DIR:-./backups}"
-dc() { docker compose -p "$project" --env-file "$env_file" -f compose.yaml "$@"; }
+compose_files=(-f compose.yaml)
+dc() { docker compose -p "$project" --env-file "$env_file" "${compose_files[@]}" "$@"; }
 
 need_env() {
   [[ -f "$env_file" ]] || { echo "missing $env_file: cp .env.example $env_file and set DOMAIN" >&2; exit 1; }
   set -a; source "$env_file"; set +a
   [[ "${DOMAIN:-}" && "$DOMAIN" != "example.com" ]] || { echo "set DOMAIN in $env_file" >&2; exit 1; }
+  # Another proxy terminates TLS on this machine: our Caddy serves plain HTTP on BEHIND_PROXY (compose.proxy.yaml).
+  [[ -z "${BEHIND_PROXY:-}" ]] || compose_files+=(-f compose.proxy.yaml)
 }
 
 # Data written by containers belongs to root (Drasl): archive and unpack inside a container.
@@ -121,6 +125,6 @@ case "${1:-}" in
     ;;
   logs) need_env; dc logs --tail 200 -f ${2:+"$2"} ;;
   down) need_env; dc down ;;
-  "")   sed -n '2,16p' "$0" ;;
+  "")   sed -n '2,15p' "$0" ;;
   *)    need_env; dc "$@" ;;
 esac

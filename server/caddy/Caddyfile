@@ -1,12 +1,20 @@
 # auth.<DOMAIN> → Drasl, packs.<DOMAIN> → published files (ADR-0007), hub.<DOMAIN> → blop-hub (ADR-0009).
 # For *.localhost Caddy automatically uses its local CA instead of Let's Encrypt.
+# Behind another TLS proxy (BEHIND_PROXY in .env, compose.proxy.yaml): SITE_SCHEME=http:// serves plain HTTP
+# without certificates, and TRUSTED_PROXIES lets client addresses from X-Forwarded-For through.
 
-auth.{$DOMAIN} {
+{
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
+{$SITE_SCHEME:https://}auth.{$DOMAIN} {
 	encode zstd gzip
 	reverse_proxy drasl:25585
 }
 
-packs.{$DOMAIN} {
+{$SITE_SCHEME:https://}packs.{$DOMAIN} {
 	root * /srv/public
 	encode zstd gzip
 
@@ -21,7 +29,7 @@ packs.{$DOMAIN} {
 	file_server
 }
 
-hub.{$DOMAIN} {
+{$SITE_SCHEME:https://}hub.{$DOMAIN} {
 	encode zstd gzip
 	# Crash reports are at most ~2 MB of JSON; everything else is tiny.
 	request_body {

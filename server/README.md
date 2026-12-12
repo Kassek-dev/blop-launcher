@@ -39,7 +39,7 @@ Uwagi:
 Pełna instrukcja, kopie zapasowe i różnice dev/produkcja: [wiki/08-architecture/deployment.md](../wiki/08-architecture/deployment.md).
 
 ```bash
-cp .env.example .env          # DOMAIN, DRASL_ADMIN
+cp .env.example .env          # DOMAIN, DRASL_ADMIN; BEHIND_PROXY gdy 80/443 zajmuje inne proxy (compose.proxy.yaml)
 ./prod.sh init && ./prod.sh up   # Caddy pobiera certyfikaty Let's Encrypt — porty 80/443 muszą dochodzić do VM
 ./prod.sh admin               # link do rejestracji konta admina (z logu Drasla)
 ./prod.sh keygen              # klucz katalogu (raz) → BLOP_CATALOG_PUBKEYS w GitHub

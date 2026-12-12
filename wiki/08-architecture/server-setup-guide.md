@@ -21,6 +21,7 @@ sources: [https://docs.docker.com/engine/install/ubuntu/, https://caddyserver.co
 Właściciel stawia serwer na VM w domu (Proxmox) dostępnej z internetu przez WireGuard ([ADR-0007](../01-project/decisions/ADR-0007.md)).
 Ta strona to „ściąga” do wykonania przy klawiaturze; procedura została przećwiczona lokalnie (`./rehearsal.sh`, 2026-12-12) i jest
 powtarzana w CI. Kroki zależne od sieci domowej (WireGuard, router, DNS) są opisane jako wzorce — **do weryfikacji** przy wdrożeniu.
+Pierwsze wdrożenie (2026-12-12) trafiło na publiczny serwer, na którym systemowy Caddy obsługuje już inne strony — stąd wariant C (4.5).
 
 ## Szczegóły
 
@@ -241,6 +242,35 @@ graczy, a limity „na adres IP” w Draslu dotyczą wszystkich naraz). Dla grup
 wymaga routingu zwrotnego przez tunel (policy routing) — patrz Otwarte pytania. Port gry (25565) przekazuje się analogicznie
 do maszyny serwera gry.
 
+#### 4.5 Wariant C — na serwerze działa już inne proxy (np. systemowy Caddy)
+
+Gdy porty 80/443 na maszynie zajmuje już Twój reverse proxy z innymi stronami (np. Caddy zainstalowany z apt,
+`sudo ss -ltnp 'sport = :80 or sport = :443'` pokazuje `caddy` spoza Dockera), Caddy Blop nie może ich przejąć. Wtedy:
+
+1. W `~/blop-launcher/server/.env` dopisz (krok 5):
+   ```bash
+   BEHIND_PROXY=127.0.0.1:8480
+   ```
+   `./prod.sh` dołącza wtedy `compose.proxy.yaml`: Caddy Blop słucha tylko na `127.0.0.1:8480` zwykłym HTTP (bez certyfikatów),
+   rozpoznaje `auth.`/`packs.`/`hub.` po nagłówku `Host` i ufa nagłówkom `X-Forwarded-*` z adresów prywatnych.
+   Nagłówki cache dla paczek i limit rozmiaru zgłoszeń zostają po stronie Blop.
+2. W `/etc/caddy/Caddyfile` (systemowy Caddy) dopisz blok — certyfikaty dla trzech subdomen wystawi on:
+   ```
+   auth.twojadomena.pl, packs.twojadomena.pl, hub.twojadomena.pl {
+   	reverse_proxy 127.0.0.1:8480
+   }
+   ```
+   ```bash
+   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+   ```
+   Caddy domyślnie przekazuje oryginalny `Host`, więc nic więcej nie trzeba. Inny proxy (nginx itp.) musi przekazywać
+   `Host` i `X-Forwarded-Proto: https`.
+3. Jeśli stack Blop stoi na innej maszynie niż proxy (np. w domu za WireGuardem), ustaw `BEHIND_PROXY=<adres-WireGuard-tej-maszyny>:8480`
+   i w proxy `reverse_proxy <ten adres>:8480`; port 8480 wpuść w zaporze tylko z adresu proxy.
+
+Sprawdzone lokalnie (2026-12-12): zewnętrzny Caddy z TLS → `127.0.0.1:8480` → rejestracja w Draslu, logowanie Yggdrasil,
+hub i podpisany katalog (adresy `https://` w `authServer`/`hubServer`); dev-stack na 80/443 działał równolegle. Ten tryb sprawdza też CI.
+
 ### 5. Pobranie repozytorium i plik `.env`
 
 ```bash
@@ -254,6 +284,8 @@ Plik `/home/blop/blop-launcher/server/.env` (jedyny plik konfiguracyjny do edycj
 ```bash
 DOMAIN=twojadomena.pl
 DRASL_ADMIN=blopadmin
+# tylko w wariancie C (4.5): inne proxy na tej maszynie obsługuje 80/443
+# BEHIND_PROXY=127.0.0.1:8480
 ```
 Z niego `./prod.sh init` generuje konfigurację Drasla (`data/drasl/config.toml` z szablonu `drasl/config.toml.tmpl`) — nie edytuj
 wygenerowanego pliku ręcznie, bo `init`/`up`/`update` go nadpisują; zmiany konfiguracji Drasla rób w szablonie (w repo).
@@ -407,7 +439,8 @@ domowej, a router nie obsługuje „hairpin NAT”, dodaj w `compose.yaml` przy 
 
 | Objaw | Przyczyna / co zrobić |
 |-------|------------------------|
-| `up`: `failed to bind host port 0.0.0.0:80/tcp: address already in use` | port 80/443 zajmuje inny program (często nginx/apache z obrazu chmury albo istniejące proxy): `sudo ss -ltnp 'sport = :80 or sport = :443'`; niepotrzebny → `sudo systemctl disable --now <usługa>`, potem `./prod.sh up` |
+| `up`: `failed to bind host port 0.0.0.0:80/tcp: address already in use` | port 80/443 zajmuje inny program: `sudo ss -ltnp 'sport = :80 or sport = :443'`; niepotrzebny → `sudo systemctl disable --now <usługa>`; obsługuje Twoje inne strony → wariant C (4.5) |
+| Wariant C: `502` z zewnętrznego proxy | stack Blop nie działa albo zły port: `./prod.sh ps` (caddy: `127.0.0.1:8480->80/tcp`), `curl -H 'Host: auth.twojadomena.pl' http://127.0.0.1:8480/` |
 | Oracle Cloud: porty 80/443 nie odpowiadają z zewnątrz | obraz Ubuntu ma własne reguły `iptables` (`/etc/iptables/rules.v4`, wpuszcza tylko SSH) i trzeba też otworzyć porty w *Security List* sieci VCN — patrz krok 2.7 |
 | `status` → `000` | DNS nie wskazuje na właściwy adres albo porty nie dochodzą; `dig +short auth.twojadomena.pl`, `./prod.sh logs caddy` |
 | Caddy: `challenge failed`, `timeout during connect` | port 80 nie dochodzi do VM (router / WireGuard / zapora VPS); po poprawce Caddy sam ponawia |
@@ -426,6 +459,7 @@ domowej, a router nie obsługuje „hairpin NAT”, dodaj w `compose.yaml` przy 
 | `/etc/ssh/sshd_config.d/10-blop.conf` | SSH tylko na klucze | tak (2.6) |
 | `/etc/docker/daemon.json` | rotacja logów | tak (3) |
 | `/etc/wireguard/wg0.conf` | tunel (wariant B) | tak (4.4) |
+| `/etc/caddy/Caddyfile` | systemowy Caddy przed stackiem (wariant C) | tak (4.5) |
 | `~/blop-launcher/server/.env` | `DOMAIN`, `DRASL_ADMIN` | tak (5) |
 | `~/blop-launcher/server/data/drasl/config.toml` | konfiguracja Drasla | nie — generowana z `drasl/config.toml.tmpl` |
 | `~/blop-launcher/server/data/drasl/state/` | baza kont, skiny | nie |
@@ -448,7 +482,7 @@ Do przygotowania pierwszego wydania i sprawdzenia całości potrzebuję **tylko 
 3. **Identyfikatory opublikowanych paczek** — wynik `./prod.sh pb list` (lub `pb verify`).
 4. **Adres serwera gry** (`mc.twojadomena.pl[:port]`) i jego wersja/loader, jeśli już działa — trafi do `[server]` w `pack.toml`.
 5. **Gdzie trafiają kopie poza VM** (PBS / dysk / chmura) i potwierdzenie, że test odtworzenia (krok 10) przeszedł.
-6. **Topologia sieci** w jednym zdaniu: przekierowanie na routerze czy VPS + WireGuard (z maskaradą lub bez) — uzupełnię
+6. **Topologia sieci** w jednym zdaniu: przekierowanie na routerze, VPS + WireGuard (z maskaradą lub bez) czy wariant C (stack za istniejącym proxy, na której maszynie) — uzupełnię
    [ADR-0007](../01-project/decisions/ADR-0007.md) i zamknę pytanie S-2 w [vps-server](vps-server.md).
 7. Wersja systemu i Dockera: `lsb_release -d; docker --version; docker compose version`.
 8. Czy ktoś z Windowsem może przetestować instalator i aktualizację (NSIS) po wydaniu 0.1.0.

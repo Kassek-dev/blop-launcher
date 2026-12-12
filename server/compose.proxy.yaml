@@ -1,0 +1,11 @@
+# Overlay for a server where another reverse proxy already owns ports 80/443 and terminates TLS
+# (e.g. a system Caddy in front of several sites). Enabled by ./prod.sh when .env sets BEHIND_PROXY=<host:port>.
+# Our Caddy then listens on plain HTTP at BEHIND_PROXY only; the outer proxy forwards auth./packs./hub.<DOMAIN>
+# there keeping the Host header (Caddy's reverse_proxy does by default). See wiki/08-architecture/server-setup-guide.md.
+services:
+  caddy:
+    ports: !override
+      - "${BEHIND_PROXY:?set BEHIND_PROXY in .env}:80"
+    environment:
+      SITE_SCHEME: "http://"
+      TRUSTED_PROXIES: private_ranges

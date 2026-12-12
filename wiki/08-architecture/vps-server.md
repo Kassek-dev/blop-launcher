@@ -44,7 +44,7 @@ server/
   compose.dev.yaml            # dev: + minecraft (itzg), seed; domeny *.localhost, wewnętrzne CA Caddy
   .env.example                # DOMAIN, ACME_EMAIL, DRASL_*; bez sekretów
   caddy/Caddyfile             # auth.{$DOMAIN} → drasl:25585 ; packs.{$DOMAIN} → file_server /srv/public
-  caddy/Caddyfile.behind-proxy
+  compose.proxy.yaml          # tryb za innym proxy z TLS (BEHIND_PROXY w .env): Caddy na zwykłym HTTP, ten sam Caddyfile
   drasl/config.toml.tmpl      # BaseURL, RequireInvite, rate limit, AllowSkins
   game/                       # przykład serwera gry: compose + authlib-injector (także dev)
   seed/seed.ts                # dev: admin, kod zaproszenia, przykładowy serwer
@@ -107,7 +107,7 @@ Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://
 - [x] System i reverse proxy → VM na Proxmoxie (rekomendacja Debian 13), Caddy przejmuje 80/443 przez tunel (2026-12-11).
 - [x] Serwer gry → **osobna maszyna z pełną kontrolą** (2026-12-11).
 - [x] Format źródła paczki → **własny `pack.toml` + lockfile** ([pack-builder](pack-builder.md), 2026-12-11).
-- [ ] Publiczny punkt wejścia: czy przekazuje TCP 80/443 bez terminacji (sprawdzić przy wdrożeniu przed M6, spike S-2 — inaczej `Caddyfile.behind-proxy`).
+- [~] Publiczny punkt wejścia: na serwerze właściciela 80/443 obsługuje już systemowy Caddy z innymi stronami (2026-12-12) → tryb `BEHIND_PROXY` (`compose.proxy.yaml`, [server-setup-guide](server-setup-guide.md) 4.5); 🧑 potwierdzić docelowe miejsce stacku (ten serwer czy VM w domu).
 
 ## Powiązane
 
