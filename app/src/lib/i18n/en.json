@@ -319,6 +319,9 @@
   "join.installLead": "You don't have this pack yet — about {size} to download. After installing, the game connects to the server.",
   "join.installLeadUnknown": "You don't have this pack yet. After installing, the game connects to the server.",
   "join.installGo": "Install and join",
+  "join.invite": "Invite",
+  "join.inviteTitle": "Invite {name} to play on your server",
+  "join.inviteSent": "Play invite sent to {name}",
   "error.hub.not_friend": "This player is not your friend.",
   "error.hub.not_on_server": "You can invite only from the pack's server.",
   "error.hub.not_found": "This Blop server does not support this feature."

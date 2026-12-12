@@ -2,6 +2,7 @@
 
 mod commands;
 mod events;
+mod notify;
 mod state;
 mod tray;
 mod updater;
@@ -77,7 +78,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             events::GameExited,
             events::InviteLink,
             events::DataMoveProgress,
-            events::PlayInvitesChanged,
+            events::FriendsChanged,
             updater::UpdateChanged
         ])
 }
@@ -118,6 +119,7 @@ pub fn run() {
         .manage(AppState::from_build_config())
         .manage(PendingInvite::default())
         .manage(commands::social::SocialState::default())
+        .manage(notify::NotifyState::default())
         .invoke_handler(builder.invoke_handler())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

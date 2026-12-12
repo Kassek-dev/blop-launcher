@@ -4,6 +4,21 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · F-36 powiadomienia + „Zaproś” bez zasobnika (ADR-0013)
+- Nowy moduł `src-tauri/src/notify.rs`: powiadomienia systemowe tylko przy schowanym/zminimalizowanym oknie (w widoku
+  launcher pokazuje to samo: pasek zaproszenia, plakietki, ogłoszenia na Start). Każda rzecz raz na uruchomienie;
+  zaproszenia do znajomych, ogłoszenia i wersje paczek z pierwszego sprawdzenia tylko zapamiętywane (start launchera
+  nie powtarza starych wiadomości), zaproszenia do gry — od razu (wygasają po 30 min).
+  - pętla obecności: zaproszenie do gry, zaproszenie do znajomych, przyjęte zaproszenie (znajomy, który przy
+    poprzednim sprawdzeniu był wysłanym zaproszeniem);
+  - przy ładowaniu katalogu (`catalog_get`, co 10 min z UI): ważne ogłoszenie (`level = important`), nowa wersja
+    zainstalowanej paczki.
+- Zdarzenie `PlayInvitesChanged` → `FriendsChanged` (UI odświeża znajomych także po zaproszeniu do znajomych).
+- ADR-0013, otwarte pytanie zamknięte (decyzja właściciela): bez zasobnika przycisk „Zaproś” (`InviteButton`) przy
+  znajomym online w widoku Znajomi w trakcie gry; `SystemInfo.tray` → `app.tray`.
+- 🧑 Do sprawdzenia ręcznie (GUI): powiadomienia przy schowanym oknie (zaproszenie do znajomych, przyjęcie, ważne
+  ogłoszenie `blopctl announce … --important`, nowa wersja paczki).
+
 ## 2026-12-13 · Wydanie 0.4.0
 - `bump_version.py 0.4.0`, tag `v0.4.0`, `release.yml` zielone; sprawdzone: `SHA256SUMS` + podpis, `install.sh`, `latest.json`,
   obrazy GHCR 0.4.0. Opublikowane jako „latest” (F-35 „Dołącz do znajomego”, zaproszenia, poprawka `game add`).

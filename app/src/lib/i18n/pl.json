@@ -319,6 +319,9 @@
   "join.installLead": "Tej paczki nie masz jeszcze na komputerze — pobranie ok. {size}. Po instalacji gra połączy się z serwerem.",
   "join.installLeadUnknown": "Tej paczki nie masz jeszcze na komputerze. Po instalacji gra połączy się z serwerem.",
   "join.installGo": "Zainstaluj i dołącz",
+  "join.invite": "Zaproś",
+  "join.inviteTitle": "Zaproś {name} do gry na swoim serwerze",
+  "join.inviteSent": "Zaproszenie do gry wysłane do {name}",
   "error.hub.not_friend": "Ten gracz nie jest Twoim znajomym.",
   "error.hub.not_on_server": "Zaproszenie można wysłać tylko z serwera paczki.",
   "error.hub.not_found": "Ten serwer Blop nie obsługuje tej funkcji."

@@ -156,10 +156,25 @@ fn changelog_view(e: &packs::ChangelogEntry) -> ChangelogView {
 
 /// The verified catalog (cached copy when offline). Also remembers `authServer` for sign-in.
 #[tauri::command]
-pub async fn catalog_get(state: State<'_, AppState>) -> Result<CatalogView, AppError> {
+pub async fn catalog_get(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<CatalogView, AppError> {
     let (paths, http) = deps(&state)?;
     let (catalog, offline) =
         packs::load_catalog(&http, &paths, state.catalog_url, &state.trusted_keys).await?;
+    // F-36: important announcements and new versions of installed packs.
+    let installed: std::collections::HashMap<String, String> = catalog
+        .packs
+        .iter()
+        .filter_map(|p| {
+            InstanceState::load(&paths, &p.id)
+                .ok()
+                .flatten()
+                .map(|s| (p.id.clone(), s.installed_version))
+        })
+        .collect();
+    crate::notify::catalog(&app, &catalog, &installed);
     *state.auth_server.lock().unwrap() = Some(catalog.auth_server.clone());
     let mut list: Vec<_> = catalog.packs.iter().collect();
     list.sort_by_key(|p| (p.order.unwrap_or(i64::MAX), p.name.to_lowercase()));

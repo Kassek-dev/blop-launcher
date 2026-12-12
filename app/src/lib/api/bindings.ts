@@ -83,10 +83,10 @@ export const commands = {
 /** Events */
 export const events = {
 	dataMoveProgress: makeEvent<DataMoveProgress, DataMoveProgress>("data-move-progress"),
+	friendsChanged: makeEvent<FriendsChanged, FriendsChanged>("friends-changed"),
 	gameExited: makeEvent<GameExited_Serialize, GameExited_Deserialize>("game-exited"),
 	inviteLink: makeEvent<InviteLink, InviteLink>("invite-link"),
 	jobProgress: makeEvent<JobProgress, JobProgress>("job-progress"),
-	playInvitesChanged: makeEvent<PlayInvitesChanged, PlayInvitesChanged>("play-invites-changed"),
 	updateChanged: makeEvent<UpdateChanged_Serialize, UpdateChanged_Deserialize>("update-changed"),
 };
 
@@ -282,6 +282,9 @@ export type FriendView_Serialize = {
 	/**  Unix seconds of the last heartbeat. */
 	lastSeen: number | null,
 };
+
+/**  Friends data changed in the background (play invite, friend request, accepted request): the UI refreshes it. */
+export type FriendsChanged = Record<string, never>;
 
 /**  The game process ended (`code` = None when killed by a signal); `crash` is set unless the exit code is 0. */
 export type GameExited = GameExited_Serialize | GameExited_Deserialize;
@@ -596,9 +599,6 @@ export type PackSummary_Serialize = {
 	hasIcon: boolean,
 	hasBanner: boolean,
 };
-
-/**  A new "Play with me" invite arrived (ADR-0013): the UI refreshes the friends data. */
-export type PlayInvitesChanged = Record<string, never>;
 
 export type PlayStarted = PlayStarted_Serialize | PlayStarted_Deserialize;
 

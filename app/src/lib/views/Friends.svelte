@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { type FriendView, social } from "../api/client";
   import Avatar from "../components/Avatar.svelte";
+  import InviteButton from "../components/InviteButton.svelte";
   import JoinButton from "../components/JoinButton.svelte";
   import { formatAgo, t } from "../i18n";
   import { app, describe } from "../state/app.svelte";
@@ -105,6 +106,7 @@
                 <div class="st">{status(f)}</div>
               </div>
               <JoinButton friend={f} />
+              <InviteButton friend={f} />
               <button class="btn sm icon ghost" title={t("friends.remove")} aria-label={t("friends.remove")} disabled={busy} onclick={() => remove(f)}>✕</button>
             </div>
           {:else}

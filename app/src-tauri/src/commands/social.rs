@@ -1,7 +1,7 @@
 //! Friends, online presence and crash reports through blop-hub (ADR-0009); skins through Drasl (F-22).
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     future::Future,
     sync::Mutex,
     time::{Duration, Instant},
@@ -19,7 +19,6 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_notification::NotificationExt;
-use tauri_specta::Event;
 use tokio::sync::Notify;
 
 use super::AppError;
@@ -34,8 +33,6 @@ pub struct SocialState {
     pub kick: Notify,
     /// Player id → skin PNG as a data URL (None = default look), with fetch time.
     skins: Mutex<HashMap<String, (Option<String>, Instant)>>,
-    /// Play invites already announced (sender id + time sent), so each one notifies once.
-    seen_invites: Mutex<HashSet<String>>,
 }
 
 const SKIN_TTL: Duration = Duration::from_secs(10 * 60);
@@ -551,51 +548,9 @@ async fn beat(app: &AppHandle) -> bool {
             None => vec![],
         };
         crate::tray::set_invitable(app, playing.is_some().then_some(invitable));
-        announce_invites(app, &f.play_invites);
+        crate::notify::friends(app, &f);
     }
     true
-}
-
-/// New invites: an event for the UI (refresh now) and a system notification when the window is not in view.
-fn announce_invites(app: &AppHandle, invites: &[hub::PlayInvite]) {
-    let social = app.state::<SocialState>();
-    let fresh: Vec<&hub::PlayInvite> = {
-        let mut seen = social.seen_invites.lock().unwrap();
-        if seen.len() > 1000 {
-            seen.clear();
-        }
-        invites
-            .iter()
-            .filter(|i| seen.insert(format!("{}@{}", i.from.id, i.created)))
-            .collect()
-    };
-    if fresh.is_empty() {
-        return;
-    }
-    let _ = crate::events::PlayInvitesChanged {}.emit(app);
-    let hidden = app
-        .get_webview_window("main")
-        .map(|w| !w.is_visible().unwrap_or(true) || w.is_minimized().unwrap_or(false))
-        .unwrap_or(true);
-    if !hidden {
-        return;
-    }
-    let pl = crate::tray::polish(app);
-    for i in fresh {
-        let pack = i.pack_name.clone().unwrap_or_else(|| i.pack_id.clone());
-        let (title, body) = if pl {
-            (
-                format!("{} zaprasza Cię do gry", i.from.name),
-                format!("{pack} — otwórz Blop Launcher, żeby dołączyć"),
-            )
-        } else {
-            (
-                format!("{} invites you to play", i.from.name),
-                format!("{pack} — open Blop Launcher to join"),
-            )
-        };
-        let _ = app.notification().builder().title(title).body(body).show();
-    }
 }
 
 /// Tray menu "Invite to play" → friend: sends the invite and confirms with a notification (no other feedback there).

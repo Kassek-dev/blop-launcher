@@ -12,7 +12,8 @@ import {
   onGameExited,
   onInviteLink,
   onJobProgress,
-  onPlayInvitesChanged,
+  onFriendsChanged,
+  type FriendView,
   type InviteView,
   type PackAssets,
   packs,
@@ -78,6 +79,8 @@ class AppState {
   update = $state<UpdateInfo | null>(null);
   /** Friends and who is online (ADR-0009); null = not loaded or the server has no hub. */
   social = $state<Social | null>(null);
+  /** A system tray exists: invites are sent from its menu; without it, from the friends list (ADR-0013). */
+  tray = $state(true);
   socialError = $state("");
   /** Skin images by player id (data URL, null = default look). */
   skins = $state<Record<string, string | null>>({});
@@ -88,7 +91,11 @@ class AppState {
     });
     void onGameExited((e) => this.gameExited(e));
     void onUpdateChanged((u) => (this.update = u));
-    void onPlayInvitesChanged(() => void this.refreshSocial());
+    void onFriendsChanged(() => void this.refreshSocial());
+    launcher
+      .system()
+      .then((s) => (this.tray = s.tray))
+      .catch(() => {});
     updates
       .info()
       .then((u) => (this.update = u))
@@ -242,6 +249,16 @@ class AppState {
     void social.dropInvite(i.fromId).catch(() => {});
     if (this.social) this.social.playInvites = this.social.playInvites.filter((x) => x.fromId !== i.fromId);
     await this.join(i.packId);
+  }
+
+  /** Without a tray: "Invite" next to an online friend while we play (ADR-0013). */
+  async inviteFriend(f: FriendView) {
+    try {
+      await social.invite(f.id);
+      this.notice = { text: t("join.inviteSent", { name: f.name }), kind: "info" };
+    } catch (e) {
+      this.notice = { text: describe(e), kind: "error" };
+    }
   }
 
   declineInvite(i: InviteView) {

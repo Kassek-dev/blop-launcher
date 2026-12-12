@@ -17,9 +17,9 @@ pub struct JobProgress {
     pub bytes_per_sec: f64,
 }
 
-/// A new "Play with me" invite arrived (ADR-0013): the UI refreshes the friends data.
+/// Friends data changed in the background (play invite, friend request, accepted request): the UI refreshes it.
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
-pub struct PlayInvitesChanged {}
+pub struct FriendsChanged {}
 
 /// Moving the data folder (F-40), in MB.
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]

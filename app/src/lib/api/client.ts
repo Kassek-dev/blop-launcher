@@ -133,8 +133,8 @@ export function onInviteLink(handler: (code: string) => void): Promise<() => voi
   return inTauri ? events.inviteLink.listen((e) => handler(e.payload.code)) : Promise.resolve(() => {});
 }
 
-export function onPlayInvitesChanged(handler: () => void): Promise<() => void> {
-  return inTauri ? events.playInvitesChanged.listen(() => handler()) : Promise.resolve(() => {});
+export function onFriendsChanged(handler: () => void): Promise<() => void> {
+  return inTauri ? events.friendsChanged.listen(() => handler()) : Promise.resolve(() => {});
 }
 
 export function onGameExited(handler: (e: GameExited_Serialize) => void): Promise<() => void> {
