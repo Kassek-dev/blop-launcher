@@ -444,6 +444,7 @@ domowej, a router nie obsługuje „hairpin NAT”, dodaj w `compose.yaml` przy 
 | `up`: `failed to bind host port 0.0.0.0:80/tcp: address already in use` | port 80/443 zajmuje inny program: `sudo ss -ltnp 'sport = :80 or sport = :443'`; niepotrzebny → `sudo systemctl disable --now <usługa>`; obsługuje Twoje inne strony → wariant C (4.5) |
 | Wariant C: `502` z zewnętrznego proxy | stack Blop nie działa albo zły port: `./prod.sh ps` (caddy: `127.0.0.1:8480->80/tcp`), `curl -H 'Host: auth.twojadomena.pl' http://127.0.0.1:8480/` |
 | Oracle Cloud: porty 80/443 nie odpowiadają z zewnątrz | obraz Ubuntu ma własne reguły `iptables` (`/etc/iptables/rules.v4`, wpuszcza tylko SSH) i trzeba też otworzyć porty w *Security List* sieci VCN — patrz krok 2.7 |
+| Z serwerów (GitHub Actions, serwer gry) `403`, z domu `200`; nagłówek `server: cloudflare` | rekordy w Cloudflare w trybie proxy (pomarańczowa chmurka) i ochrona przed botami blokuje centra danych — przełącz `auth`/`packs`/`hub` na **DNS only** (4.2). Wydanie sprawdza katalog z GitHub Actions, a serwer gry pyta `auth.` o logowanie graczy |
 | `status` → `000` | DNS nie wskazuje na właściwy adres albo porty nie dochodzą; `dig +short auth.twojadomena.pl`, `./prod.sh logs caddy` |
 | Caddy: `challenge failed`, `timeout during connect` | port 80 nie dochodzi do VM (router / WireGuard / zapora VPS); po poprawce Caddy sam ponawia |
 | Caddy: `too many failed authorizations` | limit Let's Encrypt; odczekaj godzinę, najpierw napraw DNS/porty |
