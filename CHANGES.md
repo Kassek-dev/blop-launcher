@@ -9,7 +9,7 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   (rekordy w trybie proxy Cloudflare blokującym centra danych — groziło to też sprawdzaniem logowania przez serwer gry).
   Właściciel przełączył `auth`/`packs`/`hub` na „DNS only”; ponowne uruchomienie: check ✅, Windows NSIS ✅, Linux AppImage + .deb ✅.
 - Szkic wydania z `latest.json` (Windows, AppImage, .deb) i podpisami; binarka z .deb zawiera tylko `https://packs.bloppo.pl/catalog.json`
-  i produkcyjny klucz katalogu (brak adresów dev). Publikacja szkicu — właściciel.
+  i produkcyjny klucz katalogu (brak adresów dev). Opublikowane przez Claude na prośbę właściciela (opis wydania: nowości + instalacja); `releases/latest/download/latest.json` → 200.
 
 ## 2026-12-12 · Etap 9 — M6: serwer produkcyjny działa (`bloppo.pl`)
 - Właściciel postawił stack na publicznym VPS za systemowym Caddy (`BEHIND_PROXY`) — **tymczasowo**, docelowo inny serwer
