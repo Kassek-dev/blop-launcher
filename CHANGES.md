@@ -4,6 +4,12 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Wydanie 0.3.0
+- `bump_version.py 0.3.0`, tag `v0.3.0`; `release.yml` zielone (launcher Windows/Linux, `blopctl` x86_64/aarch64, obrazy GHCR).
+- Sprawdzone przed publikacją: `SHA256SUMS` + podpis (`blopctl self-verify`), `install.sh` = kopia z repo, `latest.json` 0.3.0,
+  obrazy `blop-hub`/`blop-pack-builder:0.3.0` dostępne. Opublikowane jako „latest” z notatkami (serwery gry, zapowiedź
+  restartu, folder danych). Zainstalowane launchery i `blopctl update` dostaną 0.3.0 same.
+
 ## 2026-12-12 · 0.3.0 krok 5: wejście gracza w CI
 - `server/seed/join.ts`: minimalny klient Minecraft Java (protokół 769 = 1.21.4) — konto Blop → Drasl Yggdrasil → dołączenie
   do sesji → szyfrowanie i kompresja → konfiguracja → stan gry; `--skip-session` sprawdza, że serwer odrzuca gracza bez sesji.
