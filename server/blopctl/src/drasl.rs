@@ -90,7 +90,7 @@ impl Drasl {
             .unwrap_or(body);
         if status.as_u16() == 401 || status.as_u16() == 403 {
             bail!(
-                "Drasl odrzucił token admina ({status}: {msg}) — zaloguj się ponownie: blopctl admin login"
+                "Drasl odmówił dostępu ({status}: {msg}) — złe hasło albo nieważny token (blopctl admin login)"
             );
         }
         bail!("Drasl: {status} {msg}");

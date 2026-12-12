@@ -93,10 +93,16 @@ fn copy_remote(file: &Path, remote: &str) -> Result<()> {
     }
 }
 
-/// Files inside the archive, checked before anything is unpacked as root: only plain files and folders under the
-/// known top-level names — no symlinks or hard links, no absolute paths, no `..` (a crafted archive must not make the
-/// later `chown -R`/`chmod` or the extraction touch anything outside /var/lib/blop).
-fn entries(file: &Path) -> Result<Vec<String>> {
+/// Walk a backup, checking every entry before `visit` sees it: only plain files and folders under the known
+/// top-level names — no symlinks or hard links, no absolute paths, no `..`. Validation, reading the settings and
+/// unpacking all go through this one parser, so what is checked is exactly what gets written.
+fn walk(
+    file: &Path,
+    mut visit: impl FnMut(
+        &mut tar::Entry<'_, flate2::read::GzDecoder<std::fs::File>>,
+        &str,
+    ) -> Result<()>,
+) -> Result<Vec<String>> {
     use std::path::Component;
     let f = std::fs::File::open(file)
         .with_context(|| format!("nie mogę odczytać {}", file.display()))?;
@@ -106,7 +112,7 @@ fn entries(file: &Path) -> Result<Vec<String>> {
         .entries()
         .with_context(|| format!("{} nie jest archiwum tar.gz", file.display()))?
     {
-        let entry = entry.with_context(|| format!("uszkodzone archiwum {}", file.display()))?;
+        let mut entry = entry.with_context(|| format!("uszkodzone archiwum {}", file.display()))?;
         let path = entry.path()?.into_owned();
         let shown = path.display().to_string();
         let kind = entry.header().entry_type();
@@ -129,7 +135,9 @@ fn entries(file: &Path) -> Result<Vec<String>> {
         if !allowed {
             bail!("kopia zawiera nieznany wpis {shown} — przerywam");
         }
-        names.push(parts.join("/"));
+        let name = parts.join("/");
+        visit(&mut entry, &name)?;
+        names.push(name);
     }
     if !names.iter().any(|n| n == "secrets/catalog-signing.key") {
         bail!(
@@ -140,17 +148,30 @@ fn entries(file: &Path) -> Result<Vec<String>> {
     Ok(names)
 }
 
+fn entries(file: &Path) -> Result<Vec<String>> {
+    walk(file, |_, _| Ok(()))
+}
+
 /// Settings saved in a backup: blop.toml from blopctl, or prod.sh's .env (DOMAIN, DRASL_ADMIN, BEHIND_PROXY).
 pub fn settings(file: &Path) -> Result<Option<Config>> {
-    let names = entries(file)?;
-    let read = |name: &str| fsx::output(Command::new("tar").arg("xzOf").arg(file).arg(name));
-    if names.iter().any(|n| n == SETTINGS) {
-        return Ok(Config::parse(&read(SETTINGS)?).ok());
+    use std::io::Read;
+    let (mut toml, mut env) = (None, None);
+    walk(file, |entry, name| {
+        if name == SETTINGS || name == LEGACY_SETTINGS {
+            let mut text = String::new();
+            entry.take(64 * 1024).read_to_string(&mut text)?;
+            if name == SETTINGS {
+                toml = Some(text)
+            } else {
+                env = Some(text)
+            }
+        }
+        Ok(())
+    })?;
+    if let Some(t) = toml {
+        return Ok(Config::parse(&t).ok());
     }
-    if names.iter().any(|n| n == LEGACY_SETTINGS) {
-        return Ok(from_env(&read(LEGACY_SETTINGS)?));
-    }
-    Ok(None)
+    Ok(env.and_then(|t| from_env(&t)))
 }
 
 fn from_env(text: &str) -> Option<Config> {
@@ -182,6 +203,7 @@ fn from_env(text: &str) -> Option<Config> {
 pub fn unpack(cfg: &Config, paths: &Paths, file: &Path) -> Result<()> {
     entries(file)?;
     let lib = paths.lib();
+    fsx::ensure_dir(&lib, 0o755, None)?;
     // Folders created empty a moment ago by setup are just removed; anything with data is moved aside.
     for d in Paths::DATA_DIRS {
         if lib.join(d).is_dir() && !walk_has_file(&lib.join(d)) {
@@ -216,18 +238,49 @@ pub fn unpack(cfg: &Config, paths: &Paths, file: &Path) -> Result<()> {
         let _ = std::fs::remove_file(&staged);
         return Err(e);
     }
-    let dirs = Paths::DATA_DIRS.join(" ");
-    let app_dirs = Paths::APP_DIRS.join(" ");
-    let unpacked = docker::in_box(
-        paths,
-        &format!(
-            "tar xzf /b/.restore.tar.gz -C /d && rm -f /d/{SETTINGS} /d/{LEGACY_SETTINGS} && \
-             for d in {dirs}; do mkdir -p /d/$d; done && cd /d && chown -R {APP_UID}:{APP_UID} {app_dirs} && chmod 700 secrets"
-        ),
-    );
+    let unpacked = walk(&staged, |entry, name| {
+        if name == SETTINGS || name == LEGACY_SETTINGS {
+            return Ok(());
+        }
+        entry.set_preserve_permissions(false);
+        entry.set_preserve_mtime(true);
+        entry.set_unpack_xattrs(false);
+        if !entry
+            .unpack_in(&lib)
+            .with_context(|| format!("nie mogę rozpakować {name}"))?
+        {
+            bail!("kopia zawiera niedozwoloną ścieżkę {name} — przerywam");
+        }
+        Ok(())
+    });
     let _ = std::fs::remove_file(&staged);
     unpacked?;
+    for d in Paths::DATA_DIRS {
+        fsx::ensure_dir(&lib.join(d), 0o755, None)?;
+    }
+    for d in Paths::APP_DIRS {
+        chown_tree(&lib.join(d), APP_UID)?;
+    }
+    fsx::ensure_dir(&paths.secrets(), 0o700, Some(APP_UID))?;
     render::apply_files(cfg, paths)
+}
+
+/// Give a restored tree to the containers' app user; lchown never follows a link (and the archive had none).
+fn chown_tree(dir: &Path, uid: u32) -> Result<()> {
+    if !fsx::is_root() {
+        return Ok(());
+    }
+    std::os::unix::fs::lchown(dir, Some(uid), Some(uid))
+        .with_context(|| format!("chown {}", dir.display()))?;
+    for e in std::fs::read_dir(dir)?.flatten() {
+        let t = e.file_type()?;
+        if t.is_dir() {
+            chown_tree(&e.path(), uid)?;
+        } else {
+            std::os::unix::fs::lchown(e.path(), Some(uid), Some(uid))?;
+        }
+    }
+    Ok(())
 }
 
 fn walk_has_file(dir: &Path) -> bool {
@@ -279,7 +332,11 @@ mod tests {
                 h.set_link_name("/etc").unwrap();
             }
             h.set_size(0);
-            h.set_mode(0o600);
+            h.set_mode(if *kind == tar::EntryType::Directory {
+                0o700
+            } else {
+                0o600
+            });
             h.set_cksum();
             b.append(&h, std::io::empty()).unwrap();
         }
@@ -313,6 +370,34 @@ mod tests {
             let _ = std::fs::remove_file(f);
         }
         let _ = std::fs::remove_file(good);
+    }
+
+    #[test]
+    fn unpacks_only_data_with_the_same_parser() {
+        use tar::EntryType::{Directory, Regular};
+        let root = std::env::temp_dir().join(format!("blopctl-unpack-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let paths = Paths::at(&root);
+        let f = archive(
+            "unpack",
+            &[
+                ("secrets/", Directory),
+                ("secrets/catalog-signing.key", Regular),
+                ("hub/hub.sqlite", Regular),
+                ("env.backup", Regular),
+            ],
+        );
+        unpack(&Config::new("bloppo.pl", "blopadmin"), &paths, &f).unwrap();
+        assert!(paths.secrets().join("catalog-signing.key").is_file());
+        assert!(paths.lib().join("hub/hub.sqlite").is_file());
+        assert!(
+            !paths.lib().join("env.backup").exists(),
+            "settings files are not unpacked"
+        );
+        assert!(paths.compose().is_file());
+        assert_eq!(fsx::mode_of(&paths.secrets()), Some(0o700));
+        let _ = std::fs::remove_file(f);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]
