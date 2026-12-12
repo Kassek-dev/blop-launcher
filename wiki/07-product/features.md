@@ -57,7 +57,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-32 | Gra w lokalnej paczce widoczna u znajomych („Teraz online”) | Could | V-10 | R-20 | po MVP |
 | F-33 | Kopia lokalna paczki serwera — **niezależna**: zamraża stan z chwili utworzenia, dalej zwykła paczka lokalna (2026-12-12) | Should | V-04, V-12 | R-20 | po MVP |
 | F-34 | Ogłoszenia admina: globalne na Start i przypięte do paczki, poziom info/ważne, data wygaśnięcia, zamykane przez gracza; w podpisanym katalogu (pack-builder); `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą) | Should | V-10, V-03 | R-21 | ✅ 0.1.2 (2026-12-12) |
-| F-35 | „Dołącz do znajomego” — z „Teraz online”: instalacja paczki znajomego i połączenie z jego serwerem | Could | V-10 | — | po MVP |
+| F-35 | „Dołącz do znajomego” — przycisk przy grającym znajomym (Start „Teraz online”, Znajomi) gdy jest na serwerze paczki, i zaproszenie „Graj ze mną” (z menu w zasobniku, ważne dopóki zapraszający gra; pasek + powiadomienie systemowe): instalacja paczki (pytanie z rozmiarem) i gra od razu połączona z serwerem paczki; tylko znajomi ([ADR-0013](../01-project/decisions/ADR-0013.md)) | Could | V-10 | — | 0.4.0 |
 | F-36 | Powiadomienia (systemowe, gdy okno schowane + plakietka): zaproszenie do znajomych / przyjęte zaproszenie, ważne ogłoszenie, nowa wersja zainstalowanej paczki | Could | — | R-21 | po MVP |
 | F-38 | Serwer gry na paczkę (`blopctl game`): mody z paczki, aktualizacja przy wydaniu (od razu / odliczanie 5 min + ogłoszenie w launcherze), kopie świata, konsola/`say`/`op`, whitelista, ustawienia, statystyki, pre-generacja | Must | V-03 | R-23 | 0.3.0 |
 | F-40 | Zmiana folderu danych (Ustawienia → Gra): jeden folder na Javę, pliki gry i instancje; przeniesienie z paskiem postępu przy zamkniętej grze, tylko do pustego folderu lub istniejącego folderu Blop; „Przywróć domyślny” | Should | V-07 | — | 0.3.0 |
@@ -70,6 +70,7 @@ Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 - Przyjęte: F-30…F-37 (lokalne paczki — [ADR-0010](../01-project/decisions/ADR-0010.md), ogłoszenia z auto-ogłoszeniem wydania, dołącz do znajomego, powiadomienia, udostępnianie paczki znajomemu).
 - Szczegóły: lokalne paczki w pasku bocznym pod serwerami (+ „+”); kopia paczki serwera niezależna; powiadomienia: zaproszenia, ważne ogłoszenia, nowa wersja paczki (bez „znajomy zaczął grać”).
 - Serwer gry (pętla 2026-12-12, [ADR-0012](../01-project/decisions/ADR-0012.md)): F-38 w 0.3.0; F-39 mapa odrzucona (2026-12-12).
+- F-35 (pętla 2026-12-12, [ADR-0013](../01-project/decisions/ADR-0013.md)): serwer paczki, „Dołącz” tylko gdy znajomy jest na serwerze, zaproszenie „Graj ze mną” z zasobnika (bez informacji zwrotnej), tylko znajomi, pytanie z rozmiarem przy braku paczki, powiadomienia systemowe o zaproszeniu (część F-36).
 - Na teraz nie: import .mrpack/zip, czysta vanilla jako osobna funkcja, Discord Rich Presence, galeria zrzutów ekranu, powiadomienie „znajomy zaczął grać”, ostrzeżenia zgodności modów jako osobna funkcja.
 
 ## Wpływ na launcher

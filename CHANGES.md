@@ -4,6 +4,13 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Pętla F-35 „Dołącz do znajomego” → ADR-0013
+- Ustalenia właściciela (3 rundy): dołączanie na **serwer gry paczki** znajomego; „Dołącz” przy znajomym (Start „Teraz online”,
+  Znajomi) aktywne tylko, gdy znajomy jest na serwerze (wg raportu serwera gry), nieaktywne, gdy sam grasz; zaproszenie
+  „Graj ze mną” wysyłane z menu w zasobniku, ważne dopóki zapraszający gra (max 30 min), dociera paskiem w launcherze
+  i powiadomieniem systemowym (kawałek F-36), bez informacji zwrotnej; tylko znajomi; brak paczki → pytanie z rozmiarem.
+- ADR-0013 `accepted`, F-35 → 0.4.0. Otwarte: wysyłanie zaproszeń na systemach bez zasobnika.
+
 ## 2026-12-12 · Decyzja: bez mapy świata (F-39)
 - Właściciel rezygnuje z mapy BlueMap jako części aplikacji (zbędny dodatek). Kto chce mapę, dodaje BlueMap do paczki sam
   (`blopctl pack add <paczka> modrinth:bluemap --server-only`) i sam wystawia jego port. F-39 odrzucone, ADR-0012 pkt 11–12 wycofane.
