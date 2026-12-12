@@ -104,7 +104,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
       (2) ✅ manifest `side`/`serverFiles`/`serverOverrides` + pack-builder (`--server-only`/`--client-only`, strona z Modrinth w lockfile) + `blop-core` (2026-12-12); (3) ✅ (2026-12-12) `blopctl game add|list|start|stop|status|
       console|say|op|deop|allow|deny|config|pregen|backup|restore|update` + rola „serwer gry” w `setup`; (4) aktualizacja z odliczaniem
       + ogłoszenie, nieudany start → serwer wyłączony (bez cofania), raport stanu do huba (ADR-0012 pkt 14–15) ✅ (2026-12-12: hub `PUT|GET /v1/game-servers`, token `game token`, `status` na ServerA, komunikat w banerze serwera); (5) ✅ CI: serwer gry z paczką testową, wejście gracza (`server/seed/join.ts`, 2026-12-12). 🧑 wybór maszyny przy wdrożeniu.
-      0.3.x: F-39 mapa (BlueMap, logowanie kontem Blop).
+      ~~0.3.x: F-39 mapa~~ — odrzucona przez właściciela (2026-12-12); BlueMap ewentualnie ręcznie jako mod `--server-only`.
 - [x] **0.2.0 `blopctl`** (wydane 2026-12-12) (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem ([blopctl](wiki/08-architecture/blopctl.md)):
       (1) ✅ architektura, jedna wersja projektu, spike API Drasla (2026-12-12);
       (2) ✅ `release.yml`: binarki musl x86_64/aarch64, obrazy GHCR, `SHA256SUMS` + podpis, `install.sh`; CI job `blopctl` (install → setup → komendy → backup → restore);

@@ -4,6 +4,10 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Decyzja: bez mapy świata (F-39)
+- Właściciel rezygnuje z mapy BlueMap jako części aplikacji (zbędny dodatek). Kto chce mapę, dodaje BlueMap do paczki sam
+  (`blopctl pack add <paczka> modrinth:bluemap --server-only`) i sam wystawia jego port. F-39 odrzucone, ADR-0012 pkt 11–12 wycofane.
+
 ## 2026-12-12 · Wydanie 0.3.0
 - `bump_version.py 0.3.0`, tag `v0.3.0`; `release.yml` zielone (launcher Windows/Linux, `blopctl` x86_64/aarch64, obrazy GHCR).
 - Sprawdzone przed publikacją: `SHA256SUMS` + podpis (`blopctl self-verify`), `install.sh` = kopia z repo, `latest.json` 0.3.0,
