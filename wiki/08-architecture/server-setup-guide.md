@@ -133,6 +133,16 @@ sudo ufw status
 Uwaga: porty publikowane przez Dockera omijają UFW. W naszym stacku Docker publikuje tylko 80/443, więc to bez znaczenia,
 ale nie dopisuj `ports:` do Drasla ani huba.
 
+**Oracle Cloud (i podobne chmury):** obraz Ubuntu ma własne reguły `iptables` zamiast UFW (`/etc/iptables/rules.v4`, wpuszcza
+tylko SSH). Zamiast UFW dopisz reguły przed końcowym `REJECT` i zapisz je:
+```bash
+sudo iptables -I INPUT 5 -p tcp -m multiport --dports 80,443 -m state --state NEW -j ACCEPT
+sudo iptables -I INPUT 5 -p udp --dport 443 -j ACCEPT
+sudo netfilter-persistent save
+```
+oraz w konsoli chmury: *Networking → Virtual Cloud Networks → (sieć) → Security Lists → Ingress Rules* — źródło `0.0.0.0/0`,
+TCP 80, TCP 443, UDP 443.
+
 ### 3. Docker (oficjalne repozytorium)
 
 ```bash
@@ -397,6 +407,8 @@ domowej, a router nie obsługuje „hairpin NAT”, dodaj w `compose.yaml` przy 
 
 | Objaw | Przyczyna / co zrobić |
 |-------|------------------------|
+| `up`: `failed to bind host port 0.0.0.0:80/tcp: address already in use` | port 80/443 zajmuje inny program (często nginx/apache z obrazu chmury albo istniejące proxy): `sudo ss -ltnp 'sport = :80 or sport = :443'`; niepotrzebny → `sudo systemctl disable --now <usługa>`, potem `./prod.sh up` |
+| Oracle Cloud: porty 80/443 nie odpowiadają z zewnątrz | obraz Ubuntu ma własne reguły `iptables` (`/etc/iptables/rules.v4`, wpuszcza tylko SSH) i trzeba też otworzyć porty w *Security List* sieci VCN — patrz krok 2.7 |
 | `status` → `000` | DNS nie wskazuje na właściwy adres albo porty nie dochodzą; `dig +short auth.twojadomena.pl`, `./prod.sh logs caddy` |
 | Caddy: `challenge failed`, `timeout during connect` | port 80 nie dochodzi do VM (router / WireGuard / zapora VPS); po poprawce Caddy sam ponawia |
 | Caddy: `too many failed authorizations` | limit Let's Encrypt; odczekaj godzinę, najpierw napraw DNS/porty |
