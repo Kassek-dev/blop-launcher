@@ -112,7 +112,7 @@ Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://
 ## Powiązane
 
 - [Manifest paczki](../03-modding/modpack-manifest.md), [ADR-0006](../01-project/decisions/ADR-0006.md) — co publikujemy.
-- [pack-builder](pack-builder.md) — jak publikujemy.
+- [pack-builder](pack-builder.md) — jak publikujemy; [server-setup-guide](server-setup-guide.md) — wdrożenie krok po kroku.
 - [Architektura](architecture-overview.md), [ADR-0007](../01-project/decisions/ADR-0007.md), [ADR-0005](../01-project/decisions/ADR-0005.md).
 - [CurseForge API](../03-modding/curseforge-api.md) — klucz API na serwerze.
 - [Drasl](../02-minecraft/drasl-auth-server.md), [Konto offline](../02-minecraft/mc-auth-offline.md).
