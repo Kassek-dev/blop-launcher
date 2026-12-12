@@ -26,6 +26,10 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   rozpoznanie `static-pie` w wydaniu.
 - Dokumentacja: [blopctl](wiki/08-architecture/blopctl.md) (stan implementacji), ci-release (sekrety `BLOPCTL_*`), ADR-0011, notki
   w deployment/server-setup-guide, `server/README.md`.
+- Przegląd bezpieczeństwa (automatyczny) → poprawione: przywracanie kopii jako root sprawdza i rozpakowuje archiwum **tym samym
+  parserem** (crate `tar`: tylko pliki i foldery w znanych katalogach, bez dowiązań, ścieżek bezwzględnych i `..`, bez kopiowania
+  praw i właścicieli; `lchown` zamiast `chown -R`), `ensure_dir` nie zmienia praw przez dowiązanie; z ustawień kopii przechodzą tylko
+  domena, admin, sieć i liczba kopii — obrazy nigdy, `backup.remote` po potwierdzeniu albo z `--remote`. Testy na spreparowanych archiwach.
 - 🧑 Przed wydaniem 0.2.0: klucz wydań serwera; po wydaniu: pakiety GHCR publiczne.
 
 ## 2026-12-12 · Wydanie 0.1.2 + projekt `blopctl` (start 0.2.0)
