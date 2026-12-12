@@ -4,6 +4,13 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — M6: pierwsze wydanie 0.1.0 (szkic)
+- Tag `v0.1.0` → pierwsze uruchomienie `release.yml` zatrzymała nowa kontrola: GitHub Actions dostawał 403 od `packs.bloppo.pl`
+  (rekordy w trybie proxy Cloudflare blokującym centra danych — groziło to też sprawdzaniem logowania przez serwer gry).
+  Właściciel przełączył `auth`/`packs`/`hub` na „DNS only”; ponowne uruchomienie: check ✅, Windows NSIS ✅, Linux AppImage + .deb ✅.
+- Szkic wydania z `latest.json` (Windows, AppImage, .deb) i podpisami; binarka z .deb zawiera tylko `https://packs.bloppo.pl/catalog.json`
+  i produkcyjny klucz katalogu (brak adresów dev). Publikacja szkicu — właściciel.
+
 ## 2026-12-12 · Etap 9 — M6: serwer produkcyjny działa (`bloppo.pl`)
 - Właściciel postawił stack na publicznym VPS za systemowym Caddy (`BEHIND_PROXY`) — **tymczasowo**, docelowo inny serwer
   (decyzja właściciela); opis przeniesienia w `deployment` („Przeniesienie na inny serwer”: backup → restore → DNS, launchery bez zmian).
