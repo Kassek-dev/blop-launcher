@@ -62,6 +62,7 @@ graph LR
     deployment["deployment"]
     implementation_readiness["implementation-readiness"]
     pack_builder["pack-builder"]
+    server_setup_guide["server-setup-guide"]
     vps_server["vps-server"]
   end
   ADR_0002 --> tech_stack_options
@@ -118,6 +119,9 @@ graph LR
   implementation_readiness --> mvp
   pack_builder --> modpack_manifest
   pack_builder --> ADR_0006
+  server_setup_guide --> deployment
+  server_setup_guide --> vps_server
+  server_setup_guide --> ADR_0007
   vps_server --> modpack_manifest
   vps_server --> ADR_0007
 ```

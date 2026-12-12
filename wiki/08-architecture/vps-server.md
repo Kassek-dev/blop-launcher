@@ -5,7 +5,7 @@ category: architecture
 status: draft
 updated: 2026-12-11
 depends_on: [modpack-manifest, ADR-0007]
-related: [architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server, pack-builder, ADR-0005, ADR-0006]
+related: [server-setup-guide, architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server, pack-builder, ADR-0005, ADR-0006]
 sources: []
 ---
 
@@ -81,11 +81,11 @@ Pełna kontrola nad startem. Wymagane: `-javaagent:authlib-injector.jar=https://
 `enforce-secure-profile=false`. Mody serwera: w MVP ręcznie lub przez `itzg` z listą Modrinth; po MVP `pack-builder export-server`.
 
 ### blop-hub (po MVP, [ADR-0009](../01-project/decisions/ADR-0009.md))
-- Usługa `hub` (`server/hub/`, Node 24 + `node:sqlite`, bez zależności npm) pod `hub.<domena>`; dane w wolumenie `hub-data`
-  (`hub.sqlite` + `reports/*.txt.gz`). Uwierzytelnienie: token Drasla gracza, sprawdzany w Draslu (`drasl:25585`, cache 60 s, wylogowanie go czyści).
+- Usługa `hub` (`server/hub/`, Node 24 + `node:sqlite`, bez zależności npm) pod `hub.<domena>`; dane w `data/hub/`
+  (`hub.sqlite` + `reports/*.txt.gz`, w kopii zapasowej). Uwierzytelnienie: token Drasla gracza, sprawdzany w Draslu (`drasl:25585`, cache 60 s, wylogowanie go czyści).
 - API `v1`: `me` (widoczność), `presence` (heartbeat 60 s, offline po 150 s), `friends` (+ `requests`, accept/decline/remove),
   `online`, `reports` (≤ 1 MB logu + crash report, 5/h na gracza, 30 dni).
-- Admin: `./dev.sh reports` / `./dev.sh report <KOD>`; produkcja: `docker compose exec hub node src/cli.ts reports`.
+- Admin: `./dev.sh reports` / `./dev.sh report <KOD>`; produkcja: `./prod.sh reports` / `./prod.sh report <KOD>`.
 - Launcher znajduje hub przez pole `hubServer` podpisanego katalogu (pack-builder: `PB_HUB_URL`).
 
 ### Lokalny stack (dev, R-19) — zrobione w M0

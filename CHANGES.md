@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — M6: instrukcja serwera od czystego Ubuntu Server
+- Nowa strona wiki `server-setup-guide`: krok po kroku od instalacji Ubuntu Server w Proxmoxie (dysk LVM, stały adres, SSH na klucze,
+  UFW, unattended-upgrades), Docker z oficjalnego repozytorium, DNS (`auth.`, `packs.`, `hub.`, `mc.`), sieć (przekierowanie
+  na routerze albo wzorzec VPS + WireGuard z DNAT — do weryfikacji), `.env`, `prod.sh init/up/status/admin/keygen`, pierwsza paczka,
+  kopie zapasowe (cron, kopia poza VM, test odtworzenia), zmienne GitHub i wydanie, serwer gry, rozwiązywanie problemów, mapa plików
+  i lista danych do przekazania po wdrożeniu (tylko publiczne; czego nie wysyłać).
+- `deployment` linkuje nową stronę; `vps-server`: dane huba w `data/hub` (nie w wolumenie), polecenia `prod.sh`.
+- Otwarte (🧑): topologia publicznego punktu wejścia (router czy VPS + WireGuard).
+
 ## 2026-12-12 · Etap 9 — M6: wdrożenie, kopie zapasowe, próba produkcji
 - Prośba właściciela: zachować lokalny stack Dockera do dalszego rozwoju, a wydania mają same brać produkcyjne domeny i klucze.
   Odpowiedź: tak już działa — `release.yml` po tagu wstrzykuje zmienne GitHub przy budowaniu (`build.rs`), adresy `auth.`/`hub.`

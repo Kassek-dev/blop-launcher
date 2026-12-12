@@ -5,7 +5,7 @@ category: architecture
 status: draft
 updated: 2026-12-12
 depends_on: [vps-server, ci-release, ADR-0007, ADR-0009]
-related: [ADR-0006, ADR-0008, self-update, pack-builder]
+related: [ADR-0006, ADR-0008, self-update, pack-builder, server-setup-guide]
 sources: [https://docs.docker.com/engine/install/debian/, https://caddyserver.com/docs/automatic-https]
 ---
 
@@ -57,7 +57,10 @@ w binarce jest tylko ten adres i klucz (brak `packs.localhost`), launcher logowa
 `compose.yaml` przyjmuje `DATA_DIR` (wszystko, co warte kopii) i `HUB_USER` (właściciel `DATA_DIR/hub`). Dev i próba używają
 portów 80/443 — przed próbą `./dev.sh down` (dane zostają), potem `./dev.sh up`. CI uruchamia próbę po teście dev-stacku.
 
-### Pierwsze wdrożenie (VM Debian 13 na Proxmoxie)
+### Pierwsze wdrożenie (VM na Proxmoxie)
+
+Pełna instrukcja od czystego Ubuntu Server (system, SSH, Docker, DNS, WireGuard, serwer gry, lista danych do przekazania):
+[server-setup-guide](server-setup-guide.md). Skrót:
 
 1. 🧑 DNS: `auth.`, `packs.`, `hub.` → publiczny adres; porty TCP 80/443 (i UDP 443) przez WireGuard do VM (ADR-0007).
 2. Docker z oficjalnego repozytorium ([instrukcja](https://docs.docker.com/engine/install/debian/)) + `git`, `curl`;
@@ -115,6 +118,7 @@ przebudowa huba i pack-buildera, restart. Dane zostają. Przed większą zmianą
 
 ## Powiązane
 
+- [server-setup-guide](server-setup-guide.md) — instrukcja krok po kroku od czystego Ubuntu Server.
 - [vps-server](vps-server.md), [ci-release](ci-release.md), [ADR-0007](../01-project/decisions/ADR-0007.md),
   [ADR-0009](../01-project/decisions/ADR-0009.md), [ADR-0006](../01-project/decisions/ADR-0006.md),
   [ADR-0008](../01-project/decisions/ADR-0008.md), [self-update](../04-launcher/self-update.md), [pack-builder](pack-builder.md)
