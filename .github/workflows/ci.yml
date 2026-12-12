@@ -34,7 +34,7 @@ jobs:
             app: ['app/**', 'wiki/05-design/design-tokens.json']
             pack-builder: ['tools/pack-builder/**', 'schemas/**']
             server: ['server/**', 'tools/pack-builder/**', 'schemas/**']
-            blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/pack-builder/**', 'tools/release_sign.mjs', 'schemas/**']
+            blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/pack-builder/**', 'tools/release_sign.mjs', 'schemas/**', '.github/workflows/ci.yml']
 
   docs:
     needs: changes
