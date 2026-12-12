@@ -2,6 +2,7 @@
 // Blop pack-builder — admin CLI (wiki/08-architecture/pack-builder.md).
 import { readFileSync } from "node:fs";
 import { Command, Option } from "commander";
+import { addAnnouncement, readAnnouncements, removeAnnouncement, republish } from "./announce.ts";
 import { add, init, keygen, remove, update } from "./commands.ts";
 import { loadConfig } from "./config.ts";
 import { release } from "./release.ts";
@@ -82,13 +83,49 @@ program
   .option("--patch", "default")
   .option("--note <text>", "changelog note (otherwise NOTES.md in the pack folder)")
   .option("--allow-beta", "accept beta builds when no release exists")
+  .option("--no-announce", "no automatic \"new version\" announcement for players")
   .action(async (id, o) => {
     const bump = o.major ? "major" : o.minor ? "minor" : "patch";
-    const r = await release(cfg, schemas(), id, { bump, note: o.note, allowBeta: o.allowBeta, log });
+    const r = await release(cfg, schemas(), id, { bump, note: o.note, allowBeta: o.allowBeta, announce: o.announce, log });
     log(`released ${id} ${r.version} (catalog serial ${r.serial})`);
     for (const c of r.changes) log(`  ${c.kind.padEnd(7)} ${typeof c.text === "string" ? c.text : c.text.pl}`);
     const problems = verifyPublic(cfg, schemas());
     if (problems.length) throw new PbError(`published output failed verification:\n  ${problems.join("\n  ")}`);
+  });
+
+const announce = program.command("announce").description("announcements shown in the launcher (Start screen, or a pack with --pack)");
+announce
+  .command("add <text>")
+  .description("publish an announcement now (re-signs the catalog)")
+  .option("--en <text>", "English text (otherwise players see the Polish one)")
+  .option("--pack <id>", "pin to a pack instead of the Start screen")
+  .option("--important", "highlighted; level 'important'")
+  .option("--url <https-url>", "\"More\" link")
+  .option("--until <date>", "hide after this date/time, e.g. 2026-12-31 or 2026-12-31T20:00:00Z")
+  .option("--days <n>", "hide after n days", (v) => Number.parseInt(v, 10))
+  .action((text, o) => {
+    const a = addAnnouncement(cfg, text, { en: o.en, packId: o.pack, important: o.important, url: o.url, until: o.until, days: o.days });
+    const serial = republish(cfg, schemas());
+    log(`announcement ${a.id} ${serial ? `published (catalog serial ${serial})` : "saved — goes live with the first release"}`);
+  });
+announce
+  .command("list")
+  .description("current announcements")
+  .action(() => {
+    const list = readAnnouncements(cfg);
+    if (!list.length) return log("(no announcements)");
+    for (const a of list) {
+      const text = typeof a.text === "string" ? a.text : a.text.pl;
+      log(`${a.id}  ${a.level.padEnd(9)} ${a.packId ? `[${a.packId}] ` : ""}${text}${a.until ? `  (until ${a.until})` : ""}`);
+    }
+  });
+announce
+  .command("remove <id>")
+  .description("take an announcement down now (re-signs the catalog)")
+  .action((id) => {
+    removeAnnouncement(cfg, id);
+    const serial = republish(cfg, schemas());
+    log(`removed ${id}${serial ? ` (catalog serial ${serial})` : ""}`);
   });
 
 program

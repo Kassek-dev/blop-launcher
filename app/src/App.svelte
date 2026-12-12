@@ -20,8 +20,13 @@
   onMount(() => {
     void app.init();
     // F-19: refresh server status every 30 s while the window is visible.
+    let ticks = 0;
     const timer = setInterval(() => {
+      app.clock = Date.now(); // announcements expire on time (F-34)
+      ticks++;
       if (app.session && document.visibilityState === "visible") {
+        // F-34: new announcements and pack versions show up without a restart (every 10 min, not during a job).
+        if (ticks % 20 === 0 && !app.job) void app.loadCatalog();
         void app.refreshStatus();
         // F-21: friends online on Start and the sidebar badge (the Friends view polls faster).
         if (app.route.name !== "friends") void app.refreshSocial();

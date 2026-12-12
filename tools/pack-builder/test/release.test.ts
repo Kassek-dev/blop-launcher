@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { addAnnouncement, readAnnouncements, readCatalog, removeAnnouncement, republish } from "../src/announce.ts";
 import { add, init, keygen, remove } from "../src/commands.ts";
 import { type Config, loadConfig } from "../src/config.ts";
 import { Pack } from "../src/pack.ts";
@@ -105,10 +106,41 @@ describe("release flow", () => {
     expect(verifyPublic(cfg, schemas)).toEqual([]);
   });
 
+  it("announcements (F-34): release adds one per pack, add/remove re-sign, expired ones drop out", async () => {
+    const cat = readCatalog(cfg)!;
+    expect(cat.announcements?.map((a) => a.id)).toEqual(["release-demo-1-1-0"]); // replaced the 1.0.0 one
+    expect(cat.announcements?.[0]).toMatchObject({ level: "info", packId: "demo", text: { pl: expect.stringContaining("1.1.0") } });
+
+    const now = new Date();
+    const a = addAnnouncement(cfg, "Restart o 20:00", { en: "Restart at 8 pm", important: true, days: 1, now });
+    expect(republish(cfg, schemas, now)).toBe(3);
+    const after = readCatalog(cfg)!;
+    expect(after.announcements?.[0]).toMatchObject({ id: a.id, level: "important", text: { pl: "Restart o 20:00", en: "Restart at 8 pm" } });
+    expect(after.announcements?.[0].packId).toBeUndefined();
+    expect(verifyPublic(cfg, schemas)).toEqual([]);
+
+    expect(() => addAnnouncement(cfg, "x", { until: "2000-01-01" })).toThrow(/past/);
+    expect(() => addAnnouncement(cfg, "x", { url: "http://insecure" })).toThrow(/https/);
+
+    // Two days later the 1-day announcement has expired: the next publication removes it from source and catalog.
+    const later = new Date(now.getTime() + 2 * 86_400_000);
+    republish(cfg, schemas, later);
+    expect(readCatalog(cfg)!.announcements?.some((x) => x.id === a.id)).toBe(false);
+    expect(readAnnouncements(cfg).some((x) => x.id === a.id)).toBe(false);
+
+    removeAnnouncement(cfg, "release-demo-1-1-0");
+    republish(cfg, schemas, later);
+    expect(readCatalog(cfg)!.announcements).toBeUndefined();
+    expect(() => removeAnnouncement(cfg, "nope")).toThrow(/no announcement/);
+    const r = await release(cfg, schemas, "demo", { fetchFn: fakeFetch, announce: false, now: later });
+    expect(r.serial).toBe(6);
+    expect(readCatalog(cfg)!.announcements).toBeUndefined();
+  });
+
   it("verify detects tampering", () => {
     const catalogPath = join(cfg.publicDir, "catalog.json");
     const original = readFileSync(catalogPath, "utf8");
-    writeFileSync(catalogPath, original.replace('"serial": 2', '"serial": 3'));
+    writeFileSync(catalogPath, original.replace('"serial": 6', '"serial": 7'));
     expect(verifyPublic(cfg, schemas).join()).toMatch(/bad catalog signature/);
     writeFileSync(catalogPath, original);
   });

@@ -8,7 +8,7 @@ use blop_core::{
     instance::{self, InstanceState},
     launch,
     meta::Env,
-    packs::{self, LocalizedText, Manifest},
+    packs::{self, AnnouncementLevel, LocalizedText, Manifest},
     play::{Player, prepare_pack},
     sync::{self, Verify},
 };
@@ -61,10 +61,25 @@ pub struct PackSummary {
     pub has_banner: bool,
 }
 
+/// Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AnnouncementView {
+    pub id: String,
+    pub important: bool,
+    pub text: Text,
+    /// None = global (Start screen).
+    pub pack_id: Option<String>,
+    pub url: Option<String>,
+    pub published: String,
+    pub until: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogView {
     pub packs: Vec<PackSummary>,
+    pub announcements: Vec<AnnouncementView>,
     /// Pack server unreachable: the cached catalog is shown.
     pub offline: bool,
 }
@@ -175,7 +190,25 @@ pub async fn catalog_get(state: State<'_, AppState>) -> Result<CatalogView, AppE
             has_banner: p.banner.is_some(),
         })
         .collect();
-    let view = CatalogView { packs, offline };
+    let announcements = catalog
+        .announcements
+        .iter()
+        .map(|a| AnnouncementView {
+            id: a.id.clone(),
+            important: a.level == AnnouncementLevel::Important,
+            text: Text::from(&a.text),
+            pack_id: a.pack_id.clone(),
+            // Opened in the system browser: only https links from the signed catalog.
+            url: a.url.clone().filter(|u| u.starts_with("https://")),
+            published: a.published.clone(),
+            until: a.until.clone(),
+        })
+        .collect();
+    let view = CatalogView {
+        packs,
+        announcements,
+        offline,
+    };
     *state.catalog.lock().unwrap() = Some((catalog, offline));
     Ok(view)
 }

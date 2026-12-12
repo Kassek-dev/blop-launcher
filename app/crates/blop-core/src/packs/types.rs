@@ -59,6 +59,29 @@ impl ServerAddress {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AnnouncementLevel {
+    Info,
+    Important,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Announcement {
+    pub id: String,
+    pub level: AnnouncementLevel,
+    pub text: LocalizedText,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    pub published: String,
+    /// RFC 3339; hidden afterwards.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<String>,
+}
+
 /// A file referenced from the catalog by hash (icon, banner, manifest).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Asset {
@@ -77,6 +100,9 @@ pub struct Catalog {
     /// blop-hub (ADR-0009): friends, presence, crash reports. None = those features are hidden.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hub_server: Option<String>,
+    /// Admin announcements (F-34): global ones on Start, `pack_id` pins one to a pack.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub announcements: Vec<Announcement>,
     pub packs: Vec<CatalogEntry>,
 }
 

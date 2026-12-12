@@ -1,12 +1,12 @@
 // `pack-builder release`: pack.toml + lockfile → versioned manifest, files, signed catalog (ADR-0006, wiki pack-builder).
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
+import { releaseAnnouncement, writeCatalog } from "./announce.ts";
 import type { Config } from "./config.ts";
 import { type Lock, type LockedMod, readLock, writeLock } from "./lock.ts";
 import { javaMajorFor, resolveLoaderVersion } from "./minecraft.ts";
 import { type LocalizedText, modKey, Pack, type Policy } from "./pack.ts";
 import type { Schemas } from "./schema.ts";
-import { signCatalog } from "./sign.ts";
 import { curseforgeNotYet } from "./sources/curseforge.ts";
 import { Modrinth } from "./sources/modrinth.ts";
 import {
@@ -134,6 +134,8 @@ function policyFor(path: string, defaultPolicy: Policy, rules: { path: string; p
 
 export interface ReleaseOptions extends ResolveOptions {
   bump?: Bump;
+  /** false = no automatic "new version" announcement (F-34). */
+  announce?: boolean;
   note?: string;
   now?: Date;
 }
@@ -149,8 +151,7 @@ export async function release(cfg: Config, schemas: Schemas, id: string, opts: R
   const now = opts.now ?? new Date();
   const pack = new Pack(cfg.srcDir, id, schemas);
   const p = pack.data.pack;
-  const keyFile = join(cfg.secretsDir, "catalog-signing.key");
-  if (!existsSync(keyFile)) throw new PbError(`no signing key at ${keyFile} — run: pack-builder keygen`);
+  if (!existsSync(join(cfg.secretsDir, "catalog-signing.key"))) throw new PbError(`no signing key in ${cfg.secretsDir} — run: pack-builder keygen`);
 
   const prevVersion = p.version;
   const version = bumpVersion(prevVersion, opts.bump ?? "patch");
@@ -278,24 +279,8 @@ export async function release(cfg: Config, schemas: Schemas, id: string, opts: R
   const packs = [...(prevCatalog?.packs.filter((e) => e.id !== id) ?? []), entryCatalog].sort(
     (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.name.localeCompare(b.name),
   );
-  const serial = (prevCatalog?.serial ?? 0) + 1;
-  const catalog = {
-    schemaVersion: 1,
-    serial,
-    published: manifest.released,
-    authServer: cfg.authUrl,
-    ...(cfg.hubUrl ? { hubServer: cfg.hubUrl } : {}),
-    packs,
-  };
-  schemas.assert("catalog", catalog);
-  const catalogBytes = Buffer.from(JSON.stringify(catalog, null, 2) + "\n");
-  const signature = signCatalog(catalogBytes, readFileSync(keyFile, "utf8"));
-  schemas.assert("signature", signature);
-
-  renameSync(stage, versionDir);
-  // Signature first, then catalog: a client racing us sees a mismatch and retries (data-flows).
-  writeFileAtomic(`${catalogPath}.sig`, JSON.stringify(signature, null, 2) + "\n");
-  writeFileAtomic(catalogPath, catalogBytes);
+  if (opts.announce !== false) releaseAnnouncement(cfg, id, p.name, version, now);
+  const { serial } = writeCatalog(cfg, schemas, packs, prevCatalog?.serial ?? 0, now, () => renameSync(stage, versionDir));
 
   // Source side: lockfile, release snapshot, version bump, consumed notes.
   writeLock(pack.dir, lock);

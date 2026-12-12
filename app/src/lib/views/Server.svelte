@@ -1,5 +1,6 @@
 <!-- V-03/V-04 server view: banner + tabs Przegląd / Zmiany / Ustawienia; V-05 install progress replaces the tab while preparing. -->
 <script lang="ts">
+  import Announcements from "../components/Announcements.svelte";
   import { type OptionalFile, type PackDetails, packs, type SystemInfo, launcher } from "../api/client";
   import Changelog from "../components/Changelog.svelte";
   import InstallSteps from "../components/InstallSteps.svelte";
@@ -117,6 +118,7 @@
   {/if}
 
   <div class="content">
+    <Announcements packId={id} />
     {#if error}<p class="alert" role="alert">{error}</p>{/if}
     {#if !details}
       {#if !error}<p class="muted">{t("common.loading")}</p>{/if}

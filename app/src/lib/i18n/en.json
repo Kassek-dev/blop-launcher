@@ -281,5 +281,9 @@
   "error.hub.disabled": "This Blop server does not support this feature.",
   "error.hub.error": "The friends server refused the request.",
   "error.skin": "Could not change the skin (check that it is a 64 × 64 px PNG).",
-  "crash.copyCode": "Copy code"
+  "crash.copyCode": "Copy code",
+  "announce.label": "Announcements",
+  "announce.important": "Important:",
+  "announce.more": "More",
+  "announce.dismiss": "Dismiss announcement"
 }

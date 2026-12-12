@@ -3,7 +3,7 @@ id: pack-builder
 title: Narzędzie admina pack-builder
 category: architecture
 status: draft
-updated: 2026-12-11
+updated: 2026-12-12
 depends_on: [modpack-manifest, ADR-0006]
 related: [vps-server, modrinth-api, curseforge-api, modpack-formats, ADR-0005]
 sources: []
@@ -35,7 +35,9 @@ klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamien
 | `update [id] [--all]` | odświeża `latest` w lockfile (loader `latest`: Fabric — najnowszy stabilny z meta; NeoForge — najnowszy bez `-beta` z Mavena dla prefiksu wersji MC, od M4) |
 | `check` | walidacja pack.toml, zgodność MC/loader, dostępność plików (CF `allowModDistribution`), duplikaty, konflikty zależności |
 | `diff` | różnica lockfile vs ostatnie wydanie (podgląd changelogu) |
-| `release [--major\|--minor\|--patch] [--note "…"]` | build + publikacja (poniżej) |
+| `release [--major\|--minor\|--patch] [--note "…"] [--no-announce]` | build + publikacja (poniżej); domyślnie dodaje ogłoszenie „Nowa wersja …” przy paczce na 7 dni (F-34) |
+| `announce add "<tekst>" [--en "…"] [--pack <id>] [--important] [--url https://…] [--days N \| --until 2026-12-31]` | ogłoszenie w launcherze (F-34): bez `--pack` na ekranie Start, z `--pack` przy paczce; od razu ponownie podpisuje katalog |
+| `announce list` / `announce remove <id>` | lista ogłoszeń / zdjęcie ogłoszenia (ponowny podpis katalogu) |
 | `keygen` | nowa para Ed25519 → `secrets/catalog-signing.key` + klucz publiczny/`keyId` do wbudowania w launcher |
 | `verify` | weryfikuje `public/` (podpis, sha256, schematy, dostępność URL-i) |
 | `rollback <id> <version>` | (po MVP) publikuje stan starej wersji jako nową |
@@ -45,8 +47,10 @@ klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamien
 2. Changelog: automatycznie `added/updated/removed` z różnicy lockfile + `--note`/`NOTES.md`; dołączany do historii (ostatnie 10).
 3. Hashowanie overrides i plików `direct` (sha1 + sha512), kopiowanie do `public/packs/<id>/<version>/`.
 4. Manifest → walidacja schematem → `public/packs/<id>/<version>/manifest.json`.
-5. Nowy `catalog.json` (`serial + 1`, sha256 manifestu, `installSize`) → podpis → zapis `catalog.json.tmp` + `.sig.tmp` → `rename` (najpierw `.sig`, potem katalog; launcher toleruje chwilową niezgodność ponowieniem).
-6. Podbicie `version` w `pack.toml`, wpis do logu wydań.
+5. Ogłoszenia: auto-ogłoszenie nowej wersji (zastępuje poprzednie tej paczki; `--no-announce` wyłącza), wygasłe usuwane
+   z `packs-src/announcements.json` i z katalogu (najwyżej 20 aktywnych).
+6. Nowy `catalog.json` (`serial + 1`, `announcements`, sha256 manifestu, `installSize`) → podpis → zapis `catalog.json.tmp` + `.sig.tmp` → `rename` (najpierw `.sig`, potem katalog; launcher toleruje chwilową niezgodność ponowieniem).
+7. Podbicie `version` w `pack.toml`, wpis do logu wydań.
 
 ### Rozwiązywanie źródeł
 - **Modrinth**: `GET /v2/project/{id|slug}/version?loaders=["fabric"]&game_versions=["1.21.4"]` → najnowsza `release` (fallback `beta` z flagą `--allow-beta`); plik `primary`; hashe z API.

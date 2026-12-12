@@ -56,7 +56,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-31 | „Zaproponuj adminowi” — eksport lokalnej paczki do `pack.toml` pack-buildera | Could | V-12 | R-20 | po MVP |
 | F-32 | Gra w lokalnej paczce widoczna u znajomych („Teraz online”) | Could | V-10 | R-20 | po MVP |
 | F-33 | Kopia lokalna paczki serwera — **niezależna**: zamraża stan z chwili utworzenia, dalej zwykła paczka lokalna (2026-12-12) | Should | V-04, V-12 | R-20 | po MVP |
-| F-34 | Ogłoszenia admina: globalne na Start i przypięte do paczki, poziom info/ważne, data wygaśnięcia, zamykane przez gracza; w podpisanym katalogu (pack-builder); `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą) | Should | V-10, V-03 | R-21 | 0.1.2 |
+| F-34 | Ogłoszenia admina: globalne na Start i przypięte do paczki, poziom info/ważne, data wygaśnięcia, zamykane przez gracza; w podpisanym katalogu (pack-builder); `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą) | Should | V-10, V-03 | R-21 | ✅ 0.1.2 (2026-12-12) |
 | F-35 | „Dołącz do znajomego” — z „Teraz online”: instalacja paczki znajomego i połączenie z jego serwerem | Could | V-10 | — | po MVP |
 | F-36 | Powiadomienia (systemowe, gdy okno schowane + plakietka): zaproszenie do znajomych / przyjęte zaproszenie, ważne ogłoszenie, nowa wersja zainstalowanej paczki | Could | — | R-21 | po MVP |
 | F-37 | Udostępnij lokalną paczkę znajomemu przez hub (lista modów + wersje, bez plików) → u znajomego powstaje taka sama paczka lokalna | Could | V-12, V-10 | R-20 | po MVP |

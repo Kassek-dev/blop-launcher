@@ -69,6 +69,7 @@ export type {
   SystemInfo,
   JobProgress,
   CatalogView_Serialize as CatalogView,
+  AnnouncementView_Serialize as AnnouncementView,
   ChangelogView_Serialize as ChangelogView,
   OptionalFile_Serialize as OptionalFile,
   PackSummary_Serialize as PackSummary,

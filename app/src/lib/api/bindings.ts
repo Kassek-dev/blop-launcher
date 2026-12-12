@@ -114,6 +114,33 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time. */
+export type AnnouncementView = AnnouncementView_Serialize | AnnouncementView_Deserialize;
+
+/**  Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time. */
+export type AnnouncementView_Deserialize = {
+	id: string,
+	important: boolean,
+	text: Text,
+	/**  None = global (Start screen). */
+	packId?: string | null,
+	url?: string | null,
+	published: string,
+	until?: string | null,
+};
+
+/**  Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time. */
+export type AnnouncementView_Serialize = {
+	id: string,
+	important: boolean,
+	text: Text,
+	/**  None = global (Start screen). */
+	packId: string | null,
+	url: string | null,
+	published: string,
+	until: string | null,
+};
+
 /**  Error shape seen by the UI: translated by `code` (i18n). */
 export type AppError = {
 	code: string,
@@ -144,12 +171,14 @@ export type CatalogView = CatalogView_Serialize | CatalogView_Deserialize;
 
 export type CatalogView_Deserialize = {
 	packs: PackSummary_Deserialize[],
+	announcements: AnnouncementView_Deserialize[],
 	/**  Pack server unreachable: the cached catalog is shown. */
 	offline: boolean,
 };
 
 export type CatalogView_Serialize = {
 	packs: PackSummary_Serialize[],
+	announcements: AnnouncementView_Serialize[],
 	/**  Pack server unreachable: the cached catalog is shown. */
 	offline: boolean,
 };

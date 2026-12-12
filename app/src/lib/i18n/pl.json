@@ -281,5 +281,9 @@
   "error.hub.disabled": "Ten serwer Blop nie obsługuje tej funkcji.",
   "error.hub.error": "Serwer znajomych odrzucił żądanie.",
   "error.skin": "Nie udało się zmienić skina (sprawdź, czy to PNG 64 × 64 px).",
-  "crash.copyCode": "Kopiuj kod"
+  "crash.copyCode": "Kopiuj kod",
+  "announce.label": "Ogłoszenia",
+  "announce.important": "Ważne:",
+  "announce.more": "Więcej",
+  "announce.dismiss": "Zamknij ogłoszenie"
 }

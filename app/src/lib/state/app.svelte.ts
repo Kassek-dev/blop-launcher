@@ -1,6 +1,7 @@
 // Application state shared by the views (runes): session, catalog, navigation, the running job, game process.
 import {
   account,
+  type AnnouncementView,
   type CatalogView,
   CoreError,
   type GameExited,
@@ -38,12 +39,27 @@ export type Route =
 
 export type Status = ServerStatusView | null | "loading";
 
+const DISMISSED_KEY = "blop.dismissedAnnouncements";
+
+function loadDismissed(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 class AppState {
   ready = $state(false);
   route = $state<Route>({ name: "welcome" });
   session = $state<SessionInfo | null>(null);
   settings = $state<LauncherSettings | null>(null);
   catalog = $state<CatalogView | null>(null);
+  /** Announcement ids the player closed (F-34); kept in localStorage, newest last, at most 100. */
+  dismissed = $state<string[]>(loadDismissed());
+  /** Re-evaluated every minute so announcements disappear when they expire. */
+  clock = $state(Date.now());
   catalogError = $state("");
   assets = $state<Record<string, PackAssets>>({});
   status = $state<Record<string, Status>>({});
@@ -223,6 +239,25 @@ class AppState {
       if (!(e instanceof CoreError && e.code === "cancelled")) this.notice = { packId, text: describe(e), kind: "error" };
     } finally {
       this.job = null;
+    }
+  }
+
+  /** Active announcements: global (`packId` null) or pinned to a pack; not expired, not closed; important first. */
+  announcements(packId: string | null): AnnouncementView[] {
+    const now = this.clock;
+    return (this.catalog?.announcements ?? [])
+      .filter((a) => (a.packId ?? null) === packId)
+      .filter((a) => !a.until || Date.parse(a.until) > now)
+      .filter((a) => !this.dismissed.includes(a.id))
+      .sort((a, b) => Number(b.important) - Number(a.important) || b.published.localeCompare(a.published));
+  }
+
+  dismiss(id: string) {
+    this.dismissed = [...this.dismissed.filter((d) => d !== id), id].slice(-100);
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(this.dismissed));
+    } catch {
+      // storage unavailable: the announcement stays closed until restart
     }
   }
 

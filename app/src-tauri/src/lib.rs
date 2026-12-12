@@ -127,6 +127,13 @@ pub fn run() {
                 && let Err(e) = app.deep_link().register_all()
             {
                 eprintln!("blop:// registration failed: {e}");
+                #[cfg(target_os = "linux")]
+                match register_scheme_outside_appimage() {
+                    Ok(()) => {
+                        eprintln!("blop:// registered with xdg-mime (without AppImage libraries)")
+                    }
+                    Err(e) => eprintln!("blop:// fallback registration failed: {e}"),
+                }
             }
             if let Ok(Some(urls)) = app.deep_link().get_current() {
                 for url in urls {
@@ -211,5 +218,52 @@ mod tests {
             env!("CARGO_MANIFEST_DIR"),
             "/../src/lib/api/bindings.ts"
         ));
+    }
+}
+
+/// AppImage: the deep-link plugin writes `<exe>-handler.desktop`, but the helper tools it then runs inherit the AppImage's
+/// library path (`LD_LIBRARY_PATH` etc. pointing into the mount) and can crash on the host's binaries
+/// (`update-desktop-database: undefined symbol`), so `xdg-mime default` never runs. Repeat both with the AppImage-only
+/// variables removed.
+#[cfg(target_os = "linux")]
+fn register_scheme_outside_appimage() -> Result<(), String> {
+    use std::process::Command;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let stem = exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("no executable name")?;
+    let file = format!("{stem}-handler.desktop");
+    let apps = std::env::var_os("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".local/share")))
+        .ok_or("no data home")?
+        .join("applications");
+    if !apps.join(&file).is_file() {
+        return Err(format!("{} missing", apps.join(&file).display()));
+    }
+    let appdir = std::env::var("APPDIR").ok().filter(|d| !d.is_empty());
+    let clean = |program: &str| {
+        let mut cmd = Command::new(program);
+        for (key, value) in std::env::vars_os() {
+            let inside = appdir
+                .as_deref()
+                .is_some_and(|d| value.to_string_lossy().contains(d));
+            if inside || key == "LD_LIBRARY_PATH" || key == "LD_PRELOAD" {
+                cmd.env_remove(&key);
+            }
+        }
+        cmd
+    };
+    // The MIME cache is only an optimisation: a failure here is not fatal.
+    let _ = clean("update-desktop-database").arg(&apps).status();
+    let status = clean("xdg-mime")
+        .args(["default", &file, "x-scheme-handler/blop"])
+        .status()
+        .map_err(|e| format!("xdg-mime: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("xdg-mime: {status}"))
     }
 }

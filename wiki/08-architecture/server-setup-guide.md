@@ -433,6 +433,7 @@ domowej, a router nie obsługuje „hairpin NAT”, dodaj w `compose.yaml` przy 
 | Logi | `./prod.sh logs caddy` / `drasl` / `hub` |
 | Aktualizacja serwera po zmianach w repo | `./prod.sh backup && ./prod.sh update` |
 | Nowa wersja paczki | `./prod.sh pb update <id>` lub `pb add …` → `./prod.sh pb release <id>` |
+| Ogłoszenie w launcherze | `./prod.sh pb announce add "Restart o 20:00" --important --days 1`; lista / zdjęcie: `pb announce list`, `pb announce remove <id>` |
 | Zgłoszenia awarii od graczy | `./prod.sh reports`, `./prod.sh report BLOP-XXXX-XXXX` |
 | Restart | `./prod.sh down && ./prod.sh up` |
 | Aktualizacje systemu | automatycznie (unattended-upgrades); raz w miesiącu `sudo apt full-upgrade` + restart VM |

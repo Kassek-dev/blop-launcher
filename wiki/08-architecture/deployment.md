@@ -119,6 +119,7 @@ Między kopią a przełączeniem nowe rejestracje i zmiany skinów na starym ser
 | Zadanie | Polecenie |
 |---------|-----------|
 | Nowa wersja paczki | `./prod.sh pb update <id>` / `pb add <id> modrinth:<slug>` → `./prod.sh pb release <id>` |
+| Ogłoszenie dla graczy (F-34) | `./prod.sh pb announce add "Restart o 20:00" --important --days 1` (`--pack <id>` = przy paczce); `pb announce list`, `pb announce remove <id>` |
 | Zgłoszenia awarii (F-26) | `./prod.sh reports`, `./prod.sh report BLOP-XXXX-XXXX` |
 | Logi | `./prod.sh logs [caddy|drasl|hub]` |
 | Stan | `./prod.sh status` |

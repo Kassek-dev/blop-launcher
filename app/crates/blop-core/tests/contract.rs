@@ -115,3 +115,26 @@ fn damaged_settings_are_reported_not_reset() {
     assert!(blop_core::settings::Settings::load_checked(&paths).is_err());
     assert_eq!(std::fs::read(paths.settings_file()).unwrap(), b"{ broken");
 }
+
+#[test]
+fn catalog_with_announcements_parses() {
+    let json = r#"{"schemaVersion":1,"serial":3,"published":"2026-12-12T12:00:00Z","authServer":"https://auth.test",
+      "announcements":[
+        {"id":"a-1","level":"important","text":{"pl":"Restart","en":"Restart"},"published":"2026-12-12T12:00:00Z","until":"2026-12-13T12:00:00Z"},
+        {"id":"release-demo-1-1-0","level":"info","text":"Nowa wersja","packId":"demo","url":"https://example.com","published":"2026-12-12T11:00:00Z"}
+      ],"packs":[]}"#;
+    let c: blop_core::packs::Catalog = serde_json::from_str(json).unwrap();
+    assert_eq!(c.announcements.len(), 2);
+    assert_eq!(
+        c.announcements[0].level,
+        blop_core::packs::AnnouncementLevel::Important
+    );
+    assert_eq!(c.announcements[1].pack_id.as_deref(), Some("demo"));
+    assert_eq!(c.announcements[0].text.get("en"), "Restart");
+    // Older catalogs without the field still parse.
+    let old: blop_core::packs::Catalog = serde_json::from_str(
+        r#"{"schemaVersion":1,"serial":1,"published":"x","authServer":"https://a","packs":[]}"#,
+    )
+    .unwrap();
+    assert!(old.announcements.is_empty());
+}

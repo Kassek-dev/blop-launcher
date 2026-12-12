@@ -1,6 +1,7 @@
 <!-- V-10 Start: greeting, recently played (GRAJ) with friends online (F-21), grid of server cards. -->
 <script lang="ts">
   import type { PackSummary } from "../api/client";
+  import Announcements from "../components/Announcements.svelte";
   import Avatar from "../components/Avatar.svelte";
   import PackArt from "../components/PackArt.svelte";
   import ServerStatus from "../components/ServerStatus.svelte";
@@ -33,6 +34,7 @@
     </p>
   </header>
 
+  <Announcements />
   {#if app.catalog?.offline}<p class="alert info">{t("packs.offline")}</p>{/if}
   {#if app.catalogError}
     <p class="alert" role="alert">{app.catalogError} <button class="link" onclick={() => app.loadCatalog()}>{t("common.retry")}</button></p>

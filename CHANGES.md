@@ -4,6 +4,18 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — F-34 ogłoszenia + `blop://` w AppImage (do 0.1.2)
+- Katalog: opcjonalne `announcements` (id, level info/important, tekst PL/EN, `packId`, `url`, `published`, `until`; max 20) — schemat,
+  `blop-core` (`Announcement`, test kontraktu), widok `AnnouncementView` w `catalog_get`.
+- pack-builder: `announce add|list|remove` (źródło `packs-src/announcements.json`, każda zmiana podpisuje katalog z `serial + 1`),
+  `release` dodaje auto-ogłoszenie „Nowa wersja …” przy paczce na 7 dni (`--no-announce`), wygasłe znikają przy publikacji;
+  wspólny `writeCatalog` dla `release` i ogłoszeń. Testy (13) i próba na dev-stacku (add → verify → serwowany katalog → remove).
+- Launcher: komponent `Announcements` — globalne na Start, przypięte w widoku paczki; „Ważne” wyróżnione, link „Więcej” (tylko https),
+  zamknięte pamiętane lokalnie; wygasanie co 30 s, katalog odświeżany co 10 min (poza zadaniem). Sprawdzone w przeglądarce z atrapą IPC.
+- AppImage: plugin deep-link przerywał rejestrację `blop://` na `update-desktop-database` (biblioteki z AppImage) → `xdg-mime default`
+  nie było wywoływane, linki zaproszeń nie otwierały launchera na świeżej instalacji. Obejście: ponowienie obu poleceń bez zmiennych
+  wskazujących do AppImage; odtworzone i sprawdzone w rozpakowanym AppImage.
+
 ## 2026-12-12 · Etap 5 (powrót) — pętla funkcji po wydaniu 0.1.x
 - **ADR-0010 (accepted, właściciel):** lokalne paczki gracza — R-16 („tylko paczki z VPS”) zmienione na R-20: wersja MC + loader +
   mody z Modrinth (F-30), niezależna kopia paczki serwera (F-33), „Zaproponuj adminowi” → `pack.toml` (F-31), gra widoczna u znajomych
