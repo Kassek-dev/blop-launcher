@@ -60,7 +60,7 @@ połączone w jeden `app` (npm ci → svelte-check → vitest → vite build →
 | `AUR_SSH_PRIVATE_KEY` | GitHub Secrets | M6 |
 | `catalog-signing.key` | **tylko serwer** (`server/data/secrets/`) | nigdy w CI; publiczny klucz + `keyId` w kodzie launchera |
 | `CURSEFORGE_API_KEY` | tylko serwer | pack-builder |
-| `BLOPCTL_SIGNING_KEY` | GitHub Secrets (🧑 do ustawienia przed 0.2.0) | podpis `SHA256SUMS` wydań serwera (base64 ziarna Ed25519 z `node tools/release_sign.mjs keygen`); kopia zapasowa u właściciela — utrata = nowy klucz i ręczna reinstalacja `blopctl` na serwerach |
+| `BLOPCTL_SIGNING_KEY` | GitHub Secrets (ustawione 2026-12-12; oryginał `~/.tauri/blopctl-release.key` u właściciela, 0600) | podpis `SHA256SUMS` wydań serwera (base64 ziarna Ed25519 z `node tools/release_sign.mjs keygen`); kopia zapasowa u właściciela — utrata = nowy klucz i ręczna reinstalacja `blopctl` na serwerach |
 | `BLOPCTL_RELEASE_PUBKEY` | GitHub Variables | klucz publiczny wkompilowany w `blopctl` (`self-verify`, `update`) |
 
 ### Wersjonowanie

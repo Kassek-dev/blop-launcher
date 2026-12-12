@@ -103,7 +103,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
       (2) ✅ `release.yml`: binarki musl x86_64/aarch64, obrazy GHCR, `SHA256SUMS` + podpis, `install.sh`; CI job `blopctl` (install → setup → komendy → backup → restore);
       (3)–(4) ✅ `setup`, `status`, `doctor`, `start/stop/restart/logs`, `update`/`--rollback`, `invite`, `user`, `admin login`, `backup`/`restore` (+ kopie z `prod.sh`), `config`, `uninstall`, timer kopii;
       `pack`/`announce` przez obraz pack-buildera — sprawdzone lokalnie w piaskownicy (2026-12-12);
-      🧑 przed wydaniem: klucz wydań (`node tools/release_sign.mjs keygen` → sekret `BLOPCTL_SIGNING_KEY`, zmienna `BLOPCTL_RELEASE_PUBKEY`);
+      ✅ klucz wydań ustawiony (sekret `BLOPCTL_SIGNING_KEY`, zmienna `BLOPCTL_RELEASE_PUBKEY`; kopia u właściciela `~/.tauri/blopctl-release.key`, 2026-12-12) — 🧑 kopia zapasowa poza komputer;
       po wydaniu: pakiety GHCR `blop-hub`, `blop-pack-builder` → Public; potem próba `install.sh` na czystej VM.
       0.3.0: (5) `pack`/`announce` natywnie w Rust (pack-builder TS → Rust); (6) `game` (serwer gry, authlib-injector, mody z paczki);
       (7) przeprowadzka `bloppo.pl` (`prod.sh backup` → `blopctl setup --restore`); później panel www.
