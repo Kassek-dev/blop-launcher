@@ -14,6 +14,9 @@
   const progress = $derived(job?.progress ?? null);
   const percent = $derived(progress && progress.total ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 0);
   const loaderName = $derived(details.loader === "neoforge" ? "NeoForge" : details.loader === "fabric" ? "Fabric" : details.loader);
+  // ADR-0012: the game server's state from the hub — restart countdown before an update, failed start.
+  const game = $derived(app.social?.servers?.find((s) => s.packId === id) ?? null);
+  const restartMin = $derived(game?.restartAt ? Math.max(0, Math.ceil((game.restartAt * 1000 - app.clock) / 60_000)) : null);
   const tabs: { id: Tab; key: Key }[] = [
     { id: "overview", key: "server.tabOverview" },
     { id: "mods", key: "server.tabMods" },
@@ -42,6 +45,15 @@
         · <span class="upd">{t("start.updateOnPlay", { version: details.version })}</span>
       {/if}
     </p>
+    {#if restartMin !== null}
+      <p class="gs warn" role="status">
+        {restartMin > 0
+          ? t("server.restartIn", { n: restartMin, version: game?.restartVersion ?? "" })
+          : t("server.restartNow", { version: game?.restartVersion ?? "" })}
+      </p>
+    {:else if game?.state === "failed"}
+      <p class="gs bad" role="status">{t("server.startFailed", { version: game.failed ?? "" })}</p>
+    {/if}
   </div>
 
   <div class="actions">
@@ -124,6 +136,25 @@
     margin: 0;
     font-size: var(--font-size-md);
     color: #c9d0da;
+  }
+  .gs {
+    margin: 8px 0 0;
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    backdrop-filter: blur(8px);
+  }
+  .gs.warn {
+    background: color-mix(in srgb, var(--color-state-warning) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-state-warning) 45%, transparent);
+    color: var(--color-state-warning);
+  }
+  .gs.bad {
+    background: color-mix(in srgb, var(--color-state-danger) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-state-danger) 45%, transparent);
+    color: var(--color-state-danger);
   }
   .upd {
     color: var(--color-accent-400);

@@ -131,7 +131,8 @@ check = true                   # status pokazuje nową wersję; bez automatyczny
 | `uninstall [--purge]`, `completions <shell>`, `--version` | |
 
 **0.3.0:** `game …` — serwery gry na paczkę, rola `game` w kreatorze (`setup --role services|both|game [--catalog-key …]`),
-`config set role services,game`, `pack set-server` — szczegóły: [game-server](game-server.md).
+`config set role services,game`, `pack set-server`, `game token` (token raportów do huba: na maszynie z usługami wypisuje, na
+maszynie tylko z grą zapisuje; kreator pyta o niego przy roli `game`) — szczegóły: [game-server](game-server.md).
 Później: `pack` natywnie w Rust, panel www (`blopctl web` / usługa).
 
 ### Budowa programu

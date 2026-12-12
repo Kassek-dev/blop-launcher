@@ -281,6 +281,7 @@ pub fn apply_files(cfg: &Config, paths: &Paths) -> Result<()> {
             fsx::ensure_dir(&lib.join(dir), 0o755, Some(APP_UID))?;
         }
         fsx::ensure_dir(&paths.secrets(), 0o700, Some(APP_UID))?;
+        crate::report::ensure_token(paths)?;
         fsx::write_file(&paths.caddyfile(), CADDYFILE.as_bytes(), 0o644)?;
         fsx::write_file(&paths.drasl_config(), drasl_config(cfg).as_bytes(), 0o644)?;
     }

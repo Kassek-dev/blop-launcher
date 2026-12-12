@@ -1,9 +1,9 @@
-// Hub logic over SQLite: presence, friends, online list, crash reports. Pure functions of (db, now) for tests.
+// Hub logic over SQLite: presence, friends, online list, crash reports, game servers. Pure functions of (db, now) for tests.
 import { randomInt } from "node:crypto";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import type { Player } from "./auth.ts";
+import { NAME, type Player } from "./auth.ts";
 import type { Db } from "./db.ts";
 
 /** No heartbeat for this long = offline (launcher sends one every 60 s). */
@@ -35,7 +35,7 @@ function status(row: Row, now: number): "online" | "playing" | "offline" {
   return row.state === "playing" ? "playing" : row.state === "online" ? "online" : "offline";
 }
 
-const PACK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+export const PACK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 export function presence(db: Db, p: Player, body: unknown, now: number) {
   const b = (body ?? {}) as Row;
@@ -231,4 +231,73 @@ export function pruneReports(db: Db, dir: string, now: number) {
     /* no directory yet */
   }
   return old.length;
+}
+
+// --- Game servers (ADR-0012 point 15) -------------------------------------------------------------------------
+
+/** A server not heard from for this long is shown as "unknown" (the watch reports every 2 minutes). */
+export const GAME_STALE_MS = 10 * 60_000;
+const GAME_STATES = ["running", "starting", "stopped", "updating", "failed"];
+const VERSION = /^[0-9A-Za-z.+_-]{1,64}$/;
+
+/** Stores the state reported by blopctl (validated: the body comes over the network). */
+export function gameReport(db: Db, packId: string, body: unknown, now: number) {
+  if (!PACK_ID.test(packId)) throw new HubError(400, "bad_pack");
+  const b = (body ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && VERSION.test(v) ? v : null);
+  const state = typeof b.state === "string" && GAME_STATES.includes(b.state) ? b.state : null;
+  if (!state) throw new HubError(400, "bad_state");
+  const players = Array.isArray(b.players) ? b.players.filter((n): n is string => typeof n === "string" && NAME.test(n)).slice(0, 200) : [];
+  const int = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max ? (v as number) : null);
+  const tps = typeof b.tps === "number" && b.tps >= 0 && b.tps <= 100 ? b.tps : null;
+  // A restart announced at most an hour ahead (the countdown is 5 minutes).
+  const restartAt = int(b.restartAt, Number.MAX_SAFE_INTEGER);
+  const restart = restartAt !== null && restartAt > now - 60_000 && restartAt < now + 3_600_000 ? restartAt : null;
+  db.prepare(
+    `INSERT INTO game_servers (pack_id, version, state, players, max_players, tps, failed, restart_at, restart_version, updated)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (pack_id) DO UPDATE SET version = excluded.version, state = excluded.state, players = excluded.players,
+       max_players = excluded.max_players, tps = excluded.tps, failed = excluded.failed, restart_at = excluded.restart_at,
+       restart_version = excluded.restart_version, updated = excluded.updated`,
+  ).run(packId, str(b.version), state, JSON.stringify(players), int(b.maxPlayers, 10_000), tps, str(b.failed), restart, restart ? str(b.restartVersion) : null, now);
+}
+
+export function removeGameServer(db: Db, packId: string) {
+  db.prepare(`DELETE FROM game_servers WHERE pack_id = ?`).run(packId);
+}
+
+export interface GameServerView {
+  packId: string;
+  version: string | null;
+  /** running | starting | stopped | updating | failed | unknown (no report for GAME_STALE_MS) */
+  state: string;
+  players: string[];
+  maxPlayers: number | null;
+  tps: number | null;
+  failed: string | null;
+  restartAt: number | null;
+  restartVersion: string | null;
+  updated: number;
+}
+
+/** All game servers (players and blopctl status). */
+export function gameServers(db: Db, now: number): GameServerView[] {
+  const rows = db.prepare(`SELECT * FROM game_servers ORDER BY pack_id`).all() as Record<string, unknown>[];
+  return rows.map((r) => {
+    const stale = now - Number(r.updated) > GAME_STALE_MS;
+    const restartAt = r.restart_at === null ? null : Number(r.restart_at);
+    const live = !stale && restartAt !== null && restartAt > now - 60_000;
+    return {
+      packId: String(r.pack_id),
+      version: (r.version as string | null) ?? null,
+      state: stale ? "unknown" : String(r.state),
+      players: stale ? [] : (JSON.parse(String(r.players)) as string[]),
+      maxPlayers: r.max_players === null ? null : Number(r.max_players),
+      tps: stale || r.tps === null ? null : Number(r.tps),
+      failed: (r.failed as string | null) ?? null,
+      restartAt: live ? restartAt : null,
+      restartVersion: live ? ((r.restart_version as string | null) ?? null) : null,
+      updated: Number(r.updated),
+    };
+  });
 }

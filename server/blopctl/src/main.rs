@@ -11,6 +11,7 @@ mod net;
 mod paths;
 mod release;
 mod render;
+mod report;
 mod service;
 mod setup;
 mod ui;
@@ -303,6 +304,8 @@ enum GameCmd {
     },
     /// Wygeneruj teren w promieniu N bloków od spawnu (mod Chunky w paczce: pack add <id> modrinth:chunky --server-only)
     Pregen { pack: String, radius: u32 },
+    /// Token raportów do huba: na maszynie z usługami pokaż, na maszynie tylko z grą ustaw (ADR-0012)
+    Token { value: Option<String> },
     /// Usuń serwer gry (świat zostaje, chyba że --purge)
     Remove {
         pack: String,
@@ -568,6 +571,37 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
 
 fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
     use game::{Outcome, UpdateOpts};
+    if let GameCmd::Token { value } = c {
+        need_root(paths)?;
+        return match (cfg.has_services(), value) {
+            (true, None) => {
+                report::ensure_token(paths)?;
+                println!(
+                    "{}",
+                    report::read_token(&cfg, paths).context("brak tokenu huba")?
+                );
+                ui::hint("na maszynie z serwerem gry: sudo blopctl game token <TOKEN>");
+                Ok(())
+            }
+            (true, Some(_)) => {
+                bail!("ta maszyna ma hub — token ustawia się na maszynie tylko z serwerem gry")
+            }
+            (false, None) => {
+                match report::read_token(&cfg, paths) {
+                    Some(_) => ui::ok("token huba ustawiony — serwery gry raportują stan"),
+                    None => ui::warn(
+                        "brak tokenu: serwery gry nie raportują stanu (blopctl game token <TOKEN>)",
+                    ),
+                }
+                Ok(())
+            }
+            (false, Some(v)) => {
+                report::save_token(paths, v.trim())?;
+                ui::ok("token zapisany — raporty od następnego sprawdzenia (co 2 min)");
+                Ok(())
+            }
+        };
+    }
     if !cfg.has_game() {
         bail!(
             "ta maszyna nie ma roli serwera gry — włącz ją: blopctl config set role {}",
@@ -1094,6 +1128,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
                 "postęp: blopctl game logs {pack} -f; zatrzymanie: blopctl game console {pack} → chunky cancel"
             ));
         }
+        GameCmd::Token { .. } => unreachable!("handled above"),
         GameCmd::Remove { pack, purge, yes } => {
             need_root(paths)?;
             cfg.game(&pack)?;
@@ -1112,6 +1147,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
                 fsx::run(docker::compose(paths).args(["rm", "-s", "-f", &game::service(&pack)]));
             cfg.games.retain(|g| g.pack != pack);
             save(&cfg)?;
+            report::forget(&cfg, paths, &pack);
             if purge {
                 let _ = std::fs::remove_dir_all(paths.game(&pack));
                 let _ = std::fs::remove_dir_all(paths.game_backups(&pack));

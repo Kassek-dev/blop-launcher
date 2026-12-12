@@ -54,6 +54,23 @@ pub struct OnlinePlayer {
     pub pack_name: Option<String>,
 }
 
+/// Game server state reported by blopctl (ADR-0012 point 15).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameServer {
+    pub pack_id: String,
+    pub version: Option<String>,
+    /// running | starting | stopped | updating | failed | unknown
+    pub state: String,
+    #[serde(default)]
+    pub players: Vec<String>,
+    pub max_players: Option<u32>,
+    pub failed: Option<String>,
+    /// Unix ms of an announced restart (update countdown).
+    pub restart_at: Option<f64>,
+    pub restart_version: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CrashReport {
@@ -188,6 +205,22 @@ impl HubClient {
             .await?
             .ok_or_else(|| Error::Invalid("empty hub response".into()))?;
         Ok(l.players)
+    }
+
+    /// Game servers; an older hub without them (404) gives an empty list.
+    pub async fn game_servers(&self) -> Result<Vec<GameServer>> {
+        #[derive(Deserialize)]
+        struct List {
+            servers: Vec<GameServer>,
+        }
+        match self
+            .call::<List>(reqwest::Method::GET, "game-servers", None)
+            .await
+        {
+            Ok(l) => Ok(l.map(|l| l.servers).unwrap_or_default()),
+            Err(Error::Hub("not_found")) => Ok(vec![]),
+            Err(e) => Err(e),
+        }
     }
 
     /// Returns sent | accepted | already.

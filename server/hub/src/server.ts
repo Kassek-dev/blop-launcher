@@ -1,4 +1,6 @@
-// HTTP API v1 (ADR-0009). Every route except /healthz needs `Authorization: Bearer <Drasl access token>`.
+// HTTP API v1 (ADR-0009). Every route except /healthz needs `Authorization: Bearer <Drasl access token>`;
+// PUT /v1/game-servers/<pack> (blopctl on a game server machine, ADR-0012) takes the game token instead.
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { type Drasl, NAME, type Player, TokenCache } from "./auth.ts";
 import type { Db } from "./db.ts";
@@ -8,8 +10,12 @@ export interface Deps {
   db: Db;
   drasl: Drasl;
   reportsDir: string;
+  /** Shared secret of game server machines (`<data>/game-token`, written by blopctl); null = reports refused. */
+  gameToken?: () => string | null;
   now?: () => number;
 }
+
+const digest = (s: string) => createHash("sha256").update(s).digest();
 
 const SMALL_BODY = 16 * 1024;
 const REPORT_BODY = 2 * 1024 * 1024 + 16 * 1024;
@@ -89,10 +95,18 @@ export function createHandler(deps: Deps) {
       if (path === "/healthz" && m === "GET") return send(res, 200, { ok: true });
       if (!path.startsWith("/v1/")) return send(res, 404, { error: "not_found" });
 
+      const seg = path.split("/").slice(2); // after /v1
+      if (m === "PUT" && seg[0] === "game-servers" && seg.length === 2) {
+        const expected = deps.gameToken?.() ?? null;
+        const got = bearer(req);
+        if (!expected || !got || !timingSafeEqual(digest(expected), digest(got))) throw new hub.HubError(401, "unauthorized");
+        hub.gameReport(deps.db, seg[1], await readJson(req, SMALL_BODY), now());
+        return send(res, 204);
+      }
+
       const p = await auth(req);
       const { db } = deps;
       const t = now();
-      const seg = path.split("/").slice(2); // after /v1
 
       if (m === "GET" && path === "/v1/me") return send(res, 200, hub.me(db, p));
       if (m === "PUT" && path === "/v1/me") {
@@ -137,6 +151,7 @@ export function createHandler(deps: Deps) {
         hub.unfriend(db, p, seg[1]);
         return send(res, 204);
       }
+      if (m === "GET" && path === "/v1/game-servers") return send(res, 200, { servers: hub.gameServers(db, t) });
       if (m === "POST" && path === "/v1/reports") {
         return send(res, 201, hub.report(db, deps.reportsDir, p, await readJson(req, REPORT_BODY), t));
       }

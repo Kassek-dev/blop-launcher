@@ -1,4 +1,4 @@
-// SQLite storage (node:sqlite): players, presence, friendships, crash reports.
+// SQLite storage (node:sqlite): players, presence, friendships, crash reports, game server state.
 import { DatabaseSync } from "node:sqlite";
 
 export type Db = DatabaseSync;
@@ -43,6 +43,19 @@ export function open(path: string): Db {
       size INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS reports_player ON reports (player_id, created);
+    -- Game servers (ADR-0012): last report from blopctl on the machine running them.
+    CREATE TABLE IF NOT EXISTS game_servers (
+      pack_id TEXT PRIMARY KEY,
+      version TEXT,
+      state TEXT NOT NULL,                -- running | starting | stopped | updating | failed
+      players TEXT NOT NULL DEFAULT '[]', -- JSON array of names
+      max_players INTEGER,
+      tps REAL,
+      failed TEXT,                        -- version whose start failed
+      restart_at INTEGER,                 -- unix ms of an announced restart
+      restart_version TEXT,
+      updated INTEGER NOT NULL            -- unix ms of the report
+    );
   `);
   return db;
 }

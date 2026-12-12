@@ -253,6 +253,11 @@ jobs:
           sudo ls /var/lib/blop/game/demo/data/mods | grep -qi chunky
           ! sudo grep -q '"failed"' /var/lib/blop/game/demo/state.json
           sudo blopctl game pregen demo 32
+          # Step 4 (ADR-0012 point 15): state reported to the hub, game token for other machines.
+          sudo blopctl game token | grep -qE '^[0-9a-f]{64}$'
+          hub() { sudo docker compose -p blop -f /var/lib/blop/compose.yaml exec -T hub node src/cli.ts "$@"; }
+          hub game-servers | tee /dev/stderr | grep -q '"packId":"demo","version":"1.0.1","state":"running"'
+          sudo blopctl status | grep -q demo
           sudo blopctl doctor || true
       - name: Backup → uninstall --purge → setup --restore
         run: |

@@ -1,12 +1,15 @@
-// Admin CLI (ADR-0009): crash reports sent from launchers.
+// Admin CLI (ADR-0009): crash reports sent from launchers; game servers (ADR-0012, used by blopctl).
 //   node src/cli.ts reports [limit]      list newest reports
 //   node src/cli.ts report <CODE>        print one report
 //   node src/cli.ts prune                delete reports older than 30 days
+//   node src/cli.ts game-servers         game server states as JSON
+//   node src/cli.ts game-report <pack>   store a state report read from stdin (JSON)
+//   node src/cli.ts game-remove <pack>   forget a game server
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { open } from "./db.ts";
-import { pruneReports } from "./hub.ts";
+import { gameReport, gameServers, HubError, PACK_ID, pruneReports, removeGameServer } from "./hub.ts";
 
 /** Reports are player-supplied text: strip terminal control characters (keeps \n and \t). */
 const clean = (s: unknown) => String(s).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "?");
@@ -39,8 +42,19 @@ if (cmd === "reports") {
   }
 } else if (cmd === "prune") {
   console.log(`pruned ${pruneReports(db, reportsDir, Date.now())}`);
+} else if (cmd === "game-servers") {
+  console.log(JSON.stringify({ servers: gameServers(db, Date.now()) }));
+} else if (cmd === "game-report" && arg) {
+  try {
+    gameReport(db, arg, JSON.parse(readFileSync(0, "utf8")), Date.now());
+  } catch (e) {
+    console.error(e instanceof HubError ? e.code : String(e));
+    process.exitCode = 1;
+  }
+} else if (cmd === "game-remove" && arg && PACK_ID.test(arg)) {
+  removeGameServer(db, arg);
 } else {
-  console.error("usage: cli.ts reports [limit] | report <CODE> | prune");
+  console.error("usage: cli.ts reports [limit] | report <CODE> | prune | game-servers | game-report <pack> | game-remove <pack>");
   process.exitCode = 2;
 }
 db.close();

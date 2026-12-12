@@ -300,5 +300,8 @@
   "error.nested": "The data folder cannot be inside the current one or contain it.",
   "error.notEmpty": "Pick an empty folder or one with Blop Launcher data — this one holds other files.",
   "error.notAbsolute": "Enter the full folder path.",
-  "error.gameRunning": "Close the game before moving the data."
+  "error.gameRunning": "Close the game before moving the data.",
+  "server.restartIn": "The server restarts in {n} min — pack update to {version}. Save what you're doing.",
+  "server.restartNow": "The server is restarting — pack update to {version}. Back in a moment.",
+  "server.startFailed": "The server did not start after the update to {version} and is off — the admin needs to check it."
 }

@@ -99,11 +99,11 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [ ] Po MVP — plan (pętla 2026-12-12): **0.2.0: `blopctl`** (niżej); potem serwer gry + `pack-builder export-server`; F-35 „Dołącz do znajomego”, F-36 powiadomienia; lokalne paczki F-30/F-33/F-31/F-32/F-37
       (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); CurseForge, Forge, F-12, peleryny — gdy potrzebne
 - [x] **F-40 folder danych** (2026-12-12): `blop-core::paths::{inspect_target, relocate}` (ten sam dysk: rename z wycofaniem; inny dysk: kopia → przełączenie → usunięcie), Ustawienia → Gra „Zmień…”/„Przywróć domyślny”; 🧑 do sprawdzenia ręcznie na Windows (przeniesienie na inny dysk).
-- [ ] **0.3.0 serwer gry** (ADR-0012, R-23, F-38): (1) ✅ strona architektury `game-server.md` (2026-12-12; otwarte: powrót po nieudanej aktualizacji, raport ServerB → ServerA) (kontener itzg + authlib-injector,
+- [ ] **0.3.0 serwer gry** (ADR-0012, R-23, F-38): (1) ✅ strona architektury `game-server.md` (2026-12-12) (kontener itzg + authlib-injector,
       porty, `export-server` i mody tylko-serwerowe, wykrywanie nowej wersji z katalogu, odliczanie, RCON, kopie świata);
       (2) ✅ manifest `side`/`serverFiles`/`serverOverrides` + pack-builder (`--server-only`/`--client-only`, strona z Modrinth w lockfile) + `blop-core` (2026-12-12); (3) ✅ (2026-12-12) `blopctl game add|list|start|stop|status|
       console|say|op|deop|allow|deny|config|pregen|backup|restore|update` + rola „serwer gry” w `setup`; (4) aktualizacja z odliczaniem
-      + ogłoszenie, nieudany start → serwer wyłączony (bez cofania), raport stanu do huba (ADR-0012 pkt 14–15); (5) CI: serwer gry z paczką testową, wejście gracza (S-1 jak w dev). 🧑 wybór maszyny przy wdrożeniu.
+      + ogłoszenie, nieudany start → serwer wyłączony (bez cofania), raport stanu do huba (ADR-0012 pkt 14–15) ✅ (2026-12-12: hub `PUT|GET /v1/game-servers`, token `game token`, `status` na ServerA, komunikat w banerze serwera); (5) CI: serwer gry z paczką testową, wejście gracza (S-1 jak w dev). 🧑 wybór maszyny przy wdrożeniu.
       0.3.x: F-39 mapa (BlueMap, logowanie kontem Blop).
 - [x] **0.2.0 `blopctl`** (wydane 2026-12-12) (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem ([blopctl](wiki/08-architecture/blopctl.md)):
       (1) ✅ architektura, jedna wersja projektu, spike API Drasla (2026-12-12);

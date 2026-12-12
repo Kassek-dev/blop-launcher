@@ -499,6 +499,51 @@ pub fn status(cfg: &Config, paths: &Paths) -> Result<()> {
             game::print_status(cfg, paths, g);
         }
     }
+    if cfg.has_services()
+        && let Some(remote) = crate::report::hub_servers(paths).map(|v| {
+            v.into_iter()
+                .filter(|s| cfg.game(&s.pack_id).is_err())
+                .collect::<Vec<_>>()
+        })
+        && !remote.is_empty()
+    {
+        ui::heading("Serwery gry na innych maszynach");
+        let now = chrono::Local::now().timestamp_millis().max(0) as u64;
+        for s in remote {
+            let r = &s.report;
+            let state = match r.state.as_str() {
+                "running" => ui::green("działa"),
+                "starting" => ui::yellow("uruchamia się"),
+                "updating" => ui::yellow("aktualizacja"),
+                "failed" => ui::red("nie wystartował"),
+                "stopped" => ui::yellow("zatrzymany"),
+                _ => ui::red("brak raportu"),
+            };
+            let players = match r.max_players {
+                Some(max) => format!("  gracze {}/{max}", r.players.len()),
+                None => String::new(),
+            };
+            let tps = r.tps.map(|t| format!("  TPS {t:.1}")).unwrap_or_default();
+            println!(
+                "  {}  {state}  {}{players}{tps}  {}",
+                ui::bold(&s.pack_id),
+                r.version.as_deref().unwrap_or("—"),
+                ui::dim(&format!(
+                    "(raport {} min temu)",
+                    now.saturating_sub(s.updated) / 60_000
+                ))
+            );
+            if let Some(v) = &r.failed {
+                println!(
+                    "    {}",
+                    ui::red(&format!(
+                        "wersja {v} nie wystartowała — sprawdź na tamtej maszynie: blopctl game logs {}",
+                        s.pack_id
+                    ))
+                );
+            }
+        }
+    }
     if !cfg.has_services() {
         println!(
             "\n{}",

@@ -134,6 +134,20 @@ pub struct OnlineView {
     pub pack_name: Option<String>,
 }
 
+/// Game server state from the hub (ADR-0012): restart notice and failed start.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GameServerView {
+    pub pack_id: String,
+    /// running | starting | stopped | updating | failed | unknown
+    pub state: String,
+    pub version: Option<String>,
+    /// Unix seconds of an announced restart.
+    pub restart_at: Option<u32>,
+    pub restart_version: Option<String>,
+    pub failed: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Social {
@@ -143,6 +157,7 @@ pub struct Social {
     pub online: Vec<OnlineView>,
     /// Shown in "online now" to everyone (true) or only to friends.
     pub visible_to_all: bool,
+    pub servers: Vec<GameServerView>,
 }
 
 fn request_view(r: hub::Request) -> RequestView {
@@ -158,9 +173,10 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
     if hub_url(&state).is_none() {
         return Ok(None);
     }
-    let (f, online, me) = with_hub(&state, |h| async move {
-        let (f, o, m) = tokio::join!(h.friends(), h.online(), h.me());
-        Ok((f?, o?, m?))
+    let (f, online, me, servers) = with_hub(&state, |h| async move {
+        let (f, o, m, s) = tokio::join!(h.friends(), h.online(), h.me(), h.game_servers());
+        // Game server state is extra: the friends list works without it.
+        Ok((f?, o?, m?, s.unwrap_or_default()))
     })
     .await?;
     Ok(Some(Social {
@@ -189,6 +205,17 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
             })
             .collect(),
         visible_to_all: me.visibility == "everyone",
+        servers: servers
+            .into_iter()
+            .map(|s| GameServerView {
+                pack_id: s.pack_id,
+                state: s.state,
+                version: s.version,
+                restart_at: s.restart_at.map(|ms| (ms / 1000.0) as u32),
+                restart_version: s.restart_version,
+                failed: s.failed,
+            })
+            .collect(),
     }))
 }
 

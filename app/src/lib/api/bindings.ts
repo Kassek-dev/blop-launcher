@@ -295,6 +295,33 @@ export type GameExited_Serialize = {
 	crash: CrashInfo_Serialize | null,
 };
 
+/**  Game server state from the hub (ADR-0012): restart notice and failed start. */
+export type GameServerView = GameServerView_Serialize | GameServerView_Deserialize;
+
+/**  Game server state from the hub (ADR-0012): restart notice and failed start. */
+export type GameServerView_Deserialize = {
+	packId: string,
+	/**  running | starting | stopped | updating | failed | unknown */
+	state: string,
+	version?: string | null,
+	/**  Unix seconds of an announced restart. */
+	restartAt?: number | null,
+	restartVersion?: string | null,
+	failed?: string | null,
+};
+
+/**  Game server state from the hub (ADR-0012): restart notice and failed start. */
+export type GameServerView_Serialize = {
+	packId: string,
+	/**  running | starting | stopped | updating | failed | unknown */
+	state: string,
+	version: string | null,
+	/**  Unix seconds of an announced restart. */
+	restartAt: number | null,
+	restartVersion: string | null,
+	failed: string | null,
+};
+
 /**  How this copy was installed: decides whether it can replace itself. */
 export type InstallKind = 
 /**  Debug build or no update key configured: no checks. */
@@ -606,6 +633,7 @@ export type Social_Deserialize = {
 	online: OnlineView_Deserialize[],
 	/**  Shown in "online now" to everyone (true) or only to friends. */
 	visibleToAll: boolean,
+	servers: GameServerView_Deserialize[],
 };
 
 export type Social_Serialize = {
@@ -615,6 +643,7 @@ export type Social_Serialize = {
 	online: OnlineView_Serialize[],
 	/**  Shown in "online now" to everyone (true) or only to friends. */
 	visibleToAll: boolean,
+	servers: GameServerView_Serialize[],
 };
 
 export type SystemInfo = {

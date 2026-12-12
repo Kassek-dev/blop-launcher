@@ -149,7 +149,18 @@ komendy z tabeli, `blop-game-watch.timer` (co 2 min, po `pack release` na tej ma
 blokada `game/.lock` (watch nie wchodzi w ręczną aktualizację), anty-rollback numeru katalogu, kopie świata w codziennym
 `blopctl backup`, `status`/`doctor` wg ról (na maszynie tylko z grą: katalog + podpis + `auth.…/authlib-injector`),
 `status` pokazuje klucz katalogu. pack-builder: `set-server <id> <host[:port]>` (używa go `game add`).
-Brakuje (krok 4): raport stanu do huba i ogłoszenie o restarcie w launcherze.
+Krok 4 (2026-12-12) — raport stanu do huba (ADR-0012 pkt 15), `server/blopctl/src/report.rs` + `server/hub`:
+
+| Element | Jak |
+|---|---|
+| Treść | `{version, state: running\|starting\|stopped\|updating\|failed, players[], maxPlayers, tps, failed, restartAt (ms), restartVersion}` |
+| Kiedy | każdy przebieg `watch` (co 2 min, puls), start odliczania (`updating` + `restartAt = teraz + 5 min`, tylko gdy ktoś gra), po aktualizacji, po nieudanym starcie |
+| Ta sama maszyna co hub | `docker compose exec hub node src/cli.ts game-report <pack>` (JSON na stdin) — bez tokenu i TLS |
+| Inna maszyna | `PUT https://hub.<domena>/v1/game-servers/<pack>`, `Authorization: Bearer <token>`; token = `<lib>/hub/game-token` (32 B losowe, hex, tworzy `blopctl` przy renderze usług, hub czyta plik przy każdym raporcie, porównanie w stałym czasie); na maszynie gry `<lib>/game/.hub-token` (0600) z `blopctl game token <TOKEN>` lub kreatora |
+| Odczyt | gracze: `GET /v1/game-servers` (token Drasl); `blopctl status` na ServerA: sekcja „Serwery gry na innych maszynach” (`cli.ts game-servers`) |
+| Nieświeży raport | > 10 min bez raportu → `unknown` (bez graczy i TPS); `restartAt` tylko z przedziału (teraz − 1 min, teraz + 1 h) |
+| Launcher | `social_get` dokłada `servers`; baner serwera (V-03): „Serwer zrestartuje się za N min — aktualizacja do X” albo „nie wystartował po aktualizacji” |
+| Usunięcie | `game remove` na maszynie z hubem usuwa wpis; z innej maszyny wpis zostaje jako `unknown` |
 
 ### Testy
 
@@ -158,7 +169,8 @@ Brakuje (krok 4): raport stanu do huba i ogłoszenie o restarcie w launcherze.
   parsowanie `list`/`tick query`, usługi `game-*` w compose (role, aliasy Caddy, truststore), zgodność authlib z `server/game/compose.yaml`.
 - CI (job `blopctl`, rola `both`): `pack release` → `game add` (zdrowy = authlib-injector doszedł do `auth.ci.localhost`) → `op`
   (też odrzucenie nieistniejącego gracza), `say`, `config difficulty`, kopia świata → `pack add modrinth:chunky --server-only` +
-  `release` → timer instaluje nową wersję sam → Chunky w `mods/` → `pregen`.
+  `release` → timer instaluje nową wersję sam → Chunky w `mods/` → `pregen` → `game token`, hub zna `demo` 1.0.1 `running`.
+- Hub (`server/hub/test`): raport tylko z tokenem gry (token gracza odrzucony), walidacja, `restartAt`, `unknown` po 10 min.
 
 ## Wpływ na launcher
 
@@ -170,7 +182,8 @@ Brakuje (krok 4): raport stanu do huba i ogłoszenie o restarcie w launcherze.
 
 - [x] Nieudany start po aktualizacji → serwer się wyłącza, bez cofania modów (2026-12-12, ADR-0012 pkt 14).
 - [x] Raport stanu serwera gry do huba, widoczny w `blopctl status` na ServerA, ogłoszenie o restarcie z huba (2026-12-12, ADR-0012 pkt 15).
-- [ ] Raport: uwierzytelnienie serwera gry w hubie (token z `blopctl game add`/kreatora roli `game`) i endpoint — do zaprojektowania przy kroku 4.
+- [x] Raport: uwierzytelnienie wspólnym tokenem maszyn gry (`blopctl game token`), endpoint `PUT /v1/game-servers/<pack>` (2026-12-12).
+- [ ] Usuwanie wpisu serwera z innej maszyny w hubie (dziś zostaje jako `unknown`) — np. `DELETE` z tokenem, jeśli będzie przeszkadzać.
 - [x] Spike (2026-12-12, dev-stack): `op`/`whitelist add` przez RCON znajdują konto Drasl bez wcześniejszego wejścia gracza (UUID z Drasl, v4); nieistniejący nick → „That player does not exist”; `tick query` działa (1.21.4).
 - [x] Obraz: przypięte wydanie itzg `2026.12.0-java{8,11,16,17,21,25}` — tag wg `manifest.java.major` (najbliższy ≥).
 

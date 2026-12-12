@@ -29,6 +29,9 @@ pub struct SetupArgs {
     /// Rola game: klucz publiczny katalogu z `blopctl status` na maszynie z usługami
     #[arg(long, value_name = "BASE64")]
     pub catalog_key: Option<String>,
+    /// Rola game: token raportów do huba z `blopctl game token` na maszynie z usługami (pusty = bez raportów)
+    #[arg(long, value_name = "HEX")]
+    pub hub_token: Option<String>,
     /// Domena serwera, np. bloppo.pl (usługi: auth., packs., hub.)
     #[arg(long)]
     pub domain: Option<String>,
@@ -523,6 +526,20 @@ fn run_game_only(paths: &Paths, args: &SetupArgs) -> Result<()> {
         None,
         check_key,
     )?;
+    let hub_token = ask_text(
+        args,
+        "Token huba (opcjonalnie):",
+        "na maszynie z usługami: blopctl game token — stan serwerów w blopctl status i ogłoszenia restartu w launcherze; Enter = pomiń",
+        args.hub_token.as_ref(),
+        Some(""),
+        |t| {
+            if t.is_empty() {
+                Ok(())
+            } else {
+                crate::report::check_token(t)
+            }
+        },
+    )?;
     let mut cfg = Config::new(&domain, &admin);
     cfg.role = vec!["game".into()];
     cfg.catalog_key = Some(key);
@@ -566,6 +583,9 @@ fn run_game_only(paths: &Paths, args: &SetupArgs) -> Result<()> {
     ensure_docker(paths, args)?;
     cfg.save(paths)?;
     render::apply_files(&cfg, paths)?;
+    if !hub_token.trim().is_empty() {
+        crate::report::save_token(paths, hub_token.trim())?;
+    }
     service::install_units(&cfg, paths)?;
     if !paths.sandbox {
         crate::install_extras(paths);

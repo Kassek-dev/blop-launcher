@@ -8,7 +8,7 @@ import { after, before, describe, it } from "node:test";
 import { gunzipSync } from "node:zlib";
 import type { Drasl, Player } from "../src/auth.ts";
 import { open } from "../src/db.ts";
-import { newCode, ONLINE_MS, pruneReports } from "../src/hub.ts";
+import { GAME_STALE_MS, newCode, ONLINE_MS, pruneReports } from "../src/hub.ts";
 import { createHandler } from "../src/server.ts";
 
 const players: Record<string, Player> = {
@@ -28,13 +28,14 @@ const drasl: Drasl = {
 };
 
 let clock = 1_800_000_000_000;
+let gameToken: string | null = null;
 const dir = mkdtempSync(join(tmpdir(), "blop-hub-"));
 const db = open(join(dir, "hub.sqlite"));
 let server: Server;
 let base = "";
 
 before(async () => {
-  server = createServer(createHandler({ db, drasl, reportsDir: join(dir, "reports"), now: () => clock }));
+  server = createServer(createHandler({ db, drasl, reportsDir: join(dir, "reports"), gameToken: () => gameToken, now: () => clock }));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -131,5 +132,36 @@ describe("blop-hub", () => {
     assert.equal(pruneReports(db, join(dir, "reports"), clock), 5);
     assert.equal(readdirSync(join(dir, "reports")).length, 0);
     assert.notEqual(newCode(), newCode());
+  });
+
+  it("game servers: token-only reports, validation, restart announcement, staleness", async () => {
+    const report = { version: "1.2.0", state: "running", players: ["Bob", "bad name!"], maxPlayers: 20, tps: 19.9 };
+    // No token configured on the hub = reports refused; a player token is not a game token.
+    assert.equal((await call("game-token-123", "PUT", "/v1/game-servers/survival", report)).status, 401);
+    gameToken = "game-token-123";
+    assert.equal((await call(A, "PUT", "/v1/game-servers/survival", report)).status, 401);
+    assert.equal((await call(null, "PUT", "/v1/game-servers/survival", report)).status, 401);
+    assert.equal((await call("game-token-123", "PUT", "/v1/game-servers/Bad_Id", report)).status, 400);
+    assert.equal((await call("game-token-123", "PUT", "/v1/game-servers/survival", { state: "exploded" })).status, 400);
+    assert.equal((await call("game-token-123", "PUT", "/v1/game-servers/survival", report)).status, 204);
+    // Players see it (game token cannot read: GET needs a Drasl token).
+    assert.equal((await call("game-token-123", "GET", "/v1/game-servers")).status, 401);
+    let s = (await call(A, "GET", "/v1/game-servers")).json.servers;
+    assert.deepEqual(s[0], { packId: "survival", version: "1.2.0", state: "running", players: ["Bob"], maxPlayers: 20, tps: 19.9, failed: null, restartAt: null, restartVersion: null, updated: clock });
+    // Countdown: restart announced 5 minutes ahead; a far-future time is ignored.
+    await call("game-token-123", "PUT", "/v1/game-servers/survival", { ...report, state: "updating", restartAt: clock + 300_000, restartVersion: "1.3.0" });
+    s = (await call(A, "GET", "/v1/game-servers")).json.servers;
+    assert.equal(s[0].restartAt, clock + 300_000);
+    assert.equal(s[0].restartVersion, "1.3.0");
+    await call("game-token-123", "PUT", "/v1/game-servers/survival", { ...report, restartAt: clock + 86_400_000, restartVersion: "1.3.0" });
+    assert.equal((await call(A, "GET", "/v1/game-servers")).json.servers[0].restartAt, null);
+    // Failed start, then silence: "unknown" after GAME_STALE_MS, players and TPS dropped.
+    await call("game-token-123", "PUT", "/v1/game-servers/survival", { version: "1.3.0", state: "failed", failed: "1.3.0" });
+    assert.equal((await call(A, "GET", "/v1/game-servers")).json.servers[0].failed, "1.3.0");
+    clock += GAME_STALE_MS + 1;
+    s = (await call(A, "GET", "/v1/game-servers")).json.servers;
+    assert.equal(s[0].state, "unknown");
+    assert.deepEqual(s[0].players, []);
+    gameToken = null;
   });
 });

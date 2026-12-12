@@ -4,6 +4,16 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · 0.3.0 krok 4: raport serwera gry do huba + zapowiedź restartu
+- Hub: tabela `game_servers`, `PUT /v1/game-servers/<pack>` (token maszyn gry z `<data>/game-token`, porównanie w stałym
+  czasie), `GET /v1/game-servers` dla graczy, CLI `game-servers|game-report|game-remove`; raport bez świeżości > 10 min = `unknown`.
+- `blopctl`: moduł `report` — puls przy każdym `watch`, `updating` z `restartAt` przy odliczaniu, raport po aktualizacji i po
+  nieudanym starcie; lokalnie przez CLI huba, z innej maszyny HTTPS z tokenem; `game token` (pokaż / ustaw), pytanie o token
+  w kreatorze roli `game` (`--hub-token`), `status` na ServerA pokazuje serwery z innych maszyn, `game remove` czyści wpis.
+- Launcher: `HubClient::game_servers` (stary hub bez endpointu → pusta lista), `Social.servers`, komunikat w banerze serwera
+  (restart za N min z wersją / nieudany start), teksty PL/EN.
+- CI: e2e sprawdza token i raport `demo` 1.0.1 `running` w hubie.
+
 ## 2026-12-12 · F-40 zmiana folderu danych + poprawka `blopctl game`
 - Decyzje właściciela: jeden „Folder danych” (Java, pliki gry, instancje razem), istniejące pliki przenoszone, docelowo tylko
   pusty folder lub folder z danymi Blop (cudze pliki odrzucane) — F-40, notka w ADR-0008.

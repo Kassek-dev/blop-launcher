@@ -1,4 +1,5 @@
 // blop-hub entry point. Env: HUB_PORT (8080), HUB_DATA (/data), HUB_DRASL_URL (http://drasl:25585).
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { draslClient } from "./auth.ts";
@@ -10,7 +11,15 @@ const port = Number(process.env.HUB_PORT ?? 8080);
 const data = process.env.HUB_DATA ?? "/data";
 const db = open(join(data, "hub.sqlite"));
 const reportsDir = join(data, "reports");
-const handler = createHandler({ db, drasl: draslClient(process.env.HUB_DRASL_URL ?? "http://drasl:25585"), reportsDir });
+// Read on every report (every 2 minutes per server), so a rotated token works without a restart.
+const gameToken = () => {
+  try {
+    return readFileSync(join(data, "game-token"), "utf8").trim() || null;
+  } catch {
+    return null;
+  }
+};
+const handler = createHandler({ db, drasl: draslClient(process.env.HUB_DRASL_URL ?? "http://drasl:25585"), reportsDir, gameToken });
 
 const prune = () => {
   const n = pruneReports(db, reportsDir, Date.now());

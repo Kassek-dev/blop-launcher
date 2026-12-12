@@ -13,11 +13,11 @@ use sha2::{Digest, Sha256, Sha512};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::config::{Config, GameServer};
 use crate::paths::{APP_UID, Paths};
-use crate::{docker, fsx, net, render, ui};
+use crate::{docker, fsx, net, render, report, ui};
 
 /// What the game container runs; from the installed manifest.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -674,6 +674,17 @@ pub fn update(
     let staged = stage(src, &wants, &data, &staging, &state, o.quiet)?;
 
     let running = is_running(paths, pack);
+    if running && !o.now && players(paths, pack).is_some_and(|(n, _, _)| n > 0) {
+        // The launcher shows "restart in 5 min — update to X" from this (ADR-0012 point 15).
+        let mut r = report::snapshot(paths, pack);
+        r.state = "updating".into();
+        r.restart_at = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()
+            .map(|d| d.as_millis() as u64 + 300_000);
+        r.restart_version = Some(entry.version.clone());
+        report::report(cfg, paths, pack, &r, o.quiet);
+    }
     if running && !o.now {
         countdown(
             paths,
@@ -723,12 +734,14 @@ pub fn update(
         let _ = docker::stop(paths, &[&service(pack)]);
         state.failed = Some(entry.version.clone());
         state.save(paths, pack)?;
+        report::report(cfg, paths, pack, &report::snapshot(paths, pack), o.quiet);
         bail!(
             "{e:#} — serwer gry {pack} wyłączony na wersji {} (bez cofania modów).\n  Sprawdź: blopctl game logs {pack}; po naprawie: blopctl game start {pack}",
             entry.version
         );
     }
     reconcile(cfg, paths, &g);
+    report::report(cfg, paths, pack, &report::snapshot(paths, pack), o.quiet);
     Ok(Outcome::Updated {
         from,
         to: entry.version.clone(),
@@ -755,8 +768,24 @@ pub fn watch(cfg: &Config, paths: &Paths, quiet: bool) -> Result<()> {
             Ok(Outcome::Updated { from, to }) => {
                 println!("{}: {} → {to}", g.pack, from.as_deref().unwrap_or("—"))
             }
-            Ok(_) => {}
-            Err(e) => errors.push(format!("{}: {e:#}", g.pack)),
+            // Heartbeat every run (2 min): the hub marks a silent server "unknown" after 10 minutes.
+            Ok(_) => report::report(
+                cfg,
+                paths,
+                &g.pack,
+                &report::snapshot(paths, &g.pack),
+                quiet,
+            ),
+            Err(e) => {
+                errors.push(format!("{}: {e:#}", g.pack));
+                report::report(
+                    cfg,
+                    paths,
+                    &g.pack,
+                    &report::snapshot(paths, &g.pack),
+                    quiet,
+                );
+            }
         }
     }
     if !errors.is_empty() {

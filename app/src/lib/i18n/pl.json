@@ -300,5 +300,8 @@
   "error.nested": "Folder danych nie może leżeć wewnątrz obecnego ani go zawierać.",
   "error.notEmpty": "Wybierz pusty folder albo folder z danymi Blop Launchera — ten zawiera inne pliki.",
   "error.notAbsolute": "Podaj pełną ścieżkę folderu.",
-  "error.gameRunning": "Zamknij grę przed przeniesieniem danych."
+  "error.gameRunning": "Zamknij grę przed przeniesieniem danych.",
+  "server.restartIn": "Serwer zrestartuje się za {n} min — aktualizacja paczki do {version}. Zapisz to, co robisz.",
+  "server.restartNow": "Serwer właśnie się restartuje — aktualizacja paczki do {version}. Wróć za chwilę.",
+  "server.startFailed": "Serwer nie wystartował po aktualizacji do {version} i jest wyłączony — admin musi to sprawdzić."
 }
