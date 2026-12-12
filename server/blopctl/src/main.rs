@@ -792,9 +792,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
         }
         GameCmd::Console { pack } => {
             cfg.game(&pack)?;
-            if !running(&pack) {
-                bail!("{pack} nie działa (blopctl game start {pack})");
-            }
+            game::ensure_ready(paths, &pack)?;
             println!(
                 "{}",
                 ui::dim("konsola serwera — komendy bez ukośnika, np. list; wyjście: Ctrl+D")
@@ -808,6 +806,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
         }
         GameCmd::Say { pack, text } => {
             cfg.game(&pack)?;
+            game::ensure_ready(paths, &pack)?;
             let out = game::rcon(paths, &pack, &format!("say {}", text.join(" ")))?;
             if !out.is_empty() {
                 println!("{out}");
@@ -818,6 +817,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
             config::check_admin(&name)?;
             cfg.game(&pack)?;
             if running(&pack) {
+                game::ensure_ready(paths, &pack)?;
                 let out = game::rcon(paths, &pack, &format!("op {name}"))?;
                 if out.contains("does not exist") {
                     bail!("nie ma gracza {name} (konta Blop: blopctl user list)");
@@ -842,6 +842,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
                 .ops
                 .retain(|o| !o.eq_ignore_ascii_case(&name));
             if running(&pack) {
+                game::ensure_ready(paths, &pack)?;
                 game::rcon(paths, &pack, &format!("deop {name}"))?;
             }
             save(&cfg)?;
@@ -853,6 +854,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
             cfg.game_mut(&pack)?.whitelist = on;
             save(&cfg)?;
             if running(&pack) {
+                game::ensure_ready(paths, &pack)?;
                 game::rcon(
                     paths,
                     &pack,
@@ -875,6 +877,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
             config::check_admin(&name)?;
             cfg.game(&pack)?;
             if running(&pack) {
+                game::ensure_ready(paths, &pack)?;
                 let out = game::rcon(paths, &pack, &format!("whitelist add {name}"))?;
                 if out.contains("does not exist") {
                     bail!("nie ma gracza {name} (konta Blop: blopctl user list)");
@@ -899,6 +902,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
                 .allow
                 .retain(|a| !a.eq_ignore_ascii_case(&name));
             if running(&pack) {
+                game::ensure_ready(paths, &pack)?;
                 game::rcon(paths, &pack, &format!("whitelist remove {name}"))?;
             }
             save(&cfg)?;
@@ -1073,9 +1077,7 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
                     "w paczce {pack} nie ma moda Chunky — dodaj go tylko dla serwera: blopctl pack add {pack} modrinth:chunky --server-only && blopctl pack release {pack}"
                 );
             }
-            if !running(&pack) {
-                bail!("{pack} nie działa (blopctl game start {pack})");
-            }
+            game::ensure_ready(paths, &pack)?;
             for cmd in [
                 format!("chunky radius {radius}"),
                 "chunky start".to_string(),

@@ -396,6 +396,17 @@ pub fn is_running(paths: &Paths, pack: &str) -> bool {
     container(paths, pack).is_some_and(|c| c.state == "running")
 }
 
+/// For commands that talk to the server: waits while it is still starting (e.g. right after an update).
+pub fn ensure_ready(paths: &Paths, pack: &str) -> Result<()> {
+    match container(paths, pack) {
+        Some(c) if c.state == "running" && c.health == "healthy" => Ok(()),
+        Some(c) if c.state == "running" => {
+            wait_healthy(paths, pack, Duration::from_secs(600), false)
+        }
+        _ => bail!("{pack} nie działa (blopctl game start {pack})"),
+    }
+}
+
 pub fn rcon(paths: &Paths, pack: &str, command: &str) -> Result<String> {
     let out = fsx::output(
         docker::compose(paths)
