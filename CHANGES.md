@@ -4,6 +4,14 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — test aktualizacji 0.1.0 → 0.1.1
+- Windows (NSIS): aktualizacja zadziałała. Linux (AppImage): też zadziałała — plik na Pulpicie (nazwa bez zmian, `…0.1.0…AppImage`)
+  ma rozmiar wydania 0.1.1 i został podmieniony przy zamknięciu launchera. Mylący był interfejs: w trakcie pobierania w tle
+  (AppImage ≈ 85 MB) Ustawienia pokazywały „Dostępna 0.1.1” z przyciskiem „Pobierz”, który otwiera stronę wydania.
+- Poprawka: `UpdateInfo.downloading`; Ustawienia pokazują „Pobieranie 0.1.1 w tle…” (przycisk nieaktywny), pasek na Start
+  „pobiera się w tle”; nieudane pobranie wysyła zdarzenie, więc wraca przycisk ręcznego pobrania. Log: `update: checking / up to date /
+  available / downloaded`. Sprawdzone lokalnie buildem udającym 0.1.0 (pobranie i weryfikacja 0.1.1, widok Ustawień).
+
 ## 2026-12-12 · Etap 9 — wydanie 0.1.1 (poprawki po teście 0.1.0; opublikowane, `latest.json` → 0.1.1)
 - Błąd „Lista serwerów ma nieprawidłowy podpis” u właściciela: wydanie odziedziczyło stary folder danych wersji dev
   (zapamiętany numer katalogu 5 > produkcyjny 1 → ochrona przed cofnięciem). Dane przeniesione do `blop-launcher-dev`;

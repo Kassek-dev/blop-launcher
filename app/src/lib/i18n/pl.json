@@ -191,6 +191,8 @@
   "update.whatsNew": "Co nowego",
   "update.restart": "Uruchom ponownie",
   "update.readyShort": "Dostępna {version} · zainstaluje się przy restarcie",
+  "update.downloadingShort": "Pobieranie {version} w tle…",
+  "update.downloading": "pobiera się w tle — zainstaluje się po pobraniu, przy restarcie.",
   "update.availableShort": "Dostępna {version}",
   "update.upToDate": "Masz najnowszą wersję",
   "update.dev": "build deweloperski, bez aktualizacji",

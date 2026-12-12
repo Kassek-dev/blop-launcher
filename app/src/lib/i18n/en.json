@@ -191,6 +191,8 @@
   "update.whatsNew": "What's new",
   "update.restart": "Restart",
   "update.readyShort": "{version} available · installs on restart",
+  "update.downloadingShort": "Downloading {version} in the background…",
+  "update.downloading": "is downloading in the background — it installs on restart once ready.",
   "update.availableShort": "{version} available",
   "update.upToDate": "You have the latest version",
   "update.dev": "development build, no updates",

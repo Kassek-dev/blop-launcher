@@ -174,7 +174,9 @@
                   <div class="sub accent">
                     {app.update.ready
                       ? t("update.readyShort", { version: app.update.available })
-                      : t("update.availableShort", { version: app.update.available })}
+                      : app.update.downloading
+                        ? t("update.downloadingShort", { version: app.update.available })
+                        : t("update.availableShort", { version: app.update.available })}
                   </div>
                 {:else if app.update && app.update.kind !== "dev"}
                   <div class="sub">{t("update.upToDate")}</div>
@@ -184,6 +186,8 @@
               </div>
               {#if app.update?.ready}
                 <button class="btn sm" disabled={!!app.job} onclick={() => updates.restart().catch((e) => (error = describe(e)))}>{t("update.restart")}</button>
+              {:else if app.update?.downloading}
+                <button class="btn sm" disabled>{t("common.wait")}</button>
               {:else if app.update?.available}
                 <button class="btn sm" onclick={() => openUrl(`${app.update!.releasesUrl}/tag/v${app.update!.available}`)}>{t("update.download")}</button>
               {:else if app.update && app.update.kind !== "dev"}

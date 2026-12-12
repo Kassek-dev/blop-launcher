@@ -602,6 +602,8 @@ export type UpdateInfo_Deserialize = {
 	notes?: string | null,
 	/**  Downloaded and verified: installs on restart. */
 	ready: boolean,
+	/**  A self-updating install is downloading `available` in the background. */
+	downloading: boolean,
 	releasesUrl: string,
 };
 
@@ -614,6 +616,8 @@ export type UpdateInfo_Serialize = {
 	notes: string | null,
 	/**  Downloaded and verified: installs on restart. */
 	ready: boolean,
+	/**  A self-updating install is downloading `available` in the background. */
+	downloading: boolean,
 	releasesUrl: string,
 };
 
