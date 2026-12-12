@@ -601,20 +601,24 @@ impl Lock {
             .truncate(false)
             .write(true)
             .open(paths.games().join(".lock"))?;
-        let flags = if wait {
-            libc::LOCK_EX
-        } else {
-            libc::LOCK_EX | libc::LOCK_NB
-        };
         // SAFETY: flock on a file descriptor we own; released when the file is closed.
-        if unsafe { libc::flock(f.as_raw_fd(), flags) } != 0 {
-            if wait {
-                bail!(
-                    "nie mogę zablokować {}",
-                    paths.games().join(".lock").display()
-                );
-            }
+        if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+            return Ok(Some(Self { _file: f }));
+        }
+        if !wait {
             return Ok(None);
+        }
+        // Say why nothing happens: the watch timer (or another blopctl) is installing/updating a server right now.
+        ui::step(
+            "trwa inna instalacja lub aktualizacja serwera gry (blop-game-watch) — czekam, aż się skończy…",
+        );
+        ui::hint("podgląd: sudo journalctl -u blop-game-watch -f");
+        // SAFETY: as above.
+        if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX) } != 0 {
+            bail!(
+                "nie mogę zablokować {}",
+                paths.games().join(".lock").display()
+            );
         }
         Ok(Some(Self { _file: f }))
     }

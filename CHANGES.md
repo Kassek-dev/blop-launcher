@@ -4,6 +4,12 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Przeprowadzka `bloppo.pl` na `blopctl` + poprawka `game add`
+- Właściciel przeniósł produkcję: `prod.sh backup` → `blopctl setup --restore … --role both` (VPS aarch64, za systemowym Caddy).
+- Błąd: `game add` zapisywał serwer i włączał `blop-game-watch.timer` przed wzięciem blokady — timer zaczynał instalację
+  pierwszy, a `game add` czekał bez żadnego komunikatu. Teraz blokada jest brana przed zapisem konfiguracji, a każde czekanie
+  na blokadę wypisuje, na co czeka (i jak podejrzeć `journalctl -u blop-game-watch -f`).
+
 ## 2026-12-12 · 0.4.0 F-35: launcher („Dołącz”, zaproszenia, powiadomienia)
 - `blop-core`: `Friend.join`, `Friends.play_invites` (stary hub → puste), `HubClient::invite|drop_invite`, kody
   `hub.not_friend|not_on_server|not_found` (poprawka: `game_servers` na starym hubie faktycznie daje pustą listę);

@@ -748,6 +748,8 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
                 format!("{}:{port}", cfg.domain)
             };
             let address = address.or_else(|| cfg.has_services().then_some(default_address));
+            // Lock before the watch timer gets enabled below: otherwise it starts installing the same server first.
+            let _lock = game::Lock::take(paths, true)?;
             cfg.games.push(config::GameServer {
                 pack: pack.clone(),
                 port,
@@ -760,7 +762,6 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
             });
             save(&cfg)?;
             service::install_units(&cfg, paths)?;
-            let _lock = game::Lock::take(paths, true)?;
             let o = UpdateOpts {
                 now: true,
                 ..Default::default()
