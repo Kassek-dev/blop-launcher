@@ -43,7 +43,8 @@ impl Error {
     /// Stable machine-readable code for the UI.
     pub fn code(&self) -> &'static str {
         match self {
-            Error::Signature(_) | Error::Rollback { .. } => "signature",
+            Error::Signature(_) => "signature",
+            Error::Rollback { .. } => "rollback",
             Error::Hash { .. } => "hash",
             Error::Invalid(_) | Error::Json(_) => "data",
             Error::Network(_) => "network",

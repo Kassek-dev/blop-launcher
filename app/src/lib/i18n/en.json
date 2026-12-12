@@ -6,6 +6,7 @@
   "m0.dataDir": "Data folder",
   "m0.browser": "Browser preview — Tauri commands are unavailable.",
   "error.signature": "The server list has an invalid signature.",
+  "error.rollback": "The server list is older than the last one downloaded — it may have been replaced. If this computer used a test Blop server before, remove its data from the launcher folder.",
   "error.hash": "A file is corrupted (checksum mismatch).",
   "error.data": "The server returned invalid data.",
   "error.io": "Disk read or write error.",

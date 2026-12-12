@@ -62,6 +62,7 @@ fn rejects_tampering_rollback_and_unknown_keys() {
         err,
         blop_core::Error::Rollback { got: 42, seen: 43 }
     ));
+    assert_eq!(err.code(), "rollback");
 
     let other = TrustedKeys::parse("SvmJAxTjlGyf9xPHi+y1qCZhtiolOzfDZkhSy962Ykw=").unwrap();
     assert_eq!(
