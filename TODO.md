@@ -98,11 +98,14 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [x] 0.1.2 (2026-12-12): F-34 ogłoszenia, pobieranie aktualizacji w tle, `blop://` w AppImage.
 - [ ] Po MVP — plan (pętla 2026-12-12): **0.2.0: `blopctl`** (niżej); potem serwer gry + `pack-builder export-server`; F-35 „Dołącz do znajomego”, F-36 powiadomienia; lokalne paczki F-30/F-33/F-31/F-32/F-37
       (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); CurseForge, Forge, F-12, peleryny — gdy potrzebne
-- [~] **0.2.0 `blopctl`** (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem. Etapy:
-      (1) ✅ strona architektury [blopctl](wiki/08-architecture/blopctl.md) (2026-12-12); 🧑 jedna wersja dla launchera i serwera?; spike API Drasla (admin przez API, ban, zaproszenia);
-      (2) `server-release.yml`: tag `server-v*` → obrazy GHCR (hub) + binarka `blopctl` (x86_64/arm64) + `install.sh` z sumami i podpisem;
-      (3) `blopctl setup` (kreator, Docker, role, wykrywanie proxy), `status/start/stop/logs/doctor/update`;
-      (4) `invite`, `user`, `backup/restore` + timer; (5) `pack`/`announce` przepisane z pack-buildera (TS → Rust);
-      (6) `game` (serwer gry, authlib-injector, mody z paczki); (7) przejście `bloppo.pl` przez backup → restore; później panel www.
+- [~] **0.2.0 `blopctl`** (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem ([blopctl](wiki/08-architecture/blopctl.md)):
+      (1) ✅ architektura, jedna wersja projektu, spike API Drasla (2026-12-12);
+      (2) ✅ `release.yml`: binarki musl x86_64/aarch64, obrazy GHCR, `SHA256SUMS` + podpis, `install.sh`; CI job `blopctl` (install → setup → komendy → backup → restore);
+      (3)–(4) ✅ `setup`, `status`, `doctor`, `start/stop/restart/logs`, `update`/`--rollback`, `invite`, `user`, `admin login`, `backup`/`restore` (+ kopie z `prod.sh`), `config`, `uninstall`, timer kopii;
+      `pack`/`announce` przez obraz pack-buildera — sprawdzone lokalnie w piaskownicy (2026-12-12);
+      🧑 przed wydaniem: klucz wydań (`node tools/release_sign.mjs keygen` → sekret `BLOPCTL_SIGNING_KEY`, zmienna `BLOPCTL_RELEASE_PUBKEY`);
+      po wydaniu: pakiety GHCR `blop-hub`, `blop-pack-builder` → Public; potem próba `install.sh` na czystej VM.
+      0.3.0: (5) `pack`/`announce` natywnie w Rust (pack-builder TS → Rust); (6) `game` (serwer gry, authlib-injector, mody z paczki);
+      (7) przeprowadzka `bloppo.pl` (`prod.sh backup` → `blopctl setup --restore`); później panel www.
 - [x] Instrukcja wdrożenia, `prod.sh` (backup/restore/update), próba produkcji `rehearsal.sh` w CI, rozdzielenie dev/wydania launchera (2026-12-12) — [deployment](wiki/08-architecture/deployment.md)
 - [ ] Wdrożenie stacku na prawdziwy VPS (kroki 1–11 w deployment.md); 🧑 miejsce na kopie poza VM

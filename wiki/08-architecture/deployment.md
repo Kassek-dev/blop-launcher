@@ -16,6 +16,11 @@ sources: [https://docs.docker.com/engine/install/debian/, https://caddyserver.co
 > katalogu. Serwer: `./dev.sh` (lokalnie, `*.localhost`) i `./prod.sh` (VM, `.env`) na tych samych plikach compose;
 > `./rehearsal.sh` to próba produkcji na komputerze deweloperskim. `./prod.sh backup` + kopia poza VM chroni konta i klucz katalogu.
 
+> **Od wersji 0.2.0** serwer instaluje się jedną komendą i obsługuje programem `blopctl` ([blopctl](blopctl.md), ADR-0011):
+> `curl -fsSL https://github.com/Kassek-dev/blop-launcher/releases/latest/download/install.sh | sudo sh`.
+> Ta strona opisuje dotychczasowy sposób (`git clone` + `prod.sh`), którym działa obecna instalacja `bloppo.pl` —
+> przy przeprowadzce: `./prod.sh backup` na starym serwerze → `sudo blopctl setup --restore <kopia>` na nowym.
+
 ## Kontekst
 
 Właściciel chce dalej rozwijać launcher na lokalnym stacku Dockera (serwer gry, paczki, logowanie, hub), a wydania mają same

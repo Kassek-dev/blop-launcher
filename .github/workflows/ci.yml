@@ -22,6 +22,7 @@ jobs:
       app: ${{ steps.f.outputs.app }}
       pack-builder: ${{ steps.f.outputs.pack-builder }}
       server: ${{ steps.f.outputs.server }}
+      blopctl: ${{ steps.f.outputs.blopctl }}
     steps:
       - uses: actions/checkout@v5
       - uses: dorny/paths-filter@v3
@@ -33,6 +34,7 @@ jobs:
             app: ['app/**', 'wiki/05-design/design-tokens.json']
             pack-builder: ['tools/pack-builder/**', 'schemas/**']
             server: ['server/**', 'tools/pack-builder/**', 'schemas/**']
+            blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/pack-builder/**', 'tools/release_sign.mjs', 'schemas/**']
 
   docs:
     needs: changes
@@ -165,3 +167,75 @@ jobs:
         run: |
           ./dev.sh down; ./rehearsal.sh clean
           BLOP_ENV=.env.proxytest BLOP_PROJECT=blop-proxytest DATA_DIR=./data-proxytest ./prod.sh down -v || true
+
+  # blopctl (ADR-0011): lint + unit tests, then the real thing on the runner — install.sh → setup as root with systemd and
+  # Docker → invites, accounts, backup, restore — using a throwaway release key and locally built images.
+  blopctl:
+    needs: changes
+    if: needs.changes.outputs.blopctl == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "clippy, rustfmt" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: server/blopctl }
+      - uses: actions/setup-node@v5
+        with: { node-version: "24" }
+      - working-directory: server/blopctl
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Release files signed with a throwaway key
+        run: |
+          keys=$(node tools/release_sign.mjs keygen)
+          echo "BLOPCTL_SIGNING_KEY=$(echo "$keys" | awk '/SECRET/{print $2}')" >> "$GITHUB_ENV"
+          pub=$(echo "$keys" | awk '/PUBLIC/{print $2}')
+          (cd server/blopctl && BLOPCTL_RELEASE_PUBKEY=$pub cargo build --locked)
+          mkdir -p rel && cp server/blopctl/target/debug/blopctl rel/blopctl-x86_64-linux
+          cd rel && sha256sum blopctl-x86_64-linux > SHA256SUMS && BLOPCTL_SIGNING_KEY=$(echo "$keys" | awk '/SECRET/{print $2}') node ../tools/release_sign.mjs sign SHA256SUMS
+      - run: |
+          docker build -q -f server/hub/Dockerfile -t blop-hub:ci .
+          docker build -q -f tools/pack-builder/Dockerfile -t blop-pack-builder:ci .
+      - name: install.sh + setup (direct mode, *.localhost, systemd)
+        run: |
+          printf 'ci-admin-pass-1\n' > /tmp/pw
+          sudo BLOP_BASE_URL="file://$PWD/rel" sh server/install.sh --yes --domain ci.localhost --admin blopadmin \
+            --password-file /tmp/pw --mode direct --hub-image blop-hub:ci --pack-builder-image blop-pack-builder:ci --no-pull
+          systemctl is-enabled blop.service blop-backup.timer
+          test -f /etc/blop/admin.token && test "$(sudo stat -c %a /etc/blop/admin.token)" = 600
+          sudo test -s /var/lib/blop/secrets/catalog-signing.key
+      - name: Commands
+        run: |
+          set -x
+          sudo blopctl status
+          sudo blopctl invite create | tee inv.txt
+          grep -q '^blop://invite/' inv.txt
+          code=$(sed -n 's|^blop://invite/||p' inv.txt | head -1)
+          curl -sf -X POST http://127.0.0.1:25585/drasl/api/v3/users -H 'Content-Type: application/json' \
+            -d "{\"username\":\"CiPlayer\",\"password\":\"ci-player-pass\",\"inviteCode\":\"$code\"}" > /dev/null
+          sudo blopctl user ban CiPlayer
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:25585/drasl/api/v3/login -H 'Content-Type: application/json' -d '{"username":"CiPlayer","password":"ci-player-pass"}')" = 403
+          sudo blopctl user unban CiPlayer
+          sudo blopctl user list | grep -q CiPlayer
+          ! sudo blopctl user ban blopadmin
+          sudo blopctl pack init demo
+          sudo blopctl config set backup.keep 5
+          test "$(sudo blopctl config get backup.keep)" = 5
+          curl -sk --resolve auth.ci.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://auth.ci.localhost/ | grep -q 200
+          sudo blopctl doctor || true
+      - name: Backup → uninstall --purge → setup --restore
+        run: |
+          set -x
+          sudo blopctl backup
+          f=$(sudo ls -1t /var/backups/blop/ | head -1)
+          sudo cp "/var/backups/blop/$f" /tmp/moved.tar.gz
+          sudo blopctl uninstall --purge --yes
+          ! test -e /etc/blop/blop.toml
+          sudo blopctl setup --yes --restore /tmp/moved.tar.gz --password-file /tmp/pw --no-pull
+          sudo blopctl user list | grep -q CiPlayer
+          sudo test -d /var/lib/blop/packs-src/demo
+          test "$(sudo blopctl config get backup.keep)" = 5
+      - if: failure()
+        run: sudo blopctl logs -n 80 || true

@@ -1,0 +1,33 @@
+[package]
+name = "blopctl"
+version = "0.1.2"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+description = "Installer and management tool for a Blop server (ADR-0011)"
+repository = "https://github.com/Kassek-dev/blop-launcher"
+
+[dependencies]
+blop-core = { path = "../../app/crates/blop-core", default-features = false }
+anyhow = "1"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4.6", features = ["derive", "env", "wrap_help"] }
+clap_complete = "4.6"
+clap_mangen = "0.3"
+ed25519-dalek = "2"
+hex = "0.4"
+inquire = "0.9"
+libc = "0.2"
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+toml = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true
+opt-level = "s"

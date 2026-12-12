@@ -1,11 +1,15 @@
-# Launcher release (ci-release.md, ADR-0008): tag vX.Y.Z → NSIS, AppImage, .deb, updater signatures, latest.json,
-# draft GitHub release. Publishing the draft (by hand) makes it "latest", which is what installed launchers update to.
+# Release (ci-release.md, ADR-0008, ADR-0011): one tag vX.Y.Z for the launcher and the server.
+# Launcher: NSIS, AppImage, .deb, updater signatures, latest.json. Server: blopctl (x86_64/aarch64, static musl),
+# SHA256SUMS + Ed25519 signature, install.sh, images ghcr.io/kassek-dev/blop-hub|blop-pack-builder:X.Y.Z.
+# Everything lands in a draft GitHub release; publishing it (by hand) makes it "latest" for launchers and install.sh.
 #
 # Needs (Settings → Secrets and variables → Actions):
 #   secrets.TAURI_SIGNING_PRIVATE_KEY, secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD  updater signing key (minisign)
 #   vars.TAURI_UPDATER_PUBKEY    matching public key (content of the .pub file)
 #   vars.BLOP_CATALOG_URL        https://packs.<domain>/catalog.json
 #   vars.BLOP_CATALOG_PUBKEYS    catalog public key(s) from `pack-builder keygen` (base64, comma-separated) — never the private key
+#   secrets.BLOPCTL_SIGNING_KEY  server release signing key (base64 seed from `node tools/release_sign.mjs keygen`)
+#   vars.BLOPCTL_RELEASE_PUBKEY  its public key, compiled into blopctl (self-verify, update)
 name: release
 
 on:
@@ -19,6 +23,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -41,13 +46,19 @@ jobs:
           PUB: ${{ vars.TAURI_UPDATER_PUBKEY }}
           URL: ${{ vars.BLOP_CATALOG_URL }}
           KEYS: ${{ vars.BLOP_CATALOG_PUBKEYS }}
+          CTL_KEY: ${{ secrets.BLOPCTL_SIGNING_KEY }}
+          CTL_PUB: ${{ vars.BLOPCTL_RELEASE_PUBKEY }}
         run: |
           missing=""
+          [ -n "$CTL_KEY" ] || missing="$missing BLOPCTL_SIGNING_KEY"
+          [ -n "$CTL_PUB" ] || missing="$missing BLOPCTL_RELEASE_PUBKEY"
           [ -n "$KEY" ] || missing="$missing TAURI_SIGNING_PRIVATE_KEY"
           [ -n "$PUB" ] || missing="$missing TAURI_UPDATER_PUBKEY"
           [ -n "$KEYS" ] || missing="$missing BLOP_CATALOG_PUBKEYS"
           case "$URL" in https://*) case "$URL" in *localhost*) missing="$missing BLOP_CATALOG_URL(localhost)";; esac;; *) missing="$missing BLOP_CATALOG_URL";; esac
           if [ -n "$missing" ]; then echo "::error::missing release configuration:$missing"; exit 1; fi
+          derived=$(BLOPCTL_SIGNING_KEY="$CTL_KEY" node tools/release_sign.mjs pubkey)
+          [ "$derived" = "$(echo "$CTL_PUB" | tr -d '[:space:]')" ] || { echo "::error::BLOPCTL_RELEASE_PUBKEY does not match BLOPCTL_SIGNING_KEY"; exit 1; }
       - name: Catalog at BLOP_CATALOG_URL is signed with BLOP_CATALOG_PUBKEYS
         env:
           URL: ${{ vars.BLOP_CATALOG_URL }}
@@ -118,3 +129,87 @@ jobs:
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
+
+  blopctl:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x86_64
+          - os: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: "${{ env.TAG }}" }
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with: { targets: "${{ matrix.arch }}-unknown-linux-musl" }
+      - name: Static blopctl with the release public key compiled in
+        working-directory: server/blopctl
+        env:
+          BLOPCTL_RELEASE_PUBKEY: ${{ vars.BLOPCTL_RELEASE_PUBKEY }}
+        run: |
+          cargo build --release --locked --target ${{ matrix.arch }}-unknown-linux-musl
+          out=target/${{ matrix.arch }}-unknown-linux-musl/release/blopctl
+          file "$out" | grep -Eq "static(-pie)? linked|statically linked"
+          "$out" --version
+          mkdir -p ../../dist && cp "$out" ../../dist/blopctl-${{ matrix.arch }}-linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "blopctl-${{ matrix.arch }}", path: dist/ }
+
+  images:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: blop-hub
+            dockerfile: server/hub/Dockerfile
+          - name: blop-pack-builder
+            dockerfile: tools/pack-builder/Dockerfile
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: "${{ env.TAG }}" }
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: v
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/kassek-dev/${{ matrix.name }}:${{ steps.v.outputs.version }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+  server-assets:
+    # After `build`: tauri-action has created the draft release by then.
+    needs: [build, blopctl, images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { ref: "${{ env.TAG }}" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: "blopctl-*", path: dist, merge-multiple: true }
+      - name: SHA256SUMS + signature, install.sh
+        env:
+          BLOPCTL_SIGNING_KEY: ${{ secrets.BLOPCTL_SIGNING_KEY }}
+        run: |
+          cp server/install.sh dist/install.sh
+          cd dist
+          sha256sum blopctl-x86_64-linux blopctl-aarch64-linux install.sh > SHA256SUMS
+          node ../tools/release_sign.mjs sign SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"

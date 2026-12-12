@@ -36,8 +36,8 @@ połączone w jeden `app` (npm ci → svelte-check → vitest → vite build →
 `docs` sprawdza też `tools/design_tokens.py --check`; `server` uruchamia dev-stack i `dev.sh smoke`. `release.yml` — zaimplementowany w M6 (2026-12-11), jeszcze nieuruchomiony (czeka na klucze i infrastrukturę).
 
 ### `release.yml` (tag `v*.*.*`)
-1. Sprawdzenie zgodności wersji: tag = `tauri.conf.json` = `Cargo.toml` (+ `Cargo.lock`) = `package.json` (+ lock) — `python3 tools/bump_version.py X.Y.Z` ustawia, `--check vX.Y.Z` sprawdza;
-   oraz obecności konfiguracji (sekret klucza updatera, zmienne `TAURI_UPDATER_PUBKEY`, `BLOP_CATALOG_URL` — https i nie `localhost`, `BLOP_CATALOG_PUBKEYS`).
+1. Sprawdzenie zgodności wersji (jedna wersja launchera i serwera, ADR-0011): tag = `tauri.conf.json` = `Cargo.toml` (+ `Cargo.lock`) = `package.json` (+ lock) = `server/blopctl/Cargo.toml` (+ lock) — `python3 tools/bump_version.py X.Y.Z` ustawia, `--check vX.Y.Z` sprawdza;
+   oraz obecności konfiguracji (sekret klucza updatera, zmienne `TAURI_UPDATER_PUBKEY`, `BLOP_CATALOG_URL` — https i nie `localhost`, `BLOP_CATALOG_PUBKEYS`, `BLOPCTL_SIGNING_KEY` + `BLOPCTL_RELEASE_PUBKEY` — i że klucz publiczny pasuje do sekretu).
 2. Macierz `tauri-apps/tauri-action`:
    - `windows-latest` → NSIS `.exe` + `.nsis.zip.sig`,
    - `ubuntu-22.04` → `.AppImage` + `.AppImage.sig`, `.deb`.
@@ -47,7 +47,10 @@ połączone w jeden `app` (npm ci → svelte-check → vitest → vite build →
    (pre-release tylko dla wersji, których gracze nie mają dostać). Klucz publiczny updatera trafia do buildu przez
    `--config src-tauri/tauri.release.json` (generowany w jobie ze zmiennej); w repo `pubkey` jest pusty → buildy lokalne bez auto-update.
 4. `aur` (po publikacji, M6): aktualizacja `PKGBUILD` `blop-launcher-bin` (wersja, sha256 `.deb`) i push do AUR (`AUR_SSH_PRIVATE_KEY`).
-5. (Opcjonalnie) obraz `ghcr.io/kassek-dev/blop-pack-builder` z `tools/pack-builder`.
+5. Serwer ([blopctl](blopctl.md)): job `blopctl` — statyczna binarka musl na `ubuntu-24.04` (x86_64) i `ubuntu-24.04-arm` (aarch64)
+   z `BLOPCTL_RELEASE_PUBKEY` wkompilowanym; job `images` — `ghcr.io/kassek-dev/blop-hub` i `blop-pack-builder` (amd64 + arm64,
+   tag = wersja bez `v`); job `server-assets` (po `build`, gdy szkic wydania już istnieje) — `SHA256SUMS` + `SHA256SUMS.sig`
+   (`tools/release_sign.mjs sign`) i `install.sh` do wydania.
 
 ### Sekrety
 | Sekret | Gdzie | Uwagi |
@@ -57,6 +60,8 @@ połączone w jeden `app` (npm ci → svelte-check → vitest → vite build →
 | `AUR_SSH_PRIVATE_KEY` | GitHub Secrets | M6 |
 | `catalog-signing.key` | **tylko serwer** (`server/data/secrets/`) | nigdy w CI; publiczny klucz + `keyId` w kodzie launchera |
 | `CURSEFORGE_API_KEY` | tylko serwer | pack-builder |
+| `BLOPCTL_SIGNING_KEY` | GitHub Secrets (🧑 do ustawienia przed 0.2.0) | podpis `SHA256SUMS` wydań serwera (base64 ziarna Ed25519 z `node tools/release_sign.mjs keygen`); kopia zapasowa u właściciela — utrata = nowy klucz i ręczna reinstalacja `blopctl` na serwerach |
+| `BLOPCTL_RELEASE_PUBKEY` | GitHub Variables | klucz publiczny wkompilowany w `blopctl` (`self-verify`, `update`) |
 
 ### Wersjonowanie
 SemVer; `0.x` do bety, `1.0.0` po kryteriach z [mvp](../07-product/mvp.md). Changelog launchera w treści GitHub Release (sekcje: Nowe, Poprawki).

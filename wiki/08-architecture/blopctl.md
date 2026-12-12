@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-12
 depends_on: [ADR-0011, vps-server, deployment]
 related: [pack-builder, server-setup-guide, ci-release, drasl-auth-server, ADR-0009, ADR-0010, app-structure]
-sources: []
+sources: [https://github.com/unmojang/drasl/blob/v4.0.2/main.go, https://github.com/unmojang/drasl/blob/v4.0.2/api.go]
 ---
 
 # blopctl — instalator i program zarządzania serwerem
@@ -14,7 +14,7 @@ sources: []
 > **TL;DR:** `blopctl` to jedna binarka w Rust (crate `server/blopctl`), która instaluje i obsługuje serwer Blop:
 > kreator `setup`, usługi w Dockerze z generowanym compose, `blop.service` w systemd, konfiguracja `/etc/blop/blop.toml`,
 > dane `/var/lib/blop/`. Wersja 0.2.0 zastępuje `prod.sh` (instalacja, status, doctor, update, zaproszenia, gracze, kopie);
-> przepisanie pack-buildera i serwer gry — 0.3.0.
+> przepisanie pack-buildera i serwer gry — 0.3.0. **Stan (2026-12-12): zaimplementowane, czeka na wydanie 0.2.0** (sekcja „Stan implementacji”).
 
 ## Kontekst
 
@@ -25,7 +25,7 @@ sources: []
 
 ### Wersje i wydania
 
-**Jedna wersja dla całego projektu** (rekomendacja, do potwierdzenia przez właściciela — zmienia pkt 1 ADR-0011):
+**Jedna wersja dla całego projektu** (decyzja właściciela 2026-12-12, ADR-0011 pkt 16):
 tag `vX.Y.Z` buduje launcher **i** artefakty serwera w tym samym wydaniu GitHub.
 - `releases/latest/download/install.sh` zawsze działa (przy osobnych tagach `server-v*` „latest” mogłoby wskazywać wydanie bez serwera).
 - `blopctl` i launcher z tej samej wersji na pewno mówią tym samym kontraktem (schematy, katalog).
@@ -80,12 +80,13 @@ format kopii z `prod.sh backup` też wczytywany).
 |---------|-----------|-------|
 | `/usr/local/bin/blopctl` | program | 0755 root |
 | `/etc/blop/blop.toml` | konfiguracja (poniżej) | 0644 root |
-| `/etc/blop/secrets/` | `catalog-signing.key`, `admin.token`, `curseforge.key` | 0700 root |
-| `/var/lib/blop/compose.yaml` | **generowany** przez `blopctl` (nagłówek „nie edytuj”) | 0644 |
-| `/var/lib/blop/{drasl,hub,packs,public,caddy}/` | dane usług (`packs/<id>/pack.toml`, `overrides/`, `announcements.json`) | właściciel wg usługi |
+| `/etc/blop/admin.token` | token API konta admina w Drasl (`setup`, `blopctl admin login`) | 0600 root |
+| `/var/lib/blop/compose.yaml`, `Caddyfile`, `drasl/config.toml` | **generowane** przez `blopctl` (nagłówek „nie edytuj”) | 0644 |
+| `/var/lib/blop/{drasl,hub,packs-src,public,caddy}/` | dane usług (`packs-src/<id>/pack.toml`, `overrides/`, `announcements.json`) — nazwy jak `server/data/` z `prod.sh`, więc jego kopie przywracają się bez zmian | `hub`, `packs-src`, `public`: uid 1000 (użytkownik `node` w obrazach) |
+| `/var/lib/blop/secrets/` | `catalog-signing.key` (+ `.pub`), `curseforge.key` — tutaj, nie w `/etc`, bo pisze je pack-builder w kontenerze | 0700, uid 1000 |
 | `/var/backups/blop/` | kopie `blop-<data>.tar.gz` | 0700 root |
 | `/etc/systemd/system/blop.service`, `blop-backup.{service,timer}` | jednostki | |
-| `/etc/bash_completion.d/blopctl`, `/usr/share/zsh/site-functions/_blopctl`, `/usr/share/man/man1/blopctl.1` | podpowiadanie, man | |
+| `/usr/share/bash-completion/completions/blopctl`, `/usr/local/share/zsh/site-functions/_blopctl`, `/usr/share/fish/vendor_completions.d/blopctl.fish`, `/usr/local/share/man/man1/blopctl.1` | podpowiadanie, man (`setup` zapisuje) | |
 
 `blop.toml`:
 
@@ -114,51 +115,69 @@ check = true                   # status pokazuje nową wersję; bez automatyczny
 
 | Komenda | Działanie |
 |---------|-----------|
-| `setup [--restore FILE] [--answers FILE]` | kreator (wyżej) |
+| `setup [--domain …] [--admin …] [--mode direct\|proxy] [--restore PLIK] [--yes]` | kreator (wyżej); każda odpowiedź też flagą, hasło `--password-file` / `BLOP_ADMIN_PASSWORD` |
 | `status` | usługi (kontenery, zdrowie), adresy, wersja + „dostępna X.Y.Z”, ostatnia kopia, liczba graczy/paczek |
 | `start` / `stop` / `restart [usługa]` | przez `systemctl` (`blop.service` uruchamia `docker compose up`) |
 | `logs [usługa] [-f] [-n N]` | logi kontenerów |
-| `doctor [--fix]` | DNS (IP, Cloudflare proxy), porty, certyfikaty (ważność), dostęp z zewnątrz (zapytanie do własnych adresów), dysk, wiek kopii, wersje obrazów, prawa do `secrets/`; każdy problem z podpowiedzią |
-| `update [--check] [--to X.Y.Z]` | pobiera nową binarkę (weryfikacja jak instalator), pokazuje listę zmian, kopia → nowe obrazy → restart → `doctor`; przy błędzie powrót do poprzedniej wersji |
-| `invite create [--uses N]` / `invite list` / `invite revoke <kod>` | zaproszenia przez API Drasla (link `blop://` + www) |
-| `user list` / `user ban <nick>` / `user unban` / `user reset-password <nick>` / `user delete <nick>` | gracze (API Drasla) |
-| `backup [--remote]` / `backup list` / `restore <plik>` | kopie (spójne: zatrzymanie Drasla na czas kopii bazy, jak `prod.sh backup`) |
-| `pack …`, `announce …`, `keygen` | 0.2.0: przekazywane do obecnego pack-buildera (obraz `blop-pack-builder`); 0.3.0: natywnie w Rust |
+| `doctor` | kontenery, DNS (IP vs adres publiczny z api.ipify.org, zakresy Cloudflare), w trybie proxy lokalny port, HTTPS `auth.`/`hub.`, katalog + **podpis kluczem serwera**, dysk, wiek kopii i timer, kopia poza serwer, prawa `secrets/`, token admina, nowa wersja; kod wyjścia 1 przy błędach |
+| `update [--check] [--to X.Y.Z] [--rollback]` | lista zmian z GitHuba → kopia → nowa binarka (podpis + suma) → `config apply --pull` nową wersją → `doctor`; błąd = automatyczny powrót (`blopctl.old`) |
+| `invite create [--count N]` / `invite list` / `invite revoke <kod>` | zaproszenia przez API Drasla (link `blop://invite/<kod>` + strona www) |
+| `user list` / `user ban <nick>` / `user unban <nick>` / `user password <nick>` / `user delete <nick>` | konta (API Drasla; konto admina chronione przed ban/delete) |
+| `admin login` | nowy token admina (zgubiony token, po przywróceniu cudzej kopii) |
+| `backup` / `backup list` / `restore <plik>` | kopie (spójne: zatrzymanie Drasla i huba na czas kopii, jak `prod.sh backup`; `backup.remote` → rsync/rclone); przywraca też kopie z `prod.sh` |
+| `pack …`, `announce …` | 0.2.0: przekazywane do obecnego pack-buildera (obraz `blop-pack-builder`, też `pack keygen`); 0.3.0: natywnie w Rust |
 | `reports [N]` / `report <KOD>` | zgłoszenia awarii (hub) |
-| `config get/set`, `completions <shell>`, `self-verify`, `version` | |
+| `config show\|get\|set\|apply [--pull]` | `set` dla `network.*`, `backup.*`, `updates.check`, `images.*`; `domain`/`admin` tylko przez przeprowadzkę |
+| `uninstall [--purge]`, `completions <shell>`, `--version` | |
 
 Później (0.3.0+): `pack` natywnie, `game setup|start|stop|console|sync`, panel www (`blopctl web` / usługa).
 
 ### Budowa programu
 
-- Crate **`server/blopctl`** — osobny workspace (`server/Cargo.toml`), zależność ścieżką od `blop-core`.
+- Crate **`server/blopctl`** — osobny workspace i `Cargo.lock`, zależność ścieżką od `blop-core`.
 - `blop-core` zyskuje feature `client` (domyślny) dla zależności tylko-launcherowych (`keyring` — D-Bus na serwerze zbędny);
   `blopctl` używa `default-features = false` (podpisy, typy katalogu, klient HTTP, Modrinth od 0.3.0).
 - Biblioteki: `clap` (+ `clap_complete`, `clap_mangen`), `inquire` (pytania), `toml`, `reqwest` (rustls), `ed25519-dalek`.
   Docker przez CLI `docker compose` (bez demona API w Rust — prościej, te same komunikaty błędów).
-- Komunikaty po polsku i angielsku wg `LANG` (jak launcher).
+- Komunikaty i pomoc **tylko po polsku** (0.2.0; administratorzy to właściciel i znajomi) — angielski, jeśli kiedyś potrzebny.
+- `BLOP_ROOT` (wszystkie ścieżki pod wskazanym folderem, bez systemd i bez roota) + `BLOP_PROJECT` (nazwa projektu compose) —
+  próby lokalne obok dev-stacku; ukryte flagi `setup --hub-image/--pack-builder-image/--no-pull` dla obrazów zbudowanych lokalnie.
 - Kod `compose.yaml`, `Caddyfile`, `config.toml` Drasla — szablony wkompilowane (`include_str!`) i wypełniane z `blop.toml`;
   `server/compose*.yaml` z repo zostają dla `dev.sh` i porównywane w teście z wygenerowanym (żeby się nie rozjechały).
 
 ### Testy i CI
 
 - Jednostkowe: generowanie compose/Caddyfile/Drasla dla obu trybów sieci, parsowanie `blop.toml`, migracje wersji konfiguracji.
-- CI `server-e2e`: na runnerze Ubuntu (Docker jest) `install.sh` z artefaktów tej gałęzi →
-  `setup --answers` (domena `prod.localhost`, lokalne CA jak w `rehearsal.sh`) → `doctor` → `invite create` → rejestracja →
-  `backup` → `restore` → `status`. Zastępuje `rehearsal.sh`.
-- Wydanie: `release.yml` dodaje joby `blopctl` (musl, x86_64 + aarch64 przez `cross`), obrazy GHCR, `SHA256SUMS` + podpis.
+- CI job `blopctl`: fmt, clippy, testy; potem na runnerze **jako root z systemd i Dockerem**: jednorazowy klucz wydań →
+  `install.sh` z lokalnych plików (`BLOP_BASE_URL=file://…`) → `setup --yes` (`ci.localhost`, tryb direct) → status, zaproszenie,
+  rejestracja gracza, ban (logowanie 403) / unban, ochrona admina, `pack init`, `config set`, HTTPS przez Caddy →
+  `backup` → `uninstall --purge` → `setup --restore` (konta, paczki, ustawienia wracają). `rehearsal.sh` zostaje, dopóki działa `prod.sh`.
+- Wydanie (`release.yml`): `blopctl` statycznie (musl) na x86_64 i aarch64 (natywny runner `ubuntu-24.04-arm`) z kluczem
+  `BLOPCTL_RELEASE_PUBKEY`; obrazy `blop-hub` i `blop-pack-builder` (amd64 + arm64) do GHCR; `SHA256SUMS` podpisany
+  sekretem `BLOPCTL_SIGNING_KEY` (`tools/release_sign.mjs`), `install.sh` — do szkicu wydania.
+
+### Stan implementacji (2026-12-12)
+
+- Zrobione: wszystkie komendy z tabeli, `install.sh`, `tools/release_sign.mjs`, joby CI i wydania, `bump_version.py` obejmuje `blopctl`.
+- Sprawdzone lokalnie (piaskownica `BLOP_ROOT`, tryb proxy): setup od zera (konto admina przez API, klucz katalogu), zaproszenia,
+  ban/unban/hasło/usunięcie, `pack`/`announce`, kopia, przywrócenie kopii z `prod.sh` (`rehearsal.sh`), przeprowadzka
+  `uninstall --purge` → `setup --restore` (domena, admin, tryb i porty z kopii, ten sam klucz katalogu); `install.sh` z podpisem
+  i odrzuceniem podrobionego podpisu; statyczna binarka musl (4,4 MB).
+- 🧑 Przed pierwszym wydaniem: klucz wydań (`node tools/release_sign.mjs keygen` → sekret `BLOPCTL_SIGNING_KEY`, zmienna
+  `BLOPCTL_RELEASE_PUBKEY`), po pierwszym wydaniu **pakiety GHCR `blop-hub` i `blop-pack-builder` → Public** (GitHub domyślnie
+  tworzy je jako prywatne; bez tego serwer nie pobierze obrazów).
 
 ## Wpływ na launcher
 
-Brak zmian w kontrakcie (katalog, manifesty, hub). Jedyna zmiana po stronie launchera: wspólna wersja wydań i sekcja
-„Serwer” w opisach wydań; `blop-core` dzielony na features.
+Brak zmian w kontrakcie (katalog, manifesty, hub). Po stronie launchera: wspólna wersja wydań i sekcja „Serwer” w opisach
+wydań; `blop-core` ma feature `client` (domyślny: `keyring`, moduł `auth::store`), `blopctl` buduje go bez niego.
 
 ## Otwarte pytania
 
-- [ ] Jedna wersja dla launchera i serwera (tag `vX.Y.Z`) zamiast `server-v*` — rekomendacja; decyzja właściciela.
-- [ ] Rejestracja admina przez API w kreatorze: potwierdzić, że Drasl 4.0.2 wypisuje kod zaproszenia przy pierwszym starcie i że `POST /drasl/api/v3/users` z `requestApiToken` daje token z uprawnieniami admina (spike).
-- [ ] Ban / reset hasła / lista zaproszeń w API v3 Drasla — sprawdzić w `api.go`, co jest dostępne (spike).
-- [ ] Kopia poza serwer: rclone (wiele usług chmurowych) czy tylko rsync/SSH na start.
+- [x] Jedna wersja dla launchera i serwera (tag `vX.Y.Z`) zamiast `server-v*` → **tak** (2026-12-12).
+- [x] Rejestracja admina przez API → **działa** (spike na czystym Drasl 4.0.2, 2026-12-12): pierwszy start loguje `No users found! Here's an invite URL: …?invite=<kod>`; `POST /drasl/api/v3/users` {username = `DefaultAdmins`, password, inviteCode, `requestApiToken: true`} → `{user: {isAdmin: true}, apiToken}`; token działa dla `POST/GET /invites`, `GET /users`; zgubiony token: `POST /login`.
+- [x] Operacje admina w API v3 (Drasl 4.0.2, `main.go`) → `GET /users`, `GET /players`, `GET|POST /invites`, `DELETE /invites/:code`, `PATCH /users/:uuid` (`password`, `isLocked` = ban, `isAdmin`, `resetApiToken`), `DELETE /users/:uuid` — wszystko, czego potrzebują `invite` i `user` (2026-12-12).
+- [x] Kopia poza serwer → oba: `backup.remote = "rsync:…"` albo `"rclone:…"` (narzędzie instaluje admin) (2026-12-12).
 
 ## Powiązane
 

@@ -1,0 +1,241 @@
+//! Drasl admin API v3 (Drasl 4.0.2; spike 2026-12-12 in wiki/08-architecture/blopctl.md): accounts and invites.
+//! blopctl talks to Drasl directly on the loopback port from blop.toml (network.api), not through Caddy.
+
+use anyhow::{Context, Result, bail};
+use reqwest::blocking::{Client, RequestBuilder, Response};
+use serde::Deserialize;
+use serde_json::json;
+use std::time::{Duration, Instant};
+
+use crate::config::Config;
+use crate::fsx;
+use crate::paths::Paths;
+
+pub struct Drasl {
+    base: String,
+    http: Client,
+    token: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct User {
+    pub uuid: String,
+    pub username: String,
+    pub is_admin: bool,
+    pub is_locked: bool,
+    #[serde(default)]
+    pub players: Vec<Player>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Player {
+    pub name: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Invite {
+    pub code: String,
+    pub url: String,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TokenResponse {
+    api_token: String,
+}
+
+impl Drasl {
+    pub fn new(cfg: &Config) -> Result<Self> {
+        Ok(Self {
+            base: format!("http://{}/drasl/api/v3", cfg.network.api),
+            http: crate::net::client()?,
+            token: None,
+        })
+    }
+
+    /// With the admin token from /etc/blop/admin.token.
+    pub fn admin(cfg: &Config, paths: &Paths) -> Result<Self> {
+        let token = std::fs::read_to_string(paths.admin_token()).context(
+            "brak tokenu admina (/etc/blop/admin.token) — zaloguj się: blopctl admin login",
+        )?;
+        let mut d = Self::new(cfg)?;
+        d.token = Some(token.trim().to_string());
+        Ok(d)
+    }
+
+    fn req(&self, r: RequestBuilder) -> RequestBuilder {
+        match &self.token {
+            Some(t) => r.bearer_auth(t),
+            None => r,
+        }
+    }
+
+    fn check(resp: Response) -> Result<Response> {
+        let status = resp.status();
+        if status.is_success() {
+            return Ok(resp);
+        }
+        let body = resp.text().unwrap_or_default();
+        let msg = serde_json::from_str::<serde_json::Value>(&body)
+            .ok()
+            .and_then(|v| {
+                v.get("message")
+                    .and_then(|m| m.as_str())
+                    .map(str::to_string)
+            })
+            .unwrap_or(body);
+        if status.as_u16() == 401 || status.as_u16() == 403 {
+            bail!(
+                "Drasl odrzucił token admina ({status}: {msg}) — zaloguj się ponownie: blopctl admin login"
+            );
+        }
+        bail!("Drasl: {status} {msg}");
+    }
+
+    /// Wait until Drasl's API answers (after `up`).
+    pub fn wait_ready(&self, timeout: Duration) -> Result<()> {
+        let until = Instant::now() + timeout;
+        loop {
+            if self
+                .http
+                .get(format!("{}/swagger.json", self.base))
+                .send()
+                .is_ok_and(|r| r.status().is_success())
+            {
+                return Ok(());
+            }
+            if Instant::now() > until {
+                bail!("Drasl nie odpowiada na {} (blopctl logs drasl)", self.base);
+            }
+            std::thread::sleep(Duration::from_millis(700));
+        }
+    }
+
+    /// Register an account with an invite code and get its API token (first admin: code from Drasl's first-start log).
+    pub fn register(&self, username: &str, password: &str, invite: &str) -> Result<String> {
+        let body = json!({ "username": username, "password": password, "inviteCode": invite, "requestApiToken": true });
+        let r = Self::check(
+            self.http
+                .post(format!("{}/users", self.base))
+                .json(&body)
+                .send()?,
+        )?;
+        Ok(r.json::<TokenResponse>()?.api_token)
+    }
+
+    pub fn login(&self, username: &str, password: &str) -> Result<String> {
+        let body = json!({ "username": username, "password": password });
+        let r = Self::check(
+            self.http
+                .post(format!("{}/login", self.base))
+                .json(&body)
+                .send()?,
+        )?;
+        Ok(r.json::<TokenResponse>()?.api_token)
+    }
+
+    pub fn users(&self) -> Result<Vec<User>> {
+        Ok(Self::check(
+            self.req(self.http.get(format!("{}/users", self.base)))
+                .send()?,
+        )?
+        .json()?)
+    }
+
+    pub fn user_by_name(&self, name: &str) -> Result<User> {
+        let lower = name.to_lowercase();
+        self.users()?
+            .into_iter()
+            .find(|u| {
+                u.username.to_lowercase() == lower
+                    || u.players.iter().any(|p| p.name.to_lowercase() == lower)
+            })
+            .with_context(|| format!("nie ma konta ani gracza \"{name}\" (blopctl user list)"))
+    }
+
+    pub fn update_user(&self, uuid: &str, patch: serde_json::Value) -> Result<()> {
+        Self::check(
+            self.req(self.http.patch(format!("{}/users/{uuid}", self.base)))
+                .json(&patch)
+                .send()?,
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_user(&self, uuid: &str) -> Result<()> {
+        Self::check(
+            self.req(self.http.delete(format!("{}/users/{uuid}", self.base)))
+                .send()?,
+        )?;
+        Ok(())
+    }
+
+    pub fn invites(&self) -> Result<Vec<Invite>> {
+        Ok(Self::check(
+            self.req(self.http.get(format!("{}/invites", self.base)))
+                .send()?,
+        )?
+        .json()?)
+    }
+
+    pub fn create_invite(&self) -> Result<Invite> {
+        Ok(Self::check(
+            self.req(self.http.post(format!("{}/invites", self.base)))
+                .send()?,
+        )?
+        .json()?)
+    }
+
+    pub fn delete_invite(&self, code: &str) -> Result<()> {
+        if !code
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
+            bail!("nieprawidłowy kod zaproszenia");
+        }
+        Self::check(
+            self.req(self.http.delete(format!("{}/invites/{code}", self.base)))
+                .send()?,
+        )?;
+        Ok(())
+    }
+}
+
+/// The one-time code Drasl prints on its first start when it has no users:
+/// "No users found! Here's an invite URL: https://auth.<domain>/web/registration?invite=<code>".
+pub fn first_start_invite(log: &str) -> Option<String> {
+    log.lines()
+        .filter(|l| l.contains("No users found"))
+        .filter_map(|l| l.split("invite=").nth(1))
+        .map(|c| {
+            c.chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric())
+                .collect::<String>()
+        })
+        .rfind(|c| !c.is_empty())
+}
+
+pub fn save_token(paths: &Paths, token: &str) -> Result<()> {
+    fsx::write_file(&paths.admin_token(), format!("{token}\n").as_bytes(), 0o600)
+}
+
+/// Invite link that opens the launcher's registration with the code filled in (F-18).
+pub fn launcher_link(code: &str) -> String {
+    format!("blop://invite/{code}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_first_start_code() {
+        let log = "2026/12/12 16:55:01 Listening\n2026/12/12 16:55:01 No users found! Here's an invite URL: https://auth.x.pl/web/registration?invite=T5ZTTNJulIM\n";
+        assert_eq!(first_start_invite(log).as_deref(), Some("T5ZTTNJulIM"));
+        assert_eq!(first_start_invite("nothing"), None);
+    }
+}

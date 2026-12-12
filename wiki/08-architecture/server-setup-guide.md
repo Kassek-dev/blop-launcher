@@ -16,6 +16,11 @@ sources: [https://docs.docker.com/engine/install/ubuntu/, https://caddyserver.co
 > Każdy krok ma polecenia do skopiowania i ścieżki plików. Na końcu: [lista danych do przekazania](#co-przekazać-po-zakończeniu)
 > potrzebnych do pierwszego wydania launchera. Skrót tej samej procedury i tło (dev a produkcja): [deployment](deployment.md).
 
+> **Od wersji 0.2.0** serwer instaluje się jedną komendą i obsługuje programem `blopctl` ([blopctl](blopctl.md), ADR-0011):
+> `curl -fsSL https://github.com/Kassek-dev/blop-launcher/releases/latest/download/install.sh | sudo sh`.
+> Ta strona opisuje dotychczasowy sposób (`git clone` + `prod.sh`), którym działa obecna instalacja `bloppo.pl` —
+> przy przeprowadzce: `./prod.sh backup` na starym serwerze → `sudo blopctl setup --restore <kopia>` na nowym.
+
 ## Kontekst
 
 Właściciel stawia serwer na VM w domu (Proxmox) dostępnej z internetu przez WireGuard ([ADR-0007](../01-project/decisions/ADR-0007.md)).

@@ -5,6 +5,7 @@
 
 pub mod authlib;
 pub mod skin;
+#[cfg(feature = "client")]
 pub mod store;
 
 use std::hash::{BuildHasher, Hasher};

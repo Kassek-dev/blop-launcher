@@ -4,6 +4,30 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-12 · Etap 9 — `blopctl` (0.2.0): instalator i program zarządzania serwerem
+- Decyzja właściciela: **jedna wersja** dla launchera i serwera (ADR-0011 pkt 16, tag `vX.Y.Z`).
+- Spike API Drasla 4.0.2 (czysty kontener): pierwsze konto admina przez `POST /drasl/api/v3/users` z kodem z logu pierwszego startu
+  + `requestApiToken` → token admina; dostępne `users`, `invites`, `PATCH /users/:uuid` (hasło, `isLocked`), `DELETE`.
+- Nowy crate **`server/blopctl`** (Rust, osobny `Cargo.lock`): kreator `setup` (pytania albo flagi, wykrywanie zajętych 80/443 →
+  tryb proxy z gotową konfiguracją, instalacja Dockera, konto admina przez API, klucz katalogu, `doctor` na końcu), `status`, `doctor`
+  (kontenery, DNS + Cloudflare, lokalny port w trybie proxy, HTTPS, podpis katalogu, dysk, kopie, token, nowa wersja),
+  `start/stop/restart/logs`, `invite`, `user` (ban/unban/hasło/usuń, admin chroniony), `admin login`, `pack`/`announce`/`reports`
+  (przez obecne obrazy), `backup` (+ rsync/rclone, timer systemd) / `restore` (też kopie z `prod.sh`), `config show|get|set|apply`,
+  `update` (lista zmian, kopia, podpisana binarka, automatyczny powrót) / `--rollback`, `uninstall [--purge]`, podpowiadanie i man.
+  Konfiguracja `/etc/blop/blop.toml`, dane `/var/lib/blop` (nazwy jak `server/data/`), generowany `compose.yaml` z tym samym
+  Caddyfile i szablonem Drasla co dev-stack (test pilnuje zgodności obrazów). `BLOP_ROOT`/`BLOP_PROJECT` — próby bez roota.
+- `server/install.sh` (pobranie, suma, podpis przez `blopctl self-verify`, kreator z `/dev/tty`), `tools/release_sign.mjs`
+  (klucz i podpis Ed25519 `SHA256SUMS`), `release.yml`: joby `blopctl` (musl x86_64 + natywny aarch64), `images` (GHCR multi-arch),
+  `server-assets`; `ci.yml`: job `blopctl` z pełnym testem instalacji jako root z systemd; `bump_version.py` obejmuje `blopctl`.
+- `blop-core`: feature `client` (domyślny) dla `keyring`/`auth::store` — `blopctl` bez D-Bus; `#[allow(deprecated)]` dla `ring` w nowszym rustls.
+- Sprawdzone lokalnie (piaskownica obok dev-stacku): setup od zera, zaproszenia, konta, paczki/ogłoszenia, kopia, przywrócenie kopii
+  z `prod.sh`, przeprowadzka `uninstall --purge` → `setup --restore`, `install.sh` z podpisem (i odrzucenie podrobionego), statyczna binarka
+  (4,4 MB). Naprawione po drodze: zawieszanie `docker compose` na odziedziczonym stdin, puste foldery „odkładane” przy przywracaniu,
+  rozpoznanie `static-pie` w wydaniu.
+- Dokumentacja: [blopctl](wiki/08-architecture/blopctl.md) (stan implementacji), ci-release (sekrety `BLOPCTL_*`), ADR-0011, notki
+  w deployment/server-setup-guide, `server/README.md`.
+- 🧑 Przed wydaniem 0.2.0: klucz wydań serwera; po wydaniu: pakiety GHCR publiczne.
+
 ## 2026-12-12 · Wydanie 0.1.2 + projekt `blopctl` (start 0.2.0)
 - **0.1.2 opublikowane**: ogłoszenia (F-34), stan „pobieranie w tle” w UI aktualizacji, rejestracja `blop://` w AppImage.
   Wydanie zbudowane w CI (Windows NSIS, AppImage, .deb), `latest.json` = 0.1.2.

@@ -24,6 +24,8 @@ impl Http {
     /// `extra_ca_pem`: additional trusted root (dev: Caddy's local CA, see server/README).
     pub fn new(extra_ca_pem: Option<&[u8]>) -> Result<Self> {
         CRYPTO.call_once(|| {
+            // ring keeps the build free of C toolchains (aws-lc); newer rustls marks it deprecated (no post-quantum KX).
+            #[allow(deprecated)]
             let _ = rustls::crypto::ring::default_provider().install_default();
         });
         let mut builder = reqwest::Client::builder()

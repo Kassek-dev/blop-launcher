@@ -6,6 +6,11 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[features]
+# Launcher-only parts (OS keyring for the session token). blopctl builds with default-features = false.
+default = ["client"]
+client = ["dep:keyring"]
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
@@ -25,7 +30,7 @@ tracing = "0.1"
 flate2 = "1"
 tar = "0.4"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
-keyring = { version = "3", default-features = false, features = ["windows-native", "async-secret-service", "tokio", "crypto-rust"] }
+keyring = { version = "3", default-features = false, features = ["windows-native", "async-secret-service", "tokio", "crypto-rust"], optional = true }
 
 [dev-dependencies]
 tempfile = "3.27.0"
