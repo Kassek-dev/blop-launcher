@@ -4,6 +4,11 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Wydanie 0.5.0
+- `bump_version.py 0.5.0`, tag `v0.5.0`: Forge, ikony-przedmioty, peleryny + galerie skinów/peleryn, natywne
+  `blopctl pack`/`announce`, skrypt instalacyjny dla Linuksa, opisy w pomocy `blopctl`. Wiki GitHuba publikowana razem z wydaniem
+  (właściciel utworzył pierwszą stronę).
+
 ## 2026-12-13 · README od nowa + wiki na GitHubie
 - README: funkcje, instalacja launchera (Windows, skrypt Linux, AppImage/.deb), instalacja serwera (`install.sh`,
   kreator, pierwsza paczka, serwer gry, zaproszenie), uwaga o własnym buildzie launchera, rozwój, linki do wiki.
