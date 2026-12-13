@@ -4,6 +4,16 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Wydanie 0.4.1 + zamknięcie sesji
+- `bump_version.py 0.4.1`, tag `v0.4.1` (F-36 powiadomienia, „Zaproś” bez zasobnika); `release.yml` zielone, sprawdzone `SHA256SUMS` + podpis, `install.sh`, `latest.json`, obrazy GHCR 0.4.1; opublikowane jako „latest”. Serwer bez zmian.
+- Stan na koniec sesji: produkcja `bloppo.pl` na `blopctl` (hub 0.4.0, serwer gry `initial-pack` z `auto_connect`),
+  launcher 0.4.1. `deployment.md` — adnotacja o przeprowadzce i planie awaryjnym; `TODO.md` „Teraz” przepisane pod
+  następną sesję (zadania właściciela: kopia poza VPS, kopia `~/.tauri`, test na dwóch kontach, testy ręczne 0.3.0;
+  następna funkcja: lokalne paczki F-30…F-33/F-37 od pętli pytań).
+- Lekcje z przeprowadzki: placeholder w komendzie (`blop-XXXX`) wkleja się dosłownie — w instrukcjach dawać polecenie
+  wyliczające ścieżkę; ręczna edycja `pack.toml` potrafi zdublować `[server]` (pack-builder zgłasza błąd TOML, nic nie
+  publikuje).
+
 ## 2026-12-13 · F-36 powiadomienia + „Zaproś” bez zasobnika (ADR-0013)
 - Nowy moduł `src-tauri/src/notify.rs`: powiadomienia systemowe tylko przy schowanym/zminimalizowanym oknie (w widoku
   launcher pokazuje to samo: pasek zaproszenia, plakietki, ogłoszenia na Start). Każda rzecz raz na uruchomienie;

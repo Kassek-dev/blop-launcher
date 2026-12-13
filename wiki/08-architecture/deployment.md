@@ -18,8 +18,10 @@ sources: [https://docs.docker.com/engine/install/debian/, https://caddyserver.co
 
 > **Od wersji 0.2.0** serwer instaluje się jedną komendą i obsługuje programem `blopctl` ([blopctl](blopctl.md), ADR-0011):
 > `curl -fsSL https://github.com/Kassek-dev/blop-launcher/releases/latest/download/install.sh | sudo sh`.
-> Ta strona opisuje dotychczasowy sposób (`git clone` + `prod.sh`), którym działa obecna instalacja `bloppo.pl` —
-> przy przeprowadzce: `./prod.sh backup` na starym serwerze → `sudo blopctl setup --restore <kopia>` na nowym.
+> Ta strona opisuje dotychczasowy sposób (`git clone` + `prod.sh`). **`bloppo.pl` działa już na `blopctl`** (przeprowadzka
+> 2026-12-13: `./prod.sh down` + `./prod.sh backup` → `sudo blopctl setup --restore <kopia> --role both` na tej samej maszynie;
+> tryb proxy z kopii, konfiguracja systemowego Caddy bez zmian; stary `~/blop-launcher` jako plan awaryjny:
+> `sudo blopctl stop` → `./prod.sh up`).
 
 ## Kontekst
 
