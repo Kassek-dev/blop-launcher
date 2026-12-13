@@ -34,6 +34,7 @@ pub enum PackCmd {
     List,
     /// Nowa paczka: folder ze wzorem pack.toml
     Init {
+        /// Id paczki (nazwa folderu w packs-src)
         id: String,
         /// Wersja Minecrafta
         #[arg(long, default_value = "1.21.4")]
@@ -44,10 +45,12 @@ pub enum PackCmd {
     },
     /// Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo direct:files/<nazwa>.jar
     Add {
+        /// Id paczki (nazwa folderu w packs-src)
         id: String,
+        /// modrinth:<slug>[@wersja], <slug> albo direct:files/<plik>
         #[arg(value_name = "MOD")]
         reference: String,
-        /// Gracz może go wyłączyć (F-10)
+        /// Gracz może go wyłączyć w ustawieniach paczki
         #[arg(long)]
         optional: bool,
         /// Z --optional: domyślnie wyłączony
@@ -74,15 +77,24 @@ pub enum PackCmd {
     },
     /// Usuń mod po kluczu (np. sodium, modrinth:sodium, direct:files/x.jar)
     Remove {
+        /// Id paczki (nazwa folderu w packs-src)
         id: String,
+        /// Klucz moda, np. sodium, modrinth:sodium, direct:files/x.jar
         #[arg(value_name = "MOD")]
         reference: String,
     },
     /// Adres serwera gry pokazywany w launcherze (host albo host:port); publikacja: release
-    SetServer { id: String, address: String },
+    SetServer {
+        /// Id paczki
+        id: String,
+        /// host albo host:port
+        address: String,
+    },
     /// Odśwież wersje modów w pack.lock.json (wszystkie, gdy nie podano); publikacja: release
     Update {
+        /// Id paczki (nazwa folderu w packs-src)
         id: String,
+        /// Klucze modów do odświeżenia (puste = wszystkie)
         mods: Vec<String>,
         #[arg(long)]
         allow_beta: bool,
@@ -90,6 +102,7 @@ pub enum PackCmd {
     /// Wydaj paczkę: nowa wersja, manifest, changelog, podpisany katalog
     #[command(group(ArgGroup::new("bump").args(["major", "minor", "patch"])))]
     Release {
+        /// Id paczki (nazwa folderu w packs-src)
         id: String,
         #[arg(long)]
         major: bool,
@@ -142,6 +155,7 @@ pub enum PackCmd {
 pub enum AnnounceCmd {
     /// Opublikuj ogłoszenie teraz (ponownie podpisuje katalog)
     Add {
+        /// Treść po polsku
         text: String,
         /// Tekst angielski (inaczej gracze widzą polski)
         #[arg(long)]
@@ -165,7 +179,10 @@ pub enum AnnounceCmd {
     /// Aktualne ogłoszenia
     List,
     /// Zdejmij ogłoszenie teraz (ponownie podpisuje katalog)
-    Remove { id: String },
+    Remove {
+        /// Id ogłoszenia z `announce list`
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone)]

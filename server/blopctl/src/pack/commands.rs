@@ -93,11 +93,8 @@ pub fn add(
     log: &dyn Fn(&str),
 ) -> Result<Vec<String>> {
     let mut pack = Pack::load(&env.src, id, schemas)?;
-    let Some((src_raw, rest)) = reference.split_once(':') else {
-        bail!(
-            "oczekiwano modrinth:<slug>[@wersja] albo direct:<files/nazwa.jar>, jest \"{reference}\""
-        );
-    };
+    // A bare slug means Modrinth, as in `pack remove`.
+    let (src_raw, rest) = reference.split_once(':').unwrap_or(("modrinth", reference));
     let (target, pinned) = match rest.split_once('@') {
         Some((t, v)) => (t, Some(v.to_string())),
         None => (rest, None),

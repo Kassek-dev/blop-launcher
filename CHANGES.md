@@ -4,6 +4,18 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · README od nowa + wiki na GitHubie
+- README: funkcje, instalacja launchera (Windows, skrypt Linux, AppImage/.deb), instalacja serwera (`install.sh`,
+  kreator, pierwsza paczka, serwer gry, zaproszenie), uwaga o własnym buildzie launchera, rozwój, linki do wiki.
+- Wiki GitHuba: źródło w `docs/github-wiki/` (Home, Instalacja launchera, Pierwsze kroki, Instalacja serwera, Paczki
+  modów, Serwer gry, Gracze i ogłoszenia, Kopie i aktualizacje, Rozwiązywanie problemów, Rozwój projektu, pasek boczny).
+  `Komendy-blopctl.md` generowana z `blopctl --help` (`tools/gh_wiki.py gen`, stała szerokość 100; CI `--check`
+  w jobie `blopctl`); `tools/gh_wiki.py publish` wypycha strony do `blop-launcher.wiki.git`.
+- `blopctl`: opisy wszystkich argumentów w pomocy (wcześniej gołe `<PACK>`, `<NAME>`, `-y`…), bez wewnętrznych
+  odnośników (F-10, ADR-0012); `pack add <slug>` bez prefiksu = Modrinth (jak w `pack remove`).
+- CLAUDE.md: `docs/github-wiki/`, `tools/gh_wiki.py` i obowiązek aktualizacji wiki przy zmianach komend.
+- Otwarte: repozytorium wiki powstaje dopiero po zapisaniu pierwszej strony w przeglądarce (właściciel) — potem `publish`.
+
 ## 2026-12-13 · 0.5.0 skrypt instalacyjny dla Linuksa zamiast AUR
 - Decyzja właściciela: bez AUR; instalacja „jak Discord/Steam” — wybrany skrypt (opcje: skrypt, własne repo APT/DNF,
   Flatpak). Zapis w ADR-0008 („Zmiana 2026-12-13”), self-update, ci-release, mvp, README (sekcja Instalacja).

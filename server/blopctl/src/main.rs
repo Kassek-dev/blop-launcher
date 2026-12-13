@@ -61,7 +61,10 @@ enum GalleryCmd {
     /// Zawartość galerii
     List,
     /// Usuwa z galerii (gracze, którzy go używają, zachowują go)
-    Remove { id: String },
+    Remove {
+        /// Identyfikator z listy (cape list / skin list)
+        id: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -119,11 +122,15 @@ enum Cmd {
     Game(GameCmd),
     /// Zgłoszenia awarii z launcherów (ostatnie N)
     Reports {
+        /// Ile ostatnich zgłoszeń
         #[arg(default_value_t = 20)]
         count: u32,
     },
     /// Szczegóły zgłoszenia awarii
-    Report { code: String },
+    Report {
+        /// Kod zgłoszenia z launchera
+        code: String,
+    },
     /// Zrób kopię zapasową teraz (albo: backup list)
     Backup {
         #[command(subcommand)]
@@ -134,7 +141,9 @@ enum Cmd {
     },
     /// Przywróć dane z kopii zapasowej
     Restore {
+        /// Plik kopii (.tar.gz)
         file: PathBuf,
+        /// Bez pytania o potwierdzenie
         #[arg(short, long)]
         yes: bool,
     },
@@ -152,6 +161,7 @@ enum Cmd {
         /// Wróć do wersji sprzed ostatniej aktualizacji
         #[arg(long)]
         rollback: bool,
+        /// Bez pytania o potwierdzenie
         #[arg(short, long)]
         yes: bool,
     },
@@ -160,17 +170,26 @@ enum Cmd {
         /// Usuń też dane i kopie zapasowe
         #[arg(long)]
         purge: bool,
+        /// Bez pytania o potwierdzenie
         #[arg(short, long)]
         yes: bool,
     },
     /// Podpowiadanie komend dla powłoki (bash, zsh, fish)
-    Completions { shell: clap_complete::Shell },
+    Completions {
+        /// Powłoka: bash, zsh, fish
+        shell: clap_complete::Shell,
+    },
     /// Strona podręcznika (man) na standardowe wyjście
     #[command(hide = true)]
     Man,
     /// Sprawdź tę binarkę z podpisanym SHA256SUMS (używa install.sh)
     #[command(hide = true)]
-    SelfVerify { sums: PathBuf, sig: PathBuf },
+    SelfVerify {
+        /// Plik SHA256SUMS
+        sums: PathBuf,
+        /// Plik SHA256SUMS.sig
+        sig: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -184,7 +203,10 @@ enum InviteCmd {
     /// Niewykorzystane zaproszenia
     List,
     /// Unieważnij zaproszenie
-    Revoke { code: String },
+    Revoke {
+        /// Kod zaproszenia
+        code: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -192,18 +214,28 @@ enum UserCmd {
     /// Wszystkie konta
     List,
     /// Zablokuj konto (nie zaloguje się)
-    Ban { name: String },
+    Ban {
+        /// Nick gracza
+        name: String,
+    },
     /// Odblokuj konto
-    Unban { name: String },
+    Unban {
+        /// Nick gracza
+        name: String,
+    },
     /// Ustaw nowe hasło
     Password {
+        /// Nick gracza
         name: String,
+        /// Hasło z pliku (bez pytania)
         #[arg(long, value_name = "PLIK")]
         password_file: Option<PathBuf>,
     },
     /// Usuń konto razem z graczem (nieodwracalne)
     Delete {
+        /// Nick gracza
         name: String,
+        /// Bez pytania o potwierdzenie
         #[arg(short, long)]
         yes: bool,
     },
@@ -213,6 +245,7 @@ enum UserCmd {
 enum AdminCmd {
     /// Zaloguj blopctl na konto admina (nowy token API)
     Login {
+        /// Hasło z pliku (bez pytania)
         #[arg(long, value_name = "PLIK")]
         password_file: Option<PathBuf>,
     },
@@ -222,6 +255,7 @@ enum AdminCmd {
 enum GameCmd {
     /// Nowy serwer gry dla wydanej paczki: instaluje mody i uruchamia
     Add {
+        /// Id paczki
         pack: String,
         /// Port gry (domyślnie pierwszy wolny od 25565)
         #[arg(long)]
@@ -235,17 +269,25 @@ enum GameCmd {
         /// Akceptuję EULA Minecrafta: https://aka.ms/MinecraftEULA
         #[arg(long)]
         accept_eula: bool,
+        /// Bez pytania o potwierdzenie
         #[arg(short, long)]
         yes: bool,
     },
     /// Serwery gry na tej maszynie
     List,
     /// Stan: wersja paczki, gracze, TPS, RAM, rozmiar świata, kopie
-    Status { pack: Option<String> },
+    Status {
+        /// Id paczki
+        pack: Option<String>,
+    },
     /// Uruchom serwer (także po nieudanej aktualizacji, gdy już naprawione)
-    Start { pack: String },
+    Start {
+        /// Id paczki
+        pack: String,
+    },
     /// Zatrzymaj serwer (gdy ktoś gra — odliczanie 5 min na czacie)
     Stop {
+        /// Id paczki
         pack: String,
         /// Bez odliczania
         #[arg(long)]
@@ -253,43 +295,76 @@ enum GameCmd {
     },
     /// Uruchom ponownie (gdy ktoś gra — odliczanie)
     Restart {
+        /// Id paczki
         pack: String,
+        /// Bez odliczania
         #[arg(long)]
         now: bool,
     },
     /// Logi serwera gry
     Logs {
+        /// Id paczki
         pack: String,
+        /// Śledź na bieżąco
         #[arg(short, long)]
         follow: bool,
+        /// Ile ostatnich linii
         #[arg(short = 'n', long, default_value_t = 100)]
         lines: u32,
     },
     /// Konsola serwera (komendy na żywo, RCON); wyjście: Ctrl+D
-    Console { pack: String },
+    Console {
+        /// Id paczki
+        pack: String,
+    },
     /// Komunikat na czacie
     Say {
+        /// Id paczki
         pack: String,
+        /// Treść
         #[arg(required = true, trailing_var_arg = true)]
         text: Vec<String>,
     },
     /// Nadaj uprawnienia operatora (admin Blop ma je zawsze)
-    Op { pack: String, name: String },
+    Op {
+        /// Id paczki
+        pack: String,
+        /// Nick gracza
+        name: String,
+    },
     /// Odbierz uprawnienia operatora
-    Deop { pack: String, name: String },
+    Deop {
+        /// Id paczki
+        pack: String,
+        /// Nick gracza
+        name: String,
+    },
     /// Whitelista: on = wchodzą tylko dopuszczeni (game allow) i operatorzy
     Whitelist {
+        /// Id paczki
         pack: String,
         #[arg(value_parser = ["on", "off"])]
         state: String,
     },
     /// Dopuść gracza (whitelista)
-    Allow { pack: String, name: String },
+    Allow {
+        /// Id paczki
+        pack: String,
+        /// Nick gracza
+        name: String,
+    },
     /// Usuń gracza z whitelisty
-    Deny { pack: String, name: String },
+    Deny {
+        /// Id paczki
+        pack: String,
+        /// Nick gracza
+        name: String,
+    },
     /// Ustawienia: bez klucza — lista; z wartością — zmiana i restart (np. difficulty hard, memory 8G, motd "…")
     Config {
+        /// Id paczki
         pack: String,
+        /// Ustawienie, np. difficulty, memory, motd (bez — lista)
         key: Option<String>,
         /// Pusta wartość ("") usuwa ustawienie gry
         value: Option<String>,
@@ -301,6 +376,7 @@ enum GameCmd {
     Update {
         /// Paczka (domyślnie wszystkie serwery)
         pack: Option<String>,
+        /// Bez odliczania
         #[arg(long)]
         now: bool,
         /// Zainstaluj ponownie, także wersję oznaczoną jako nieudana
@@ -321,26 +397,40 @@ enum GameCmd {
     },
     /// Kopia świata teraz (albo --list)
     Backup {
+        /// Id paczki
         pack: String,
         #[arg(long)]
         list: bool,
     },
     /// Przywróć świat z kopii (domyślnie najnowszej)
     Restore {
+        /// Id paczki
         pack: String,
+        /// Plik kopii (.tar.gz)
         file: Option<PathBuf>,
+        /// Bez pytania o potwierdzenie
         #[arg(short, long)]
         yes: bool,
     },
     /// Wygeneruj teren w promieniu N bloków od spawnu (mod Chunky w paczce: pack add <id> modrinth:chunky --server-only)
-    Pregen { pack: String, radius: u32 },
-    /// Token raportów do huba: na maszynie z usługami pokaż, na maszynie tylko z grą ustaw (ADR-0012)
-    Token { value: Option<String> },
+    Pregen {
+        /// Id paczki
+        pack: String,
+        /// Promień w blokach od spawnu
+        radius: u32,
+    },
+    /// Token raportów do huba: na maszynie z usługami pokaż, na maszynie tylko z grą ustaw
+    Token {
+        /// Token z maszyny z usługami (tylko na maszynie z samą grą)
+        value: Option<String>,
+    },
     /// Usuń serwer gry (świat zostaje, chyba że --purge)
     Remove {
+        /// Id paczki
         pack: String,
         #[arg(long)]
         purge: bool,
+        /// Bez pytania o potwierdzenie
         #[arg(short, long)]
         yes: bool,
     },
@@ -357,9 +447,17 @@ enum ConfigCmd {
     /// Pokaż konfigurację
     Show,
     /// Odczytaj jedno ustawienie
-    Get { key: String },
+    Get {
+        /// Klucz, np. domain, backup.keep (lista: config show)
+        key: String,
+    },
     /// Zmień ustawienie i zastosuj (np. backup.remote, backup.keep, backup.daily, network.mode, network.listen, updates.check, role)
-    Set { key: String, value: String },
+    Set {
+        /// Klucz, np. backup.remote, network.mode
+        key: String,
+        /// Nowa wartość
+        value: String,
+    },
     /// Wygeneruj pliki usług z blop.toml i zastosuj (po ręcznej edycji)
     Apply {
         /// Pobierz też obrazy

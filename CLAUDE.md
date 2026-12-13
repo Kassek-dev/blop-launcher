@@ -35,6 +35,8 @@ blop-launcher/        (lokalny folder: mcblop/)
 ├── app/               ← kod launchera: Tauri 2 + Svelte 5, crate `blop-core` (etap 9; struktura: wiki/08-architecture/app-structure.md)
 ├── server/            ← stack serwera: docker compose (Caddy, Drasl, blop-hub, dev: serwer MC); lokalnie `server/dev.sh up|seed|smoke|game|pack`, produkcja `server/blopctl/` (Rust: instalacja, paczki `blopctl pack`, serwer gry), dawny `server/prod.sh`, próba `server/rehearsal.sh` (ADR-0007, ADR-0011)
 ├── schemas/           ← JSON Schema kontraktów (catalog, manifest, podpis, instance, settings, pack.toml) + examples/ (ADR-0006)
+├── docs/github-wiki/  ← źródło wiki na GitHubie (dla graczy i adminów); Komendy-blopctl.md generowana
+├── tools/gh_wiki.py   ← wiki GitHuba: gen [--check] (pomoc blopctl → Komendy-blopctl.md) / publish
 ├── tools/wiki.py      ← narzędzie do wiki: check / index / new
 ├── tools/schemas.py   ← walidacja schematów i przykładów: check
 ├── tools/design_tokens.py ← generuje app/src/lib/design/tokens.css z wiki/05-design/design-tokens.json (--check w CI)
@@ -71,7 +73,9 @@ Aktualny stan i kolejne kroki: **zawsze w [TODO.md](TODO.md)**.
    - zaktualizuj `TODO.md` (odhacz, przesuń, dodaj nowe),
    - uruchom `python3 tools/wiki.py index && python3 tools/wiki.py check` — musi przejść bez błędów;
      przy zmianach w `schemas/` także `python3 tools/schemas.py check`; przy zmianach w kodzie — testy danego modułu
-     (`cargo test -p blop-core`, `npm test` w `app/` i `server/hub/`, `cargo test` w `server/blopctl/`).
+     (`cargo test -p blop-core`, `npm test` w `app/` i `server/hub/`, `cargo test` w `server/blopctl/`);
+     przy zmianach komend `blopctl` lub tego, jak gracz/admin coś robi — `python3 tools/gh_wiki.py gen` i strony w
+     `docs/github-wiki/` (po wydaniu: `python3 tools/gh_wiki.py publish`).
 4. **Decyzje** (technologia, format manifestu, zakres MVP itp.) zapisuj jako ADR w
    `wiki/01-project/decisions/` (szablon `wiki/_templates/adr.md`). Nie podejmuj decyzji należących do
    właściciela bez pytania — przedstaw opcje z rekomendacją.

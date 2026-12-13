@@ -34,7 +34,7 @@ jobs:
             app: ['app/**', 'wiki/05-design/design-tokens.json']
             server: ['server/**', 'schemas/**']
             installer: ['app/packaging/**']
-            blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/release_sign.mjs', 'schemas/**', '.github/workflows/ci.yml']
+            blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/release_sign.mjs', 'tools/gh_wiki.py', 'docs/github-wiki/**', 'schemas/**', '.github/workflows/ci.yml']
 
   installer:
     # Linux install script for players (ADR-0008): shellcheck + install/update/uninstall with a fake AppImage.
@@ -193,6 +193,8 @@ jobs:
           cargo fmt --check
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
+      # The GitHub wiki command reference is generated from `blopctl --help` (docs/github-wiki/).
+      - run: python3 tools/gh_wiki.py gen --check
       - name: Release files signed with a throwaway key
         run: |
           keys=$(node tools/release_sign.mjs keygen)
