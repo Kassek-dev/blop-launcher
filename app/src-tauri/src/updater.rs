@@ -1,5 +1,5 @@
 //! Launcher self-update (ADR-0008, self-update.md): check at start and every 6 h, download in the background, install on
-//! "Uruchom ponownie" or when the launcher closes. Only AppImage and NSIS update themselves; .deb / AUR / dev builds
+//! "Uruchom ponownie" or when the launcher closes. Only AppImage and NSIS update themselves; .deb / dev builds
 //! just learn about a new version. Artifacts are verified with the minisign key in `plugins.updater.pubkey`.
 
 use std::{sync::Mutex, time::Duration};
@@ -20,7 +20,7 @@ pub enum InstallKind {
     Dev,
     AppImage,
     Nsis,
-    /// .deb / AUR: the package manager updates it.
+    /// .deb: the package manager updates it.
     System,
 }
 

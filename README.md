@@ -4,7 +4,18 @@ Launcher do **Minecraft: Java Edition** dla grupy znajomych: instalujesz, loguje
 offline), wybierasz paczkę modów i grasz. Paczki są definiowane na serwerze właściciela, a mody pobierane z
 Modrinth / CurseForge. Launcher sam się aktualizuje z GitHub Releases.
 
-> 🚧 Etap 9 — wdrożenie (kamień M0: szkielet aplikacji, lokalny stack serwera, pack-builder). Gra jeszcze nie działa.
+## Instalacja
+
+- **Windows**: `Blop.Launcher_*_x64-setup.exe` z [najnowszego wydania](https://github.com/Kassek-dev/blop-launcher/releases/latest)
+  (SmartScreen: „Więcej informacji” → „Uruchom mimo to”).
+- **Linux** (każda dystrybucja, x86_64) — w terminalu:
+  ```bash
+  curl -fsSL https://github.com/Kassek-dev/blop-launcher/releases/latest/download/install-launcher.sh | bash
+  ```
+  Launcher pojawi się w menu aplikacji i będzie się sam aktualizował. Odinstalowanie: to samo polecenie z
+  `bash -s -- --uninstall` (dane gry zostają; `--uninstall --purge` usuwa też je).
+
+## Repozytorium
 
 - [app/](app/README.md) — launcher (Tauri 2 + Svelte 5 + Rust)
 - [server/](server/README.md) — stack serwera; lokalnie: `server/dev.sh up`

@@ -12,7 +12,7 @@ sources: []
 # CI/CD i wydania
 
 > **TL;DR:** GitHub Actions: `ci.yml` (testy i lint na każdy push/PR, filtr po ścieżkach) oraz `release.yml` (tag `v*` →
-> NSIS, AppImage, .deb, podpisy updatera, `latest.json`, szkic release → publikacja; potem AUR). Sekrety tylko w GitHub Secrets.
+> NSIS, AppImage, .deb, podpisy updatera, `latest.json`, szkic release → publikacja; skrypt instalacyjny dla Linuksa). Sekrety tylko w GitHub Secrets.
 
 ## Kontekst
 
@@ -46,7 +46,7 @@ połączone w jeden `app` (npm ci → svelte-check → vitest → vite build →
    `releases/latest/download/latest.json`, a GitHub nie traktuje pre-release jako „latest” — dlatego beta = zwykłe wydania `0.x`
    (pre-release tylko dla wersji, których gracze nie mają dostać). Klucz publiczny updatera trafia do buildu przez
    `--config src-tauri/tauri.release.json` (generowany w jobie ze zmiennej); w repo `pubkey` jest pusty → buildy lokalne bez auto-update.
-4. `aur` (po publikacji, M6): aktualizacja `PKGBUILD` `blop-launcher-bin` (wersja, sha256 `.deb`) i push do AUR (`AUR_SSH_PRIVATE_KEY`).
+4. ~~`aur`~~ — odrzucone 2026-12-13 (ADR-0008); job `server-assets` dołącza do wydania `install-launcher.sh` dla graczy na Linuksie.
 5. Serwer ([blopctl](blopctl.md)): job `blopctl` — statyczna binarka musl na `ubuntu-24.04` (x86_64) i `ubuntu-24.04-arm` (aarch64)
    z `BLOPCTL_RELEASE_PUBKEY` wkompilowanym; job `images` — `ghcr.io/kassek-dev/blop-hub` (amd64 + arm64; `blop-pack-builder` tylko do 0.4.x,
    tag = wersja bez `v`); job `server-assets` (po `build`, gdy szkic wydania już istnieje) — `SHA256SUMS` + `SHA256SUMS.sig`

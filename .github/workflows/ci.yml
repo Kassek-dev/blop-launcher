@@ -21,6 +21,7 @@ jobs:
       core: ${{ steps.f.outputs.core }}
       app: ${{ steps.f.outputs.app }}
       server: ${{ steps.f.outputs.server }}
+      installer: ${{ steps.f.outputs.installer }}
       blopctl: ${{ steps.f.outputs.blopctl }}
     steps:
       - uses: actions/checkout@v5
@@ -32,7 +33,19 @@ jobs:
             core: ['app/crates/**', 'app/Cargo.*', 'schemas/**']
             app: ['app/**', 'wiki/05-design/design-tokens.json']
             server: ['server/**', 'schemas/**']
+            installer: ['app/packaging/**']
             blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/release_sign.mjs', 'schemas/**', '.github/workflows/ci.yml']
+
+  installer:
+    # Linux install script for players (ADR-0008): shellcheck + install/update/uninstall with a fake AppImage.
+    needs: changes
+    if: needs.changes.outputs.installer == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get install -y -qq desktop-file-utils >/dev/null
+      - run: shellcheck -S warning app/packaging/*.sh
+      - run: app/packaging/test-install-launcher.sh
 
   docs:
     needs: changes

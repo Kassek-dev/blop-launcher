@@ -352,7 +352,7 @@ export type GameServerView_Serialize = {
 export type InstallKind = 
 /**  Debug build or no update key configured: no checks. */
 "dev" | "appimage" | "nsis" | 
-/**  .deb / AUR: the package manager updates it. */
+/**  .deb: the package manager updates it. */
 "system";
 
 /**  `blop://invite/<code>` opened (F-18): the UI goes to registration with the code filled in. */

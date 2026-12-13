@@ -1,5 +1,5 @@
 # Release (ci-release.md, ADR-0008, ADR-0011): one tag vX.Y.Z for the launcher and the server.
-# Launcher: NSIS, AppImage, .deb, updater signatures, latest.json. Server: blopctl (x86_64/aarch64, static musl),
+# Launcher: NSIS, AppImage, .deb, install-launcher.sh (Linux), updater signatures, latest.json. Server: blopctl (x86_64/aarch64, static musl),
 # SHA256SUMS + Ed25519 signature, install.sh, image ghcr.io/kassek-dev/blop-hub:X.Y.Z
 # (blop-pack-builder only up to 0.4.x: since 0.5.0 `blopctl pack` is native).
 # Everything lands in a draft GitHub release; publishing it (by hand) makes it "latest" for launchers and install.sh.
@@ -126,7 +126,8 @@ jobs:
             -
 
             Instalacja: Windows — `Blop.Launcher_*_x64-setup.exe` (SmartScreen: „Więcej informacji” → „Uruchom mimo to”);
-            Linux — `.AppImage` (aktualizuje się sam) albo `.deb`.
+            Linux — w terminalu: `curl -fsSL https://github.com/Kassek-dev/blop-launcher/releases/latest/download/install-launcher.sh | bash`
+            (skrót w menu, aktualizuje się sam); albo ręcznie `.AppImage` / `.deb`.
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
@@ -199,11 +200,13 @@ jobs:
         with: { ref: "${{ env.TAG }}" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { pattern: "blopctl-*", path: dist, merge-multiple: true }
-      - name: SHA256SUMS + signature, install.sh
+      - name: SHA256SUMS + signature, install.sh, install-launcher.sh
         env:
           BLOPCTL_SIGNING_KEY: ${{ secrets.BLOPCTL_SIGNING_KEY }}
         run: |
           cp server/install.sh dist/install.sh
+          # Players' Linux installer (not in SHA256SUMS: those are blopctl's files); stable URL via releases/latest/download.
+          cp app/packaging/install-launcher.sh dist/install-launcher.sh
           cd dist
           sha256sum blopctl-x86_64-linux blopctl-aarch64-linux install.sh > SHA256SUMS
           node ../tools/release_sign.mjs sign SHA256SUMS

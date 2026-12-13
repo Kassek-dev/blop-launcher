@@ -71,7 +71,7 @@ Szczegóły: [pack-builder](pack-builder.md).
 
 ### 5. Aktualizacja launchera
 CI → GitHub Release + `latest.json` (podpisy Tauri) → launcher (AppImage/NSIS) sprawdza przy starcie i co 6 h → pobiera w tle → pasek
-„Uruchom ponownie” (V-08). `.deb`/AUR → tylko informacja z linkiem. Szczegóły: [CI/CD](ci-release.md), [self-update](../04-launcher/self-update.md).
+„Uruchom ponownie” (V-08). `.deb` → tylko informacja z linkiem. Szczegóły: [CI/CD](ci-release.md), [self-update](../04-launcher/self-update.md).
 
 ### Źródła prawdy
 | Dane | Źródło | Kopia lokalna |

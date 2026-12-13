@@ -4,6 +4,20 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.5.0 skrypt instalacyjny dla Linuksa zamiast AUR
+- Decyzja właściciela: bez AUR; instalacja „jak Discord/Steam” — wybrany skrypt (opcje: skrypt, własne repo APT/DNF,
+  Flatpak). Zapis w ADR-0008 („Zmiana 2026-12-13”), self-update, ci-release, mvp, README (sekcja Instalacja).
+- `app/packaging/install-launcher.sh` (wydanie: `releases/latest/download/install-launcher.sh`, `curl … | bash`):
+  bez roota; AppImage z najnowszego wydania (API GitHuba, suma `digest` sprawdzana) → `~/.local/opt/blop-launcher/`,
+  podmiana przez `rename`; ikony z wnętrza AppImage; `blop-launcher.desktop` (Gry, `StartupWMClass`, `blop://`);
+  `~/.local/bin/blop-launcher`; bez FUSE — `APPIMAGE_EXTRACT_AND_RUN=1` i podpowiedź `fuse3`. `--uninstall` zostawia
+  dane, `--purge` usuwa je po wpisaniu „usuń” (z folderem przeniesionym przez F-40). `BLOP_APPIMAGE` = plik lokalny.
+- Sprawdzone lokalnie w podstawionym `HOME`: instalacja z prawdziwego wydania 0.4.1 (plik identyczny z wydaniem),
+  aktualizacja, odinstalowanie, odmowa `--purge` bez potwierdzenia, błędne repozytorium; `desktop-file-validate` OK.
+  Wydanie 0.4.1 ma statyczny runtime AppImage (wystarcza `fusermount`, bez `libfuse2`).
+- CI: job `installer` (shellcheck + `test-install-launcher.sh` z atrapą AppImage); `release.yml` dołącza skrypt
+  do wydania i podaje polecenie w opisie. Komentarze o AUR usunięte z updatera.
+
 ## 2026-12-13 · 0.5.0 dev-stack na `blopctl pack`, pack-builder (TS) usunięty
 - Decyzja właściciela: jedna implementacja narzędzia paczek. `tools/pack-builder/` usunięty razem z jobem CI
   i obrazem `blop-pack-builder` w wydaniach (stare wersje 0.2–0.4 mają swoje obrazy w GHCR).

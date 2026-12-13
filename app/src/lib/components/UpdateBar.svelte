@@ -1,4 +1,4 @@
-<!-- Launcher update strip on Start (mockup Start): downloading → info; ready → restart; .deb/AUR → link to the release. -->
+<!-- Launcher update strip on Start (mockup Start): downloading → info; ready → restart; .deb → link to the release. -->
 <script lang="ts">
   import { openUrl, updates } from "../api/client";
   import { t } from "../i18n";
