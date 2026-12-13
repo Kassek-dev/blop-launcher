@@ -98,7 +98,7 @@ na podstawie [manifestu paczki](modpack-manifest.md).
 
 - [x] Jakich loaderów używają planowane paczki właściciela? → **Fabric, Forge, NeoForge** (2026-12-11; [R-12](../01-project/requirements.md)). Quilt poza zakresem.
 - [x] Które wersje Forge? → **od 1.12.2 wzwyż** (2026-12-11). Zweryfikowane 2026-12-13: aktualne buildy 1.12.2 mają ten sam format instalatora co 1.13+ (bez processorów), więc wystarcza jedna ścieżka; launchwrapper + `minecraftArguments` obsługiwał już launcher.
-- [ ] Forge na Windows — zainstalowane i uruchomione tylko na Linuksie; kroki instalacji dodane do `spike-install.yml` (ręczny workflow, Windows + Linux).
+- [x] Forge na Windows → instalacja 1.12.2 / 1.16.5 / 1.20.1 przechodzi na runnerze Windows (`spike-install.yml`, 2026-12-13); start gry sprawdzony tylko na Linuksie.
 
 ## Powiązane
 

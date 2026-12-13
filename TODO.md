@@ -19,7 +19,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 5. [ ] **0.5.0** (plan właściciela 2026-12-13), w tej kolejności:
    - [x] F-41 ikony paczek (2026-12-13): generowany pikselowy blok „ruda” (`packIcon.ts`) + `blopctl pack icon|banner <paczka> <plik>|--remove`; stara zielona ikona pomijana;
    - [x] F-22 peleryny (2026-12-13, ADR-0014): hasło przy zmianie (API Drasla v3), własny PNG 64×32 + galeria `blopctl cape`; galeria skinów `blopctl skin`; gotowe 6+6 w `server/gallery/`; 🧑 test ręczny w launcherze, 🧑 wgranie galerii na serwer po wydaniu 0.5.0 (README);
-   - [x] loader **Forge** od 1.12.2 (2026-12-13): wspólny instalator z NeoForge (`loaders::forge`), natywne biblioteki LWJGL < 1.19, pack-builder `--loader forge`; sprawdzone 1.12.2 / 1.16.5 / 1.20.1 do menu na Linuksie; [ ] `gh workflow run spike-install.yml` (Windows);
+   - [x] loader **Forge** od 1.12.2 (2026-12-13): wspólny instalator z NeoForge (`loaders::forge`), natywne biblioteki LWJGL < 1.19, pack-builder `--loader forge`; sprawdzone 1.12.2 / 1.16.5 / 1.20.1 do menu na Linuksie, instalacja na Windows (`spike-install`, run 49107863904); 🧑 test paczki Forge w launcherze;
    - [ ] pakiet **AUR** `blop-launcher-bin` (z `.deb` z GitHub Releases, ADR-0008) — 🧑 konto AUR + klucz SSH;
    - [ ] `blopctl pack`/`announce` natywnie w Rust (bez obrazu pack-buildera).
 6. [ ] Potem (rekomendacja): **lokalne paczki gracza** F-30…F-33, F-37 — zacząć od `/discovery-loop features`
