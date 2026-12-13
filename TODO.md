@@ -23,8 +23,12 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    - [x] loader **Forge** od 1.12.2 (2026-12-13): wspólny instalator z NeoForge (`loaders::forge`), natywne biblioteki LWJGL < 1.19, pack-builder `--loader forge`; sprawdzone 1.12.2 / 1.16.5 / 1.20.1 do menu na Linuksie, instalacja na Windows (`spike-install`, run 49107863904); 🧑 test paczki Forge w launcherze;
    - [x] ~~pakiet AUR~~ → odrzucony przez właściciela; zamiast niego **skrypt `install-launcher.sh`** (2026-12-13, ADR-0008): AppImage + skrót w menu + ikony, aktualizuje się sam; test w CI (job `installer`);
    - [x] `blopctl pack`/`announce` natywnie w Rust (2026-12-13): `server/blopctl/src/pack/`, jako uid 1000, zgodność z TS sprawdzona w obie strony; wersja TS usunięta, dev-stack przez `./dev.sh pack` (decyzja właściciela);
-6. [ ] Potem (rekomendacja): **lokalne paczki gracza** F-30…F-33, F-37 — zacząć od `/discovery-loop features`
-   (tworzenie od zera, import `.mrpack`, łączenie z serwerem Blop, wygląd obok paczek z serwera), potem architektura (ADR-0010) + makieta V-12.
+6. [~] **0.6.0 lokalne paczki gracza** — ustalenia ✅ (pętla 2026-12-13, ADR-0010 pkt 9–19): F-30 (Fabric/NeoForge/Forge/vanilla,
+   mody + resourcepacki + shadery z Modrinth, singiel + dowolny serwer, aktualizacje ręczne, wersja stała), F-33 (kopia, światy
+   opcjonalnie), F-32 („własna”), F-42 Duplikuj, F-43 wyłączanie modów, F-44 nazwa/ikona; F-31, F-37 → 0.7.0. Dalej:
+   - [ ] makieta V-12 (kreator, zakładka Mody z panelem „+ Dodaj zawartość”, pasek boczny) → artefakt + kopia w `wiki/05-design/mockups/`;
+   - [ ] architektura: zapis paczki lokalnej (`instances/` + plik paczki), klient Modrinth w `blop-core` (wyszukiwanie, zależności), obecność w hubie, zgłoszenia awarii;
+   - [ ] implementacja.
 7. [x] Przegląd PR-ów Dependabota (2026-12-13): #1–#5 do scalenia przez właściciela; #4 (tauri-action 1.0) poprawiony (`uploadUpdaterJson`) i zaktualizowany z `main`; 🧑 scalić, potem próbne wydanie sprawdzi `latest.json`.
 8. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
 

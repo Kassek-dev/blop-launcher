@@ -3,7 +3,7 @@ id: views
 title: Lista widoków
 category: product
 status: draft
-updated: 2026-12-12
+updated: 2026-12-13
 depends_on: [requirements]
 related: [features, design-system, design-references]
 sources: []
@@ -34,7 +34,7 @@ Etap 5. Widoki są podstawą makiet (etap 7) i architektury UI (etap 8).
 | V-09 | Gra uruchomiona / konsola | launcher **chowa się do zasobnika** (tray) na czas gry, wraca po jej zamknięciu; przy crashu sam się pokazuje z informacją i „Wyślij log” (log + crash report → VPS, gracz dostaje kod zgłoszenia) | — | ustalony 2026-12-11; **MVP (M5)**: minimalizacja zamiast zasobnika, okno awarii z rozpoznaną przyczyną (RAM / mody / Java / grafika), końcówką logu, nazwą crash-reportu i akcją (zmień RAM / napraw / zagraj ponownie); wysyłka logu po MVP |
 | V-10 | Dashboard („Start”) | **ekran startowy**, pierwsza ikona paska bocznego: siatka kart wszystkich paczek (status, aktualizacja, serwer), znajomi online, „ostatnio grane”; klik karty → V-03 | R-04 | ustalony 2026-12-11 |
 | V-11 | Konto i skin | zmiana skina/peleryny konta Blop (Drasl), podgląd | R-11 | do ustalenia |
-| V-12 | Moje paczki (lokalne) | **ikony w pasku bocznym pod paczkami serwera** (oddzielone kreską) + przycisk „+” (nowa: wersja, loader; albo kopia paczki serwera); ten sam baner i zakładki co paczka serwera, zakładka Mody z wyszukiwarką Modrinth; „Zaproponuj adminowi”, „Udostępnij znajomemu” (2026-12-12) | R-20 | makieta do zrobienia |
+| V-12 | Moje paczki (lokalne) | **ikony w pasku bocznym pod paczkami serwera** (oddzielone kreską) + przycisk „+” (nowa: wersja, loader; albo kopia paczki serwera); ten sam baner i zakładki co paczka serwera, zakładka Mody z panelem „+ Dodaj zawartość” (Modrinth: mody, resourcepacki, shadery), przełączniki wyłączania, „Dostępne aktualizacje (N)”; menu: Duplikuj, Zmień nazwę/ikonę, Usuń; kreator: nazwa, loader (Fabric/NeoForge/Forge/vanilla), wersja MC (pełne wydania); „Zaproponuj adminowi”, „Udostępnij znajomemu” w 0.7.0 (2026-12-12, runda 2026-12-13) | R-20 | makieta do zrobienia |
 
 ### Pomysły (decyzje 2026-12-11)
 - Przyjęte: status serwera gry (F-19), znajomi online (F-21), zmiana skina (F-22), dashboard (F-24).

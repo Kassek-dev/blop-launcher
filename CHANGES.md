@@ -4,6 +4,20 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Pętla ustaleń: lokalne paczki gracza (0.6.0)
+- Trzy rundy z właścicielem (ADR-0010 „Runda 2”, pkt 9–19; `features.md`, `views.md` V-12, R-20):
+  - zakres 0.6.0: F-30 tworzenie + mody, F-33 kopia paczki serwera, F-32 widoczność u znajomych; F-31 „Zaproponuj adminowi”
+    i F-37 „Udostępnij znajomemu” → 0.7.0;
+  - loadery: Fabric, NeoForge, Forge + vanilla (zmiana pkt 8: vanilla jako opcja kreatora); tylko pełne wydania MC;
+    wersja MC i loader stałe od utworzenia;
+  - z Modrinth także resourcepacki i shadery; bez własnych `.jar` i `.mrpack`; singiel + dowolny serwer (adres w ustawieniach);
+  - aktualizacje modów ręczne z podpowiedzią „Dostępne aktualizacje (N)”;
+  - kopia paczki serwera: mody, configi, `options.txt`, resourcepacki, shadery; światy na życzenie;
+  - przeglądarka: wysuwany panel „+ Dodaj zawartość” w zakładce Mody; znajomi widzą nazwę z dopiskiem „własna”;
+  - usuwanie paczki po potwierdzeniu (liczba światów, rozmiar).
+- Przyjęte propozycje: F-42 Duplikuj, F-43 wyłączanie modów bez usuwania, F-44 zmiana nazwy i ikony.
+- Dalej: makieta V-12, architektura, implementacja (TODO pkt 6).
+
 ## 2026-12-13 · Przegląd PR-ów Dependabota
 - #1 setup-node 5→7.2 (v6: automatyczny cache tylko dla npm — mamy `cache: npm` jawnie), #2 paths-filter 3→4 (runtime
   node24), #3 setup-python 6→7 (usunięte `pip-install` — nieużywane), #5 checkout 5→7 (dane logowania w osobnym pliku,

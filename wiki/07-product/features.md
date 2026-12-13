@@ -3,7 +3,7 @@ id: features
 title: Lista funkcjonalności
 category: product
 status: draft
-updated: 2026-12-12
+updated: 2026-12-13
 depends_on: [requirements, views]
 related: [mvp, launcher-references, ADR-0003, ADR-0005, ADR-0010]
 sources: []
@@ -52,10 +52,10 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ |
 | F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ (Przegląd, Mody, Zmiany, Ustawienia; dane serwera w Przeglądzie) |
 | F-29 | „Otwórz folder paczki” — otwiera `instances/<pack-id>/.minecraft` w menedżerze plików (zrzuty, światy, własne resourcepacki) | Should | V-04 | R-08 | ✅ |
-| F-30 | Lokalna paczka gracza: wersja MC + loader (Fabric/NeoForge) + mody z Modrinth (wyszukiwarka, wersje i zależności automatycznie, aktualizacje) | Should | V-12 | R-20 | po MVP ([ADR-0010](../01-project/decisions/ADR-0010.md)) |
-| F-31 | „Zaproponuj adminowi” — eksport lokalnej paczki do `pack.toml` pack-buildera | Could | V-12 | R-20 | po MVP |
-| F-32 | Gra w lokalnej paczce widoczna u znajomych („Teraz online”) | Could | V-10 | R-20 | po MVP |
-| F-33 | Kopia lokalna paczki serwera — **niezależna**: zamraża stan z chwili utworzenia, dalej zwykła paczka lokalna (2026-12-12) | Should | V-04, V-12 | R-20 | po MVP |
+| F-30 | Lokalna paczka gracza: wersja MC + loader (Fabric / NeoForge / Forge albo **vanilla bez loadera**) + mody, **resourcepacki i shadery** z Modrinth (wyszukiwarka, wersje i zależności automatycznie, aktualizacje); gra w singlu i na **dowolnym serwerze** (adres wpisany przez gracza, Quick Play) | Should | V-12 | R-20 | **0.6.0** ([ADR-0010](../01-project/decisions/ADR-0010.md), runda 2026-12-13) |
+| F-31 | „Zaproponuj adminowi” — eksport lokalnej paczki do `pack.toml` (`blopctl pack`) | Could | V-12 | R-20 | 0.7.0 |
+| F-32 | Gra w lokalnej paczce widoczna u znajomych („Teraz online”) | Could | V-10 | R-20 | **0.6.0** |
+| F-33 | Kopia lokalna paczki serwera — **niezależna**: zamraża stan z chwili utworzenia, dalej zwykła paczka lokalna (2026-12-12) | Should | V-04, V-12 | R-20 | **0.6.0** |
 | F-34 | Ogłoszenia admina: globalne na Start i przypięte do paczki, poziom info/ważne, data wygaśnięcia, zamykane przez gracza; w podpisanym katalogu (pack-builder); `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą) | Should | V-10, V-03 | R-21 | ✅ 0.1.2 (2026-12-12) |
 | F-35 | „Dołącz do znajomego” — przycisk przy grającym znajomym (Start „Teraz online”, Znajomi) gdy jest na serwerze paczki, i zaproszenie „Graj ze mną” (z menu w zasobniku, ważne dopóki zapraszający gra; pasek + powiadomienie systemowe): instalacja paczki (pytanie z rozmiarem) i gra od razu połączona z serwerem paczki; tylko znajomi ([ADR-0013](../01-project/decisions/ADR-0013.md)) | Could | V-10 | — | 0.4.0 |
 | F-36 | Powiadomienia (systemowe, gdy okno schowane + plakietka): zaproszenie do znajomych / przyjęte zaproszenie, ważne ogłoszenie, nowa wersja zainstalowanej paczki — ✅ 0.4.1: każda rzecz raz na uruchomienie, stare (sprzed startu launchera) bez powiadomienia; zaproszenia do gry od 0.4.0 | Could | — | R-21 | 0.4.1 |
@@ -63,7 +63,10 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-40 | Zmiana folderu danych (Ustawienia → Gra): jeden folder na Javę, pliki gry i instancje; przeniesienie z paskiem postępu przy zamkniętej grze, tylko do pustego folderu lub istniejącego folderu Blop; „Przywróć domyślny” | Should | V-07 | — | 0.3.0 |
 | F-41 | Ikony paczek: domyślna ikona generowana w launcherze z id paczki — pikselowy **przedmiot** 16×16 w stylu MC (miecz, kilof, siekierka, łuk, pochodnia, mikstura, klejnot, jabłko, kwiatek, klucz, księga, tarcza — w jednym z 8 kolorów materiału, na kaflu podbarwionym tym kolorem; po najechaniu przedmiot podskakuje i przechyla się, z błyskiem po kształcie, wyłączone przy „ogranicz ruch”; ten sam wzór zawsze dla tej samej paczki, bez grafik Mojanga; działa też dla przyszłych paczek lokalnych); własna ikona i baner przez `blopctl pack icon|banner <paczka> <plik>` (sprawdza format/rozmiar, kopiuje do źródła paczki, przypomina o `pack release`) — ✅ kod (2026-12-13): `app/src/lib/design/packIcon.ts`, `blopctl/src/packimg.rs`; stara zastępcza ikona z `pack init` (szmaragdowy kwadrat) rozpoznawana po sha256 i pomijana (launcher + `pack release`), `init` już jej nie tworzy | Should | V-03, V-10 | — | 0.5.0 |
 | F-39 | ~~Mapa świata w przeglądarce (BlueMap, `map.<domena>`, tylko zalogowani kontem Blop); w launcherze przycisk „Mapa”~~ — **odrzucone** 2026-12-12 (zbędny dodatek; BlueMap można dodać do paczki samemu jako mod `--server-only`) | — | V-03 | R-23 | — |
-| F-37 | Udostępnij lokalną paczkę znajomemu przez hub (lista modów + wersje, bez plików) → u znajomego powstaje taka sama paczka lokalna | Could | V-12, V-10 | R-20 | po MVP |
+| F-37 | Udostępnij lokalną paczkę znajomemu przez hub (lista modów + wersje, bez plików) → u znajomego powstaje taka sama paczka lokalna | Could | V-12, V-10 | R-20 | 0.7.0 |
+| F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
+| F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
+| F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
 
 Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 
@@ -83,6 +86,18 @@ Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 
 - [x] Runda widoków (2026-12-11): F-21…F-28.
 - [x] Podział na MVP — [mvp](mvp.md), [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
+- [x] Lokalne paczki — zakres 0.6.0 → **F-30 + F-33 + F-32**; F-31 i F-37 w 0.7.0 (2026-12-13).
+- [x] Loadery lokalnej paczki → **Fabric, NeoForge, Forge + vanilla** (2026-12-13).
+- [x] Zawartość poza modami → **resourcepacki i shadery z Modrinth**; bez własnych `.jar` i bez importu `.mrpack` (2026-12-13).
+- [x] Gdzie grać → **singiel + dowolny serwer** (adres wpisany przez gracza) (2026-12-13).
+- [x] Aktualizacje modów w paczce lokalnej → **ręcznie z podpowiedzią** „Dostępne aktualizacje (N)”, pojedynczo lub wszystkie (2026-12-13).
+- [x] Kopia paczki serwera (F-33) → **mody, configi, `options.txt`, resourcepacki, shadery; światy opcjonalnie** (checkbox, domyślnie wyłączony) (2026-12-13).
+- [x] Zmiana wersji MC / loadera w paczce lokalnej → **nie**: ustalone przy tworzeniu; inna wersja = nowa paczka (2026-12-13).
+- [x] Wersje MC w kreatorze → **tylko pełne wydania** (bez snapshotów) (2026-12-13).
+- [x] Przeglądarka Modrinth → **wysuwany panel „+ Dodaj zawartość” w zakładce Mody** (wyszukiwarka, filtr typu, kategorie, popularność; zależności automatycznie) (2026-12-13).
+- [x] Co widzą znajomi (F-32) → **nazwa paczki z dopiskiem „własna”**; „Dołącz” tylko, gdy paczka ma adres serwera (2026-12-13).
+- [x] Propozycje → przyjęte wszystkie: F-42 Duplikuj, F-43 Wyłącz mod, F-44 Nazwa i ikona (2026-12-13).
+- [x] Usuwanie paczki lokalnej → **usuwa cały folder po potwierdzeniu** (liczba światów, rozmiar); wspólne pliki zostają (2026-12-13).
 
 ## Powiązane
 
