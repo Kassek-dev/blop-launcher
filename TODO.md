@@ -7,7 +7,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-13):** wydane **0.4.1** (launcher + `blopctl`). Produkcja `bloppo.pl` działa na `blopctl` (przeprowadzka z
+**Stan (2026-12-13):** wydane **0.5.0** (launcher + `blopctl`), wiki na GitHubie opublikowana. Produkcja `bloppo.pl` działa na `blopctl` (przeprowadzka z
 `prod.sh` przez `setup --restore`, VPS aarch64 za systemowym Caddy, tryb proxy `127.0.0.1:8480`) — hub 0.4.0, serwer gry
 `initial-pack` (NeoForge 1.21.1, port 25565, `auto_connect = true`). Stary `~/blop-launcher` na VPS zostaje jako plan awaryjny
 (do usunięcia po tygodniu bez problemów).
@@ -16,7 +16,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 2. [ ] 🧑 Kopia kluczy `~/.tauri` (podpis aktualizacji launchera + `blopctl-release.key`) poza komputer.
 3. [ ] 🧑 Test na dwóch kontach: „Dołącz”, zaproszenie z zasobnika, powiadomienia przy schowanym oknie (F-35/F-36).
 4. [ ] 🧑 Testy ręczne z 0.3.0: F-40 przeniesienie folderu danych na inny dysk (Windows), okno awarii gry, limit pobierania.
-5. [~] **0.5.0** (plan właściciela 2026-12-13) — tag `v0.5.0` (2026-12-13), wiki GitHuba publikowana razem z wydaniem;
+5. [x] **0.5.0** wydane 2026-12-13 (latest), wiki GitHuba opublikowana (`tools/gh_wiki.py publish`);
    🧑 na serwerze: `sudo blopctl update`, potem galeria z `server/gallery/README.md`:
    - [x] F-41 ikony paczek (2026-12-13): generowany pikselowy przedmiot z animacją po najechaniu (`packIcon.ts`, `PackIcon.svelte`) + `blopctl pack icon|banner <paczka> <plik>|--remove`; stara zielona ikona pomijana;
    - [x] F-22 peleryny (2026-12-13, ADR-0014): hasło przy zmianie (API Drasla v3), własny PNG 64×32 + galeria `blopctl cape`; galeria skinów `blopctl skin`; gotowe 6+6 w `server/gallery/`; 🧑 test ręczny w launcherze, 🧑 wgranie galerii na serwer po wydaniu 0.5.0 (README);
