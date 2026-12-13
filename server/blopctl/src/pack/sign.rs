@@ -122,9 +122,11 @@ mod tests {
 
     #[test]
     fn reads_a_node_generated_key() {
-        // `crypto.generateKeyPairSync("ed25519").privateKey.export({format:"pem",type:"pkcs8"})` (test-only key).
-        let pem = "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIDEvg9wF3tcuTANkc8hvZ2kjlKWUwEu9MQFlLi5bqUa5\n-----END PRIVATE KEY-----\n";
+        // Node's PKCS#8 PEM (`crypto.createPrivateKey(der).export({format:"pem",type:"pkcs8"})`) of a dummy key whose
+        // seed is 32 bytes of 0x2a — format only, it signs nothing.
+        let pem = "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICoqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioq\n-----END PRIVATE KEY-----\n";
         let k = parse_private_pem(pem).unwrap();
+        assert_eq!(k.as_bytes(), &[0x2a; 32]);
         assert_eq!(private_pem(&k), pem);
     }
 
