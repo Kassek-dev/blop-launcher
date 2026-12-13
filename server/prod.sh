@@ -5,7 +5,7 @@
 #   ./prod.sh status            containers and HTTPS checks of auth./packs./hub.
 #   ./prod.sh admin             first start: registration link for the admin account (from Drasl's log)
 #   ./prod.sh keygen            catalog signing key (once!) → prints the public key for GitHub BLOP_CATALOG_PUBKEYS
-#   ./prod.sh pb <args>         pack-builder: init/add/update/release/verify/list (e.g. ./prod.sh pb release survival)
+#   ./prod.sh pb <args>         blopctl pack: init/add/update/release/verify/list (e.g. ./prod.sh pb release survival); needs cargo or BLOPCTL_BIN
 #   ./prod.sh reports [N] | report <CODE>   crash reports sent from launchers
 #   ./prod.sh backup            consistent backup of data/ (+ .env) → backups/blop-<date>.tar.gz, keeps BACKUP_KEEP (14)
 #   ./prod.sh restore <file>    stop, move data/ aside, unpack the backup, start again
@@ -70,7 +70,7 @@ case "${1:-}" in
     if [[ -f "$DATA_DIR/secrets/catalog-signing.key" ]]; then
       echo "catalog key exists already (launchers trust it; do not replace it). Public key:"
     else
-      dc --profile tools run --rm --build --user "$HUB_USER" pack-builder keygen >/dev/null
+      scripts/pack.sh "$DATA_DIR" "$DOMAIN" pack keygen >/dev/null
       echo "catalog key created in $DATA_DIR/secrets (back it up: ./prod.sh backup). Public key:"
     fi
     grep -v '^#' "$DATA_DIR/secrets/catalog-signing.pub"
@@ -79,7 +79,7 @@ case "${1:-}" in
   pb)
     need_env
     shift
-    dc --profile tools run --rm --build --user "$HUB_USER" pack-builder "$@"
+    scripts/pack.sh "$DATA_DIR" "$DOMAIN" pack "$@"
     ;;
   reports) need_env; dc exec hub node src/cli.ts reports "${2:-20}" ;;
   report)  need_env; dc exec hub node src/cli.ts report "${2:?usage: prod.sh report <CODE>}" ;;
@@ -120,7 +120,6 @@ case "${1:-}" in
     scripts/init.sh "$env_file" >/dev/null
     dc pull caddy drasl
     dc up -d --build caddy drasl hub
-    dc --profile tools build pack-builder
     docker image prune -f >/dev/null
     ;;
   logs) need_env; dc logs --tail 200 -f ${2:+"$2"} ;;

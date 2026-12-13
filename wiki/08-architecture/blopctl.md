@@ -3,7 +3,7 @@ id: blopctl
 title: blopctl — instalator i program zarządzania serwerem
 category: architecture
 status: draft
-updated: 2026-12-12
+updated: 2026-12-13
 depends_on: [ADR-0011, vps-server, deployment]
 related: [pack-builder, server-setup-guide, ci-release, drasl-auth-server, ADR-0009, ADR-0010, app-structure]
 sources: [https://github.com/unmojang/drasl/blob/v4.0.2/main.go, https://github.com/unmojang/drasl/blob/v4.0.2/api.go]
@@ -125,7 +125,7 @@ check = true                   # status pokazuje nową wersję; bez automatyczny
 | `user list` / `user ban <nick>` / `user unban <nick>` / `user password <nick>` / `user delete <nick>` | konta (API Drasla; konto admina chronione przed ban/delete) |
 | `admin login` | nowy token admina (zgubiony token, po przywróceniu cudzej kopii) |
 | `backup` / `backup list` / `restore <plik>` | kopie (spójne: zatrzymanie Drasla i huba na czas kopii, jak `prod.sh backup`; `backup.remote` → rsync/rclone); przywraca też kopie z `prod.sh` |
-| `pack …`, `announce …` | od 0.5.0 natywnie w Rust (`src/pack/`, port `tools/pack-builder` 1:1: te same pliki, podpis, schematy wbudowane w binarkę); jako root `blopctl` uruchamia sam siebie jako uid 1000 (prawa dawnego kontenera — symlink w `packs-src` nie da roota). Podkomendy: `list`, `init`, `add`, `remove`, `set-server`, `update`, `release`, `verify`, `keygen`, `icon`, `banner`; `announce add|list|remove`. 0.2.0–0.4.x: obraz `blop-pack-builder` |
+| `pack …`, `announce …` | od 0.5.0 natywnie w Rust (`src/pack/`, port dawnego `tools/pack-builder` 1:1: te same pliki, podpis, schematy wbudowane w binarkę); jako root `blopctl` uruchamia sam siebie jako uid 1000 (prawa dawnego kontenera — symlink w `packs-src` nie da roota). Podkomendy: `list`, `init`, `add`, `remove`, `set-server`, `update`, `release`, `verify`, `keygen`, `icon`, `banner`; `announce add|list|remove`. 0.2.0–0.4.x: obraz `blop-pack-builder` |
 | `pack icon <paczka> <plik.png>` / `pack banner <paczka> <plik>` / `… --remove` | (0.5.0, F-41) natywnie: sprawdza obraz (ikona: kwadratowy PNG 16–1024 px, ≤ 1 MB; baner: PNG szerszy niż wyższy albo WebP, ≤ 4 MB), kopiuje do `packs-src/<id>/` i ustawia `icon`/`banner` w `[pack]` pack.toml (`--remove` zakomentowuje); publikacja przy `pack release`. Bez ikony launcher rysuje ją z id paczki |
 | `cape add <id> <plik.png> [--name …]` / `cape list` / `cape remove <id>`; `skin add <id> <plik.png> [--name …] [--slim]` / `skin list` / `skin remove <id>` | (0.5.0, F-22, [ADR-0014](../01-project/decisions/ADR-0014.md)) natywnie: galeria peleryn — PNG 64×32 do 64 KB w `public/capes/<id>.png` + `capes/index.json` (id, nazwa, sha256), zapis jako uid 1000; launcher pokazuje ją w Konto → Peleryna; skiny tak samo (`skins/`, PNG 64×64 lub 64×32, `slim` w indeksie) |
 | `reports [N]` / `report <KOD>` | zgłoszenia awarii (hub) |
@@ -188,6 +188,6 @@ wydań; `blop-core` ma feature `client` (domyślny: `keyring`, moduł `auth::sto
 
 - [ADR-0011](../01-project/decisions/ADR-0011.md) — decyzje; [vps-server](vps-server.md), [deployment](deployment.md),
   [server-setup-guide](server-setup-guide.md) — obecny stack i ręczne wdrożenie, które `blopctl` zastępuje.
-- [pack-builder](pack-builder.md) — przepisany jako `blopctl pack` (0.3.0); [drasl-auth-server](../02-minecraft/drasl-auth-server.md) — API zaproszeń i kont.
+- [pack-builder](pack-builder.md) — `blopctl pack` (przepisany w 0.5.0); [drasl-auth-server](../02-minecraft/drasl-auth-server.md) — API zaproszeń i kont.
 - [ci-release](ci-release.md) — wydania; [ADR-0009](../01-project/decisions/ADR-0009.md) — hub; [ADR-0010](../01-project/decisions/ADR-0010.md) — wspólny klient Modrinth;
   [app-structure](app-structure.md) — `blop-core`.

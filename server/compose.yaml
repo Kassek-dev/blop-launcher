@@ -45,24 +45,6 @@ services:
     depends_on:
       - drasl
 
-  # Admin CLI, run on demand: docker compose run --rm pack-builder release <pack-id>
-  pack-builder:
-    profiles: [tools]
-    build:
-      context: ..
-      dockerfile: tools/pack-builder/Dockerfile
-    environment:
-      PB_SRC_DIR: /data/packs-src
-      PB_PUBLIC_DIR: /data/public
-      PB_SECRETS_DIR: /data/secrets
-      PB_PUBLIC_URL: https://packs.${DOMAIN}
-      PB_AUTH_URL: https://auth.${DOMAIN}
-      PB_HUB_URL: https://hub.${DOMAIN}
-    volumes:
-      - ${DATA_DIR:-./data}/packs-src:/data/packs-src
-      - ${DATA_DIR:-./data}/public:/data/public
-      - ${DATA_DIR:-./data}/secrets:/data/secrets
-
 volumes:
   caddy-data:
   caddy-config:

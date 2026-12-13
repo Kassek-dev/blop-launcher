@@ -28,7 +28,7 @@ pub fn key_id(raw: &[u8; 32]) -> String {
 
 impl TrustedKeys {
     /// Parses base64 raw 32-byte keys separated by commas/whitespace (format of `BLOP_CATALOG_PUBKEYS`
-    /// and of `pack-builder keygen` output); lines starting with `#` are ignored.
+    /// and of `blopctl pack keygen` output); lines starting with `#` are ignored.
     pub fn parse(text: &str) -> Result<Self> {
         let mut keys = Vec::new();
         for token in text

@@ -33,13 +33,12 @@ blop-launcher/        (lokalny folder: mcblop/)
 │   ├── 07-product/    ← widoki, funkcjonalności, zakres MVP
 │   └── 08-architecture/ ← architektura aplikacji, serwera VPS, przepływy danych
 ├── app/               ← kod launchera: Tauri 2 + Svelte 5, crate `blop-core` (etap 9; struktura: wiki/08-architecture/app-structure.md)
-├── server/            ← stack serwera: docker compose (Caddy, Drasl, blop-hub, dev: serwer MC); lokalnie `server/dev.sh up|seed|smoke|game`, produkcja `server/prod.sh`, próba `server/rehearsal.sh` (ADR-0007, wiki/08-architecture/deployment.md)
+├── server/            ← stack serwera: docker compose (Caddy, Drasl, blop-hub, dev: serwer MC); lokalnie `server/dev.sh up|seed|smoke|game|pack`, produkcja `server/blopctl/` (Rust: instalacja, paczki `blopctl pack`, serwer gry), dawny `server/prod.sh`, próba `server/rehearsal.sh` (ADR-0007, ADR-0011)
 ├── schemas/           ← JSON Schema kontraktów (catalog, manifest, podpis, instance, settings, pack.toml) + examples/ (ADR-0006)
 ├── tools/wiki.py      ← narzędzie do wiki: check / index / new
 ├── tools/schemas.py   ← walidacja schematów i przykładów: check
 ├── tools/design_tokens.py ← generuje app/src/lib/design/tokens.css z wiki/05-design/design-tokens.json (--check w CI)
-├── tools/pack-builder/ ← CLI admina (TypeScript, Node ≥ 24 bez kompilacji): keygen/init/add/release/verify
-├── .github/workflows/ci.yml ← testy: docs, core (Linux+Windows), app, pack-builder, server (smoke dev-stacku)
+├── .github/workflows/ci.yml ← testy: docs, core (Linux+Windows), app, server (smoke dev-stacku), blopctl
 └── .claude/
     ├── skills/wiki/            ← skill: tworzenie i aktualizacja stron wiki wg konwencji
     ├── skills/discovery-loop/  ← skill: pętla pytań i odpowiedzi (widoki, funkcje, design)
@@ -72,7 +71,7 @@ Aktualny stan i kolejne kroki: **zawsze w [TODO.md](TODO.md)**.
    - zaktualizuj `TODO.md` (odhacz, przesuń, dodaj nowe),
    - uruchom `python3 tools/wiki.py index && python3 tools/wiki.py check` — musi przejść bez błędów;
      przy zmianach w `schemas/` także `python3 tools/schemas.py check`; przy zmianach w kodzie — testy danego modułu
-     (`cargo test -p blop-core`, `npm test` w `app/` i `tools/pack-builder/`).
+     (`cargo test -p blop-core`, `npm test` w `app/` i `server/hub/`, `cargo test` w `server/blopctl/`).
 4. **Decyzje** (technologia, format manifestu, zakres MVP itp.) zapisuj jako ADR w
    `wiki/01-project/decisions/` (szablon `wiki/_templates/adr.md`). Nie podejmuj decyzji należących do
    właściciela bez pytania — przedstaw opcje z rekomendacją.
@@ -121,7 +120,7 @@ python3 tools/wiki.py new 01-project/decisions ADR-0002 "Wybór stosu technologi
 - Styl: ciemny, nowoczesny z akcentem MC, akcent szmaragd `#2fd66b`, Pixelify Sans + Inter — tokeny w `wiki/05-design/design-tokens.json`.
 - Konta: **wszyscy przez konta Blop** na serwerze Drasl (VPS), rejestracja z kodem zaproszenia, opcjonalne połączenie z Microsoft przez OIDC — ADR-0003.
 - Loadery: **Fabric, Forge (od 1.12.2), NeoForge**. Launcher pokazuje **tylko paczki z VPS**.
-- **MVP** (ADR-0005): Windows + Linux, Fabric + NeoForge, kamienie M0–M6 w `wiki/07-product/mvp.md`; serwer = Caddy + Drasl + pack-builder (TS) + testowy MC, lokalnie w docker-compose (R-19).
+- **MVP** (ADR-0005): Windows + Linux, Fabric + NeoForge, kamienie M0–M6 w `wiki/07-product/mvp.md`; serwer = Caddy + Drasl + blop-hub + `blopctl pack` (do 0.4.x pack-builder w TS) + testowy MC, lokalnie w docker-compose (R-19).
 - Paczki modów definiowane na VPS: manifest JSON z listą modów (źródło: Modrinth / CurseForge / URL z VPS),
   wersjami, hashami, loaderem i domyślnymi ustawieniami (RAM, argumenty JVM).
 - Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe — automatycznie przy „Graj”, z changelogiem.

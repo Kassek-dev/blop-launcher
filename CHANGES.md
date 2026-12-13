@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.5.0 dev-stack na `blopctl pack`, pack-builder (TS) usunięty
+- Decyzja właściciela: jedna implementacja narzędzia paczek. `tools/pack-builder/` usunięty razem z jobem CI
+  i obrazem `blop-pack-builder` w wydaniach (stare wersje 0.2–0.4 mają swoje obrazy w GHCR).
+- `server/scripts/pack.sh <data> <domena> pack|announce …` — buduje `blopctl` (cargo albo `BLOPCTL_BIN`) i uruchamia
+  go na folderze danych przez tę samą zmienną `BLOPCTL_PACK_ENV`, co proces potomny roota; odmawia jako root.
+  `./dev.sh pack|announce …`, `./prod.sh pb|keygen` z niego korzystają; usługa `pack-builder` zniknęła z `compose.yaml`.
+- CI `server`: dev-stack wydaje paczkę i ogłoszenie przez `./dev.sh pack`, więc smoke sprawdza też `packs.localhost`.
+- Dokumentacja: strona wiki narzędzia paczek przepisana pod `blopctl pack` (id `pack-builder` bez zmian), README,
+  CLAUDE.md, ci-release, vps-server, deployment, opisy schematów, ADR-0011 p. 12 oznaczony jako zrealizowany.
+- AUR: właściciel rezygnuje (wymaga publikacji w oficjalnym repozytorium) — zamiast tego skrypt instalacyjny (następny wpis).
+
 ## 2026-12-13 · 0.5.0 `blopctl pack`/`announce` natywnie w Rust
 - Port `tools/pack-builder` (TS) do `server/blopctl/src/pack/` 1:1: `list`, `init`, `add` (Modrinth z zależnościami,
   `direct:`, `--optional/--off`, `--server-only/--client-only`), `remove`, `set-server`, `update`, `release` (lockfile,

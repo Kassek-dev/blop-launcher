@@ -1,4 +1,4 @@
-# Źródło serwera "Survival 2027" — edytowane przez admina (ręcznie lub `pack-builder add/remove`).
+# Źródło serwera "Survival 2027" — edytowane przez admina (ręcznie lub `blopctl pack add/remove`).
 # Rozwiązane wersje modów: pack.lock.json (generowany). Schemat: schemas/pack-source.schema.json
 
 [pack]

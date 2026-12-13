@@ -8,7 +8,7 @@ Modrinth / CurseForge. Launcher sam się aktualizuje z GitHub Releases.
 
 - [app/](app/README.md) — launcher (Tauri 2 + Svelte 5 + Rust)
 - [server/](server/README.md) — stack serwera; lokalnie: `server/dev.sh up`
-- [tools/pack-builder/](tools/pack-builder/README.md) — CLI admina do publikowania serwerów
+- [server/blopctl/](server/blopctl/) — program serwera: instalacja, paczki (`blopctl pack`), serwer gry
 
 - [CLAUDE.md](CLAUDE.md) — jak działa projekt i zasady pracy
 - [TODO.md](TODO.md) — etapy i postęp

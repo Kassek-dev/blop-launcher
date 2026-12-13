@@ -3,7 +3,7 @@ id: ci-release
 title: CI/CD i wydania
 category: architecture
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [ADR-0007, ADR-0008]
 related: [self-update, app-structure, pack-builder, implementation-readiness]
 sources: []
@@ -28,8 +28,8 @@ brak certyfikatu podpisu Windows (SmartScreen — opisany w instrukcji instalacj
 | `core` | `app/crates/**`, `schemas/**` | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test -p blop-core` (Linux + Windows) |
 | `ui` | `app/src/**`, `app/package.json` | `npm ci`, `svelte-check`, `vitest`, `eslint` |
 | `app-build` | `app/**` | `tauri build --debug` na ubuntu-22.04 (zależności webkit2gtk-4.1) — test kompilacji |
-| `pack-builder` | `tools/pack-builder/**`, `schemas/**` | `npm ci`, `tsc --noEmit`, `vitest` |
-| `server` | `server/**` | `docker compose config`, `caddy validate`, smoke test dev-stacku (opcjonalnie) |
+| `server` | `server/**` | `docker compose config`, `caddy validate`, smoke test dev-stacku z wydaniem paczki przez `./dev.sh pack` |
+| `blopctl` | `server/**`, `schemas/**` | fmt, clippy, testy, instalacja na runnerze: paczki, ogłoszenia, serwer gry, kopie (job `pack-builder` w TS usunięty 2026-12-13) |
 
 Stan (M0, 2026-12-11): `.github/workflows/ci.yml` zaimplementowany (filtr ścieżek `dorny/paths-filter`); job `ui` i `app-build`
 połączone w jeden `app` (npm ci → svelte-check → vitest → vite build → clippy workspace → bindings → `tauri build --debug --no-bundle`);
@@ -48,7 +48,7 @@ połączone w jeden `app` (npm ci → svelte-check → vitest → vite build →
    `--config src-tauri/tauri.release.json` (generowany w jobie ze zmiennej); w repo `pubkey` jest pusty → buildy lokalne bez auto-update.
 4. `aur` (po publikacji, M6): aktualizacja `PKGBUILD` `blop-launcher-bin` (wersja, sha256 `.deb`) i push do AUR (`AUR_SSH_PRIVATE_KEY`).
 5. Serwer ([blopctl](blopctl.md)): job `blopctl` — statyczna binarka musl na `ubuntu-24.04` (x86_64) i `ubuntu-24.04-arm` (aarch64)
-   z `BLOPCTL_RELEASE_PUBKEY` wkompilowanym; job `images` — `ghcr.io/kassek-dev/blop-hub` i `blop-pack-builder` (amd64 + arm64,
+   z `BLOPCTL_RELEASE_PUBKEY` wkompilowanym; job `images` — `ghcr.io/kassek-dev/blop-hub` (amd64 + arm64; `blop-pack-builder` tylko do 0.4.x,
    tag = wersja bez `v`); job `server-assets` (po `build`, gdy szkic wydania już istnieje) — `SHA256SUMS` + `SHA256SUMS.sig`
    (`tools/release_sign.mjs sign`) i `install.sh` do wydania.
 

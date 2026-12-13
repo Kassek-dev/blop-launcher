@@ -176,7 +176,7 @@ pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Same rule as pack-builder `init`.
+/// Same rule as `pack init`.
 pub(crate) fn valid_pack_id(id: &str) -> bool {
     let b = id.as_bytes();
     (2..=48).contains(&b.len())

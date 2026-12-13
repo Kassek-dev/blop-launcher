@@ -3,7 +3,7 @@ id: deployment
 title: Wdrożenie, konfiguracja dev/produkcja i kopie zapasowe
 category: architecture
 status: draft
-updated: 2026-12-12
+updated: 2026-12-13
 depends_on: [vps-server, ci-release, ADR-0007, ADR-0009]
 related: [ADR-0006, ADR-0008, self-update, pack-builder, server-setup-guide]
 sources: [https://docs.docker.com/engine/install/debian/, https://caddyserver.com/docs/automatic-https]
@@ -37,7 +37,7 @@ i próba całego procesu bez prawdziwej domeny.
 |---------|-----------------------|-------------------------------------|
 | Adres katalogu `BLOP_CATALOG_URL` | domyślnie `https://packs.localhost/catalog.json` | zmienna GitHub `BLOP_CATALOG_URL` (musi być `https://`, bez `localhost` — sprawdza job `check`) |
 | Klucze katalogu `BLOP_CATALOG_PUBKEYS` | `server/data/secrets/catalog-signing.pub` (dev) | zmienna GitHub `BLOP_CATALOG_PUBKEYS` |
-| Serwer kont, hub | z podpisanego katalogu (`authServer`, `hubServer`) | to samo — ustawia `PB_*` w pack-builderze na VM |
+| Serwer kont, hub | z podpisanego katalogu (`authServer`, `hubServer`) | to samo — `blopctl pack` bierze adresy z domeny (`.env` → `scripts/pack.sh`) |
 | Klucz aktualizacji | brak → aktualizacje wyłączone (`kind: dev`) | `TAURI_UPDATER_PUBKEY` (zmienna) + podpis sekretem `TAURI_SIGNING_PRIVATE_KEY` |
 | Zaufanie do lokalnego CA | `server/data/caddy-root.crt` automatycznie | nie (Let's Encrypt); ręcznie tylko przez `BLOP_EXTRA_CA_FILE` |
 | Folder danych | `blop-launcher-dev` | `blop-launcher` (ADR-0008) |
@@ -103,7 +103,7 @@ Kopia zawiera **klucz podpisu katalogu** — jego utrata oznacza nowe wydanie la
 ### Aktualizacja serwera
 
 `./prod.sh update` = `git pull --ff-only`, odświeżenie konfiguracji Drasla, `pull` przypiętych obrazów (Caddy, Drasl),
-przebudowa huba i pack-buildera, restart. Dane zostają. Przed większą zmianą: `./prod.sh backup`.
+przebudowa huba, restart (`pb`/`keygen` budują `blopctl` przez cargo albo biorą `BLOPCTL_BIN`). Dane zostają. Przed większą zmianą: `./prod.sh backup`.
 
 ### Przeniesienie na inny serwer
 

@@ -1,13 +1,14 @@
 # Release (ci-release.md, ADR-0008, ADR-0011): one tag vX.Y.Z for the launcher and the server.
 # Launcher: NSIS, AppImage, .deb, updater signatures, latest.json. Server: blopctl (x86_64/aarch64, static musl),
-# SHA256SUMS + Ed25519 signature, install.sh, images ghcr.io/kassek-dev/blop-hub|blop-pack-builder:X.Y.Z.
+# SHA256SUMS + Ed25519 signature, install.sh, image ghcr.io/kassek-dev/blop-hub:X.Y.Z
+# (blop-pack-builder only up to 0.4.x: since 0.5.0 `blopctl pack` is native).
 # Everything lands in a draft GitHub release; publishing it (by hand) makes it "latest" for launchers and install.sh.
 #
 # Needs (Settings → Secrets and variables → Actions):
 #   secrets.TAURI_SIGNING_PRIVATE_KEY, secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD  updater signing key (minisign)
 #   vars.TAURI_UPDATER_PUBKEY    matching public key (content of the .pub file)
 #   vars.BLOP_CATALOG_URL        https://packs.<domain>/catalog.json
-#   vars.BLOP_CATALOG_PUBKEYS    catalog public key(s) from `pack-builder keygen` (base64, comma-separated) — never the private key
+#   vars.BLOP_CATALOG_PUBKEYS    catalog public key(s) from `blopctl pack keygen` (base64, comma-separated) — never the private key
 #   secrets.BLOPCTL_SIGNING_KEY  server release signing key (base64 seed from `node tools/release_sign.mjs keygen`)
 #   vars.BLOPCTL_RELEASE_PUBKEY  its public key, compiled into blopctl (self-verify, update)
 name: release
@@ -168,8 +169,6 @@ jobs:
         include:
           - name: blop-hub
             dockerfile: server/hub/Dockerfile
-          - name: blop-pack-builder
-            dockerfile: tools/pack-builder/Dockerfile
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { ref: "${{ env.TAG }}" }

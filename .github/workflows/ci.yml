@@ -20,7 +20,6 @@ jobs:
       docs: ${{ steps.f.outputs.docs }}
       core: ${{ steps.f.outputs.core }}
       app: ${{ steps.f.outputs.app }}
-      pack-builder: ${{ steps.f.outputs.pack-builder }}
       server: ${{ steps.f.outputs.server }}
       blopctl: ${{ steps.f.outputs.blopctl }}
     steps:
@@ -32,9 +31,8 @@ jobs:
             docs: ['wiki/**', 'schemas/**', 'tools/*.py', 'CLAUDE.md']
             core: ['app/crates/**', 'app/Cargo.*', 'schemas/**']
             app: ['app/**', 'wiki/05-design/design-tokens.json']
-            pack-builder: ['tools/pack-builder/**', 'schemas/**']
-            server: ['server/**', 'tools/pack-builder/**', 'schemas/**']
-            blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/pack-builder/**', 'tools/release_sign.mjs', 'schemas/**', '.github/workflows/ci.yml']
+            server: ['server/**', 'schemas/**']
+            blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/release_sign.mjs', 'schemas/**', '.github/workflows/ci.yml']
 
   docs:
     needs: changes
@@ -98,20 +96,6 @@ jobs:
       - run: git diff --exit-code -- src/lib/api/bindings.ts
       - run: npx tauri build --debug --no-bundle
 
-  pack-builder:
-    needs: changes
-    if: needs.changes.outputs.pack-builder == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run: { working-directory: tools/pack-builder }
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: "24", cache: npm, cache-dependency-path: tools/pack-builder/package-lock.json }
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
@@ -125,7 +109,7 @@ jobs:
       - run: npm ci && npm run typecheck && npm test
         working-directory: server/hub
       - run: DOMAIN=example.com docker compose config --quiet
-      - run: ./dev.sh --profile game --profile tools config --quiet
+      - run: ./dev.sh --profile game config --quiet
       - run: docker run --rm -e DOMAIN=example.com -v "$PWD/caddy:/etc/caddy:ro" caddy:2.11 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - run: docker run --rm -e DOMAIN=example.com -e SITE_SCHEME=http:// -e TRUSTED_PROXIES=private_ranges -v "$PWD/caddy:/etc/caddy:ro" caddy:2.11 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       # Smoke test of the dev stack: Drasl registration with invite + Yggdrasil through Caddy TLS (spike S-1).
@@ -133,8 +117,17 @@ jobs:
       - run: |
           for i in $(seq 30); do ./dev.sh logs drasl | grep -q "invite" && break; sleep 2; done
           ./dev.sh seed
+      # Packs on the dev stack go through blopctl (scripts/pack.sh): publish one so smoke checks packs.localhost too.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: server/blopctl }
+      - run: |
+          ./dev.sh pack keygen
+          ./dev.sh pack init demo
+          ./dev.sh pack release demo --no-announce
+          ./dev.sh announce add "dev" --days 1
+          ./dev.sh pack verify
       - run: ./dev.sh smoke
-      - run: ./dev.sh --profile tools build pack-builder
       - run: ./dev.sh down
       # Production rehearsal (deployment.md): production compose + prod.sh on DOMAIN=prod.localhost, backup → wipe → restore.
       - run: bash -n prod.sh && bash -n rehearsal.sh

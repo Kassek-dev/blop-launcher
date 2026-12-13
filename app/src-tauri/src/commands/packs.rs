@@ -712,7 +712,7 @@ pub fn pack_settings_set(
     Ok(())
 }
 
-/// The solid emerald square `pack-builder init` wrote before 0.5.0: drawn as a generated icon instead (F-41).
+/// The solid emerald square `pack init` wrote before 0.5.0: drawn as a generated icon instead (F-41).
 const LEGACY_PLACEHOLDER_ICON: &str =
     "8ab27eaedbe82fd6aeebe0274279f0915367efa4d418034b43bde582abff4234";
 

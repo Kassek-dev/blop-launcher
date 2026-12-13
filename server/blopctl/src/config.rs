@@ -118,7 +118,7 @@ impl GameServer {
     }
 }
 
-/// Pack ids as pack-builder accepts them.
+/// Pack ids as `blopctl pack` accepts them.
 pub fn check_pack_id(id: &str) -> Result<()> {
     let ok = (2..=48).contains(&id.len())
         && id

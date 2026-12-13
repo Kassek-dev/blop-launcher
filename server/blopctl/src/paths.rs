@@ -13,7 +13,7 @@ pub fn project() -> String {
         .unwrap_or_else(|| "blop".into())
 }
 
-/// The uid:gid the hub and pack-builder containers run as (user `node` in the node:alpine images).
+/// The uid:gid the hub container runs as (user `node` in node:alpine) and `blopctl pack` drops to.
 pub const APP_UID: u32 = 1000;
 
 #[derive(Debug, Clone)]
@@ -107,6 +107,6 @@ impl Paths {
     /// Folders that hold the service data; the same names as server/data/ of prod.sh, so its backups restore as they are.
     pub const DATA_DIRS: [&'static str; 5] = ["drasl", "hub", "secrets", "packs-src", "public"];
 
-    /// Data folders owned by the containers' app user (hub and pack-builder write there).
+    /// Data folders owned by the containers' app user (the hub and `blopctl pack` write there).
     pub const APP_DIRS: [&'static str; 4] = ["hub", "secrets", "packs-src", "public"];
 }

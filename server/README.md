@@ -1,6 +1,6 @@
 # server/ — stack serwera Blop
 
-Caddy (HTTPS dla `auth.` i `packs.`) + Drasl (konta Blop) + pack-builder na żądanie — [ADR-0007](../wiki/01-project/decisions/ADR-0007.md),
+Caddy (HTTPS dla `auth.` i `packs.`) + Drasl (konta Blop) + blop-hub; paczki publikuje `blopctl pack` — [ADR-0007](../wiki/01-project/decisions/ADR-0007.md),
 opis: [wiki/08-architecture/vps-server.md](../wiki/08-architecture/vps-server.md).
 
 ## Produkcja: `blopctl` (od 0.2.0)
@@ -36,13 +36,13 @@ cd server
 ./dev.sh down      # stop;  ./dev.sh reset — stop i usunięcie data/ oraz wolumenów
 ```
 
-Publikacja testowego serwera (pack-builder domyślnie pisze do `server/data/`):
+Publikacja testowej paczki (`blopctl pack` na `server/data/`; pierwszy raz buduje `blopctl` przez cargo):
 ```bash
-cd tools/pack-builder && npm ci
-npm run pb -- keygen
-npm run pb -- init moj-serwer
-npm run pb -- add moj-serwer modrinth:sodium
-npm run pb -- release moj-serwer
+./dev.sh pack keygen
+./dev.sh pack init moj-serwer
+./dev.sh pack add moj-serwer modrinth:sodium
+./dev.sh pack release moj-serwer
+./dev.sh announce add "Test" --days 1
 ```
 
 Uwagi:

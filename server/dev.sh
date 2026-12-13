@@ -6,6 +6,7 @@
 #   ./dev.sh invite    print a new registration link (needs seed)
 #   ./dev.sh ca        export Caddy's local root CA to data/caddy-root.crt (curl/launcher HTTP) and
 #                      data/dev-truststore.p12 (Java truststore for the game client, BLOP_JAVA_TRUSTSTORE)
+#   ./dev.sh pack <args> | announce <args>   blopctl pack/announce on data/ (keygen, init, add, release…; builds blopctl)
 #   ./dev.sh reports [N] | report <CODE>   crash reports sent from launchers (blop-hub, ADR-0009)
 #   ./dev.sh smoke     end-to-end check of registration/login/packs through TLS (spike S-1)
 #   ./dev.sh down      stop everything;   ./dev.sh reset   stop and delete data/ and volumes
@@ -30,10 +31,11 @@ case "${1:-}" in
             chmod 644 /d/dev-truststore.p12 &&
             keytool -importcert -noprompt -alias caddy-local -file /d/caddy-root.crt -keystore /d/dev-truststore.p12 -storepass changeit >/dev/null'
          echo "data/caddy-root.crt data/dev-truststore.p12" ;;
+  pack|announce) exec scripts/pack.sh data localhost "$@" ;;
   reports) dc exec hub node src/cli.ts reports "${2:-20}" ;;
   report)  dc exec hub node src/cli.ts report "${2:?usage: dev.sh report <CODE>}" ;;
   down)  dc --profile game down ;;
   reset) dc --profile game down -v; docker run --rm -v "$PWD/data:/d" alpine sh -c 'rm -rf /d/* /d/.[!.]*' ;;
-  "")    sed -n '2,13p' "$0" ;;
+  "")    sed -n '2,14p' "$0" ;;
   *)     dc "$@" ;;
 esac

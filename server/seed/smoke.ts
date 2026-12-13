@@ -85,7 +85,7 @@ async function main() {
 
   const cat = await fetch(`${packs}/catalog.json`, { method: "HEAD" });
   if (cat.status === 404) {
-    console.log("skip packs.localhost — nothing published yet (pack-builder release)");
+    console.log("skip packs.localhost — nothing published yet (./dev.sh pack release <id>)");
   } else {
     check("catalog.json served with no-cache", cat.ok && cat.headers.get("cache-control") === "no-cache", cat.headers.get("cache-control") ?? "");
   }

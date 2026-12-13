@@ -82,7 +82,7 @@ na podstawie [manifestu paczki](modpack-manifest.md).
   - przy scalaniu profilu z wanilią duplikaty usuwamy tylko „loader nad rodzicem”: 1.16.5 ma `lwjgl-glfw` 3.2.1
     (macOS) i 3.2.2 (reszta) — wcześniejsza deduplikacja w obrębie jednej listy gubiła wariant dla Linuksa/Windows.
 - Serwer gry: itzg `TYPE=FORGE`, `FORGE_VERSION=<forge>` (krótka wersja), obraz `-java8` dla 1.12.2/1.16.5 (wg
-  `javaVersion` z manifestu Mojanga). pack-builder: `--loader forge`, `latest` = recommended → latest, pełna wersja
+  `javaVersion` z manifestu Mojanga). `blopctl pack`: `--loader forge`, `latest` = recommended → latest, pełna wersja
   skracana do krótkiej, Forge < 1.12.2 odrzucany.
 
 ### Dane pomocnicze

@@ -1,4 +1,4 @@
-//! Contract tests: the Rust types must read schemas/examples/* exactly as published by pack-builder (ADR-0006).
+//! Contract tests: the Rust types must read schemas/examples/* exactly as published by `blopctl pack` (ADR-0006).
 //! A format change that breaks either side fails here and in tools/schemas.py.
 
 use std::{fs, path::PathBuf};

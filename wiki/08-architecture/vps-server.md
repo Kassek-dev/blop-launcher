@@ -3,7 +3,7 @@ id: vps-server
 title: Serwer VPS — hosting paczek i narzędzie admina
 category: architecture
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [modpack-manifest, ADR-0007]
 related: [server-setup-guide, architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server, pack-builder, ADR-0005, ADR-0006]
 sources: []
@@ -12,7 +12,7 @@ sources: []
 # Serwer VPS — hosting paczek i narzędzie admina
 
 > **TL;DR:** „VPS” = maszyna wirtualna na **Proxmoxie w domu** właściciela, dostępna z internetu przez **WireGuard**.
-> `server/compose.yaml`: **Caddy** (TLS, `packs.` i `auth.`), **Drasl** (konta Blop) i **pack-builder** (uruchamiany na żądanie).
+> `server/compose.yaml`: **Caddy** (TLS, `packs.` i `auth.`), **Drasl** (konta Blop) i **blop-hub**; paczki publikuje **`blopctl pack`** (do 0.4.x kontener pack-buildera).
 > Serwer gry działa osobno. Lokalnie ten sam stack w `compose.dev.yaml` (R-19).
 
 ## Kontekst
@@ -30,7 +30,7 @@ flowchart LR
   subgraph VM[VM na Proxmoxie: Docker]
     C[Caddy TLS] --> PUB[(public/: catalog, manifesty, pliki)]
     C --> D[Drasl]
-    B[pack-builder - na żądanie] --> PUB
+    B[blopctl pack - na żądanie] --> PUB
   end
   G[Serwer gry MC + authlib-injector] -->|hasJoined| C
   P -->|gra, TCP 25565| G
@@ -39,7 +39,7 @@ flowchart LR
 ### Folder `server/` w repo
 ```
 server/
-  compose.yaml                # produkcja: caddy, drasl, hub, pack-builder (profile: tools)
+  compose.yaml                # caddy, drasl, hub (paczki: blopctl pack / scripts/pack.sh)
   hub/                        # blop-hub (ADR-0009): znajomi, obecność, zgłoszenia awarii
   compose.dev.yaml            # dev: + minecraft (itzg), seed; domeny *.localhost, wewnętrzne CA Caddy
   .env.example                # DOMAIN, ACME_EMAIL, DRASL_*; bez sekretów

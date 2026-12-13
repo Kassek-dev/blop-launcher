@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://blop.invalid/schemas/manifest.schema.json",
   "title": "Blop — manifest serwera (packs/<id>/manifest.json)",
-  "description": "Pełny opis jednej wersji serwera/paczki. Generowany przez pack-builder, weryfikowany przez sha256 z podpisanego katalogu (ADR-0006). Zawiera wyłącznie pliki klienta.",
+  "description": "Pełny opis jednej wersji serwera/paczki. Generowany przez `blopctl pack release`, weryfikowany przez sha256 z podpisanego katalogu (ADR-0006). Zawiera wyłącznie pliki klienta.",
   "type": "object",
   "properties": {
     "schemaVersion": {

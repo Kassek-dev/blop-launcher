@@ -3,7 +3,7 @@ id: data-flows
 title: Przepływy danych
 category: architecture
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [architecture-overview, ADR-0006, ADR-0008]
 related: [mod-sync, mc-launch-process, drasl-auth-server, pack-builder, self-update, views]
 sources: []
@@ -65,7 +65,7 @@ Offline / błąd katalogu: jeśli instancja jest zainstalowana → gra na zainst
 (nie gramy na niezweryfikowanym katalogu, ale można grać na zainstalowanej wersji).
 
 ### 4. Publikacja serwera (admin)
-`pack.toml` → `pack-builder release` → lockfile, manifest, changelog → `catalog.json` (`serial+1`) → podpis → atomowa podmiana w `public/`.
+`pack.toml` → `blopctl pack release` → lockfile, manifest, changelog → `catalog.json` (`serial+1`) → podpis → atomowa podmiana w `public/`.
 Gracze dostają zmiany przy następnym GRAJ (i odświeżeniu katalogu przy starcie / co 15 min).
 Szczegóły: [pack-builder](pack-builder.md).
 

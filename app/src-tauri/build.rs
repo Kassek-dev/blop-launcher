@@ -1,7 +1,7 @@
 // Build-time configuration (ci-release.md):
 //   BLOP_CATALOG_URL      catalog address (default: dev stack https://packs.localhost/catalog.json)
 //   BLOP_CATALOG_PUBKEYS  trusted catalog keys, base64 raw Ed25519, comma-separated
-// Dev convenience: without BLOP_CATALOG_PUBKEYS the key from `pack-builder keygen` in server/data/secrets is used.
+// Dev convenience: without BLOP_CATALOG_PUBKEYS the key from `server/dev.sh pack keygen` in server/data/secrets is used.
 use std::{env, fs, path::Path};
 
 fn main() {

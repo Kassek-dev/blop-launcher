@@ -1,24 +1,24 @@
 ---
 id: pack-builder
-title: Narzędzie admina pack-builder
+title: Narzędzie admina paczek (blopctl pack, dawniej pack-builder)
 category: architecture
 status: draft
 updated: 2026-12-13
 depends_on: [modpack-manifest, ADR-0006]
-related: [vps-server, modrinth-api, curseforge-api, modpack-formats, ADR-0005]
+related: [blopctl, vps-server, modrinth-api, curseforge-api, modpack-formats, ADR-0005]
 sources: []
 ---
 
-# Narzędzie admina pack-builder
+# Narzędzie admina paczek (blopctl pack, dawniej pack-builder)
 
-> **TL;DR:** CLI w TypeScript/Node (`tools/pack-builder/`, obraz Dockera). Admin edytuje `pack.toml`, a `pack-builder release`
-> rozwiązuje wersje (Modrinth/CurseForge), zapisuje `pack.lock.json`, generuje manifest z changelogiem, podbija `serial` i podpisuje katalog — atomowo.
-> **Od 0.5.0 na serwerze działa port w Rust: `blopctl pack`/`announce`** (`server/blopctl/src/pack/`, bez obrazu Dockera);
-> wersja TS zostaje dla dev-stacku (`server/dev.sh`) i jako wzorzec — zmiany formatu trzeba robić w obu (test zgodności niżej).
+> **TL;DR:** `blopctl pack …` / `blopctl announce …` (Rust, `server/blopctl/src/pack/`). Admin edytuje `pack.toml`, a `release`
+> rozwiązuje wersje (Modrinth), zapisuje `pack.lock.json`, generuje manifest z changelogiem, podbija `serial` i podpisuje katalog — atomowo.
+> Lokalnie: `server/dev.sh pack …` (i `prod.sh pb …`) przez `server/scripts/pack.sh`. Do 0.4.x było to osobne CLI w TypeScript
+> (`tools/pack-builder/`, obraz `blop-pack-builder`) — usunięte 2026-12-13 po przeniesieniu 1:1 (decyzja właściciela).
 
 ## Kontekst
 
-Decyzje: CLI w TS ([ADR-0005](../01-project/decisions/ADR-0005.md)), własny `pack.toml` (2026-12-11), podpis katalogu ([ADR-0006](../01-project/decisions/ADR-0006.md)),
+Decyzje: CLI w TS ([ADR-0005](../01-project/decisions/ADR-0005.md)), przepisane do `blopctl` ([ADR-0011](../01-project/decisions/ADR-0011.md) p. 12, 0.5.0), własny `pack.toml` (2026-12-11), podpis katalogu ([ADR-0006](../01-project/decisions/ADR-0006.md)),
 klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamiennik z Modrinth lub pominięcie.
 
 ## Szczegóły
@@ -32,7 +32,7 @@ klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamien
 | Komenda | Działanie |
 |---------|-----------|
 | `init <id>` | szkielet paczki (pack.toml, ikona zastępcza) |
-| `add <źródło:id> [--optional] [--path shaderpacks/] [--server-only \| --client-only]` | dopisuje mod (np. `add modrinth:sodium`, `add cf:238222`), rozwiązuje wymagane zależności; strona z Modrinth albo z flagi (ADR-0012) |
+| `add <źródło:id> [--optional] [--path shaderpacks/] [--server-only \| --client-only]` | dopisuje mod (np. `add modrinth:sodium`; `cf:` — jeszcze nie, wymaga klucza API), rozwiązuje wymagane zależności; strona z Modrinth albo z flagi (ADR-0012) |
 | `remove <id>` | usuwa mod |
 | `update [id] [--all]` | odświeża `latest` w lockfile (loader `latest`: Fabric — najnowszy stabilny z meta; NeoForge — najnowszy bez `-beta` z Mavena dla prefiksu wersji MC, od M4) |
 | `check` | walidacja pack.toml, zgodność MC/loader, dostępność plików (CF `allowModDistribution`), duplikaty, konflikty zależności |
@@ -61,35 +61,33 @@ klucz CurseForge tylko na serwerze; mody CF bez zgody na dystrybucję → zamien
 - **Strona (0.3, ADR-0012)**: lockfile zapisuje stronę z Modrinth (`client_side`/`server_side = unsupported` → `server`/`client`; paczki zasobów i shadery → `client`); `side` w `pack.toml` (`client` | `server` | `both`) ją nadpisuje. Stare lockfile bez strony: `release` dociąga ją z Modrinth. Mody `server` → `serverFiles[]`, `client` → `files[]` z `side: "client"`; folder `server-overrides/` → `serverOverrides[]`. Zależności moda tylko-serwerowego dostają `side = "server"`.
 
 ### Uruchamianie
-`docker compose run --rm pack-builder release survival-2027` (wolumeny: `packs-src`, `public`, `secrets`); lokalnie `npm run pb -- …`.
-Struktura: `src/cli.ts` (commander), `src/sources/{modrinth,curseforge,direct}.ts`, `src/lock.ts`, `src/manifest.ts`, `src/catalog.ts`, `src/sign.ts` (Node `crypto` Ed25519),
-`src/schema.ts` (ajv + `schemas/`), testy `vitest` z nagranymi odpowiedziami API.
+- Serwer z `blopctl`: `sudo blopctl pack release survival-2027` — `blopctl` uruchamia sam siebie jako uid 1000
+  (zmienna `BLOPCTL_PACK_ENV` z folderami `/var/lib/blop/{packs-src,public,secrets}` i adresami z domeny) — prawa,
+  jakie miał kontener; symlink w `packs-src` nie daje zapisu jako root. `icon`/`banner` działają w procesie roota
+  z odczytem i zapisem jako uid 1000 (`packimg`).
+- Dev-stack i stare wdrożenie: `server/scripts/pack.sh <data> <domena> pack|announce …` buduje `blopctl` (cargo, albo
+  `BLOPCTL_BIN`) i ustawia tę samą zmienną dla folderu danych; `./dev.sh pack …`, `./dev.sh announce …`, `./prod.sh pb …`.
 
-### Stan implementacji (M0, 2026-12-11)
-Kod: `tools/pack-builder/` ([README](../../tools/pack-builder/README.md)); Node ≥ 24 uruchamia TS bez kompilacji, testy `vitest` z atrapą API.
-- Działają: `keygen`, `init`, `add` (Modrinth z automatycznym dodaniem wymaganych zależności, `direct:`), `remove`, `update`, `release`, `verify`, `list`.
-  `check` i `diff` — M3 (dziś `release` waliduje schematy i po publikacji uruchamia `verify`).
+### Stan implementacji
+- Moduły (`server/blopctl/src/pack/`): `source` (pack.toml + edycje tekstowe z komentarzami), `lock`, `modrinth`,
+  `minecraft` (Java, wersje loaderów), `release`, `announce`, `sign` (Ed25519, klucz PKCS#8 PEM — ten sam format, co
+  pisał Node), `verify`, `schema` (crate `jsonschema`, schematy z `schemas/` wbudowane w binarkę), `commands`.
+- Działają: `list`, `init`, `add` (Modrinth z wymaganymi zależnościami, `direct:`), `remove`, `set-server`, `update`,
+  `release`, `verify`, `keygen`, `icon`, `banner`; `announce add|list|remove`. `check`, `diff`, `rollback` — po MVP
+  (`release` waliduje schematy i po publikacji uruchamia `verify`).
 - `add` dopisuje blok `[[mods]]` na końcu `pack.toml` (komentarze zostają), `remove` usuwa blok z komentarzem nad nim.
-- `pack.lock.json`: `{lockVersion, minecraft, loader, javaMajor, mods: [{key, spec, name, versionNumber, path, source, url, hashes, size}]}`;
+- `pack.lock.json`: `{lockVersion, minecraft, loader, javaMajor, mods: [{key, spec, name, versionNumber, path, source, url, hashes, size, side}]}`;
   `key` = `modrinth:<slug>` / `direct:<plik>`. Wpis jest ponownie rozwiązywany, gdy zmieni się `version`, MC lub loader albo przy `update`.
 - `releases/<wersja>.lock.json` — migawka lockfile każdego wydania; changelog = różnica z migawką poprzedniego wydania
   (added/updated/removed, zmiana MC/loadera i minimalnego RAM-u) + notatka (`--note` albo `NOTES.md`, przenoszony do `releases/<wersja>.notes.md`).
 - Wydanie: pliki wersji powstają w `packs/<id>/<wersja>.tmp/` i są przenoszone jednym `rename`; opublikowana wersja jest niezmienna (ponowny release tej samej wersji = błąd).
   Pliki `direct` leżą wspólnie w `packs/<id>/files/<nazwa>` — zmiana treści przy tej samej nazwie jest błędem (cache `immutable`).
 - Wersja: domyślnie `--patch`; `0.0.0` (po `init`) → `1.0.0`. Polityka overrides: ostatnia pasująca reguła wygrywa.
-- Mody tylko serwerowe (`client_side: unsupported`) są odrzucane przy `add`. Folder docelowy z typu projektu Modrinth (mod/resourcepack/shader).
-- `java.major` z version JSON Mojanga (nadpisanie: `[jvm] java_major`); `loader.version = "latest"` rozwiązywany dla Fabric (meta.fabricmc.net, najnowszy stabilny).
-- Obraz Dockera: `tools/pack-builder/Dockerfile` (kontekst = root repo, schematy w obrazie); `docker compose run --rm --user "$(id -u):$(id -g)" pack-builder …`.
-
-### Port w Rust (`blopctl pack`, 0.5.0)
-
-- Moduły 1:1 z TS: `source` (pack.toml + edycje tekstowe z komentarzami), `lock`, `modrinth`, `minecraft` (Java, wersje
-  loaderów), `release`, `announce`, `sign` (Ed25519, klucz PKCS#8 PEM jak z Node), `verify`, `schema` (crate `jsonschema`,
-  schematy z `schemas/` wbudowane w binarkę), `commands`.
-- Uprawnienia: `sudo blopctl pack …` uruchamia ponownie `blopctl` jako uid 1000 (zmienna `BLOPCTL_PACK_ENV` z folderami
-  i adresami) — tak jak kontener; `icon`/`banner` zostają w procesie roota z odczytem/zapisem jako uid 1000 (`packimg`).
-- Zgodność sprawdzona 2026-12-13 na prawdziwym Modrinth: wydania na przemian Rust → TS → Rust na tym samym stanie,
-  każde zweryfikowane drugą implementacją (`verify`: podpis, sumy, schematy); te same pola manifestu i katalogu.
+- `java.major` z version JSON Mojanga (nadpisanie: `[jvm] java_major`); `loader.version = "latest"`: Fabric — najnowszy
+  stabilny z meta, NeoForge — najnowszy bez `-beta` dla prefiksu MC, Forge — promos (recommended → latest).
+- Przeniesienie z TS sprawdzone 2026-12-13 na prawdziwym Modrinth: wydania na przemian Rust → TS → Rust na tym samym
+  stanie, każde zweryfikowane drugą implementacją (podpis, sumy, schematy); te same pola manifestu i katalogu.
+  Przykłady w `schemas/examples/` (katalog z podpisem) powstały w TS i są testem zgodności w `blopctl`.
 
 ## Wpływ na launcher
 
@@ -100,11 +98,12 @@ Kod: `tools/pack-builder/` ([README](../../tools/pack-builder/README.md)); Node 
 
 - [ ] `export-server` — generowanie zestawu modów dla serwera gry z tego samego `pack.toml` (po MVP).
 - [ ] Panel www dla admina (po MVP, opcjonalnie).
-- [ ] 🧑 Czy zostawić wersję TS na stałe (dev-stack, dwie implementacje do utrzymania), czy przenieść dev-stack na `blopctl pack` i usunąć `tools/pack-builder` oraz obraz `blop-pack-builder` z wydań?
+- [x] Wersja TS po przeniesieniu do `blopctl` → **usunięta**, dev-stack na `blopctl pack` (właściciel, 2026-12-13).
+- [ ] Źródła CurseForge (`cf:`) — wymagają klucza API na serwerze (nie było ich też w TS).
 
 ## Powiązane
 
 - [Manifest paczki](../03-modding/modpack-manifest.md), [ADR-0006](../01-project/decisions/ADR-0006.md) — format wyjścia.
-- [Serwer VPS](vps-server.md) — gdzie działa.
+- [blopctl](blopctl.md) — program serwera; [Serwer VPS](vps-server.md) — gdzie działa.
 - [Modrinth API](../03-modding/modrinth-api.md), [CurseForge API](../03-modding/curseforge-api.md), [Formaty paczek](../03-modding/modpack-formats.md).
 - [ADR-0005](../01-project/decisions/ADR-0005.md).

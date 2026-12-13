@@ -3,7 +3,7 @@ id: app-structure
 title: Struktura aplikacji (moduły, foldery)
 category: architecture
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [architecture-overview, ADR-0004, ADR-0008]
 related: [tech-stack-options, mod-sync, mc-launch-process, data-flows, views, design-system]
 sources: []
@@ -114,7 +114,7 @@ app/
   (wrapper `src/lib/api/client.ts` → `CoreError`). Bindings regeneruje `cargo test -p blop-launcher`, CI sprawdza zgodność z commitem.
 - Klucze katalogu i adres w czasie builda (`src-tauri/build.rs`: `BLOP_CATALOG_URL`, `BLOP_CATALOG_PUBKEYS`; w dev klucz z `server/data/secrets`).
 - Identyfikator aplikacji Tauri: `io.github.kassek-dev.blop-launcher` (folder danych i tak liczy `blop-core::paths`, ADR-0008).
-- UI używa TypeScript 6 (svelte-check nie działa z natywnym TS 7); pack-builder — TS 7.
+- UI używa TypeScript 6 (svelte-check nie działa z natywnym TS 7).
 
 ## Wpływ na launcher
 
