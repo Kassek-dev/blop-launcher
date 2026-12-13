@@ -16,7 +16,7 @@ for s in 32x32 128x128 256x256@2; do mkdir -p "squashfs-root/usr/share/icons/hic
 FAKE
 chmod +x "$work/fake.AppImage"
 
-BLOP_APPIMAGE="$work/fake.AppImage" bash "$script" | grep -q Zainstalowano
+grep -q Zainstalowano <<<"$(BLOP_APPIMAGE="$work/fake.AppImage" bash "$script")"
 s="$HOME/.local/share"
 cmp "$work/fake.AppImage" "$HOME/.local/opt/blop-launcher/blop-launcher.AppImage"
 test -x "$HOME/.local/opt/blop-launcher/blop-launcher.AppImage"
@@ -27,11 +27,11 @@ test ! -e "$s/icons/hicolor/256x256@2"
 grep -q '^StartupWMClass=blop-launcher$' "$s/applications/blop-launcher.desktop"
 grep -q '^MimeType=x-scheme-handler/blop;$' "$s/applications/blop-launcher.desktop"
 if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$s/applications/blop-launcher.desktop"; fi
-BLOP_APPIMAGE="$work/fake.AppImage" bash "$script" | grep -q Zaktualizowano
+grep -q Zaktualizowano <<<"$(BLOP_APPIMAGE="$work/fake.AppImage" bash "$script")"
 
 # Uninstall keeps game data; --purge without the confirmation keeps it too.
 mkdir -p "$s/blop-launcher/instances"
-bash "$script" --uninstall | grep -q odinstalowany
+grep -q odinstalowany <<<"$(bash "$script" --uninstall)"
 test ! -e "$HOME/.local/opt/blop-launcher" && test ! -e "$HOME/.local/bin/blop-launcher"
 test ! -e "$s/applications/blop-launcher.desktop" && test ! -e "$s/icons/hicolor/32x32/apps/blop-launcher.png"
 test -d "$s/blop-launcher/instances"
