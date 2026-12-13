@@ -4,6 +4,12 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Makiety V-12: ikony modów i podgląd moda
+- Na prośbę właściciela: w zakładce Mody i w panelu „Dodaj zawartość” ikony projektów (w makiecie własne pikselowe
+  zastępniki; w aplikacji `icon_url` z Modrinth) zamiast liter; karta szczegółów moda w panelu (ikona, autor, kategorie,
+  galeria, wersja dla loadera/MC, strona klient/serwer, zależności, opis) z „Dodaj do paczki” i linkiem „Modrinth ↗”;
+  otwierana z wyniku wyszukiwania i z nazwy moda na liście. Zapis: `features.md`, ADR-0010 pkt 20.
+
 ## 2026-12-13 · Makiety V-12: paczki lokalne
 - Nowa strona „v3 — paczki lokalne (0.6.0)” na kanwie projektu (artefakt 797bBfb71u1nx9zeuwtdwV), kopia w
   `wiki/05-design/mockups/v3-local-packs/`:

@@ -97,6 +97,7 @@ Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 - [x] Przeglądarka Modrinth → **wysuwany panel „+ Dodaj zawartość” w zakładce Mody** (wyszukiwarka, filtr typu, kategorie, popularność; zależności automatycznie) (2026-12-13).
 - [x] Co widzą znajomi (F-32) → **nazwa paczki z dopiskiem „własna”**; „Dołącz” tylko, gdy paczka ma adres serwera (2026-12-13).
 - [x] Propozycje → przyjęte wszystkie: F-42 Duplikuj, F-43 Wyłącz mod, F-44 Nazwa i ikona (2026-12-13).
+- [x] Podgląd moda → **karta szczegółów w panelu „Dodaj zawartość”** (ikona, autor, kategorie, galeria, wersja, strona klient/serwer, zależności, krótki opis) z przyciskiem „Modrinth ↗” do pełnej strony; otwierana z wyniku wyszukiwania i z nazwy moda na liście zainstalowanych; na listach **ikony projektów z Modrinth** (`icon_url`) zamiast liter (2026-12-13).
 - [x] Usuwanie paczki lokalnej → **usuwa cały folder po potwierdzeniu** (liczba światów, rozmiar); wspólne pliki zostają (2026-12-13).
 
 ## Powiązane

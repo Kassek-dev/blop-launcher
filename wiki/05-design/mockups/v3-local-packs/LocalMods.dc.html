@@ -14,8 +14,13 @@ body{margin:0}
 .pill{height:32px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px}
 .sw{width:36px;height:20px;border-radius:999px;position:relative;flex-shrink:0;border:0;cursor:pointer}
 .sw i{position:absolute;top:2px;width:16px;height:16px;border-radius:999px;background:#e9edf2}
-.ic{width:36px;height:36px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Pixelify Sans',sans-serif;font-weight:700;font-size:18px;color:#0c0e11}
+.ic{border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #ffffff14}
 .chip{height:28px;padding:0 10px;border-radius:6px;background:#1f242c;border:1px solid #2e3540;color:#c9d0da;font:inherit;font-size:12px;display:flex;align-items:center}
+.lnk{border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
+.lnk:hover{text-decoration:underline}
+.kv{padding:10px 12px;border-radius:8px;background:#171b21}
+.kv dt{font-size:12px;line-height:16px;color:#a8b1be}
+.kv dd{margin:2px 0 0;font-size:13px;line-height:18px}
 </style>
 </helmet>
 <div style="position: relative; width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
@@ -44,9 +49,9 @@ body{margin:0}
         <ul aria-label="Zainstalowana zawartość" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px">
           <sc-for list="{{installed}}" as="m" hint-placeholder-count="5">
             <li style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; border-radius: 6px; background: #171b21; opacity: {{m.opacity}}">
-              <div class="ic" style="background: {{m.color}}">{{m.letter}}</div>
+              <div class="ic" style="width: 36px; height: 36px; background: {{m.bg}}"><svg width="24" height="24" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><sc-for list="{{m.px}}" as="p" hint-placeholder-count="6"><rect x="{{p.x}}" y="{{p.y}}" width="{{p.w}}" height="{{p.h}}" fill="{{p.c}}"></rect></sc-for></svg></div>
               <div style="flex: 1; min-width: 0">
-                <div style="font-size: 14px; line-height: 20px; font-weight: 600">{{m.name}} <span style="font-weight: 400; color: #a8b1be; font-size: 12px">· {{m.kind}}</span></div>
+                <div style="font-size: 14px; line-height: 20px; font-weight: 600"><button class="lnk" onClick="{{m.show}}" title="Szczegóły">{{m.name}}</button> <span style="font-weight: 400; color: #a8b1be; font-size: 12px">· {{m.kind}}</span></div>
                 <div style="font-size: 12px; line-height: 16px; color: #a8b1be">{{m.version}}<sc-if value="{{m.update}}" hint-placeholder-val="{{ false }}"><span style="color: #f5b83d"> → {{m.next}}</span></sc-if></div>
               </div>
               <span style="font-size: 12px; color: #a8b1be; width: 72px; text-align: right">{{m.stateLabel}}</span>
@@ -69,96 +74,166 @@ body{margin:0}
         <button aria-label="Zamknij panel" onClick="{{closePanel}}" style="width: 36px; height: 36px; border-radius: 6px; border: 1px solid #3f4855; background: transparent; color: #e9edf2; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.6"/></svg></button>
       </div>
 
-      <div role="tablist" aria-label="Rodzaj" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 8px; background: #171b21">
-        <sc-for list="{{types}}" as="t" hint-placeholder-count="3">
-          <button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="height: 32px; border-radius: 6px; border: 0; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{t.label}}</button>
-        </sc-for>
-      </div>
+      <sc-if value="{{browse}}" hint-placeholder-val="{{ false }}">
+        <div role="tablist" aria-label="Rodzaj" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 8px; background: #171b21">
+          <sc-for list="{{types}}" as="t" hint-placeholder-count="3">
+            <button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="height: 32px; border-radius: 6px; border: 0; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{t.label}}</button>
+          </sc-for>
+        </div>
 
-      <div style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8b1be" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input aria-label="Szukaj na Modrinth" placeholder="{{placeholder}}" style="flex: 1; border: 0; background: transparent; color: #e9edf2; font: inherit; font-size: 14px; outline: none">
-      </div>
+        <div style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8b1be" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input aria-label="Szukaj na Modrinth" placeholder="{{placeholder}}" style="flex: 1; border: 0; background: transparent; color: #e9edf2; font: inherit; font-size: 14px; outline: none">
+        </div>
 
-      <div style="display: flex; align-items: center; gap: 6px">
-        <sc-for list="{{cats}}" as="c" hint-placeholder-count="4"><span class="chip">{{c}}</span></sc-for>
-        <div style="flex: 1"></div>
-        <label for="sort" style="font-size: 12px; color: #a8b1be">Sortuj</label>
-        <select id="sort" style="width: 128px; height: 28px; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540; color: #e9edf2; font: inherit; font-size: 12px"><option>Popularność</option><option>Ostatnio aktualizowane</option><option>Trafność</option></select>
-      </div>
+        <div style="display: flex; align-items: center; gap: 6px">
+          <sc-for list="{{cats}}" as="c" hint-placeholder-count="3"><span class="chip">{{c}}</span></sc-for>
+          <div style="flex: 1"></div>
+          <label for="sort" style="font-size: 12px; color: #a8b1be">Sortuj</label>
+          <select id="sort" style="width: 128px; height: 28px; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540; color: #e9edf2; font: inherit; font-size: 12px"><option>Popularność</option><option>Ostatnio aktualizowane</option><option>Trafność</option></select>
+        </div>
 
-      <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow: hidden">
-        <sc-for list="{{results}}" as="r" hint-placeholder-count="5">
-          <li style="display: flex; gap: 12px; padding: 12px; border-radius: 8px; background: #171b21; border: 1px solid #232932">
-            <div class="ic" style="width: 44px; height: 44px; font-size: 22px; background: {{r.color}}">{{r.letter}}</div>
-            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-              <div style="font-size: 14px; line-height: 20px; font-weight: 600">{{r.name}} <span style="font-weight: 400; font-size: 12px; color: #a8b1be">od {{r.author}}</span></div>
-              <div style="font-size: 13px; line-height: 18px; color: #c9d0da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.desc}}</div>
-              <sc-if value="{{r.hasDep}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; line-height: 16px; color: #4aa8ff">{{r.dep}}</div></sc-if>
-            </div>
-            <div style="display: flex; align-items: center">
-              <sc-if value="{{r.canAdd}}" hint-placeholder-val="{{ true }}">
-                <button onClick="{{r.add}}" style="height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid #2fd66b; background: transparent; color: #5be68a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Dodaj</button>
-              </sc-if>
-              <sc-if value="{{r.isIn}}" hint-placeholder-val="{{ false }}">
-                <span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; background: #1f242c; color: #a8b1be; font-size: 12px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2fd66b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{r.inLabel}}</span>
-              </sc-if>
-            </div>
-          </li>
-        </sc-for>
-      </ul>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow: hidden">
+          <sc-for list="{{results}}" as="r" hint-placeholder-count="5">
+            <li style="display: flex; gap: 12px; padding: 12px; border-radius: 8px; background: #171b21; border: 1px solid #232932">
+              <button class="ic" aria-label="Szczegóły: {{r.name}}" onClick="{{r.show}}" style="width: 48px; height: 48px; border: 0; cursor: pointer; background: {{r.bg}}"><svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><sc-for list="{{r.px}}" as="p" hint-placeholder-count="6"><rect x="{{p.x}}" y="{{p.y}}" width="{{p.w}}" height="{{p.h}}" fill="{{p.c}}"></rect></sc-for></svg></button>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <div style="font-size: 14px; line-height: 20px; font-weight: 600"><button class="lnk" onClick="{{r.show}}">{{r.name}}</button> <span style="font-weight: 400; font-size: 12px; color: #a8b1be">od {{r.author}}</span></div>
+                <div style="font-size: 13px; line-height: 18px; color: #c9d0da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.desc}}</div>
+                <sc-if value="{{r.hasDep}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; line-height: 16px; color: #4aa8ff">{{r.dep}}</div></sc-if>
+              </div>
+              <div style="display: flex; align-items: center">
+                <sc-if value="{{r.canAdd}}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{r.add}}" style="height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid #2fd66b; background: transparent; color: #5be68a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Dodaj</button>
+                </sc-if>
+                <sc-if value="{{r.isIn}}" hint-placeholder-val="{{ false }}">
+                  <span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; background: #1f242c; color: #a8b1be; font-size: 12px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2fd66b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{r.inLabel}}</span>
+                </sc-if>
+              </div>
+            </li>
+          </sc-for>
+        </ul>
+      </sc-if>
+
+      <sc-if value="{{hasDetail}}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{back}}" style="align-self: flex-start; height: 32px; padding: 0 10px 0 6px; border-radius: 6px; border: 0; background: transparent; color: #a8b1be; font: inherit; font-size: 13px; display: flex; align-items: center; gap: 4px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>{{backLabel}}</button>
+
+        <div style="display: flex; gap: 16px; align-items: center">
+          <div class="ic" style="width: 72px; height: 72px; border-radius: 10px; background: {{d.bg}}"><svg width="48" height="48" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><sc-for list="{{d.px}}" as="p" hint-placeholder-count="6"><rect x="{{p.x}}" y="{{p.y}}" width="{{p.w}}" height="{{p.h}}" fill="{{p.c}}"></rect></sc-for></svg></div>
+          <div style="flex: 1; min-width: 0">
+            <h3 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 700">{{d.name}}</h3>
+            <div style="font-size: 13px; line-height: 18px; color: #a8b1be">od {{d.author}}</div>
+            <div style="display: flex; gap: 6px; margin-top: 6px"><sc-for list="{{d.tags}}" as="tg" hint-placeholder-count="2"><span style="padding: 2px 8px; border-radius: 4px; background: #1f242c; border: 1px solid #2e3540; font-size: 11px; line-height: 16px; color: #c9d0da">{{tg}}</span></sc-for></div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px">
+          <sc-if value="{{d.canAdd}}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{d.add}}" style="flex: 1; height: 40px; border-radius: 6px; border: 0; background: #2fd66b; color: #06210f; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Dodaj do paczki</button>
+          </sc-if>
+          <sc-if value="{{d.isIn}}" hint-placeholder-val="{{ false }}">
+            <span style="flex: 1; height: 40px; border-radius: 6px; background: #1f242c; color: #a8b1be; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2fd66b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{d.inLabel}}</span>
+          </sc-if>
+          <a href="{{d.url}}" target="_blank" rel="noopener" style="height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid #3f4855; color: #e9edf2; text-decoration: none; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px">Modrinth<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+        </div>
+
+        <div aria-label="Galeria" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <div aria-hidden="true" style="position: relative; height: 84px; border-radius: 6px; overflow: hidden; background: #1d3346"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: #6b4a2f"></div><div style="position: absolute; left: 0; right: 0; bottom: 34px; height: 8px; background: #4cb944"></div><div style="position: absolute; left: 96px; top: 12px; width: 14px; height: 14px; background: #f5d76e"></div></div>
+          <div aria-hidden="true" style="position: relative; height: 84px; border-radius: 6px; overflow: hidden; background: #24302a"><div style="position: absolute; left: 20px; bottom: 0; width: 40px; height: 56px; background: #7d8794"></div><div style="position: absolute; left: 70px; bottom: 0; width: 56px; height: 40px; background: #8a5a36"></div><div style="position: absolute; left: 30px; top: 14px; width: 20px; height: 8px; background: {{d.accent}}"></div></div>
+          <div aria-hidden="true" style="position: relative; height: 84px; border-radius: 6px; overflow: hidden; background: #171b21; border: 1px solid #2e3540"><div style="position: absolute; left: 12px; top: 12px; right: 12px; height: 8px; background: #2e3540"></div><div style="position: absolute; left: 12px; top: 28px; width: 60%; height: 8px; background: #2e3540"></div><div style="position: absolute; left: 12px; top: 44px; width: 40%; height: 8px; background: {{d.accent}}"></div></div>
+        </div>
+
+        <dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <div class="kv"><dt>Wersja dla Fabric 1.21.4</dt><dd>{{d.version}}</dd></div>
+          <div class="kv"><dt>Działa po stronie</dt><dd>{{d.side}}</dd></div>
+          <div class="kv" style="grid-column: 1 / -1"><dt>Zależności</dt><dd>{{d.deps}}</dd></div>
+        </dl>
+
+        <p style="margin: 0; font-size: 13px; line-height: 20px; color: #c9d0da">{{d.long}}</p>
+        <p style="margin: auto 0 0; font-size: 11px; line-height: 16px; color: #a8b1be">Ikona, opis i galeria pobierane z Modrinth. Pełny opis i changelog: przycisk „Modrinth”.</p>
+      </sc-if>
     </aside>
   </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
 class Component extends DCLogic {
-  state = { panel: true, type: 'mods', off: { xaero: true }, added: {} };
+  state = { panel: true, type: 'mods', off: { xaero: true }, added: {}, detail: 'supp', from: 'search' };
   renderVals() {
     const s = this.state;
+    const r = (x, y, w, h, c) => ({ x, y, w, h, c });
+    const IC = {
+      sodium: ['#1b4332', [r(4,0,2,1,'#b7f5c8'), r(3,1,2,1,'#b7f5c8'), r(2,2,2,1,'#8af0ac'), r(2,3,4,1,'#8af0ac'), r(4,4,2,1,'#5be68a'), r(3,5,2,1,'#5be68a'), r(2,6,2,1,'#2fd66b'), r(2,7,1,1,'#2fd66b')]],
+      lithium: ['#123a40', [r(3,0,2,1,'#c9d0da'), r(2,1,4,7,'#c9d0da'), r(3,2,2,5,'#4dd0e1'), r(3,2,2,1,'#b2ebf2')]],
+      create: ['#3e2f1c', [r(3,0,2,1,'#e0b062'), r(0,3,1,2,'#e0b062'), r(7,3,1,2,'#e0b062'), r(3,7,2,1,'#e0b062'), r(1,1,6,6,'#c48a3a'), r(3,3,2,2,'#3e2f1c'), r(2,2,1,1,'#e0b062')]],
+      fd: ['#3a2a22', [r(2,0,1,2,'#e9edf2'), r(5,0,1,2,'#c9d0da'), r(0,3,8,1,'#a1887f'), r(1,4,6,3,'#8d6e63'), r(2,7,4,1,'#5d4037'), r(2,4,4,1,'#f5b83d')]],
+      xaero: ['#1c2b3a', [r(2,0,4,8,'#e9edf2'), r(0,2,8,4,'#e9edf2'), r(1,1,6,6,'#e9edf2'), r(3,2,2,2,'#e53935'), r(3,4,2,2,'#455a64')]],
+      comp: ['#2b2140', [r(2,2,4,4,'#ffca28'), r(3,0,2,1,'#ffe082'), r(3,7,2,1,'#ffe082'), r(0,3,1,2,'#ffe082'), r(7,3,1,2,'#ffe082'), r(3,3,1,1,'#fff3c4')]],
+      supp: ['#2a2f3a', [r(2,0,4,1,'#8d6e63'), r(1,1,6,7,'#b3e5fc'), r(2,3,4,4,'#f5b83d'), r(2,2,1,1,'#e1f5fe')]],
+      jade: ['#123a36', [r(2,2,4,4,'#e9edf2'), r(1,3,6,2,'#e9edf2'), r(3,3,2,2,'#26a69a'), r(3,3,1,1,'#0b3d38')]],
+      modmenu: ['#2a2440', [r(1,1,1,1,'#c9a2ff'), r(3,1,4,1,'#e9edf2'), r(1,3,1,1,'#c9a2ff'), r(3,3,4,1,'#e9edf2'), r(1,5,1,1,'#c9a2ff'), r(3,5,3,1,'#e9edf2')]],
+      fa: ['#1b3a1e', [r(1,1,6,6,'#66bb6a'), r(2,3,1,1,'#102b12'), r(5,3,1,1,'#102b12'), r(3,5,2,1,'#1b5e20'), r(1,1,6,1,'#81c784')]],
+      st: ['#1d3346', [r(0,0,8,3,'#4cb944'), r(0,3,8,5,'#8a5a36'), r(1,3,1,1,'#4cb944'), r(4,3,1,2,'#4cb944'), r(2,5,1,1,'#6e4529'), r(5,6,1,1,'#6e4529')]],
+      bsl: ['#1a237e', [r(2,1,4,6,'#cfd8dc'), r(1,2,1,4,'#cfd8dc'), r(4,1,2,4,'#1a237e'), r(6,0,1,1,'#fff59d'), r(7,3,1,1,'#fff59d')]]
+    };
+    const ic = (id) => ({ bg: IC[id][0], px: IC[id][1] });
+    const INFO = {
+      sodium: { name: 'Sodium', author: 'CaffeineMC', kind: 'mod', tags: ['Optymalizacja'], version: '0.6.5', side: 'klient', deps: 'brak', desc: 'Szybsze renderowanie i stabilniejsze klatki', long: 'Przepisany silnik renderowania: wyraźnie więcej klatek i mniej przycięć, bez zmiany wyglądu gry.', accent: '#2fd66b' },
+      lithium: { name: 'Lithium', author: 'CaffeineMC', kind: 'mod', tags: ['Optymalizacja'], version: '0.15.1', side: 'klient i serwer', deps: 'brak', desc: 'Optymalizacja logiki gry bez zmian w rozgrywce', long: 'Przyspiesza fizykę, sztuczną inteligencję mobów i ładowanie chunków. Zachowanie gry zostaje takie jak w vanilli.', accent: '#4dd0e1' },
+      supp: { name: 'Supplementaries', author: 'MehVahdJukaar', kind: 'mod', tags: ['Dekoracje', 'Przedmioty'], version: '3.1.10', side: 'klient i serwer', deps: 'Moonlight Lib (doda się sama)', desc: 'Dekoracje, słoiki, znaki i dziesiątki drobiazgów', long: 'Słoiki, półki, szyldy, dzwonki wietrzne, procy i wiele drobnych bloków w stylu vanilli. Większość da się wyłączyć w configu.', accent: '#f5b83d' },
+      jade: { name: 'Jade', author: 'Snownee', kind: 'mod', tags: ['Interfejs'], version: '15.9.2', side: 'klient (więcej informacji z serwerem)', deps: 'brak', desc: 'Podpowiedź, na jaki blok lub moba patrzysz', long: 'Mała ramka u góry ekranu: nazwa bloku lub moba, mod, z którego pochodzi, zdrowie, postęp pracy maszyn.', accent: '#26a69a' },
+      modmenu: { name: 'Mod Menu', author: 'Prospector', kind: 'mod', tags: ['Interfejs'], version: '13.0.3', side: 'klient', deps: 'brak', desc: 'Lista modów i ich ustawień w menu gry', long: 'Przycisk „Mody” w menu głównym: lista zainstalowanych modów, opisy i wejście do ich ustawień.', accent: '#c9a2ff' },
+      create: { name: 'Create Fabric', author: 'Fabricators of Create', kind: 'mod', tags: ['Technologia'], version: '6.0.4', side: 'klient i serwer', deps: 'Fabric API', desc: 'Maszyny, przekładnie i automatyzacja', long: 'Mechaniczne maszyny napędzane obrotem: wiatraki, taśmy, prasy, pociągi. Automatyzacja bez prądu.', accent: '#c48a3a' },
+      fd: { name: "Farmer's Delight Refabricated", author: 'MehVahdJukaar', kind: 'mod', tags: ['Jedzenie'], version: '3.2.1', side: 'klient i serwer', deps: 'Fabric API', desc: 'Gotowanie i uprawy', long: 'Nowe uprawy, garnek, deska do krojenia i kilkadziesiąt potraw.', accent: '#f5b83d' },
+      xaero: { name: "Xaero's Minimap", author: 'xaero96', kind: 'mod', tags: ['Mapy'], version: '25.1.0', side: 'klient', deps: 'brak', desc: 'Minimapa i punkty nawigacyjne', long: 'Minimapa w rogu ekranu, punkty nawigacyjne i znaczniki śmierci.', accent: '#e53935' },
+      comp: { name: 'Complementary Reimagined', author: 'EminGT', kind: 'shader', tags: ['Shader'], version: 'r5.4', side: 'klient', deps: 'Iris', desc: 'Klimatyczne shadery bliskie vanilli', long: 'Shadery zachowujące styl Minecrafta: miękkie cienie, lepsza woda i niebo, wiele ustawień jakości.', accent: '#ffca28' },
+      bsl: { name: 'BSL Shaders', author: 'CaptTatsu', kind: 'shader', tags: ['Shader'], version: 'v10.0', side: 'klient', deps: 'Iris (doda się sam)', desc: 'Jasne, kolorowe shadery z cieniami i wodą', long: 'Kolorowe oświetlenie, odbicia w wodzie i chmury wolumetryczne. Wymaga mocniejszej karty graficznej.', accent: '#7986cb' },
+      fa: { name: 'Fresh Animations', author: 'FreshLX', kind: 'resourcepack', tags: ['Animacje'], version: '1.9.3', side: 'klient', deps: 'Entity Model Features (doda się sam)', desc: 'Płynniejsze animacje mobów', long: 'Moby mrugają, rozglądają się i ruszają płynniej. Same tekstury zostają w stylu vanilli.', accent: '#66bb6a' },
+      st: { name: 'Stay True', author: 'haubna', kind: 'resourcepack', tags: ['Vanilla+'], version: '1.21.4', side: 'klient', deps: 'brak', desc: 'Odświeżone tekstury w klimacie vanilli', long: 'Delikatnie odświeżone tekstury bloków i biomów, bez zmiany charakteru gry.', accent: '#4cb944' }
+    };
+    const SLUG = { sodium: 'sodium', lithium: 'lithium', supp: 'supplementaries', jade: 'jade', modmenu: 'modmenu', create: 'create-fabric', fd: 'farmers-delight-refabricated', xaero: 'xaeros-minimap', comp: 'complementary-reimagined', bsl: 'bsl-shaders', fa: 'fresh-animations', st: 'stay-true' };
+    const inPack = { sodium: 1, create: 1, fd: 1, xaero: 1, comp: 1 };
+    const show = (id, from) => () => this.setState({ panel: true, detail: id, from });
+
     const inst = [
-      { id: 'sodium', name: 'Sodium', kind: 'mod', version: '0.6.3', update: true, next: '0.6.5', letter: 'S', color: '#8af0ac' },
-      { id: 'create', name: 'Create Fabric', kind: 'mod', version: '6.0.1', update: true, next: '6.0.4', letter: 'C', color: '#f5b83d' },
-      { id: 'fd', name: "Farmer's Delight Refabricated", kind: 'mod', version: '3.2.1', update: false, letter: 'F', color: '#e0a36b' },
-      { id: 'xaero', name: "Xaero's Minimap", kind: 'mod', version: '25.1.0', update: false, letter: 'X', color: '#7cc4ff' },
-      { id: 'comp', name: 'Complementary Reimagined', kind: 'shader', version: 'r5.3', update: true, next: 'r5.4', letter: 'R', color: '#c9a2ff' }
+      { id: 'sodium', version: '0.6.3', update: true, next: '0.6.5' },
+      { id: 'create', version: '6.0.1', update: true, next: '6.0.4' },
+      { id: 'fd', version: '3.2.1', update: false },
+      { id: 'xaero', version: '25.1.0', update: false },
+      { id: 'comp', version: 'r5.3', update: true, next: 'r5.4' }
     ];
     const installed = inst.map((m) => {
       const on = !s.off[m.id];
-      return { ...m, on, opacity: on ? 1 : 0.55, stateLabel: on ? '' : 'wyłączony',
-        swBg: on ? '#2fd66b' : '#3f4855', knob: on ? '18px' : '2px',
+      return { ...m, ...ic(m.id), name: INFO[m.id].name, kind: INFO[m.id].kind, on, opacity: on ? 1 : 0.55, stateLabel: on ? '' : 'wyłączony',
+        swBg: on ? '#2fd66b' : '#3f4855', knob: on ? '18px' : '2px', show: show(m.id, 'list'),
         toggle: () => this.setState({ off: { ...s.off, [m.id]: on } }) };
     });
-    const lists = {
-      mods: [
-        { id: 'lithium', name: 'Lithium', author: 'CaffeineMC', desc: 'Optymalizacja logiki gry bez zmian w rozgrywce', letter: 'L', color: '#8af0ac' },
-        { id: 'sodium', name: 'Sodium', author: 'CaffeineMC', desc: 'Szybsze renderowanie i stabilniejsze klatki', letter: 'S', color: '#8af0ac', inPack: true },
-        { id: 'supp', name: 'Supplementaries', author: 'MehVahdJukaar', desc: 'Dekoracje, słoiki, znaki i dziesiątki drobiazgów', letter: 'S', color: '#e0a36b', dep: '+1 zależność: Moonlight Lib (doda się sama)' },
-        { id: 'jade', name: 'Jade', author: 'Snownee', desc: 'Podpowiedź, na jaki blok lub moba patrzysz', letter: 'J', color: '#7cc4ff' },
-        { id: 'modmenu', name: 'Mod Menu', author: 'Prospector', desc: 'Lista modów i ich ustawień w menu gry', letter: 'M', color: '#c9a2ff' }
-      ],
-      rp: [
-        { id: 'fa', name: 'Fresh Animations', author: 'FreshLX', desc: 'Płynniejsze animacje mobów', letter: 'F', color: '#8af0ac', dep: 'Wymaga modu: Entity Model Features (doda się sam)' },
-        { id: 'st', name: 'Stay True', author: 'haubna', desc: 'Odświeżone tekstury w klimacie vanilli', letter: 'S', color: '#e0a36b' }
-      ],
-      sh: [
-        { id: 'comp', name: 'Complementary Reimagined', author: 'EminGT', desc: 'Klimatyczne shadery bliskie vanilli', letter: 'R', color: '#c9a2ff', inPack: true },
-        { id: 'bsl', name: 'BSL Shaders', author: 'CaptTatsu', desc: 'Jasne, kolorowe shadery z cieniami i wodą', letter: 'B', color: '#7cc4ff', dep: 'Wymaga modu: Iris (doda się sam)' }
-      ]
+
+    const status = (id) => {
+      const added = !!s.added[id], has = !!inPack[id];
+      return { canAdd: !has && !added, isIn: has || added, inLabel: added ? 'Dodano' : 'W paczce',
+        add: () => this.setState({ added: { ...s.added, [id]: true } }) };
     };
-    const results = lists[s.type].map((r) => {
-      const added = !!s.added[r.id];
-      return { ...r, hasDep: !!r.dep && !r.inPack, canAdd: !r.inPack && !added, isIn: !!r.inPack || added,
-        inLabel: added ? 'Dodano' : 'W paczce',
-        add: () => this.setState({ added: { ...s.added, [r.id]: true } }) };
+    const lists = { mods: ['lithium', 'sodium', 'supp', 'jade', 'modmenu'], rp: ['fa', 'st'], sh: ['comp', 'bsl'] };
+    const results = lists[s.type].map((id) => {
+      const i = INFO[id], st = status(id);
+      return { ...i, ...ic(id), ...st, hasDep: i.deps.includes('doda się') && st.canAdd, dep: 'Wymaga: ' + i.deps, show: show(id, 'search') };
     });
+
+    let d = {}, hasDetail = false;
+    if (s.detail && INFO[s.detail]) {
+      hasDetail = true;
+      d = { ...INFO[s.detail], ...ic(s.detail), ...status(s.detail), url: 'https://modrinth.com/project/' + SLUG[s.detail] };
+    }
     const tdef = [['mods', 'Mody'], ['rp', 'Resourcepacki'], ['sh', 'Shadery']];
     const types = tdef.map(([id, label]) => ({ label, sel: s.type === id,
       bg: s.type === id ? '#2e3540' : 'transparent', fg: s.type === id ? '#e9edf2' : '#a8b1be',
       pick: () => this.setState({ type: id }) }));
     const cats = { mods: ['Optymalizacja', 'Technologia', 'Dekoracje'], rp: ['Realistyczne', 'Vanilla+', 'Animacje'], sh: ['Lekkie', 'Realistyczne', 'Klimatyczne'] }[s.type];
     const placeholder = { mods: 'Szukaj modów na Modrinth…', rp: 'Szukaj resourcepacków…', sh: 'Szukaj shaderów…' }[s.type];
-    return { panel: s.panel, openPanel: () => this.setState({ panel: true }), closePanel: () => this.setState({ panel: false }),
+    return { panel: s.panel, openPanel: () => this.setState({ panel: true, detail: null }), closePanel: () => this.setState({ panel: false }),
+      browse: !hasDetail, hasDetail, d, back: () => this.setState(s.from === 'list' ? { panel: false, detail: null } : { detail: null }),
+      backLabel: s.from === 'list' ? 'Zamknij' : 'Wyniki wyszukiwania',
       installed, results, types, cats, placeholder };
   }
 }
