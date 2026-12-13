@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Makiety V-12: paczki lokalne
+- Nowa strona „v3 — paczki lokalne (0.6.0)” na kanwie projektu (artefakt 797bBfb71u1nx9zeuwtdwV), kopia w
+  `wiki/05-design/mockups/v3-local-packs/`:
+  - kreator „Nowa paczka”: tryb od zera (nazwa, ikona generowana/losowana/obrazek, loader, wersja MC, tylko pełne wydania)
+    i kopia paczki serwera (co skopiować: ustawienia gry, resourcepacki i shadery, światy — domyślnie bez);
+  - Przegląd: zawartość, „Dostępne aktualizacje (N)”, adres serwera i podgląd tego, co widzą znajomi; menu „⋯”: Duplikuj,
+    Zmień nazwę i ikonę, Otwórz folder, Usuń;
+  - Mody: filtr typu, pasek aktualizacji, przełączniki wyłączania (F-43), wysuwany panel „Dodaj zawartość” (Modrinth,
+    zakładki Mody/Resourcepacki/Shadery, kategorie, sortowanie, „W paczce”, zależności dodawane same);
+  - okna: usuwanie (liczba światów, rozmiar), zmiana nazwy i ikony (8 ikon-przedmiotów + własny obrazek), „Teraz online”
+    z dopiskiem „(własna)” i „Dołącz” tylko przy adresie serwera.
+- Komponenty: nowy `LocalBanner`; `Sidebar` z opcjonalną sekcją paczek lokalnych (prop `local`, domyślnie wyłączony — v2 bez zmian).
+
 ## 2026-12-13 · Pętla ustaleń: lokalne paczki gracza (0.6.0)
 - Trzy rundy z właścicielem (ADR-0010 „Runda 2”, pkt 9–19; `features.md`, `views.md` V-12, R-20):
   - zakres 0.6.0: F-30 tworzenie + mody, F-33 kopia paczki serwera, F-32 widoczność u znajomych; F-31 „Zaproponuj adminowi”

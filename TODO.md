@@ -26,7 +26,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 6. [~] **0.6.0 lokalne paczki gracza** — ustalenia ✅ (pętla 2026-12-13, ADR-0010 pkt 9–19): F-30 (Fabric/NeoForge/Forge/vanilla,
    mody + resourcepacki + shadery z Modrinth, singiel + dowolny serwer, aktualizacje ręczne, wersja stała), F-33 (kopia, światy
    opcjonalnie), F-32 („własna”), F-42 Duplikuj, F-43 wyłączanie modów, F-44 nazwa/ikona; F-31, F-37 → 0.7.0. Dalej:
-   - [ ] makieta V-12 (kreator, zakładka Mody z panelem „+ Dodaj zawartość”, pasek boczny) → artefakt + kopia w `wiki/05-design/mockups/`;
+   - [x] makieta V-12 (kreator, Przegląd z menu, zakładka Mody z panelem „Dodaj zawartość”, okna, pasek boczny) → strona „v3” kanwy + `wiki/05-design/mockups/v3-local-packs/` (2026-12-13);
    - [ ] architektura: zapis paczki lokalnej (`instances/` + plik paczki), klient Modrinth w `blop-core` (wyszukiwanie, zależności), obecność w hubie, zgłoszenia awarii;
    - [ ] implementacja.
 7. [x] Przegląd PR-ów Dependabota (2026-12-13): #1–#5 do scalenia przez właściciela; #4 (tauri-action 1.0) poprawiony (`uploadUpdaterJson`) i zaktualizowany z `main`; 🧑 scalić, potem próbne wydanie sprawdzi `latest.json`.

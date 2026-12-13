@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Paczka lokalna — Mody i panel Dodaj zawartość</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pill{height:32px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px}
+.sw{width:36px;height:20px;border-radius:999px;position:relative;flex-shrink:0;border:0;cursor:pointer}
+.sw i{position:absolute;top:2px;width:16px;height:16px;border-radius:999px;background:#e9edf2}
+.ic{width:36px;height:36px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Pixelify Sans',sans-serif;font-weight:700;font-size:18px;color:#0c0e11}
+.chip{height:28px;padding:0 10px;border-radius:6px;background:#1f242c;border:1px solid #2e3540;color:#c9d0da;font:inherit;font-size:12px;display:flex;align-items:center}
+</style>
+</helmet>
+<div style="position: relative; width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <dc-import name="Sidebar" active="l1" local="{{ true }}" hint-size="72px,684px"></dc-import>
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #0c0e11">
+      <dc-import name="LocalBanner" tab="mods" hint-size="1128px,240px"></dc-import>
+      <div style="flex: 1; min-height: 0; padding: 20px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <button class="pill" style="border: 1px solid #2fd66b; background: #2fd66b1f; color: #8af0ac">Wszystko · 26</button>
+          <button class="pill" style="border: 1px solid #2e3540; background: transparent; color: #c9d0da">Mody · 23</button>
+          <button class="pill" style="border: 1px solid #2e3540; background: transparent; color: #c9d0da">Resourcepacki · 2</button>
+          <button class="pill" style="border: 1px solid #2e3540; background: transparent; color: #c9d0da">Shadery · 1</button>
+          <div style="flex: 1"></div>
+          <button onClick="{{openPanel}}" style="height: 36px; padding: 0 16px; border-radius: 6px; border: 0; background: #2fd66b; color: #06210f; font: inherit; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Dodaj zawartość</button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 14px; border-radius: 6px; background: #f5b83d14; border: 1px solid #f5b83d59; font-size: 13px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5b83d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          <span><b>Dostępne aktualizacje (3)</b> <span style="color: #c9d0da">· Sodium, Create Fabric, Complementary</span></span>
+          <div style="flex: 1"></div>
+          <button style="height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid #f5b83d; background: transparent; color: #f5b83d; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Aktualizuj wszystkie</button>
+        </div>
+
+        <ul aria-label="Zainstalowana zawartość" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px">
+          <sc-for list="{{installed}}" as="m" hint-placeholder-count="5">
+            <li style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px; border-radius: 6px; background: #171b21; opacity: {{m.opacity}}">
+              <div class="ic" style="background: {{m.color}}">{{m.letter}}</div>
+              <div style="flex: 1; min-width: 0">
+                <div style="font-size: 14px; line-height: 20px; font-weight: 600">{{m.name}} <span style="font-weight: 400; color: #a8b1be; font-size: 12px">· {{m.kind}}</span></div>
+                <div style="font-size: 12px; line-height: 16px; color: #a8b1be">{{m.version}}<sc-if value="{{m.update}}" hint-placeholder-val="{{ false }}"><span style="color: #f5b83d"> → {{m.next}}</span></sc-if></div>
+              </div>
+              <span style="font-size: 12px; color: #a8b1be; width: 72px; text-align: right">{{m.stateLabel}}</span>
+              <button class="sw" aria-label="Włączony: {{m.name}}" aria-pressed="{{m.on}}" onClick="{{m.toggle}}" style="background: {{m.swBg}}"><i style="left: {{m.knob}}"></i></button>
+              <button aria-label="Usuń {{m.name}}" style="width: 32px; height: 32px; border-radius: 6px; border: 0; background: transparent; color: #a8b1be; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+            </li>
+          </sc-for>
+        </ul>
+      </div>
+    </main>
+  </div>
+
+  <sc-if value="{{panel}}" hint-placeholder-val="{{ true }}">
+    <aside aria-label="Dodaj zawartość z Modrinth" style="position: absolute; right: 0; top: 36px; bottom: 0; width: 520px; box-sizing: border-box; padding: 20px; background: #11151a; border-left: 1px solid #2e3540; box-shadow: -16px 0 40px #00000080; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="flex: 1">
+          <h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700">Dodaj zawartość</h2>
+          <div style="font-size: 12px; line-height: 16px; color: #a8b1be">Modrinth · tylko wersje dla Fabric 1.21.4</div>
+        </div>
+        <button aria-label="Zamknij panel" onClick="{{closePanel}}" style="width: 36px; height: 36px; border-radius: 6px; border: 1px solid #3f4855; background: transparent; color: #e9edf2; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      </div>
+
+      <div role="tablist" aria-label="Rodzaj" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 8px; background: #171b21">
+        <sc-for list="{{types}}" as="t" hint-placeholder-count="3">
+          <button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="height: 32px; border-radius: 6px; border: 0; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{t.label}}</button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8b1be" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input aria-label="Szukaj na Modrinth" placeholder="{{placeholder}}" style="flex: 1; border: 0; background: transparent; color: #e9edf2; font: inherit; font-size: 14px; outline: none">
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 6px">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="4"><span class="chip">{{c}}</span></sc-for>
+        <div style="flex: 1"></div>
+        <label for="sort" style="font-size: 12px; color: #a8b1be">Sortuj</label>
+        <select id="sort" style="width: 128px; height: 28px; border-radius: 6px; background: #1f242c; border: 1px solid #2e3540; color: #e9edf2; font: inherit; font-size: 12px"><option>Popularność</option><option>Ostatnio aktualizowane</option><option>Trafność</option></select>
+      </div>
+
+      <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow: hidden">
+        <sc-for list="{{results}}" as="r" hint-placeholder-count="5">
+          <li style="display: flex; gap: 12px; padding: 12px; border-radius: 8px; background: #171b21; border: 1px solid #232932">
+            <div class="ic" style="width: 44px; height: 44px; font-size: 22px; background: {{r.color}}">{{r.letter}}</div>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <div style="font-size: 14px; line-height: 20px; font-weight: 600">{{r.name}} <span style="font-weight: 400; font-size: 12px; color: #a8b1be">od {{r.author}}</span></div>
+              <div style="font-size: 13px; line-height: 18px; color: #c9d0da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.desc}}</div>
+              <sc-if value="{{r.hasDep}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; line-height: 16px; color: #4aa8ff">{{r.dep}}</div></sc-if>
+            </div>
+            <div style="display: flex; align-items: center">
+              <sc-if value="{{r.canAdd}}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{r.add}}" style="height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid #2fd66b; background: transparent; color: #5be68a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Dodaj</button>
+              </sc-if>
+              <sc-if value="{{r.isIn}}" hint-placeholder-val="{{ false }}">
+                <span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; background: #1f242c; color: #a8b1be; font-size: 12px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2fd66b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{r.inLabel}}</span>
+              </sc-if>
+            </div>
+          </li>
+        </sc-for>
+      </ul>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  state = { panel: true, type: 'mods', off: { xaero: true }, added: {} };
+  renderVals() {
+    const s = this.state;
+    const inst = [
+      { id: 'sodium', name: 'Sodium', kind: 'mod', version: '0.6.3', update: true, next: '0.6.5', letter: 'S', color: '#8af0ac' },
+      { id: 'create', name: 'Create Fabric', kind: 'mod', version: '6.0.1', update: true, next: '6.0.4', letter: 'C', color: '#f5b83d' },
+      { id: 'fd', name: "Farmer's Delight Refabricated", kind: 'mod', version: '3.2.1', update: false, letter: 'F', color: '#e0a36b' },
+      { id: 'xaero', name: "Xaero's Minimap", kind: 'mod', version: '25.1.0', update: false, letter: 'X', color: '#7cc4ff' },
+      { id: 'comp', name: 'Complementary Reimagined', kind: 'shader', version: 'r5.3', update: true, next: 'r5.4', letter: 'R', color: '#c9a2ff' }
+    ];
+    const installed = inst.map((m) => {
+      const on = !s.off[m.id];
+      return { ...m, on, opacity: on ? 1 : 0.55, stateLabel: on ? '' : 'wyłączony',
+        swBg: on ? '#2fd66b' : '#3f4855', knob: on ? '18px' : '2px',
+        toggle: () => this.setState({ off: { ...s.off, [m.id]: on } }) };
+    });
+    const lists = {
+      mods: [
+        { id: 'lithium', name: 'Lithium', author: 'CaffeineMC', desc: 'Optymalizacja logiki gry bez zmian w rozgrywce', letter: 'L', color: '#8af0ac' },
+        { id: 'sodium', name: 'Sodium', author: 'CaffeineMC', desc: 'Szybsze renderowanie i stabilniejsze klatki', letter: 'S', color: '#8af0ac', inPack: true },
+        { id: 'supp', name: 'Supplementaries', author: 'MehVahdJukaar', desc: 'Dekoracje, słoiki, znaki i dziesiątki drobiazgów', letter: 'S', color: '#e0a36b', dep: '+1 zależność: Moonlight Lib (doda się sama)' },
+        { id: 'jade', name: 'Jade', author: 'Snownee', desc: 'Podpowiedź, na jaki blok lub moba patrzysz', letter: 'J', color: '#7cc4ff' },
+        { id: 'modmenu', name: 'Mod Menu', author: 'Prospector', desc: 'Lista modów i ich ustawień w menu gry', letter: 'M', color: '#c9a2ff' }
+      ],
+      rp: [
+        { id: 'fa', name: 'Fresh Animations', author: 'FreshLX', desc: 'Płynniejsze animacje mobów', letter: 'F', color: '#8af0ac', dep: 'Wymaga modu: Entity Model Features (doda się sam)' },
+        { id: 'st', name: 'Stay True', author: 'haubna', desc: 'Odświeżone tekstury w klimacie vanilli', letter: 'S', color: '#e0a36b' }
+      ],
+      sh: [
+        { id: 'comp', name: 'Complementary Reimagined', author: 'EminGT', desc: 'Klimatyczne shadery bliskie vanilli', letter: 'R', color: '#c9a2ff', inPack: true },
+        { id: 'bsl', name: 'BSL Shaders', author: 'CaptTatsu', desc: 'Jasne, kolorowe shadery z cieniami i wodą', letter: 'B', color: '#7cc4ff', dep: 'Wymaga modu: Iris (doda się sam)' }
+      ]
+    };
+    const results = lists[s.type].map((r) => {
+      const added = !!s.added[r.id];
+      return { ...r, hasDep: !!r.dep && !r.inPack, canAdd: !r.inPack && !added, isIn: !!r.inPack || added,
+        inLabel: added ? 'Dodano' : 'W paczce',
+        add: () => this.setState({ added: { ...s.added, [r.id]: true } }) };
+    });
+    const tdef = [['mods', 'Mody'], ['rp', 'Resourcepacki'], ['sh', 'Shadery']];
+    const types = tdef.map(([id, label]) => ({ label, sel: s.type === id,
+      bg: s.type === id ? '#2e3540' : 'transparent', fg: s.type === id ? '#e9edf2' : '#a8b1be',
+      pick: () => this.setState({ type: id }) }));
+    const cats = { mods: ['Optymalizacja', 'Technologia', 'Dekoracje'], rp: ['Realistyczne', 'Vanilla+', 'Animacje'], sh: ['Lekkie', 'Realistyczne', 'Klimatyczne'] }[s.type];
+    const placeholder = { mods: 'Szukaj modów na Modrinth…', rp: 'Szukaj resourcepacków…', sh: 'Szukaj shaderów…' }[s.type];
+    return { panel: s.panel, openPanel: () => this.setState({ panel: true }), closePanel: () => this.setState({ panel: false }),
+      installed, results, types, cats, placeholder };
+  }
+}
+</script>
+</body>
+</html>

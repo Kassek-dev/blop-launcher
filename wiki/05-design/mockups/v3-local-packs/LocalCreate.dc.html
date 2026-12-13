@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Nowa paczka — kreator</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.lbl{display:block;font-size:12px;line-height:16px;font-weight:600;color:#a8b1be;margin-bottom:6px}
+.inp{width:100%;box-sizing:border-box;height:40px;padding:0 12px;border-radius:6px;background:#1f242c;border:1px solid #3f4855;color:#e9edf2;font:inherit;font-size:14px}
+.ck{display:flex;align-items:center;gap:10px;height:34px;font-size:14px}
+.box{width:18px;height:18px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div style="position: relative; width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <dc-import name="Sidebar" active="new" local="{{ true }}" hint-size="72px,684px"></dc-import>
+    <main style="flex: 1; background: #0c0e11"></main>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 36px 0 0 0; background: #05060899"></div>
+
+  <section role="dialog" aria-label="Nowa paczka" style="position: absolute; left: 324px; top: 60px; width: 624px; box-sizing: border-box; padding: 24px 28px; border-radius: 12px; background: #171b21; border: 1px solid #2e3540; box-shadow: 0 24px 64px #000000b3; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h2 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-size: 26px; line-height: 32px; font-weight: 700">Nowa paczka</h2>
+      <a href="LocalOverview.dc.html" aria-label="Zamknij" style="width: 36px; height: 36px; border-radius: 6px; border: 1px solid #3f4855; color: #e9edf2; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.6"/></svg></a>
+    </div>
+
+    <div role="tablist" aria-label="Sposób tworzenia" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 8px; background: #0c0e11">
+      <button role="tab" aria-selected="{{zero}}" onClick="{{pickZero}}" style="height: 36px; border-radius: 6px; border: 0; background: {{zeroBg}}; color: {{zeroFg}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Od zera</button>
+      <button role="tab" aria-selected="{{copy}}" onClick="{{pickCopy}}" style="height: 36px; border-radius: 6px; border: 0; background: {{copyBg}}; color: {{copyFg}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Kopia paczki serwera</button>
+    </div>
+
+    <sc-if value="{{zero}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; gap: 16px; align-items: flex-end">
+        <div style="flex: 1">
+          <label class="lbl" for="nm">Nazwa</label>
+          <input id="nm" class="inp" value="Test Create">
+        </div>
+        <div>
+          <span class="lbl">Ikona</span>
+          <div style="display: flex; gap: 8px">
+            <div style="width: 40px; height: 40px; box-sizing: border-box; border-radius: 6px; background: #1f242c; border: 1px solid #2fd66b; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><rect x="2" y="0" width="4" height="1" fill="#5ce1e6"/><rect x="1" y="1" width="1" height="1" fill="#5ce1e6"/><rect x="6" y="1" width="1" height="1" fill="#3fb8bd"/><rect x="0" y="2" width="1" height="2" fill="#5ce1e6"/><rect x="7" y="2" width="1" height="2" fill="#3fb8bd"/><rect x="4" y="2" width="1" height="1" fill="#8a5a36"/><rect x="3" y="3" width="1" height="1" fill="#8a5a36"/><rect x="2" y="4" width="1" height="1" fill="#6e4529"/><rect x="1" y="5" width="1" height="1" fill="#8a5a36"/><rect x="0" y="6" width="1" height="1" fill="#6e4529"/></svg></div>
+            <button aria-label="Losuj ikonę" style="width: 40px; height: 40px; border-radius: 6px; border: 1px solid #3f4855; background: transparent; color: #a8b1be; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
+            <button style="height: 40px; padding: 0 12px; border-radius: 6px; border: 1px solid #3f4855; background: transparent; color: #e9edf2; font: inherit; font-size: 13px; cursor: pointer">Obrazek…</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl">Loader</span>
+        <div role="radiogroup" aria-label="Loader" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{loaders}}" as="l" hint-placeholder-count="4">
+            <button role="radio" aria-checked="{{l.sel}}" onClick="{{l.pick}}" style="height: 64px; box-sizing: border-box; border-radius: 8px; border: {{l.border}}; background: {{l.bg}}; color: #e9edf2; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <span style="font-size: 14px; font-weight: 600">{{l.name}}</span>
+              <span style="font-size: 11px; color: #a8b1be">{{l.hint}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div>
+        <label class="lbl" for="ver">Wersja Minecrafta</label>
+        <select id="ver" class="inp"><option>1.21.4 (najnowsza obsługiwana)</option><option>1.21.1</option><option>1.20.1</option><option>1.19.2</option><option>1.18.2</option></select>
+        <p style="margin: 8px 0 0; font-size: 12px; line-height: 17px; color: #a8b1be">Tylko pełne wydania. Wersji i loadera nie zmienisz później: inna wersja to nowa paczka (możesz ją zduplikować).</p>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{copy}}" hint-placeholder-val="{{ false }}">
+      <div>
+        <span class="lbl">Paczka serwera</span>
+        <div style="display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px; border-radius: 8px; background: #1f242c; border: 1px solid #3f4855">
+          <svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><rect x="0" y="0" width="8" height="3" fill="#4cb944"/><rect x="0" y="3" width="8" height="5" fill="#8a5a36"/><rect x="1" y="3" width="1" height="1" fill="#4cb944"/><rect x="4" y="3" width="1" height="2" fill="#4cb944"/><rect x="6" y="3" width="1" height="1" fill="#4cb944"/><rect x="2" y="5" width="1" height="1" fill="#6e4529"/><rect x="5" y="6" width="1" height="1" fill="#6e4529"/></svg>
+          <div style="flex: 1"><div style="font-size: 14px; font-weight: 600">Survival 2027</div><div style="font-size: 12px; color: #a8b1be">Fabric · 1.21.4 · v1.4.0 · 84 mody</div></div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8b1be" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" for="nm2">Nazwa kopii</label>
+        <input id="nm2" class="inp" value="Survival 2027 — kopia">
+      </div>
+      <div>
+        <span class="lbl">Co skopiować</span>
+        <div class="ck"><span class="box" style="background: #2fd66b66"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#06210f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>Mody i configi <span style="font-size: 12px; color: #a8b1be">(zawsze)</span></div>
+        <sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+          <button role="checkbox" aria-checked="{{o.on}}" onClick="{{o.toggle}}" class="ck" style="width: 100%; border: 0; background: transparent; color: #e9edf2; font: inherit; font-size: 14px; padding: 0; cursor: pointer; text-align: left">
+            <span class="box" style="background: {{o.bg}}; border: {{o.border}}"><sc-if value="{{o.on}}" hint-placeholder-val="{{ true }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#06210f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if></span>
+            {{o.label}} <span style="font-size: 12px; color: #a8b1be">{{o.note}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 12px; line-height: 17px; color: #a8b1be">Kopia jest Twoja: nie aktualizuje się razem z serwerem i możesz w niej dowolnie zmieniać mody.</p>
+    </sc-if>
+
+    <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px">
+      <a href="LocalOverview.dc.html" style="height: 40px; padding: 0 18px; border-radius: 6px; border: 1px solid #3f4855; color: #e9edf2; text-decoration: none; font-size: 14px; font-weight: 600; display: flex; align-items: center">Anuluj</a>
+      <a href="LocalOverview.dc.html" style="height: 40px; padding: 0 18px; border-radius: 6px; background: #2fd66b; color: #06210f; text-decoration: none; font-size: 14px; font-weight: 700; display: flex; align-items: center">{{cta}}</a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  state = { mode: 'zero', loader: 'fabric', opts: { options: true, rp: true, worlds: false } };
+  renderVals() {
+    const s = this.state;
+    const zero = s.mode === 'zero';
+    const tab = (on) => ({ bg: on ? '#2e3540' : 'transparent', fg: on ? '#e9edf2' : '#a8b1be' });
+    const L = [['fabric', 'Fabric', 'lekkie mody'], ['neoforge', 'NeoForge', 'duże mody'], ['forge', 'Forge', 'starsze wersje'], ['vanilla', 'Vanilla', 'bez modów']];
+    const loaders = L.map(([id, name, hint]) => ({ name, hint, sel: s.loader === id,
+      border: s.loader === id ? '2px solid #2fd66b' : '1px solid #3f4855',
+      bg: s.loader === id ? '#2fd66b14' : '#1f242c',
+      pick: () => this.setState({ loader: id }) }));
+    const O = [['options', 'Ustawienia gry', '(options.txt, klawisze)'], ['rp', 'Resourcepacki i shadery', ''], ['worlds', 'Światy', '2 światy · 1,1 GB']];
+    const opts = O.map(([id, label, note]) => {
+      const on = !!s.opts[id];
+      return { label, note, on, bg: on ? '#2fd66b' : 'transparent', border: on ? '0' : '1px solid #3f4855',
+        toggle: () => this.setState({ opts: { ...s.opts, [id]: !on } }) };
+    });
+    const zt = tab(zero), ct = tab(!zero);
+    return { zero, copy: !zero, zeroBg: zt.bg, zeroFg: zt.fg, copyBg: ct.bg, copyFg: ct.fg,
+      pickZero: () => this.setState({ mode: 'zero' }), pickCopy: () => this.setState({ mode: 'copy' }),
+      loaders, opts, cta: zero ? 'Utwórz paczkę' : 'Utwórz kopię' };
+  }
+}
+</script>
+</body>
+</html>

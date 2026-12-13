@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Komponent: baner paczki lokalnej</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<section style="position: relative; width: 1128px; height: 240px; overflow: hidden; background: #141a20; font-family: 'Inter', system-ui, sans-serif; color: #e9edf2">
+  <div aria-hidden="true">
+    <div style="position: absolute; left: 640px; top: 0; width: 488px; height: 192px; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 32px 32px"></div>
+    <div style="position: absolute; left: 800px; top: 32px; width: 32px; height: 32px; background: #5ce1e61f"></div>
+    <div style="position: absolute; left: 896px; top: 96px; width: 32px; height: 32px; background: #5ce1e614"></div>
+    <div style="position: absolute; left: 992px; top: 64px; width: 64px; height: 32px; background: #8a5a3626"></div>
+    <div style="position: absolute; left: 704px; top: 128px; width: 32px; height: 32px; background: #8a5a361f"></div>
+    <div style="position: absolute; inset: 0; background: linear-gradient(90deg, #141a20 0%, #141a20 55%, #141a2000 100%)"></div>
+  </div>
+
+  <div style="position: absolute; left: 40px; top: 36px; display: flex; align-items: center; gap: 20px; max-width: 640px">
+    <div style="width: 96px; height: 96px; flex-shrink: 0; box-sizing: border-box; border-radius: 10px; background: #1f242c; border: 1px solid #2e3540; display: flex; align-items: center; justify-content: center">
+      <svg width="64" height="64" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges"><rect x="2" y="0" width="4" height="1" fill="#5ce1e6"/><rect x="1" y="1" width="1" height="1" fill="#5ce1e6"/><rect x="6" y="1" width="1" height="1" fill="#3fb8bd"/><rect x="0" y="2" width="1" height="2" fill="#5ce1e6"/><rect x="7" y="2" width="1" height="2" fill="#3fb8bd"/><rect x="4" y="2" width="1" height="1" fill="#8a5a36"/><rect x="3" y="3" width="1" height="1" fill="#8a5a36"/><rect x="2" y="4" width="1" height="1" fill="#6e4529"/><rect x="1" y="5" width="1" height="1" fill="#8a5a36"/><rect x="0" y="6" width="1" height="1" fill="#6e4529"/></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 4px; background: #2fd66b1f; border: 1px solid #2fd66b66; color: #8af0ac; font-size: 12px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 22c0-4 4-7 8-7s8 3 8 7"/></svg>Własna paczka</span>
+        <span style="padding: 4px 10px; border-radius: 4px; background: #1f242c; border: 1px solid #2e3540; font-size: 12px; font-weight: 500">Fabric</span>
+        <span style="padding: 4px 10px; border-radius: 4px; background: #1f242c; border: 1px solid #2e3540; font-size: 12px; font-weight: 500">Minecraft 1.21.4</span>
+      </div>
+      <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: 0.01em">Test Create</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #c9d0da">Kopia „Survival 2027” · ostatnio grane dziś</p>
+    </div>
+  </div>
+
+  <div style="position: absolute; right: 40px; top: 52px; display: flex; align-items: center; gap: 12px">
+    <a href="Installing.dc.html" style="height: 64px; min-width: 200px; padding: 0 28px; box-sizing: border-box; border-radius: 6px; background: #2fd66b; color: #06210f; text-decoration: none; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 0 24px #2fd66b59"><svg width="20" height="20" viewBox="0 0 5 5" aria-hidden="true" style="shape-rendering: crispEdges"><g fill="#06210f"><rect x="0" y="0" width="1" height="5"/><rect x="1" y="1" width="2" height="3"/><rect x="3" y="2" width="1" height="1"/></g></svg>GRAJ</a>
+    <button aria-label="Więcej opcji paczki" aria-haspopup="menu" aria-expanded="{{menuOpen}}" onClick="{{onMenu}}" style="width: 48px; height: 48px; box-sizing: border-box; border-radius: 6px; border: {{menuBorder}}; background: #1f242c; color: #e9edf2; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </div>
+
+  <nav aria-label="Zakładki paczki" style="position: absolute; left: 0; right: 0; bottom: 0; height: 48px; box-sizing: border-box; padding: 0 40px; display: flex; gap: 28px; background: #171b21; border-top: 1px solid #232932; border-bottom: 1px solid #232932">
+    <a href="LocalOverview.dc.html" style="display: flex; align-items: center; height: 48px; box-sizing: border-box; border-bottom: {{ovLine}}; color: {{ovColor}}; text-decoration: none; font-size: 14px; font-weight: 600">Przegląd</a>
+    <a href="LocalMods.dc.html" style="display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; border-bottom: {{mdLine}}; color: {{mdColor}}; text-decoration: none; font-size: 14px; font-weight: 600">Mody <span style="padding: 1px 7px; border-radius: 999px; background: #f5b83d26; color: #f5b83d; font-size: 12px; line-height: 18px">3</span></a>
+    <a href="ServerSettings.dc.html" style="display: flex; align-items: center; height: 48px; box-sizing: border-box; border-bottom: 2px solid transparent; color: #a8b1be; text-decoration: none; font-size: 14px; font-weight: 600">Ustawienia</a>
+  </nav>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["overview","mods"],"default":"overview"},"menuOpen":{"editor":"boolean","default":false},"onMenu":{"editor":null},"$preview":{"width":1128,"height":240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = this.props.tab ?? 'overview';
+    const open = this.props.menuOpen ?? false;
+    const line = (t) => tab === t ? '2px solid #2fd66b' : '2px solid transparent';
+    const col = (t) => tab === t ? '#e9edf2' : '#a8b1be';
+    return {
+      ovLine: line('overview'), ovColor: col('overview'),
+      mdLine: line('mods'), mdColor: col('mods'),
+      menuOpen: open, menuBorder: open ? '1px solid #2fd66b' : '1px solid #3f4855',
+      onMenu: this.props.onMenu ?? (() => {})
+    };
+  }
+}
+</script>
+</body>
+</html>

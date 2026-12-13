@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Paczka lokalna — okna</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cap{margin:0;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#a8b1be}
+.dlg{box-sizing:border-box;padding:24px;border-radius:12px;background:#171b21;border:1px solid #2e3540;box-shadow:0 24px 64px #00000099;display:flex;flex-direction:column;gap:16px}
+.btn{height:40px;padding:0 16px;border-radius:6px;font:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
+.tile{width:56px;height:56px;box-sizing:border-box;border-radius:8px;background:#1f242c;display:flex;align-items:center;justify-content:center;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; box-sizing: border-box; padding: 48px; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="cap">Usuń paczkę</h2>
+    <section role="alertdialog" aria-label="Usunąć paczkę Test Create?" class="dlg">
+      <div style="width: 44px; height: 44px; border-radius: 10px; background: #ef53501f; color: #ff8a80; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></div>
+      <h3 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700">Usunąć „Test Create”?</h3>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #c9d0da">Usuniemy folder paczki razem ze światami, modami i configami. Tego nie da się cofnąć.</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-variant-numeric: tabular-nums">
+        <div style="padding: 10px 12px; border-radius: 8px; background: #1f242c"><div style="font-size: 12px; color: #a8b1be">Światy</div><div style="font-size: 18px; line-height: 24px; font-weight: 600; color: #ff8a80">2</div></div>
+        <div style="padding: 10px 12px; border-radius: 8px; background: #1f242c"><div style="font-size: 12px; color: #a8b1be">Rozmiar</div><div style="font-size: 18px; line-height: 24px; font-weight: 600">1,7 GB</div></div>
+      </div>
+      <p style="margin: 0; font-size: 12px; line-height: 17px; color: #a8b1be">Światy: „Nowy świat”, „Test farmy”. Wspólne pliki (wersje Minecrafta, Java) zostają.</p>
+      <div style="display: flex; gap: 8px; justify-content: flex-end">
+        <a href="LocalOverview.dc.html" class="btn" style="border: 1px solid #3f4855; color: #e9edf2">Anuluj</a>
+        <a href="LocalCreate.dc.html" class="btn" style="background: #c62828; color: #ffffff">Usuń paczkę</a>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="cap">Zmień nazwę i ikonę</h2>
+    <section role="dialog" aria-label="Zmień nazwę i ikonę" class="dlg">
+      <div>
+        <label for="nm" style="display: block; font-size: 12px; line-height: 16px; font-weight: 600; color: #a8b1be; margin-bottom: 6px">Nazwa</label>
+        <input id="nm" value="Test Create" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 14px">
+      </div>
+      <div>
+        <span style="display: block; font-size: 12px; line-height: 16px; font-weight: 600; color: #a8b1be; margin-bottom: 6px">Ikona</span>
+        <div role="radiogroup" aria-label="Ikona" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{icons}}" as="ic" hint-placeholder-count="8">
+            <button role="radio" aria-checked="{{ic.sel}}" aria-label="{{ic.label}}" onClick="{{ic.pick}}" class="tile" style="border: {{ic.border}}">
+              <svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges">
+                <sc-for list="{{ic.px}}" as="p" hint-placeholder-count="6"><rect x="{{p.x}}" y="{{p.y}}" width="{{p.w}}" height="{{p.h}}" fill="{{p.c}}"></rect></sc-for>
+              </svg>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <button class="btn" style="border: 1px dashed #3f4855; background: transparent; color: #e9edf2; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>Własny obrazek (PNG, kwadrat)</button>
+      <div style="display: flex; gap: 8px; justify-content: flex-end">
+        <a href="LocalOverview.dc.html" class="btn" style="border: 1px solid #3f4855; color: #e9edf2">Anuluj</a>
+        <a href="LocalOverview.dc.html" class="btn" style="background: #2fd66b; color: #06210f">Zapisz</a>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="cap">Teraz online (Start) — co widzą znajomi</h2>
+    <section aria-label="Teraz online" style="box-sizing: border-box; padding: 20px; border-radius: 8px; background: #171b21; border: 1px solid #232932; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0">
+        <div style="width: 36px; height: 36px; border-radius: 6px; background: #4a3021"></div>
+        <div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 600">Ola</div><div style="font-size: 12px; color: #a8b1be">Survival 2027</div></div>
+        <a href="Installing.dc.html" class="btn" style="height: 32px; padding: 0 12px; font-size: 13px; border: 1px solid #2fd66b; color: #5be68a">Dołącz</a>
+      </div>
+      <div style="height: 1px; background: #232932"></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0">
+        <div style="width: 36px; height: 36px; border-radius: 6px; background: #c58c5f"></div>
+        <div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 600">Bartek</div><div style="font-size: 12px; color: #a8b1be">Moje mody <span style="color: #8af0ac">(własna)</span> · mc.kumpel.pl</div></div>
+        <a href="Installing.dc.html" class="btn" style="height: 32px; padding: 0 12px; font-size: 13px; border: 1px solid #2fd66b; color: #5be68a">Dołącz</a>
+      </div>
+      <div style="height: 1px; background: #232932"></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0">
+        <div style="width: 36px; height: 36px; border-radius: 6px; background: #2a4fa8"></div>
+        <div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 600">Kuba</div><div style="font-size: 12px; color: #a8b1be">Test Create <span style="color: #8af0ac">(własna)</span> · singiel</div></div>
+      </div>
+    </section>
+    <p style="margin: 0; font-size: 12px; line-height: 17px; color: #a8b1be">„Dołącz” przy paczce własnej tylko, gdy ma adres serwera. Gdy brakuje modów, launcher proponuje kopię paczki znajomego (0.7.0, F-37).</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  state = { icon: 0 };
+  renderVals() {
+    const r = (x, y, w, h, c) => ({ x, y, w, h, c });
+    const sets = [
+      ['Kilof', [r(2,0,4,1,'#5ce1e6'), r(1,1,1,1,'#5ce1e6'), r(6,1,1,1,'#3fb8bd'), r(0,2,1,2,'#5ce1e6'), r(7,2,1,2,'#3fb8bd'), r(4,2,1,1,'#8a5a36'), r(3,3,1,1,'#8a5a36'), r(2,4,1,1,'#6e4529'), r(1,5,1,1,'#8a5a36'), r(0,6,1,1,'#6e4529')]],
+      ['Trawa', [r(0,0,8,3,'#4cb944'), r(0,3,8,5,'#8a5a36'), r(1,3,1,1,'#4cb944'), r(4,3,1,2,'#4cb944'), r(2,5,1,1,'#6e4529'), r(5,6,1,1,'#6e4529')]],
+      ['Pochodnia', [r(3,0,2,1,'#ffe08a'), r(3,1,2,1,'#f5b83d'), r(3,2,2,1,'#e0782f'), r(3,3,2,5,'#8a5a36'), r(4,3,1,5,'#6e4529')]],
+      ['Szmaragd', [r(3,0,2,1,'#8af0ac'), r(2,1,4,1,'#5be68a'), r(1,2,6,3,'#2fd66b'), r(2,5,4,1,'#22b457'), r(3,6,2,1,'#198a43'), r(2,2,1,2,'#8af0ac')]],
+      ['Jabłko', [r(4,0,1,2,'#6e4529'), r(5,1,2,1,'#4cb944'), r(1,2,6,4,'#e53935'), r(2,6,4,1,'#b71c1c'), r(2,3,1,1,'#ff8a80')]],
+      ['Miecz', [r(6,0,2,1,'#e9edf2'), r(5,1,2,1,'#c9d0da'), r(4,2,2,1,'#e9edf2'), r(3,3,2,1,'#c9d0da'), r(1,4,1,3,'#8a5a36'), r(2,5,1,1,'#f5b83d'), r(0,6,2,2,'#6e4529')]],
+      ['Zębatka', [r(3,0,2,1,'#a8b1be'), r(0,3,1,2,'#a8b1be'), r(7,3,1,2,'#a8b1be'), r(3,7,2,1,'#a8b1be'), r(1,1,6,6,'#7d8794'), r(3,3,2,2,'#171b21')]],
+      ['Mikstura', [r(3,0,2,1,'#e9edf2'), r(3,1,2,2,'#c9d0da'), r(1,3,6,4,'#c9a2ff'), r(2,7,4,1,'#9a6fe0'), r(2,4,1,1,'#ece0ff')]]
+    ];
+    const icons = sets.map(([label, px], i) => ({ label, px, sel: this.state.icon === i,
+      border: this.state.icon === i ? '2px solid #2fd66b' : '1px solid #2e3540',
+      pick: () => this.setState({ icon: i }) }));
+    return { icons };
+  }
+}
+</script>
+</body>
+</html>
