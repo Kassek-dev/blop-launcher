@@ -1,6 +1,7 @@
 <!-- V-03 banner: art + scrim, chips (loader, version, status), name, address, GRAJ / progress, ⚙, tabs (V-04). -->
 <script lang="ts">
   import type { PackDetails } from "../api/client";
+  import { loaderName } from "../api/loader";
   import { formatAgo, t, type Key } from "../i18n";
   import { app } from "../state/app.svelte";
   import PackArt from "./PackArt.svelte";
@@ -13,7 +14,7 @@
   const job = $derived(app.job?.packId === id ? app.job : null);
   const progress = $derived(job?.progress ?? null);
   const percent = $derived(progress && progress.total ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 0);
-  const loaderName = $derived(details.loader === "neoforge" ? "NeoForge" : details.loader === "fabric" ? "Fabric" : details.loader);
+  const loader = $derived(loaderName(details.loader));
   // ADR-0012: the game server's state from the hub — restart countdown before an update, failed start.
   const game = $derived(app.social?.servers?.find((s) => s.packId === id) ?? null);
   const restartMin = $derived(game?.restartAt ? Math.max(0, Math.ceil((game.restartAt * 1000 - app.clock) / 60_000)) : null);
@@ -31,7 +32,7 @@
 
   <div class="text">
     <div class="chips">
-      <span class="chip glass">{loaderName} {details.minecraft}</span>
+      <span class="chip glass">{loader} {details.minecraft}</span>
       <span class="chip glass">v{details.version}</span>
       {#if details.server}<span class="chip glass"><ServerStatus status={app.status[id]} long /></span>{/if}
     </div>

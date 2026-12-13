@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { neoforgePrefix } from "../src/minecraft.ts";
+import { forgeFromPromos, forgeShort, forgeSupported, neoforgePrefix } from "../src/minecraft.ts";
 import { loadConfig } from "../src/config.ts";
 import { tomlInline } from "../src/pack.ts";
 import { generateSigningKey, keyId, parsePublicKeyFile, signCatalog, verifyCatalog } from "../src/sign.ts";
@@ -52,6 +52,24 @@ describe("helpers", () => {
     expect(tomlInline({ default: false, description: { pl: "Ą \"x\"", en: "A" } })).toBe(
       '{ default = false, description = { pl = "Ą \\"x\\"", en = "A" } }',
     );
+  });
+});
+
+describe("forge versions", () => {
+  it("prefers the recommended build and normalises full versions", () => {
+    const promos = { "1.20.1-latest": "47.4.29", "1.20.1-recommended": "47.4.28", "1.21.5-latest": "55.0.1" };
+    expect(forgeFromPromos(promos, "1.20.1")).toBe("47.4.28");
+    expect(forgeFromPromos(promos, "1.21.5")).toBe("55.0.1");
+    expect(forgeFromPromos(promos, "1.7.10")).toBeUndefined();
+    expect(forgeShort("1.20.1", "1.20.1-47.3.0")).toBe("47.3.0");
+    expect(forgeShort("1.20.1", "47.3.0")).toBe("47.3.0");
+  });
+  it("supports Minecraft 1.12.2 and newer", () => {
+    expect(forgeSupported("1.12.2")).toBe(true);
+    expect(forgeSupported("1.12.1")).toBe(false);
+    expect(forgeSupported("1.8.9")).toBe(false);
+    expect(forgeSupported("1.20.1")).toBe(true);
+    expect(forgeSupported("26.1")).toBe(true);
   });
 });
 

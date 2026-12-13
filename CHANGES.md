@@ -4,6 +4,26 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.5.0 loader Forge (od 1.12.2)
+- Inspekcja instalatorów (tylko odczyt) 1.12.2-14.23.5.2860, 1.16.5-36.2.39, 1.20.1-47.3.0: wszystkie w nowym formacie
+  (`install_profile.json` + `version.json` + `maven/`); 1.12.2 bez processorów (launchwrapper, Java 8), 1.16.5 — 4
+  processory MCP, 1.20.1 — jak NeoForge. Jedna ścieżka zamiast planowanych dwóch; stare instalatory z `versionInfo` →
+  czytelny błąd.
+- `blop-core`: `loaders::neoforge` → `loaders::forge` z `Flavor {Forge, NeoForge}` (Maven, nazwa profilu
+  `<mc>-forge-<v>`, wersja krótka lub pełna); rozpakowanie `maven/` z instalatora do `libraries/` (bez `..`); biblioteki
+  z pustym `url` zostają na classpath (sprawdzane po processorach).
+- Natywne biblioteki sprzed 1.19 (`natives` + `classifiers`): `Library::native`, pobieranie w `install_vanilla`,
+  `launch::extract_natives` przed startem (z `extract.exclude`). Dotąd odrzucane — teraz działa też czysta wanilia 1.12.2–1.18.
+- Błąd w `merge_onto`: deduplikacja w obrębie listy wanilii gubiła `lwjgl-glfw` 3.2.2 w 1.16.5 (wpis 3.2.1 tylko dla
+  macOS był pierwszy) — teraz tylko „loader nad rodzicem”, test regresji.
+- Znalezisko: na CachyOS/Arch (`zlib-ng-compat`) Java Mojanga używa systemowego `libz`, więc jarsplitter daje inne sha1
+  niż w `outputs` instalatora (sprawdzone: niezależne od strefy czasowej). Niezgodność wyjścia processora = ostrzeżenie
+  w `install.log` (`!!`), brak pliku = błąd.
+- Sprawdzone lokalnie: Forge 1.12.2, 1.16.5, 1.20.1 i NeoForge 1.21.1 — instalacja i start do menu głównego.
+- pack-builder: `init --loader forge`, `latest` z `promotions_slim.json` (recommended → latest), `1.20.1-47.3.0` →
+  `47.3.0` (itzg `FORGE_VERSION`), Forge < 1.12.2 odrzucany; testy. Crash: wzorce wyjątków Forge. UI: `loaderName()`
+  (Forge w chipach). `spike-install.yml`: kroki Forge (Windows do sprawdzenia ręcznym uruchomieniem).
+
 ## 2026-12-13 · 0.5.0 galeria skinów + gotowe skiny i peleryny
 - Prośba właściciela: galeria skinów jak peleryn. `blopctl` `capes.rs` → `gallery.rs` (rodzaj cape/skin):
   `blopctl skin add <id> <plik> [--name] [--slim]|list|remove`, `skins/index.json` (`slim` tylko gdy prawda); Caddy:

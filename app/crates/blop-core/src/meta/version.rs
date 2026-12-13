@@ -116,6 +116,9 @@ pub struct Library {
     /// Pre-1.19 natives: OS → classifier (extracted into the natives folder).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub natives: Option<HashMap<String, String>>,
+    /// Pre-1.19 natives: paths not to extract (e.g. `META-INF/`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extract: Option<Extract>,
     /// Maven repository base (Fabric/Quilt profiles) when `downloads` is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
@@ -123,6 +126,12 @@ pub struct Library {
     pub sha1: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Extract {
+    #[serde(default)]
+    pub exclude: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -198,7 +207,7 @@ fn library_key(name: &str) -> String {
     }
 }
 
-/// A library file to download and put on the classpath.
+/// A library file to download and put on the classpath (`url` is empty for files a loader installer provides).
 #[derive(Debug, Clone, PartialEq)]
 pub struct LibraryFile {
     pub path: String,
@@ -208,29 +217,50 @@ pub struct LibraryFile {
 }
 
 impl Library {
-    /// The artifact for `env`, or None when rules exclude it. Legacy `natives` libraries are rejected (not needed for 1.19+).
-    pub fn file(&self, env: &Env) -> Result<Option<LibraryFile>> {
+    /// Pre-1.19 native library for `env` (a classifier jar extracted into the natives folder at launch), or None.
+    pub fn native(&self, env: &Env) -> Result<Option<LibraryFile>> {
         if !rules::allowed(self.rules.as_deref(), env) {
             return Ok(None);
         }
-        if self
-            .natives
+        let Some(classifier) = self.natives.as_ref().and_then(|n| n.get(env.os)) else {
+            return Ok(None);
+        };
+        let classifier = classifier.replace("${arch}", if env.arch == "x86" { "32" } else { "64" });
+        let Some(a) = self
+            .downloads
             .as_ref()
-            .is_some_and(|n| n.contains_key(env.os))
-        {
+            .and_then(|d| d.classifiers.as_ref())
+            .and_then(|c| c.get(&classifier))
+        else {
             return Err(Error::Invalid(format!(
-                "library {} uses legacy natives (Minecraft < 1.19) — not supported yet",
+                "library {} has no {classifier} download",
                 self.name
             )));
+        };
+        let path = match &a.path {
+            Some(p) => p.clone(),
+            None => maven_path(&format!("{}:{classifier}", self.name))?,
+        };
+        Ok(Some(LibraryFile {
+            path,
+            url: a.url.clone(),
+            sha1: a.sha1.clone(),
+            size: a.size,
+        }))
+    }
+
+    /// The artifact for `env` (classpath), or None when rules exclude it or it is only a native (see [`Self::native`]).
+    pub fn file(&self, env: &Env) -> Result<Option<LibraryFile>> {
+        if !rules::allowed(self.rules.as_deref(), env) {
+            return Ok(None);
         }
         if let Some(a) = self.downloads.as_ref().and_then(|d| d.artifact.as_ref()) {
             let path = match &a.path {
                 Some(p) => p.clone(),
                 None => maven_path(&self.name)?,
             };
-            if a.url.is_empty() {
-                return Ok(None); // provided by an installer (Forge), not downloadable
-            }
+            // An empty url: provided by the loader installer (the Forge jar in its `maven/`) — on the classpath,
+            // but not downloadable.
             return Ok(Some(LibraryFile {
                 path,
                 url: a.url.clone(),
@@ -264,12 +294,22 @@ impl VersionJson {
     /// Merges a loader profile (`self`, with `inheritsFrom`) onto its parent: child libraries first and winning,
     /// arguments appended after the parent's, scalar fields overridden.
     pub fn merge_onto(self, parent: VersionJson) -> VersionJson {
-        let mut seen = std::collections::HashSet::new();
+        // Only child-over-parent: one list may name an artifact twice under different rules (1.16.5 LWJGL: 3.2.1 for
+        // macOS, 3.2.2 elsewhere) and both must stay for the rules to choose.
+        let child: std::collections::HashSet<_> = self
+            .libraries
+            .iter()
+            .map(|l| library_key(&l.name))
+            .collect();
         let libraries = self
             .libraries
             .into_iter()
-            .chain(parent.libraries)
-            .filter(|l| seen.insert(library_key(&l.name)))
+            .chain(
+                parent
+                    .libraries
+                    .into_iter()
+                    .filter(|l| !child.contains(&library_key(&l.name))),
+            )
             .collect();
         let arguments = match (parent.arguments, self.arguments) {
             (Some(mut p), Some(c)) => {
@@ -341,5 +381,44 @@ mod tests {
         );
         assert_eq!(m.arguments.unwrap().jvm.len(), 3);
         assert!(m.inherits_from.is_none());
+    }
+
+    #[test]
+    fn merge_keeps_parent_alternatives_and_natives() {
+        // 1.16.5: LWJGL 3.2.1 for macOS, 3.2.2 elsewhere; the second entry also carries the natives.
+        let parent: VersionJson = serde_json::from_str(
+            r#"{"id":"1.16.5","libraries":[
+                {"name":"org.lwjgl:lwjgl-glfw:3.2.1","downloads":{"artifact":{"path":"m.jar","url":"u"}},"rules":[{"action":"allow","os":{"name":"osx"}}]},
+                {"name":"org.lwjgl:lwjgl-glfw:3.2.2","downloads":{"artifact":{"path":"g.jar","url":"u"},
+                  "classifiers":{"natives-linux":{"path":"gl.jar","url":"u"},"natives-windows":{"path":"gw.jar","url":"u"}}},
+                 "natives":{"linux":"natives-linux","windows":"natives-windows"},"rules":[{"action":"allow"},{"action":"disallow","os":{"name":"osx"}}]}]}"#,
+        )
+        .unwrap();
+        let child: VersionJson = serde_json::from_str(
+            r#"{"id":"1.16.5-forge-36.2.39","inheritsFrom":"1.16.5","libraries":[
+                {"name":"net.minecraftforge:forge:1.16.5-36.2.39","downloads":{"artifact":{"path":"f.jar","url":""}}}]}"#,
+        )
+        .unwrap();
+        let m = child.merge_onto(parent);
+        assert_eq!(m.libraries.len(), 3);
+        let env = Env {
+            os: "linux",
+            arch: "x86_64",
+            features: Default::default(),
+        };
+        let files: Vec<_> = m
+            .libraries
+            .iter()
+            .filter_map(|l| l.file(&env).unwrap())
+            .map(|f| f.path)
+            .collect();
+        assert_eq!(files, ["f.jar", "g.jar"]);
+        let natives: Vec<_> = m
+            .libraries
+            .iter()
+            .filter_map(|l| l.native(&env).unwrap())
+            .map(|f| f.path)
+            .collect();
+        assert_eq!(natives, ["gl.jar"]);
     }
 }

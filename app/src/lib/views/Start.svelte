@@ -1,6 +1,7 @@
 <!-- V-10 Start: greeting, recently played (GRAJ) with friends online (F-21), grid of server cards. -->
 <script lang="ts">
   import type { PackSummary } from "../api/client";
+  import { loaderName } from "../api/loader";
   import Announcements from "../components/Announcements.svelte";
   import Avatar from "../components/Avatar.svelte";
   import JoinButton from "../components/JoinButton.svelte";
@@ -104,7 +105,7 @@
           <div class="info">
             <div class="title">{p.name}</div>
             <div class="chips">
-              <span class="chip">{p.loader === "neoforge" ? "NeoForge" : p.loader === "fabric" ? "Fabric" : p.loader} {p.minecraft}</span>
+              <span class="chip">{loaderName(p.loader)} {p.minecraft}</span>
               <span class="chip">v{p.version}</span>
             </div>
             <div class="line">

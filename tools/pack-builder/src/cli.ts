@@ -36,7 +36,7 @@ program
   .command("init <id>")
   .description("create a new pack source folder with pack.toml")
   .option("--minecraft <version>", "Minecraft version", "1.21.4")
-  .addOption(new Option("--loader <type>", "mod loader").choices(["fabric", "neoforge"]).default("fabric"))
+  .addOption(new Option("--loader <type>", "mod loader").choices(["fabric", "neoforge", "forge"]).default("fabric"))
   .action((id, o) => log(`created ${init(cfg, id, o.minecraft, o.loader)}/pack.toml`));
 
 program

@@ -1,8 +1,10 @@
-//! NeoForge (1.20.2+): the official installer jar is a data container — `install_profile.json` (libraries, data,
-//! processors) and `version.json` (the launch profile, `inheritsFrom` vanilla). We run its client-side processors
-//! ourselves (wiki mod-loaders, spike S-6): download libraries, extract data files, then for each processor
-//! `java -cp <jar + classpath> <Main-Class> <args>` with `{DATA}` / `[maven]` substitution.
-//! A marker in `shared/versions/neoforge-<v>/` records a finished install so later starts skip the processors.
+//! Forge (1.12.2+) and NeoForge (1.20.2+): the official installer jar is a data container — `install_profile.json`
+//! (libraries, data, processors), `version.json` (the launch profile, `inheritsFrom` vanilla) and `maven/` (libraries
+//! shipped inside, e.g. the Forge jar itself). We run its client-side processors ourselves (wiki mod-loaders, spike
+//! S-6): extract `maven/`, download libraries, extract data files, then for each processor
+//! `java -cp <jar + classpath> <Main-Class> <args>` with `{DATA}` / `[maven]` substitution. Forge 1.12.2 has no
+//! processors (launchwrapper); 1.13–1.16 split/rename/patch with MCP mappings; 1.17+ also `DOWNLOAD_MOJMAPS`.
+//! A marker in `shared/versions/<profile>/` records a finished install so later starts skip the processors.
 
 use std::{
     collections::HashMap,
@@ -26,8 +28,61 @@ use crate::{
     paths::{Paths, join_rel},
 };
 
-const MAVEN: &str = "https://maven.neoforged.net/releases/net/neoforged/neoforge";
+const NEOFORGE_MAVEN: &str = "https://maven.neoforged.net/releases/net/neoforged/neoforge";
+const FORGE_MAVEN: &str = "https://maven.minecraftforge.net/net/minecraftforge/forge";
 const MARKER: &str = ".blop-processed";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flavor {
+    Forge,
+    NeoForge,
+}
+
+impl Flavor {
+    fn name(self) -> &'static str {
+        match self {
+            Flavor::Forge => "Forge",
+            Flavor::NeoForge => "NeoForge",
+        }
+    }
+
+    /// Forge versions are per Minecraft version (`47.3.0` → artifact `1.20.1-47.3.0`); a full `1.20.1-47.3.0` is
+    /// accepted too. NeoForge versions are already unique.
+    fn artifact_version(self, minecraft: &str, version: &str) -> String {
+        match self {
+            Flavor::Forge if !version.starts_with(&format!("{minecraft}-")) => {
+                format!("{minecraft}-{version}")
+            }
+            _ => version.to_string(),
+        }
+    }
+
+    fn installer(self, minecraft: &str, version: &str) -> (String, String) {
+        let v = self.artifact_version(minecraft, version);
+        match self {
+            Flavor::Forge => (
+                format!("net.minecraftforge:forge:{v}:installer"),
+                format!("{FORGE_MAVEN}/{v}/forge-{v}-installer.jar"),
+            ),
+            Flavor::NeoForge => (
+                format!("net.neoforged:neoforge:{v}:installer"),
+                format!("{NEOFORGE_MAVEN}/{v}/neoforge-{v}-installer.jar"),
+            ),
+        }
+    }
+
+    /// The installer's `version.json` id (the official launcher's folder name).
+    pub fn profile_id(self, minecraft: &str, version: &str) -> String {
+        let v = self.artifact_version(minecraft, version);
+        match self {
+            Flavor::Forge => {
+                let forge = v.strip_prefix(&format!("{minecraft}-")).unwrap_or(&v);
+                format!("{minecraft}-forge-{forge}")
+            }
+            Flavor::NeoForge => format!("neoforge-{v}"),
+        }
+    }
+}
 
 #[derive(Debug, Deserialize)]
 struct InstallProfile {
@@ -58,36 +113,31 @@ struct Processor {
     outputs: Option<HashMap<String, String>>,
 }
 
-pub fn profile_id(version: &str) -> String {
-    format!("neoforge-{version}")
-}
-
 pub async fn install(
     dl: &Downloader<'_>,
     paths: &Paths,
+    flavor: Flavor,
     minecraft: &str,
     version: &str,
     env: &Env,
 ) -> Result<Installed> {
+    let name = flavor.name();
     if version.is_empty()
         || !version
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-' || b == b'+')
     {
-        return Err(Error::Invalid(format!("bad NeoForge version {version:?}")));
+        return Err(Error::Invalid(format!("bad {name} version {version:?}")));
     }
     let vanilla = install::install_vanilla(dl, paths, minecraft, env).await?;
-    let id = profile_id(version);
+    let id = flavor.profile_id(minecraft, version);
     let json_path = version_json_path(paths, &id);
     let dir = json_path.parent().expect("version dir").to_path_buf();
     let libraries = paths.shared().join("libraries");
 
     // Installer jar (sha1 from Maven). Offline with a finished install: use what is there.
-    let installer = join_rel(
-        &libraries,
-        &maven_path(&format!("net.neoforged:neoforge:{version}:installer"))?,
-    );
-    let url = format!("{MAVEN}/{version}/neoforge-{version}-installer.jar");
+    let (coords, url) = flavor.installer(minecraft, version);
+    let installer = join_rel(&libraries, &maven_path(&coords)?);
     match maven_sha1(dl, &url).await {
         Ok(sha1) => {
             dl.run(
@@ -97,7 +147,7 @@ pub async fn install(
             .await?;
         }
         Err(e) if dir.join(MARKER).is_file() && json_path.is_file() => {
-            tracing::warn!("NeoForge Maven unreachable, using installed {id}: {e}");
+            tracing::warn!("{name} Maven unreachable, using installed {id}: {e}");
             let profile = VersionJson::load(&json_path)?;
             return Ok(Installed {
                 version: finish(paths, profile, vanilla.version)?,
@@ -108,8 +158,9 @@ pub async fn install(
     }
 
     let (profile_bytes, version_bytes) = {
-        let inst = installer.clone();
+        let (inst, libs) = (installer.clone(), libraries.clone());
         tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, Vec<u8>)> {
+            extract_maven(&inst, &libs)?;
             Ok((
                 read_entry(&inst, "install_profile.json")?,
                 read_entry(&inst, "version.json")?,
@@ -118,13 +169,26 @@ pub async fn install(
         .await
         .map_err(|e| Error::Loader(format!("installer read task: {e}")))??
     };
-    let profile: InstallProfile = serde_json::from_slice(&profile_bytes)?;
+    let raw: serde_json::Value = serde_json::from_slice(&profile_bytes)?;
+    if raw.get("versionInfo").is_some() {
+        // Old installers (older 1.12.2 builds, earlier Minecraft): the launch profile sits inside the install profile.
+        return Err(Error::Loader(format!(
+            "{name} {version} uses the old installer format — pick a newer build (e.g. the recommended one)"
+        )));
+    }
+    let profile: InstallProfile = serde_json::from_value(raw)?;
     let launch_profile: VersionJson = serde_json::from_slice(&version_bytes)?;
     if profile.minecraft != minecraft || launch_profile.inherits_from.as_deref() != Some(minecraft)
     {
         return Err(Error::Loader(format!(
-            "NeoForge {version} is for Minecraft {}, not {minecraft}",
+            "{name} {version} is for Minecraft {}, not {minecraft}",
             profile.minecraft
+        )));
+    }
+    if launch_profile.id != id {
+        return Err(Error::Loader(format!(
+            "{name} installer names its profile {}, expected {id}",
+            launch_profile.id
         )));
     }
     std::fs::create_dir_all(&dir).map_err(|e| Error::io_at(&dir, e))?;
@@ -132,6 +196,7 @@ pub async fn install(
 
     // Libraries of both the installer and the launch profile.
     let mut files = Vec::new();
+    let mut local = Vec::new();
     for lib in profile
         .libraries
         .iter()
@@ -139,6 +204,11 @@ pub async fn install(
     {
         if let Some(f) = lib.file(env)? {
             crate::packs::check_rel_path(&f.path)?;
+            if f.url.is_empty() {
+                // Shipped in the installer's `maven/` or made by a processor: checked after the processors.
+                local.push((lib.name.clone(), join_rel(&libraries, &f.path)));
+                continue;
+            }
             files.push(Download::new(
                 f.url,
                 join_rel(&libraries, &f.path),
@@ -152,8 +222,16 @@ pub async fn install(
     let stamp = hash::sha1_hex(&profile_bytes);
     let done = std::fs::read_to_string(dir.join(MARKER)).is_ok_and(|m| m.trim() == stamp);
     if !done {
-        run_processors(dl, paths, &profile, &installer, &vanilla, minecraft, &dir).await?;
+        run_processors(
+            dl, paths, name, &profile, &installer, &vanilla, minecraft, &dir,
+        )
+        .await?;
         std::fs::write(dir.join(MARKER), &stamp).map_err(|e| Error::io_at(&dir, e))?;
+    }
+    if let Some((lib, _)) = local.iter().find(|(_, p)| !p.is_file()) {
+        return Err(Error::Loader(format!(
+            "{name} install did not provide {lib}"
+        )));
     }
     Ok(Installed {
         version: finish(paths, launch_profile, vanilla.version)?,
@@ -161,7 +239,7 @@ pub async fn install(
     })
 }
 
-/// Merges onto vanilla. NeoForge's `-DignoreList=…,${version_name}.jar` expects the client jar to be named after the
+/// Merges onto vanilla. (Neo)Forge's `-DignoreList=…,${version_name}.jar` expects the client jar to be named after the
 /// profile (as the official launcher does), so `versions/neoforge-<v>/neoforge-<v>.jar` is a hard link to the vanilla jar.
 fn finish(paths: &Paths, profile: VersionJson, vanilla: VersionJson) -> Result<VersionJson> {
     let id = profile.id.clone();
@@ -178,9 +256,11 @@ fn finish(paths: &Paths, profile: VersionJson, vanilla: VersionJson) -> Result<V
     Ok(merged)
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn run_processors(
     dl: &Downloader<'_>,
     paths: &Paths,
+    name: &str,
     profile: &InstallProfile,
     installer: &Path,
     vanilla: &Installed,
@@ -278,7 +358,7 @@ async fn run_processors(
         let _ = std::fs::write(&log_path, &log);
         if !out.status.success() {
             return Err(Error::Loader(format!(
-                "NeoForge install step {} failed ({}), see {}",
+                "{name} install step {} failed ({}), see {}",
                 p.jar,
                 out.status,
                 log_path.display()
@@ -289,10 +369,23 @@ async fn run_processors(
                 let f = PathBuf::from(resolve_arg(file, &vars, &libraries)?);
                 let want = resolve_arg(sha1, &vars, &libraries)?;
                 let want = want.trim_matches('\'');
+                if !f.is_file() {
+                    return Err(Error::Loader(format!(
+                        "{name} install step {} did not create {}, see {}",
+                        p.jar,
+                        f.display(),
+                        log_path.display()
+                    )));
+                }
+                // Inputs are verified before; outputs are only re-checked. The same bytes compress differently with
+                // zlib-ng (Arch/CachyOS system libz used by Java), so a mismatch is logged, not fatal.
                 if !hash::file_matches(&f, Some(want), None) {
-                    return Err(Error::Hash {
-                        what: f.display().to_string(),
-                    });
+                    tracing::warn!(
+                        "{name}: {} differs from the installer's sha1 {want}",
+                        f.display()
+                    );
+                    log.push_str(&format!("!! {} sha1 differs from {want}\n", f.display()));
+                    let _ = std::fs::write(&log_path, &log);
                 }
             }
         }
@@ -339,6 +432,40 @@ fn resolve_arg(arg: &str, vars: &HashMap<String, String>, libraries: &Path) -> R
     Ok(out)
 }
 
+/// Libraries shipped inside the installer (`maven/<path>`, e.g. the Forge jar that has no download URL) → `libraries/`.
+fn extract_maven(installer: &Path, libraries: &Path) -> Result<()> {
+    let file = std::fs::File::open(installer).map_err(|e| Error::io_at(installer, e))?;
+    let mut zip = zip::ZipArchive::new(file)
+        .map_err(|e| Error::Loader(format!("{}: {e}", installer.display())))?;
+    for i in 0..zip.len() {
+        let mut entry = zip
+            .by_index(i)
+            .map_err(|e| Error::Loader(format!("{}: {e}", installer.display())))?;
+        if entry.is_dir() {
+            continue;
+        }
+        // enclosed_name: no absolute paths or `..` from the archive.
+        let Some(rel) = entry.enclosed_name() else {
+            continue;
+        };
+        let Ok(rel) = rel.strip_prefix("maven") else {
+            continue;
+        };
+        let out = libraries.join(rel);
+        if out.metadata().is_ok_and(|m| m.len() == entry.size()) {
+            continue;
+        }
+        if let Some(d) = out.parent() {
+            std::fs::create_dir_all(d).map_err(|e| Error::io_at(d, e))?;
+        }
+        let tmp = out.with_extension("part");
+        let mut w = std::fs::File::create(&tmp).map_err(|e| Error::io_at(&tmp, e))?;
+        std::io::copy(&mut entry, &mut w).map_err(|e| Error::io_at(&tmp, e))?;
+        std::fs::rename(&tmp, &out).map_err(|e| Error::io_at(&out, e))?;
+    }
+    Ok(())
+}
+
 fn read_entry(jar: &Path, name: &str) -> Result<Vec<u8>> {
     let file = std::fs::File::open(jar).map_err(|e| Error::io_at(jar, e))?;
     let mut zip =
@@ -375,6 +502,28 @@ async fn maven_sha1(dl: &Downloader<'_>, url: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn forge_names() {
+        let f = Flavor::Forge;
+        assert_eq!(f.profile_id("1.20.1", "47.3.0"), "1.20.1-forge-47.3.0");
+        assert_eq!(
+            f.profile_id("1.20.1", "1.20.1-47.3.0"),
+            "1.20.1-forge-47.3.0"
+        );
+        assert_eq!(
+            f.installer("1.12.2", "14.23.5.2860").1,
+            "https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2860/forge-1.12.2-14.23.5.2860-installer.jar"
+        );
+        assert_eq!(
+            Flavor::NeoForge.profile_id("1.21.1", "21.1.268"),
+            "neoforge-21.1.268"
+        );
+        assert_eq!(
+            Flavor::NeoForge.installer("1.21.1", "21.1.268").0,
+            "net.neoforged:neoforge:21.1.268:installer"
+        );
+    }
 
     #[test]
     fn resolves_installer_arguments() {

@@ -29,4 +29,6 @@ Bez kroku kompilacji: Node ≥ 24 uruchamia TypeScript bezpośrednio (type strip
 | `PB_AUTH_URL` | `https://auth.localhost` | `authServer` w katalogu |
 | `PB_SCHEMAS_DIR` | `schemas/` w repo | schematy JSON do walidacji |
 
-Ograniczenia M0: źródła CurseForge — M3 (wymaga klucza API); `loader.version = "latest"` rozwiązywany tylko dla Fabric (NeoForge — M4).
+Loadery: `fabric`, `neoforge`, `forge` (od Minecrafta 1.12.2). `loader.version = "latest"` to najnowsza stabilna wersja
+(Forge: „recommended” z `promotions_slim.json`, a gdy jej brak — „latest”); wersję Forge można podać krótko (`47.3.0`)
+lub pełną (`1.20.1-47.3.0`) — do katalogu trafia krótka. Źródła CurseForge — jeszcze nie (wymagają klucza API).
