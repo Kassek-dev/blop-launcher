@@ -4,6 +4,18 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Przegląd PR-ów Dependabota
+- #1 setup-node 5→7.2 (v6: automatyczny cache tylko dla npm — mamy `cache: npm` jawnie), #2 paths-filter 3→4 (runtime
+  node24), #3 setup-python 6→7 (usunięte `pip-install` — nieużywane), #5 checkout 5→7 (dane logowania w osobnym pliku,
+  blokada checkoutu forków przy `pull_request_target` — nie używamy, `git push` w workflow brak): bez zmian u nas.
+- #4 tauri-action 0.6.2→1.0.0 — **łamie wydania**: `includeUpdaterJson` → `uploadUpdaterJson` (stara nazwa ignorowana =
+  brak `latest.json`, launchery przestałyby się aktualizować). Dopisany commit z nową nazwą na gałęzi PR + scalenie
+  `main` (konflikt w `release.yml`). Inne zmiany v1: adresy w `latest.json` przez API GitHuba (`tauri-plugin-updater`
+  2.14.1 wysyła `Accept: application/octet-stream` — działa; pobranie aktualizacji liczy się do limitu API 60/h na IP),
+  akcja nadpisuje nazwę i opis istniejącego wydania (opis i tak ustawiamy po buildzie).
+- Checki CI na tych PR-ach to głównie pominięte joby (filtr ścieżek) — nie dowodzą działania; `release.yml` sprawdzi
+  dopiero najbliższe wydanie. Nowe joby dodane po otwarciu #5/#1 nadal mają `@v5` — Dependabot zaproponuje je osobno.
+
 ## 2026-12-13 · Wydanie 0.5.0
 - `bump_version.py 0.5.0`, tag `v0.5.0`: Forge, ikony-przedmioty, peleryny + galerie skinów/peleryn, natywne
   `blopctl pack`/`announce`, skrypt instalacyjny dla Linuksa, opisy w pomocy `blopctl`. Wiki GitHuba publikowana razem z wydaniem

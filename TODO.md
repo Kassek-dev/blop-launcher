@@ -25,7 +25,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    - [x] `blopctl pack`/`announce` natywnie w Rust (2026-12-13): `server/blopctl/src/pack/`, jako uid 1000, zgodność z TS sprawdzona w obie strony; wersja TS usunięta, dev-stack przez `./dev.sh pack` (decyzja właściciela);
 6. [ ] Potem (rekomendacja): **lokalne paczki gracza** F-30…F-33, F-37 — zacząć od `/discovery-loop features`
    (tworzenie od zera, import `.mrpack`, łączenie z serwerem Blop, wygląd obok paczek z serwera), potem architektura (ADR-0010) + makieta V-12.
-7. [ ] Przegląd PR-ów Dependabota (ocena, bez scalania).
+7. [x] Przegląd PR-ów Dependabota (2026-12-13): #1–#5 do scalenia przez właściciela; #4 (tauri-action 1.0) poprawiony (`uploadUpdaterJson`) i zaktualizowany z `main`; 🧑 scalić, potem próbne wydanie sprawdzi `latest.json`.
 8. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
