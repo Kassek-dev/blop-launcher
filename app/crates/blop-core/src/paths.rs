@@ -95,6 +95,14 @@ impl Paths {
     pub fn instance(&self, pack_id: &str) -> PathBuf {
         self.instances().join(pack_id)
     }
+    /// local-packs/ (ADR-0015): the player's own packs.
+    pub fn local_packs(&self) -> PathBuf {
+        self.root.join("local-packs")
+    }
+    /// local-packs/<id>/ (pack.json, .minecraft/, icon.png).
+    pub fn local_pack(&self, id: &str) -> PathBuf {
+        self.local_packs().join(id)
+    }
     pub fn logs(&self) -> PathBuf {
         self.root.join("logs")
     }

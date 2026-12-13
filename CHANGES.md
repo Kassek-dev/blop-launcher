@@ -4,6 +4,21 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.6.0 (b): moduł paczek lokalnych w blop-core
+- Shadery także na Forge (decyzja właściciela): Oculus zamiast Irisa (na 1.20.1 dociąga Embeddium); zakładki Mody/
+  Resourcepacki/Shadery zawsze widoczne, w vanilli z wyjaśnieniem (ADR-0015 §4).
+- `blop-core::local`:
+  - typy `pack.json` zgodne ze schematem (przykład przechodzi w obie strony); `Paths::local_packs()`;
+  - `create`, `list`/`load`/`save` (atomowo), blokada per paczka;
+  - `copy_server_pack` (z manifestu w cache: Modrinth → pozycje do aktualizacji, reszta `file`; bez `saves/`, `logs/`,
+    `screenshots/`, opcjonalnie bez `options.txt` i resourcepacków/shaderów);
+  - `duplicate`, `stats`/`delete`;
+  - `rename`/`set_icon` (PNG do 1 MB)/`set_server`/`set_settings`;
+  - `add` (staging → sha1 → przeniesienie), `remove` (zwraca osierocone zależności), `set_enabled` (`.disabled`);
+  - `check_updates` (osobno dla modów, resourcepacków i shaderów; bez alpha) i `apply_updates` (z nowymi wymaganymi
+    zależnościami); `check_files`/`repair` przed „Graj”; odcisk zestawu modów.
+- 7 nowych testów (bez sieci: `Downloader` pomija pliki już zgodne z haszem).
+
 ## 2026-12-13 · 0.6.0 (a): klient Modrinth w blop-core
 - `blop-core::modrinth`:
   - wyszukiwanie (facets: typ, wersja MC, loader, Iris dla shaderów, kategorie; sortowanie), projekt ze szczegółami;

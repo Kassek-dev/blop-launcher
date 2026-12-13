@@ -28,7 +28,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    opcjonalnie), F-32 („własna”), F-42 Duplikuj, F-43 wyłączanie modów, F-44 nazwa/ikona; F-31, F-37 → 0.7.0. Dalej:
    - [x] makieta V-12 (kreator, Przegląd z menu, zakładka Mody z panelem „Dodaj zawartość”, okna, pasek boczny) → strona „v3” kanwy + `wiki/05-design/mockups/v3-local-packs/` (2026-12-13);
    - [x] architektura → **ADR-0015** + `schemas/local-pack.schema.json` (2026-12-13);
-   - [ ] implementacja, kolejno: (a) ✅ `blop-core::modrinth` (2026-12-13; testy na atrapie + `live` z `--ignored`); (b) `local` (pack.json, create,
+   - [ ] implementacja, kolejno: (a) ✅ `blop-core::modrinth` (2026-12-13; testy na atrapie + `live` z `--ignored`); (b) ✅ `local` (pack.json, create,
      add/remove/enable, zależności, update, copy/duplicate/delete) + `Paths`/`relocate`; (c) `play::prepare_local` (vanilla
      i loadery, Quick Play); (d) hub: obecność `local`/`server`/`fingerprint` + zgłoszenia; (e) UI: pasek boczny, kreator,
      Przegląd, Mody z panelem i kartą moda, ustawienia, okna; (f) testy ręczne, wiki GitHuba (Pierwsze kroki), wydanie 0.6.0.
