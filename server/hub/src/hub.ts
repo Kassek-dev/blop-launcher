@@ -36,25 +36,30 @@ function status(row: Row, now: number): "online" | "playing" | "offline" {
 }
 
 export const PACK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/** Local pack server address: host[:port], no scheme or spaces (ADR-0015). */
+export const SERVER_ADDR = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,252})(?::\d{1,5})?$/;
+const FINGERPRINT = /^[0-9a-f]{64}$/;
 
 export function presence(db: Db, p: Player, body: unknown, now: number) {
   const b = (body ?? {}) as Row;
   const state = b.state === "playing" ? "playing" : b.state === "online" ? "online" : null;
   if (!state) throw new HubError(400, "bad_state");
-  const packId = state === "playing" && typeof b.packId === "string" && PACK_ID.test(b.packId) ? b.packId : null;
-  const packName = packId && typeof b.packName === "string" ? b.packName.slice(0, 64) : null;
+  // A local pack (ADR-0015) has no catalog id: name, optional server address and mod-set fingerprint instead.
+  const local = state === "playing" && b.local === true;
+  const packId = state === "playing" && !local && typeof b.packId === "string" && PACK_ID.test(b.packId) ? b.packId : null;
+  const packName = (packId || local) && typeof b.packName === "string" ? b.packName.slice(0, 64) : null;
+  const server = local && typeof b.server === "string" && SERVER_ADDR.test(b.server) ? b.server : null;
+  const fingerprint = local && typeof b.fingerprint === "string" && FINGERPRINT.test(b.fingerprint) ? b.fingerprint : null;
   touch(db, p);
-  db.prepare(`UPDATE players SET last_seen = ?, state = ?, pack_id = ?, pack_name = ? WHERE id = ?`).run(
-    now,
-    state,
-    packId,
-    packName,
-    p.id,
-  );
+  db.prepare(
+    `UPDATE players SET last_seen = ?, state = ?, pack_id = ?, pack_name = ?, local = ?, server = ?, fingerprint = ? WHERE id = ?`,
+  ).run(now, state, packId, packName, local ? 1 : 0, server, fingerprint, p.id);
 }
 
 export function goOffline(db: Db, p: Player) {
-  db.prepare(`UPDATE players SET state = 'offline', pack_id = NULL, pack_name = NULL WHERE id = ?`).run(p.id);
+  db.prepare(
+    `UPDATE players SET state = 'offline', pack_id = NULL, pack_name = NULL, local = 0, server = NULL, fingerprint = NULL WHERE id = ?`,
+  ).run(p.id);
 }
 
 function areFriends(db: Db, a: string, b: string) {
@@ -177,6 +182,7 @@ export function friends(db: Db, p: Player, now: number) {
       .all(p.id) as Row[]
   ).map((r) => {
     const s = status(r, now);
+    const local = s === "playing" && Number(r.local) === 1;
     return {
       id: String(r.id),
       name: String(r.name),
@@ -184,6 +190,10 @@ export function friends(db: Db, p: Player, now: number) {
       packId: s === "playing" ? str(r.pack_id) : null,
       packName: s === "playing" ? str(r.pack_name) : null,
       join: s === "playing" && str(r.pack_id) ? joinState(db, String(r.pack_id), String(r.name), now) : null,
+      // Local packs (ADR-0015): the launcher offers "Join" when it has a pack with the same fingerprint.
+      local,
+      server: local ? str(r.server) : null,
+      fingerprint: local ? str(r.fingerprint) : null,
       lastSeen: Number(r.last_seen) || null,
       since: Number(r.since),
     };
@@ -220,6 +230,7 @@ export function online(db: Db, p: Player, now: number) {
         status: s,
         friend,
         packName: friend && s === "playing" ? str(r.pack_name) : null,
+        local: friend && s === "playing" && Number(r.local) === 1,
       };
     });
 }
@@ -251,6 +262,10 @@ export function newCode(): string {
 const short = (v: unknown, max: number) =>
   typeof v === "string" && /^[A-Za-z0-9._+-]*$/.test(v) && v.length <= max ? v : null;
 
+/** A pack name typed by a player: control characters removed, at most 64 characters. */
+const plainName = (v: unknown) =>
+  typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").slice(0, 64) || null : null;
+
 export function report(db: Db, dir: string, p: Player, body: unknown, now: number) {
   const b = (body ?? {}) as Row;
   const log = typeof b.log === "string" ? b.log : "";
@@ -268,6 +283,8 @@ export function report(db: Db, dir: string, p: Player, body: unknown, now: numbe
     playerId: p.id,
     created: new Date(now).toISOString(),
     packId: typeof b.packId === "string" && PACK_ID.test(b.packId) ? b.packId : null,
+    local: b.local === true,
+    packName: b.local === true ? plainName(b.packName) : null,
     launcherVersion: short(b.launcherVersion, 32),
     os: short(b.os, 32),
     exitCode: typeof b.exitCode === "number" && Number.isInteger(b.exitCode) ? b.exitCode : null,
@@ -278,9 +295,9 @@ export function report(db: Db, dir: string, p: Player, body: unknown, now: numbe
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, `${code}.txt.gz`), gz, { mode: 0o600 });
   db.prepare(
-    `INSERT INTO reports (code, player_id, player_name, created, pack_id, launcher_version, os, exit_code, hint, size)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(code, p.id, p.name, now, meta.packId, meta.launcherVersion, meta.os, meta.exitCode, meta.hint, gz.length);
+    `INSERT INTO reports (code, player_id, player_name, created, pack_id, launcher_version, os, exit_code, hint, size, local, pack_name)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(code, p.id, p.name, now, meta.packId, meta.launcherVersion, meta.os, meta.exitCode, meta.hint, gz.length, meta.local ? 1 : 0, meta.packName);
   return { code };
 }
 

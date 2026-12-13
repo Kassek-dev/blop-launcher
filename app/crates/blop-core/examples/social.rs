@@ -86,6 +86,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let code = h1
         .report(&CrashReport {
             pack_id: "blop-neo".into(),
+            local: false,
+            pack_name: None,
             launcher_version: "dev".into(),
             os: std::env::consts::OS.into(),
             exit_code: Some(1),

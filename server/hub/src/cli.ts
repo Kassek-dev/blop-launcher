@@ -21,14 +21,14 @@ const [cmd, arg] = process.argv.slice(2);
 
 if (cmd === "reports") {
   const rows = db
-    .prepare(`SELECT code, player_name, created, pack_id, launcher_version, os, exit_code, hint, size FROM reports ORDER BY created DESC LIMIT ?`)
+    .prepare(`SELECT code, player_name, created, pack_id, local, pack_name, launcher_version, os, exit_code, hint, size FROM reports ORDER BY created DESC LIMIT ?`)
     .all(Number(arg ?? 20)) as Record<string, unknown>[];
   if (!rows.length) console.log("no reports");
   for (const r of rows) {
     const when = new Date(Number(r.created)).toISOString().replace("T", " ").slice(0, 16);
     console.log(
       clean(
-        `${r.code}  ${when}  ${String(r.player_name).padEnd(16)} ${String(r.pack_id ?? "-").padEnd(16)} exit ${r.exit_code ?? "-"}  ${r.hint ?? ""}  (${r.os ?? "?"}, ${r.launcher_version ?? "?"})`,
+        `${r.code}  ${when}  ${String(r.player_name).padEnd(16)} ${String(r.pack_id ?? (Number(r.local) === 1 ? `lokalna:${r.pack_name ?? "?"}` : "-")).slice(0, 24).padEnd(16)} exit ${r.exit_code ?? "-"}  ${r.hint ?? ""}  (${r.os ?? "?"}, ${r.launcher_version ?? "?"})`,
       ),
     );
   }

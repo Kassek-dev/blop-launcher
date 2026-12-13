@@ -4,6 +4,18 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.6.0 (d): hub — obecność i zgłoszenia z paczek lokalnych
+- blop-hub:
+  - `presence` przyjmuje `local: true` + `packName` + `server` (host[:port], walidowany) + `fingerprint` (sha256),
+    bez `packId`;
+  - `friends` zwraca `local`, `server`, `fingerprint` (tylko znajomym), `online` zwraca `local`; wyjście z gry
+    czyści pola;
+  - zgłoszenia awarii z `local` i `packName` (znaki sterujące usunięte); CLI admina pokazuje „lokalna:<nazwa>”;
+  - migracja addytywna (`ALTER TABLE ADD COLUMN`, sprawdzona na bazie w starym schemacie i przy ponownym otwarciu).
+- `blop-core::hub`: `Presence::PlayingLocal`, nowe pola `Friend`/`OnlinePlayer`/`CrashReport` (zgodne ze starszym hubem).
+- Testy: nowy test huba (obecność lokalna, walidacja, powrót do paczki serwera) + zgłoszenie lokalne.
+- **Po wydaniu 0.6.0 serwer potrzebuje `sudo blopctl update`** (nowy hub).
+
 ## 2026-12-13 · 0.6.0 (c): uruchamianie paczek lokalnych, wersje loaderów, kontrola zależności z jarów
 - `play::prepare_local`: MC + loader (albo vanilla), sprawdzenie i naprawa plików, Quick Play z adresem paczki,
   RAM z ustawień paczki lub domyślny.

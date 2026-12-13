@@ -29,6 +29,15 @@ pub struct Friend {
     pub join: Option<String>,
     /// unix ms
     pub last_seen: Option<f64>,
+    /// Playing a local pack (ADR-0015); older hubs do not send these.
+    #[serde(default)]
+    pub local: bool,
+    /// Local pack's server address `host[:port]`.
+    #[serde(default)]
+    pub server: Option<String>,
+    /// Local pack's mod-set fingerprint ("Join" needs a pack with the same one).
+    #[serde(default)]
+    pub fingerprint: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -76,6 +85,8 @@ pub struct OnlinePlayer {
     pub status: String,
     pub friend: bool,
     pub pack_name: Option<String>,
+    #[serde(default)]
+    pub local: bool,
 }
 
 /// Game server state reported by blopctl (ADR-0012 point 15).
@@ -98,7 +109,13 @@ pub struct GameServer {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CrashReport {
+    /// Catalog id; empty for a local pack.
     pub pack_id: String,
+    /// Local pack (ADR-0015): flagged in the report, with its name.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub local: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack_name: Option<String>,
     pub launcher_version: String,
     pub os: String,
     pub exit_code: Option<i32>,
@@ -111,7 +128,16 @@ pub struct CrashReport {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Presence {
     Online,
-    Playing { pack_id: String, pack_name: String },
+    Playing {
+        pack_id: String,
+        pack_name: String,
+    },
+    /// Local pack (ADR-0015): no catalog id.
+    PlayingLocal {
+        pack_name: String,
+        server: Option<String>,
+        fingerprint: String,
+    },
 }
 
 pub struct HubClient {
@@ -204,6 +230,17 @@ impl HubClient {
             Presence::Playing { pack_id, pack_name } => {
                 json!({ "state": "playing", "packId": pack_id, "packName": pack_name })
             }
+            Presence::PlayingLocal {
+                pack_name,
+                server,
+                fingerprint,
+            } => json!({
+                "state": "playing",
+                "local": true,
+                "packName": pack_name,
+                "server": server,
+                "fingerprint": fingerprint,
+            }),
         };
         self.call::<Value>(reqwest::Method::POST, "presence", Some(&body))
             .await

@@ -112,6 +112,28 @@ describe("blop-hub", () => {
     assert.equal((await call(A, "GET", "/v1/online")).json.players.length, 0);
   });
 
+  it("presence in a local pack: name, server and fingerprint for friends only (ADR-0015)", async () => {
+    const fp = "a".repeat(64);
+    const body = { state: "playing", local: true, packId: "survival", packName: "Test Create", server: "mc.example.com:25565", fingerprint: fp };
+    assert.equal((await call(B, "POST", "/v1/presence", body)).status, 204);
+    const bob = (await call(A, "GET", "/v1/friends")).json.friends.find((f: { name: string }) => f.name === "Bob");
+    assert.deepEqual(
+      [bob.status, bob.local, bob.packId, bob.packName, bob.server, bob.fingerprint, bob.join],
+      ["playing", true, null, "Test Create", "mc.example.com:25565", fp, null],
+    );
+    const onl = (await call(A, "GET", "/v1/online")).json.players.find((p: { name: string }) => p.name === "Bob");
+    assert.equal(onl.local, true);
+    // Bad server/fingerprint are dropped, the rest stays.
+    await call(B, "POST", "/v1/presence", { ...body, server: "http://x y", fingerprint: "nope" });
+    const again = (await call(A, "GET", "/v1/friends")).json.friends.find((f: { name: string }) => f.name === "Bob");
+    assert.deepEqual([again.server, again.fingerprint, again.packName], [null, null, "Test Create"]);
+    // Back to a server pack: local fields cleared.
+    await call(B, "POST", "/v1/presence", { state: "playing", packId: "survival", packName: "Survival" });
+    const srv = (await call(A, "GET", "/v1/friends")).json.friends.find((f: { name: string }) => f.name === "Bob");
+    assert.deepEqual([srv.local, srv.packId, srv.server], [false, "survival", null]);
+    await call(B, "DELETE", "/v1/presence");
+  });
+
   it("crash reports: code, gzip file, limits, pruning", async () => {
     const r = await call(A, "POST", "/v1/reports", { log: "line\njava.lang.OutOfMemoryError", crashReport: "---- Minecraft Crash Report ----", packId: "survival", exitCode: 1, hint: "memory", os: "linux", launcherVersion: "0.2.0" });
     assert.equal(r.status, 201);
@@ -123,8 +145,12 @@ describe("blop-hub", () => {
     const oddText = gunzipSync(readFileSync(join(dir, "reports", `${odd.json.code}.txt.gz`))).toString();
     assert.match(oddText, /"os": null/);
     assert.match(oddText, /"packId": null/);
+    const loc = await call(A, "POST", "/v1/reports", { log: "x", local: true, packName: "Mój\u0007 świat", packId: "survival" });
+    const locText = gunzipSync(readFileSync(join(dir, "reports", `${loc.json.code}.txt.gz`))).toString();
+    assert.match(locText, /"local": true/);
+    assert.match(locText, /"packName": "Mój świat"/);
     assert.equal((await call(A, "POST", "/v1/reports", {})).status, 400);
-    for (let i = 0; i < 3; i++) assert.equal((await call(A, "POST", "/v1/reports", { log: "x" })).status, 201);
+    for (let i = 0; i < 2; i++) assert.equal((await call(A, "POST", "/v1/reports", { log: "x" })).status, 201);
     assert.equal((await call(A, "POST", "/v1/reports", { log: "x" })).status, 429);
     const big = await fetch(`${base}/v1/reports`, { method: "POST", headers: { authorization: `Bearer ${B}`, "content-type": "application/json" }, body: JSON.stringify({ log: "x".repeat(3 * 1024 * 1024) }) }).catch(() => null);
     assert.ok(!big || big.status === 413);

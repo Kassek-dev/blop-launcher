@@ -66,5 +66,19 @@ export function open(path: string): Db {
       updated INTEGER NOT NULL            -- unix ms of the report
     );
   `);
+  // Additive migrations: columns added after the first release (CREATE TABLE IF NOT EXISTS keeps old tables).
+  addColumns(db, "players", {
+    local: "INTEGER NOT NULL DEFAULT 0", // playing a local pack (ADR-0015)
+    server: "TEXT", // local pack's server address host[:port], friends only
+    fingerprint: "TEXT", // sha256 of the local pack's mod set, for "Join"
+  });
+  addColumns(db, "reports", { local: "INTEGER NOT NULL DEFAULT 0", pack_name: "TEXT" });
   return db;
+}
+
+function addColumns(db: Db, table: string, cols: Record<string, string>) {
+  const have = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name));
+  for (const [name, def] of Object.entries(cols)) {
+    if (!have.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${def}`);
+  }
 }

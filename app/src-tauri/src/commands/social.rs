@@ -374,6 +374,8 @@ pub async fn crash_report_send(
     }
     let report = hub::CrashReport {
         pack_id,
+        local: false,
+        pack_name: None,
         launcher_version: env!("CARGO_PKG_VERSION").into(),
         os: std::env::consts::OS.into(),
         exit_code,
