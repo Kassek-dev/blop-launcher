@@ -4,6 +4,13 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Wydanie 0.6.0
+- `bump_version.py 0.6.0`, tag `v0.6.0`: paczki lokalne graczy (V-12, ADR-0010, ADR-0015) — tworzenie od zera
+  i z paczki serwera, Modrinth (wyszukiwarka, karta moda, zależności, kontrola jarów), włącz/wyłącz, aktualizacje,
+  duplikat, nazwa i ikona, usuwanie, „Dołącz” do paczki lokalnej znajomego; hub z obecnością i zgłoszeniami
+  z paczek lokalnych.
+- 🧑 Na serwerze: `sudo blopctl update` (nowy hub — migracja bazy sama dopisuje kolumny).
+
 ## 2026-12-13 · 0.6.0: poprawki przed wydaniem (po teście właściciela)
 - Błędy paczek lokalnych z kodem: `Error::Local { code, name }` (`local.alreadyIn`, `notAllowed`, `noVersion`,
   `incompatible`, `badName`, `badIcon`, `missingFile`, `noLoaderBuild`), tłumaczone w UI z nazwą moda — zamiast
