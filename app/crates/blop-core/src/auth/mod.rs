@@ -4,6 +4,7 @@
 //! and authlib-injector for the game ([`authlib`]).
 
 pub mod authlib;
+pub mod cape;
 pub mod skin;
 #[cfg(feature = "client")]
 pub mod store;

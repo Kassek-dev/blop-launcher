@@ -1,6 +1,7 @@
 //! blopctl — instalator i program zarządzania serwerem Blop (ADR-0011, wiki/08-architecture/blopctl.md).
 
 mod backup;
+mod capes;
 mod config;
 mod docker;
 mod doctor;
@@ -39,6 +40,24 @@ use paths::Paths;
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum CapeCmd {
+    /// Dodaje (lub podmienia) pelerynę: PNG 64×32, do 64 KB
+    Add {
+        /// Identyfikator, np. blop (małe litery, cyfry, myślniki)
+        id: String,
+        /// Plik PNG
+        file: PathBuf,
+        /// Nazwa widoczna w launcherze (domyślnie identyfikator)
+        #[arg(long)]
+        name: Option<String>,
+    },
+    /// Peleryny w galerii
+    List,
+    /// Usuwa pelerynę z galerii (gracze, którzy ją noszą, zachowują ją)
+    Remove { id: String },
 }
 
 #[derive(Subcommand)]
@@ -85,6 +104,9 @@ enum Cmd {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// Galeria peleryn w launcherze (Konto → Peleryna): add, list, remove
+    #[command(subcommand)]
+    Cape(CapeCmd),
     /// Ogłoszenia w launcherze: add "<tekst>" [--important] [--pack ID] [--days N], list, remove <id>
     #[command(disable_help_flag = true)]
     Announce {
@@ -498,6 +520,25 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
             }
         }
         Cmd::Game(c) => game_cmd(cfg, paths, c)?,
+        Cmd::Cape(c) => {
+            if !cfg.has_services() {
+                bail!(
+                    "galeria peleryn jest na maszynie z usługami Blop ({}) — tam: blopctl cape …",
+                    cfg.domain
+                );
+            }
+            match c {
+                CapeCmd::Add { id, file, name } => {
+                    need_root(paths)?;
+                    capes::add(paths, &id, &file, name)?;
+                }
+                CapeCmd::List => capes::list(paths)?,
+                CapeCmd::Remove { id } => {
+                    need_root(paths)?;
+                    capes::remove(paths, &id)?;
+                }
+            }
+        }
         Cmd::Announce { args } => {
             let mut all = vec!["announce".to_string()];
             all.extend(if args.is_empty() {

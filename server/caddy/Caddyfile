@@ -20,8 +20,8 @@
 	root * /srv/public
 	encode zstd gzip
 
-	# Catalog changes on every release: always revalidate (ETag).
-	@catalog path /catalog.json /catalog.json.sig
+	# Catalog changes on every release, the cape gallery on `blopctl cape`: always revalidate (ETag).
+	@catalog path /catalog.json /catalog.json.sig /capes/index.json
 	header @catalog Cache-Control "no-cache"
 
 	# Versioned pack files never change once published.

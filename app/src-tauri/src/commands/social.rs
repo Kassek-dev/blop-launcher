@@ -396,6 +396,18 @@ pub struct SkinView {
     /// PNG data URL; None = default look.
     pub image: Option<String>,
     pub slim: bool,
+    /// Cape PNG (64×32) data URL; None = no cape.
+    pub cape: Option<String>,
+}
+
+/// A cape from the admin's gallery (`capes/index.json`, ADR-0014).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GalleryCapeView {
+    pub id: String,
+    pub name: String,
+    /// PNG data URL (verified by sha256).
+    pub image: String,
 }
 
 fn data_url(png: &[u8]) -> String {
@@ -405,14 +417,30 @@ fn data_url(png: &[u8]) -> String {
     )
 }
 
-async fn skin_view(http: &Http, auth_server: &str, s: skin::Skin) -> Result<SkinView, Error> {
+async fn skin_view(
+    http: &Http,
+    auth_server: &str,
+    profile_id: &str,
+    s: skin::Skin,
+) -> Result<SkinView, Error> {
     let image = match s.url {
         Some(url) => Some(data_url(&skin::texture(http, auth_server, &url).await?)),
         None => None,
     };
+    // Drasl's services profile lists no capes: the session server's textures have it.
+    let cape = match skin::of_player(http, auth_server, profile_id).await {
+        Ok(skin::Skin {
+            cape: Some(url), ..
+        }) => skin::cape_texture(http, auth_server, &url)
+            .await
+            .ok()
+            .map(|b| data_url(&b)),
+        _ => None,
+    };
     Ok(SkinView {
         image,
         slim: s.slim,
+        cape,
     })
 }
 
@@ -429,11 +457,65 @@ pub async fn skin_get(state: State<'_, AppState>) -> Result<SkinView, AppError> 
         async move {
             skin::get(&http, &s.auth_server, &s.access_token)
                 .await
-                .map(|k| (k, s.auth_server))
+                .map(|k| (k, s.auth_server, s.profile_id))
         }
     })
     .await?;
-    Ok(skin_view(&http, &s.1, s.0).await?)
+    Ok(skin_view(&http, &s.1, &s.2, s.0).await?)
+}
+
+/// Sets (`png_base64`) or removes (None) the cape; the account password is used once and not kept (ADR-0014).
+#[tauri::command]
+pub async fn cape_set(
+    state: State<'_, AppState>,
+    social: State<'_, SocialState>,
+    png_base64: Option<String>,
+    password: String,
+) -> Result<SkinView, AppError> {
+    let png = match png_base64 {
+        Some(b) => Some(
+            base64::engine::general_purpose::STANDARD
+                .decode(b.trim().trim_start_matches("data:image/png;base64,"))
+                .map_err(|_| AppError::new("cape.badFile", "not base64"))?,
+        ),
+        None => None,
+    };
+    if let Some(p) = &png {
+        blop_core::auth::cape::check_png(p)?;
+    }
+    let (paths, http) = deps(&state)?;
+    let s = session(&paths).await?;
+    blop_core::auth::cape::set(
+        &http,
+        &s.auth_server,
+        &s.username,
+        &password,
+        &s.profile_id,
+        png,
+    )
+    .await?;
+    forget_skin(&social, &s.profile_id);
+    skin_get(state).await
+}
+
+/// The admin's cape gallery; empty when the server has none.
+#[tauri::command]
+pub async fn cape_gallery(state: State<'_, AppState>) -> Result<Vec<GalleryCapeView>, AppError> {
+    let (_, http) = deps(&state)?;
+    let capes = blop_core::auth::cape::gallery(&http, state.catalog_url).await?;
+    // A handful of 64×32 PNGs: one after another; a broken one is skipped.
+    let mut out = vec![];
+    for c in capes {
+        match blop_core::auth::cape::gallery_image(&http, &c).await {
+            Ok(b) => out.push(GalleryCapeView {
+                id: c.id,
+                name: c.name,
+                image: data_url(&b),
+            }),
+            Err(e) => eprintln!("cape {}: {e}", c.id),
+        }
+    }
+    Ok(out)
 }
 
 /// New skin from a PNG (base64, 64×64 or 64×32); `slim` = Alex-style arms.
@@ -501,7 +583,10 @@ pub async fn player_skin(
     let (paths, http) = deps(&state)?;
     let auth = session(&paths).await?.auth_server;
     let s = skin::of_player(&http, &auth, &id).await?;
-    let img = skin_view(&http, &auth, s).await?.image;
+    let img = match s.url {
+        Some(url) => Some(data_url(&skin::texture(&http, &auth, &url).await?)),
+        None => None,
+    };
     let mut cache = social.skins.lock().unwrap();
     if cache.len() > 500 {
         cache.clear();

@@ -70,6 +70,10 @@ export const commands = {
 	/** New skin from a PNG (base64, 64×64 or 64×32); `slim` = Alex-style arms. */
 	skinSet: (pngBase64: string, slim: boolean, options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("skin_set", { pngBase64, slim }, options),
 	skinReset: (options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("skin_reset", undefined, options),
+	/** Sets (`png_base64`) or removes (None) the cape; the account password is used once and not kept (ADR-0014). */
+	capeSet: (pngBase64: string | null, password: string, options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("cape_set", { pngBase64, password }, options),
+	/** The admin's cape gallery; empty when the server has none. */
+	capeGallery: (options?: InvokeOptions) => __TAURI_INVOKE<GalleryCapeView[]>("cape_gallery", undefined, options),
 	/** Skin image of any player (avatars of friends and the signed-in player), cached for 10 minutes. */
 	playerSkin: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("player_skin", { playerId }, options),
 	/** The UI asks once at start-up for an invite code from a `blop://invite/…` link. */
@@ -285,6 +289,14 @@ export type FriendView_Serialize = {
 
 /**  Friends data changed in the background (play invite, friend request, accepted request): the UI refreshes it. */
 export type FriendsChanged = Record<string, never>;
+
+/**  A cape from the admin's gallery (`capes/index.json`, ADR-0014). */
+export type GalleryCapeView = {
+	id: string,
+	name: string,
+	/**  PNG data URL (verified by sha256). */
+	image: string,
+};
 
 /**  The game process ended (`code` = None when killed by a signal); `crash` is set unless the exit code is 0. */
 export type GameExited = GameExited_Serialize | GameExited_Deserialize;
@@ -651,12 +663,16 @@ export type SkinView_Deserialize = {
 	/**  PNG data URL; None = default look. */
 	image?: string | null,
 	slim: boolean,
+	/**  Cape PNG (64×32) data URL; None = no cape. */
+	cape?: string | null,
 };
 
 export type SkinView_Serialize = {
 	/**  PNG data URL; None = default look. */
 	image: string | null,
 	slim: boolean,
+	/**  Cape PNG (64×32) data URL; None = no cape. */
+	cape: string | null,
 };
 
 export type Social = Social_Serialize | Social_Deserialize;

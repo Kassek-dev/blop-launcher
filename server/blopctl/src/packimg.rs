@@ -177,7 +177,7 @@ pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
 }
 
 /// Same rule as pack-builder `init`.
-fn valid_pack_id(id: &str) -> bool {
+pub(crate) fn valid_pack_id(id: &str) -> bool {
     let b = id.as_bytes();
     (2..=48).contains(&b.len())
         && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
@@ -186,7 +186,7 @@ fn valid_pack_id(id: &str) -> bool {
 }
 
 /// A command run as the app user when blopctl runs as root (std drops supplementary groups too).
-fn app_cmd(program: &str) -> Command {
+pub(crate) fn app_cmd(program: &str) -> Command {
     let mut c = Command::new(program);
     if fsx::is_root() {
         c.uid(APP_UID).gid(APP_UID);
@@ -194,7 +194,7 @@ fn app_cmd(program: &str) -> Command {
     c
 }
 
-fn read_as_app(path: &Path) -> Result<Vec<u8>> {
+pub(crate) fn read_as_app(path: &Path) -> Result<Vec<u8>> {
     let out = app_cmd("cat")
         .arg("--")
         .arg(path)
@@ -207,7 +207,7 @@ fn read_as_app(path: &Path) -> Result<Vec<u8>> {
 }
 
 /// Temporary file + rename, mode 0644, as the app user.
-fn write_as_app(path: &Path, data: &[u8]) -> Result<()> {
+pub(crate) fn write_as_app(path: &Path, data: &[u8]) -> Result<()> {
     let mut child = app_cmd("sh")
         .args([
             "-c",

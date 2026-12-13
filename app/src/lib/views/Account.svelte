@@ -1,7 +1,8 @@
-<!-- Account and skin (mockup Account, F-22): skin preview, upload PNG, Classic/Slim model, reset; Blop account. -->
+<!-- Account and skin (mockup Account, F-22): skin preview, upload PNG, Classic/Slim model, reset; cape; Blop account. -->
 <script lang="ts">
   import { onMount } from "svelte";
   import { type SkinView, skins } from "../api/client";
+  import CapePanel from "../components/CapePanel.svelte";
   import SkinPreview from "../components/SkinPreview.svelte";
   import { t } from "../i18n";
   import { app, describe } from "../state/app.svelte";
@@ -92,6 +93,7 @@
     </section>
 
     <div class="side">
+      <CapePanel {skin} onchange={(s) => (skin = s)} />
       <section class="panel">
         <h2>{t("account.blop")}</h2>
         <div class="line">

@@ -10,6 +10,8 @@ pub struct Skin {
     /// Texture URL on the auth server, None = default look.
     pub url: Option<String>,
     pub slim: bool,
+    /// Cape texture URL (session server only; Drasl's services profile always lists no capes).
+    pub cape: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -60,11 +62,13 @@ pub async fn get(http: &Http, auth_server: &str, token: &str) -> Result<Skin> {
             Skin {
                 url: Some(s.url),
                 slim: model.eq_ignore_ascii_case("slim"),
+                cape: None,
             }
         }
         None => Skin {
             url: None,
             slim: false,
+            cape: None,
         },
     })
 }
@@ -98,6 +102,7 @@ pub async fn of_player(http: &Http, auth_server: &str, player_id: &str) -> Resul
         return Ok(Skin {
             url: None,
             slim: false,
+            cape: None,
         });
     }
     let p: SessionProfile = resp.error_for_status()?.json().await?;
@@ -105,6 +110,7 @@ pub async fn of_player(http: &Http, auth_server: &str, player_id: &str) -> Resul
         return Ok(Skin {
             url: None,
             slim: false,
+            cape: None,
         });
     };
     let raw = base64::engine::general_purpose::STANDARD
@@ -115,6 +121,7 @@ pub async fn of_player(http: &Http, auth_server: &str, player_id: &str) -> Resul
     Ok(Skin {
         url: skin["url"].as_str().map(str::to_owned),
         slim: skin["metadata"]["model"].as_str() == Some("slim"),
+        cape: v["textures"]["CAPE"]["url"].as_str().map(str::to_owned),
     })
 }
 
@@ -193,6 +200,21 @@ pub async fn texture(http: &Http, auth_server: &str, url: &str) -> Result<Vec<u8
     }
     let bytes = http.get_bytes(url).await?;
     check_png(&bytes)?;
+    Ok(bytes)
+}
+
+/// Cape texture from the auth server (same origin rule as skins).
+pub async fn cape_texture(http: &Http, auth_server: &str, url: &str) -> Result<Vec<u8>> {
+    let origin = |u: &str| {
+        reqwest::Url::parse(u)
+            .ok()
+            .map(|u| u.origin().ascii_serialization())
+    };
+    if origin(url).is_none() || origin(url) != origin(auth_server) {
+        return Err(Error::Cape("cape.badFile"));
+    }
+    let bytes = http.get_bytes(url).await?;
+    super::cape::check_png(&bytes)?;
     Ok(bytes)
 }
 

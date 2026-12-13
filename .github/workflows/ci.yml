@@ -227,6 +227,15 @@ jobs:
           ! sudo blopctl pack icon demo /etc/hostname
           sudo blopctl pack icon demo /tmp/icon.png
           sudo grep -q '^icon = "icon.png"' /var/lib/blop/packs-src/demo/pack.toml
+          # F-22: cape gallery served next to the catalog
+          python3 -c "import zlib,struct;c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d));open('/tmp/cape.png','wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',64,32,8,2,0,0,0))+c(b'IDAT',zlib.compress((b'\0'+b'\x30\x60\x90'*64)*32))+c(b'IEND',b''))"
+          ! sudo blopctl cape add blop /tmp/icon.png
+          sudo blopctl cape add blop /tmp/cape.png --name "Blop"
+          sudo blopctl cape list | grep -q Blop
+          curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/capes/index.json | grep -q '"id": "blop"'
+          test "$(curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/capes/blop.png | sha256sum | cut -c1-64)" = "$(sha256sum < /tmp/cape.png | cut -c1-64)"
+          sudo blopctl cape add old /tmp/cape.png && sudo blopctl cape remove old
+          ! sudo blopctl cape list | grep -q '^old'
           sudo blopctl config set backup.keep 5
           test "$(sudo blopctl config get backup.keep)" = 5
           curl -sk --resolve auth.ci.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://auth.ci.localhost/ | grep -q 200

@@ -18,7 +18,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 4. [ ] 🧑 Testy ręczne z 0.3.0: F-40 przeniesienie folderu danych na inny dysk (Windows), okno awarii gry, limit pobierania.
 5. [ ] **0.5.0** (plan właściciela 2026-12-13), w tej kolejności:
    - [x] F-41 ikony paczek (2026-12-13): generowany pikselowy blok „ruda” (`packIcon.ts`) + `blopctl pack icon|banner <paczka> <plik>|--remove`; stara zielona ikona pomijana;
-   - [ ] F-22 peleryny (Drasl: wgrywanie/usuwanie peleryny, podgląd w widoku skina);
+   - [x] F-22 peleryny (2026-12-13, ADR-0014): hasło przy zmianie (API Drasla v3), własny PNG 64×32 + galeria `blopctl cape`; 🧑 test ręczny w launcherze;
    - [ ] loader **Forge** (nowoczesny z processorami jak NeoForge; 1.12.2 legacy z launchwrapper + Java 8 — zakres do ustalenia na starcie);
    - [ ] pakiet **AUR** `blop-launcher-bin` (z `.deb` z GitHub Releases, ADR-0008) — 🧑 konto AUR + klucz SSH;
    - [ ] `blopctl pack`/`announce` natywnie w Rust (bez obrazu pack-buildera).

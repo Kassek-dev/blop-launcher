@@ -4,6 +4,20 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.5.0 F-22 peleryny (ADR-0014)
+- Research + test na własnym kontenerze Drasl 4.0.2: API Minecraft Services Drasla nie przyjmuje peleryn (profil zawsze
+  `capes: []`); działa tylko `PATCH /drasl/api/v3/players/{uuid}` (`capeBase64`/`deleteCape`) z tokenem API z
+  `POST /drasl/api/v3/login`. Zwykły gracz: tylko własny gracz, 64×32, bez `capeUrl`; `textures.CAPE.url` w serwerze sesji.
+  Token API jest stały i nieunieważnialny przez API.
+- Decyzje właściciela (ADR-0014): hasło przy każdej zmianie (nic nie zapisujemy), własny plik + galeria admina.
+- `blop-core::auth::cape` (`check_png` 64×32 ≤ 64 KB, `set`, `gallery` z `capes/index.json` obok katalogu, `gallery_image`
+  z kontrolą sha256), `Error::Cape` (`cape.badFile|noPlayer|rejected`), `Skin.cape` z serwera sesji, `skin::cape_texture`.
+- Tauri: `SkinView.cape`, `cape_set(pngBase64|null, password)`, `cape_gallery`. UI: `CapePanel` w widoku Konto (podgląd
+  zewnętrznej strony, wgrywanie, usuwanie, galeria z zaznaczeniem bieżącej, formularz hasła), teksty PL/EN.
+- `blopctl cape add|list|remove` (`capes.rs`, zapis jako uid 1000 jak `pack icon`); Caddy: `capes/index.json` bez cache.
+  CI (job `blopctl`): odrzucenie złego rozmiaru, dodanie, `index.json` i PNG przez HTTPS (suma się zgadza), usunięcie.
+- 🧑 Do sprawdzenia ręcznie w launcherze: wgranie/usunięcie peleryny i wybór z galerii (GUI poza CI).
+
 ## 2026-12-13 · 0.5.0 F-41 ikony paczek
 - Przyczyna „zielonego boxa”: `pack-builder init` zapisywał zastępczą ikonę 32×32 w kolorze szmaragdu, a launcher pokazywał
   ją jak prawdziwą. Teraz `init` jej nie tworzy (`icon` w szablonie zakomentowane z podpowiedzią), `pack release` pomija

@@ -31,6 +31,9 @@ pub enum Error {
     Hub(&'static str),
     #[error("skin: {0}")]
     Skin(String),
+    /// Cape refused (F-22): cape.badFile | cape.noPlayer | cape.rejected.
+    #[error("cape: {0}")]
+    Cape(&'static str),
     #[error("cancelled")]
     Cancelled,
     /// Data folder change refused (F-40): sameFolder | nested | notEmpty | notAbsolute | gameRunning.
@@ -57,6 +60,7 @@ impl Error {
             Error::Auth { kind, .. } => kind.code(),
             Error::Hub(code) => code,
             Error::Skin(_) => "skin",
+            Error::Cape(code) => code,
             Error::Cancelled => "cancelled",
             Error::DataDir(code) => code,
             Error::Io(_) => "io",
