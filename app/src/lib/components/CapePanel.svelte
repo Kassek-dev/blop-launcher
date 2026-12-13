@@ -2,13 +2,13 @@
      account password (Drasl needs it for its API; nothing is stored). -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { type GalleryCapeView, type SkinView, skins } from "../api/client";
+  import { type GalleryItemView, type SkinView, skins } from "../api/client";
   import { t } from "../i18n";
   import { describe } from "../state/app.svelte";
 
   let { skin, onchange }: { skin: SkinView | null; onchange: (s: SkinView) => void } = $props();
 
-  let gallery = $state<GalleryCapeView[]>([]);
+  let gallery = $state<GalleryItemView[]>([]);
   /** Change waiting for the password: image (base64 PNG) or null = remove. */
   let pending = $state<{ png: string | null; question: string } | null>(null);
   let password = $state("");
@@ -19,7 +19,7 @@
 
   onMount(() => {
     skins
-      .capeGallery()
+      .gallery("capes")
       .then((g) => (gallery = g))
       .catch(() => {});
   });

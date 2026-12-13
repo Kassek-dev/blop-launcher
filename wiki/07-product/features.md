@@ -44,7 +44,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — | ✅ |
 | F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 | ✅ |
 | F-21 | Znajomi online — kto gra i w której paczce; dodawanie znajomych po nicku, „Teraz online” | Could | V-10 | — | ✅ 2026-12-11 (blop-hub, [ADR-0009](../01-project/decisions/ADR-0009.md)) |
-| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | ✅ skin + model + podgląd + awatary (2026-12-11); peleryny ✅ kod 0.5.0 (2026-12-13, [ADR-0014](../01-project/decisions/ADR-0014.md)): własny PNG 64×32 lub galeria admina (`blopctl cape`), hasło przy każdej zmianie |
+| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | ✅ skin + model + podgląd + awatary (2026-12-11); peleryny ✅ kod 0.5.0 (2026-12-13, [ADR-0014](../01-project/decisions/ADR-0014.md)): własny PNG 64×32 lub galeria admina (`blopctl cape`), hasło przy każdej zmianie; galeria skinów (`blopctl skin`, bez hasła); gotowe 6 skinów + 6 peleryn w `server/gallery/` |
 | F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — | ✅ zasobnik (2026-12-11); „Wyślij log” → F-26 |
 | F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 | ✅ |
 | F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ |

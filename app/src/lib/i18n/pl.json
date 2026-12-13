@@ -264,6 +264,7 @@
   "account.skinResetDone": "Przywrócono domyślny wygląd.",
   "account.skinTooBig": "Plik jest większy niż 64 KB.",
   "account.skinBadFile": "To nie jest skin: potrzebny plik PNG 64 × 64 px.",
+  "account.skinGallery": "Od administratora",
   "account.cape": "Peleryna",
   "account.capeNone": "Bez peleryny",
   "account.uploadCape": "Wgraj pelerynę (PNG)",

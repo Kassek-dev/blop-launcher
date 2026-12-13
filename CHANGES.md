@@ -4,6 +4,18 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.5.0 galeria skinów + gotowe skiny i peleryny
+- Prośba właściciela: galeria skinów jak peleryn. `blopctl` `capes.rs` → `gallery.rs` (rodzaj cape/skin):
+  `blopctl skin add <id> <plik> [--name] [--slim]|list|remove`, `skins/index.json` (`slim` tylko gdy prawda); Caddy:
+  `skins/index.json` bez cache. Rdzeń: `auth::gallery` (wspólne `list`/`image` z kontrolą sha256 i formatu), Tauri
+  `gallery_get(kind)` (zamiast `cape_gallery`), `GalleryItemView.slim`. UI: galeria pod skinem w Konto (miniatury
+  `SkinPreview`, zaznaczenie bieżącego, jedno kliknięcie — bez hasła).
+- `server/gallery/`: 6 skinów (Odkrywca, Górnik, Rycerz, Czarodziejka-slim, Ninja, Robot) i 6 peleryn (Blop, Nocne niebo,
+  Ogień, Las, Ocean, Tęcza) — własna grafika pikselowa CC0 z `make.py` (bez zależności; peleryny z obszarem elytry),
+  README z komendami wgrania (pobranie z GitHuba + `blopctl skin|cape add`). Gotowych skinów z sieci nie pobierano
+  (niejasne licencje, zasoby Mojanga).
+- CI (job `blopctl`): galeria skinów z plikami z repo, `--slim` w indeksie, odrzucenie złego rozmiaru i `--slim` dla peleryny.
+
 ## 2026-12-13 · 0.5.0 F-22 peleryny (ADR-0014)
 - Research + test na własnym kontenerze Drasl 4.0.2: API Minecraft Services Drasla nie przyjmuje peleryn (profil zawsze
   `capes: []`); działa tylko `PATCH /drasl/api/v3/players/{uuid}` (`capeBase64`/`deleteCape`) z tokenem API z

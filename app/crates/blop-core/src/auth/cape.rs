@@ -2,8 +2,7 @@
 //! (`PATCH /drasl/api/v3/players/{uuid}` with `capeBase64` / `deleteCape`), which needs the account's Drasl API
 //! token from `POST /drasl/api/v3/login` (username + password). The launcher asks for the password at each change
 //! and keeps nothing: that token is long-lived and cannot be revoked through the API.
-//! The current cape comes from the session server's `textures.CAPE.url`; the admin's gallery is a static
-//! `capes/index.json` next to `catalog.json` (written by `blopctl cape`).
+//! The current cape comes from the session server's `textures.CAPE.url`; the admin's gallery: [`super::gallery`].
 
 use serde::Deserialize;
 use serde_json::json;
@@ -105,52 +104,6 @@ pub async fn set(
     Ok(())
 }
 
-/// One cape of the admin's gallery.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-pub struct GalleryCape {
-    pub id: String,
-    pub name: String,
-    /// Relative to `capes/index.json` (or absolute https).
-    pub url: String,
-    pub sha256: String,
-}
-
-#[derive(Deserialize)]
-struct GalleryIndex {
-    #[serde(default)]
-    capes: Vec<GalleryCape>,
-}
-
-/// `capes/index.json` next to the catalog; no gallery (404) → empty. URLs come back absolute.
-pub async fn gallery(http: &Http, catalog_url: &str) -> Result<Vec<GalleryCape>> {
-    let index = crate::packs::resolve_url(catalog_url, "capes/index.json");
-    let resp = http.client().get(&index).send().await?;
-    if resp.status() == reqwest::StatusCode::NOT_FOUND {
-        return Ok(vec![]);
-    }
-    let g: GalleryIndex = resp.error_for_status()?.json().await?;
-    Ok(g.capes
-        .into_iter()
-        .map(|mut c| {
-            c.url = crate::packs::resolve_url(&index, &c.url);
-            c
-        })
-        .collect())
-}
-
-/// Gallery image, checked against its sha256 and as a cape PNG.
-pub async fn gallery_image(http: &Http, cape: &GalleryCape) -> Result<Vec<u8>> {
-    let bytes = http.get_bytes(&cape.url).await?;
-    use sha2::{Digest, Sha256};
-    if hex::encode(Sha256::digest(&bytes)) != cape.sha256.to_ascii_lowercase() {
-        return Err(Error::Hash {
-            what: format!("cape {}", cape.id),
-        });
-    }
-    check_png(&bytes)?;
-    Ok(bytes)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,21 +121,5 @@ mod tests {
         assert!(check_png(&png(64, 64)).is_err());
         assert!(check_png(&png(128, 64)).is_err());
         assert!(check_png(b"GIF89a").is_err());
-    }
-
-    #[test]
-    fn gallery_index_parses() {
-        let g: GalleryIndex = serde_json::from_str(
-            r#"{"capes":[{"id":"blop","name":"Blop","url":"blop.png","sha256":"ab"}]}"#,
-        )
-        .unwrap();
-        assert_eq!(g.capes[0].id, "blop");
-        assert_eq!(
-            crate::packs::resolve_url(
-                &crate::packs::resolve_url("https://packs.x/catalog.json", "capes/index.json"),
-                "blop.png"
-            ),
-            "https://packs.x/capes/blop.png"
-        );
     }
 }

@@ -1,12 +1,12 @@
 //! blopctl — instalator i program zarządzania serwerem Blop (ADR-0011, wiki/08-architecture/blopctl.md).
 
 mod backup;
-mod capes;
 mod config;
 mod docker;
 mod doctor;
 mod drasl;
 mod fsx;
+mod gallery;
 mod game;
 mod net;
 mod packimg;
@@ -43,8 +43,8 @@ struct Cli {
 }
 
 #[derive(Subcommand)]
-enum CapeCmd {
-    /// Dodaje (lub podmienia) pelerynę: PNG 64×32, do 64 KB
+enum GalleryCmd {
+    /// Dodaje (lub podmienia): peleryna PNG 64×32, skin PNG 64×64; do 64 KB
     Add {
         /// Identyfikator, np. blop (małe litery, cyfry, myślniki)
         id: String,
@@ -53,10 +53,13 @@ enum CapeCmd {
         /// Nazwa widoczna w launcherze (domyślnie identyfikator)
         #[arg(long)]
         name: Option<String>,
+        /// Skin z wąskimi rękami (model Slim/Alex)
+        #[arg(long)]
+        slim: bool,
     },
-    /// Peleryny w galerii
+    /// Zawartość galerii
     List,
-    /// Usuwa pelerynę z galerii (gracze, którzy ją noszą, zachowują ją)
+    /// Usuwa z galerii (gracze, którzy go używają, zachowują go)
     Remove { id: String },
 }
 
@@ -106,7 +109,10 @@ enum Cmd {
     },
     /// Galeria peleryn w launcherze (Konto → Peleryna): add, list, remove
     #[command(subcommand)]
-    Cape(CapeCmd),
+    Cape(GalleryCmd),
+    /// Galeria skinów w launcherze (Konto): add [--slim], list, remove
+    #[command(subcommand)]
+    Skin(GalleryCmd),
     /// Ogłoszenia w launcherze: add "<tekst>" [--important] [--pack ID] [--days N], list, remove <id>
     #[command(disable_help_flag = true)]
     Announce {
@@ -520,25 +526,8 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
             }
         }
         Cmd::Game(c) => game_cmd(cfg, paths, c)?,
-        Cmd::Cape(c) => {
-            if !cfg.has_services() {
-                bail!(
-                    "galeria peleryn jest na maszynie z usługami Blop ({}) — tam: blopctl cape …",
-                    cfg.domain
-                );
-            }
-            match c {
-                CapeCmd::Add { id, file, name } => {
-                    need_root(paths)?;
-                    capes::add(paths, &id, &file, name)?;
-                }
-                CapeCmd::List => capes::list(paths)?,
-                CapeCmd::Remove { id } => {
-                    need_root(paths)?;
-                    capes::remove(paths, &id)?;
-                }
-            }
-        }
+        Cmd::Cape(c) => gallery_cmd(&cfg, paths, gallery::Kind::Cape, c)?,
+        Cmd::Skin(c) => gallery_cmd(&cfg, paths, gallery::Kind::Skin, c)?,
         Cmd::Announce { args } => {
             let mut all = vec!["announce".to_string()];
             all.extend(if args.is_empty() {
@@ -626,6 +615,34 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+fn gallery_cmd(cfg: &Config, paths: &Paths, kind: gallery::Kind, c: GalleryCmd) -> Result<()> {
+    if !cfg.has_services() {
+        bail!(
+            "galerie są na maszynie z usługami Blop ({}) — tam: blopctl cape|skin …",
+            cfg.domain
+        );
+    }
+    match c {
+        GalleryCmd::Add {
+            id,
+            file,
+            name,
+            slim,
+        } => {
+            need_root(paths)?;
+            if slim && kind == gallery::Kind::Cape {
+                bail!("--slim dotyczy tylko skinów");
+            }
+            gallery::add(paths, kind, &id, &file, name, slim)
+        }
+        GalleryCmd::List => gallery::list(paths, kind),
+        GalleryCmd::Remove { id } => {
+            need_root(paths)?;
+            gallery::remove(paths, kind, &id)
+        }
+    }
 }
 
 fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {

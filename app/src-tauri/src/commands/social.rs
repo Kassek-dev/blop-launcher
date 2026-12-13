@@ -400,14 +400,16 @@ pub struct SkinView {
     pub cape: Option<String>,
 }
 
-/// A cape from the admin's gallery (`capes/index.json`, ADR-0014).
+/// A cape or skin from the admin's gallery (`capes|skins/index.json`, ADR-0014).
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct GalleryCapeView {
+pub struct GalleryItemView {
     pub id: String,
     pub name: String,
     /// PNG data URL (verified by sha256).
     pub image: String,
+    /// Skins: Alex-style arms.
+    pub slim: bool,
 }
 
 fn data_url(png: &[u8]) -> String {
@@ -498,21 +500,31 @@ pub async fn cape_set(
     skin_get(state).await
 }
 
-/// The admin's cape gallery; empty when the server has none.
+/// One of the admin's galleries ("capes" | "skins"); empty when the server has none.
 #[tauri::command]
-pub async fn cape_gallery(state: State<'_, AppState>) -> Result<Vec<GalleryCapeView>, AppError> {
+pub async fn gallery_get(
+    state: State<'_, AppState>,
+    kind: String,
+) -> Result<Vec<GalleryItemView>, AppError> {
+    use blop_core::auth::gallery;
+    let kind = match kind.as_str() {
+        "capes" => gallery::Kind::Capes,
+        "skins" => gallery::Kind::Skins,
+        _ => return Err(AppError::new("data", "unknown gallery")),
+    };
     let (_, http) = deps(&state)?;
-    let capes = blop_core::auth::cape::gallery(&http, state.catalog_url).await?;
-    // A handful of 64×32 PNGs: one after another; a broken one is skipped.
+    let items = gallery::list(&http, state.catalog_url, kind).await?;
+    // A handful of small PNGs: one after another; a broken one is skipped.
     let mut out = vec![];
-    for c in capes {
-        match blop_core::auth::cape::gallery_image(&http, &c).await {
-            Ok(b) => out.push(GalleryCapeView {
+    for c in items {
+        match gallery::image(&http, kind, &c).await {
+            Ok(b) => out.push(GalleryItemView {
                 id: c.id,
                 name: c.name,
                 image: data_url(&b),
+                slim: c.slim,
             }),
-            Err(e) => eprintln!("cape {}: {e}", c.id),
+            Err(e) => eprintln!("gallery {}: {e}", c.id),
         }
     }
     Ok(out)

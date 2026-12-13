@@ -82,7 +82,7 @@ export type {
   OnlineView,
   RequestView,
   SkinView_Serialize as SkinView,
-  GalleryCapeView,
+  GalleryItemView,
 } from "./bindings";
 
 export const packs = {
@@ -177,6 +177,6 @@ export const skins = {
   reset: () => call(commands.skinReset()),
   /** Cape: PNG 64×32 (base64) or null to remove; the password is used once (ADR-0014). */
   setCape: (pngBase64: string | null, password: string) => call(commands.capeSet(pngBase64, password)),
-  capeGallery: () => (inTauri ? call(commands.capeGallery()) : Promise.resolve([])),
+  gallery: (kind: "capes" | "skins") => (inTauri ? call(commands.galleryGet(kind)) : Promise.resolve([])),
   of: (playerId: string) => (inTauri ? call(commands.playerSkin(playerId)) : Promise.resolve(null)),
 };

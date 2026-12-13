@@ -1,13 +1,15 @@
 <!-- Account and skin (mockup Account, F-22): skin preview, upload PNG, Classic/Slim model, reset; cape; Blop account. -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { type SkinView, skins } from "../api/client";
+  import { type GalleryItemView, type SkinView, skins } from "../api/client";
   import CapePanel from "../components/CapePanel.svelte";
   import SkinPreview from "../components/SkinPreview.svelte";
   import { t } from "../i18n";
   import { app, describe } from "../state/app.svelte";
 
   let skin = $state<SkinView | null>(null);
+  let gallery = $state<GalleryItemView[]>([]);
+  const b64 = (url: string) => url.slice(url.indexOf(",") + 1);
   let loading = $state(true);
   let busy = $state(false);
   let error = $state("");
@@ -20,6 +22,10 @@
       .then((s) => (skin = s))
       .catch((e) => (error = describe(e)))
       .finally(() => (loading = false));
+    skins
+      .gallery("skins")
+      .then((g) => (gallery = g))
+      .catch(() => {});
   });
 
   async function run(fn: () => Promise<SkinView>, ok: string) {
@@ -85,6 +91,26 @@
         <div class="seg" role="group" aria-label={t("account.model")}>
           <button aria-pressed={!skin.slim} disabled={busy} onclick={() => setModel(false)}>{t("account.classic")}</button>
           <button aria-pressed={skin.slim} disabled={busy} onclick={() => setModel(true)}>{t("account.slim")}</button>
+        </div>
+      {/if}
+      {#if gallery.length}
+        <div class="overline">{t("account.skinGallery")}</div>
+        <div class="gallery">
+          {#each gallery as g (g.id)}
+            {@const current = !!skin?.image && b64(skin.image) === b64(g.image) && skin.slim === g.slim}
+            <button
+              class="pick"
+              class:current
+              title={g.name}
+              aria-label={g.name}
+              aria-pressed={current}
+              disabled={busy || loading || current}
+              onclick={() => run(() => skins.set(b64(g.image), g.slim), t("account.skinSaved"))}
+            >
+              <SkinPreview src={g.image} slim={g.slim} scale={2} />
+              <span>{g.name}</span>
+            </button>
+          {/each}
         </div>
       {/if}
       <p class="hint">{t("account.skinHint")}</p>
@@ -190,6 +216,40 @@
   }
   .skin .hint {
     text-align: center;
+  }
+  .gallery {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 76px;
+    padding: 8px 4px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    background: var(--color-bg-base);
+    color: inherit;
+    font: inherit;
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+  }
+  .pick:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+  }
+  .pick.current {
+    border-color: var(--color-accent-400);
+    cursor: default;
+  }
+  .pick span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .alert {
     margin: 0;

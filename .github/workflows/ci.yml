@@ -236,6 +236,13 @@ jobs:
           test "$(curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/capes/blop.png | sha256sum | cut -c1-64)" = "$(sha256sum < /tmp/cape.png | cut -c1-64)"
           sudo blopctl cape add old /tmp/cape.png && sudo blopctl cape remove old
           ! sudo blopctl cape list | grep -q '^old'
+          # Skin gallery: the ready-made skins from the repo (64×64), --slim kept in the index
+          ! sudo blopctl skin add bad /tmp/cape.png
+          sudo blopctl skin add wizard server/gallery/skins/wizard.png --name "Czarodziejka" --slim
+          sudo blopctl skin add robot server/gallery/skins/robot.png --name "Robot"
+          sudo blopctl skin list | grep -q 'Czarodziejka (slim)'
+          curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/skins/index.json | grep -q '"slim": true'
+          ! sudo blopctl cape add x /tmp/cape.png --slim
           sudo blopctl config set backup.keep 5
           test "$(sudo blopctl config get backup.keep)" = 5
           curl -sk --resolve auth.ci.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://auth.ci.localhost/ | grep -q 200

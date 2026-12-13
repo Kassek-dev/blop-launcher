@@ -264,6 +264,7 @@
   "account.skinResetDone": "Default look restored.",
   "account.skinTooBig": "The file is larger than 64 KB.",
   "account.skinBadFile": "That is not a skin: a 64 × 64 px PNG is needed.",
+  "account.skinGallery": "From the admin",
   "account.cape": "Cape",
   "account.capeNone": "No cape",
   "account.uploadCape": "Upload cape (PNG)",

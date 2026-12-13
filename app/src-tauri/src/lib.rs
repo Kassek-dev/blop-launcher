@@ -68,7 +68,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::social::skin_set,
             commands::social::skin_reset,
             commands::social::cape_set,
-            commands::social::cape_gallery,
+            commands::social::gallery_get,
             commands::social::player_skin,
             invite_pending,
             updater::update_info,
