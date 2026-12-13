@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.5.0 F-41: ikony-przedmioty zamiast bloków
+- Prośba właściciela: bloki „ruda” się nie podobają → pikselowe przedmioty 16×16 (własna grafika, bez tekstur Mojanga):
+  miecz, kilof, mikstura, klejnot, jabłko, klucz, księga, tarcza × 8 kolorów materiału, wybór z id paczki (FNV-1a +
+  mieszanie fmix32 — same niskie bity FNV dawały powtórki). Przedmiot przezroczysty, 40 px na kaflu 48 px podbarwionym
+  kolorem materiału.
+- Animacja po najechaniu (ikona lub przycisk w pasku bocznym): podskok o 1 piksel grafiki + przechył −8° (`steps(2)`),
+  jednorazowy błysk przesuwający się po kształcie przedmiotu (maska z tego samego SVG); `prefers-reduced-motion` wyłącza.
+  Własne ikony z `blopctl pack icon` bez zmian.
+
 ## 2026-12-13 · 0.5.0 loader Forge (od 1.12.2)
 - Inspekcja instalatorów (tylko odczyt) 1.12.2-14.23.5.2860, 1.16.5-36.2.39, 1.20.1-47.3.0: wszystkie w nowym formacie
   (`install_profile.json` + `version.json` + `maven/`); 1.12.2 bez processorów (launchwrapper, Java 8), 1.16.5 — 4

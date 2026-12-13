@@ -1,10 +1,11 @@
-// F-41: default pack icon — a 16×16 pixel "ore block" drawn from the pack id: stone texture with ore specks in the
-// pack's colour, light top-left edge and shaded bottom-right. Same id → same icon; no Mojang textures.
+// F-41: default pack icon — a 16×16 pixel item (sword, pickaxe, potion, …) in a material colour, both picked from the
+// pack id: same id → same icon. Own pixel art, no Mojang textures. The item is transparent; PackIcon puts it on a tile
+// tinted with `tint` and animates it on hover.
 
 const SIZE = 16;
 
-/** Ores: dark, mid, light. */
-const ORES: [string, string, string][] = [
+/** Materials: dark, mid, light (template digits 1, 2, 3). */
+const MATERIALS: [string, string, string][] = [
   ["#13853c", "#2fd66b", "#a6f7c2"], // emerald (the launcher accent)
   ["#16838b", "#43d9d6", "#c4fbf6"], // diamond
   ["#a8770c", "#f2c13a", "#fff0a6"], // gold
@@ -15,14 +16,166 @@ const ORES: [string, string, string][] = [
   ["#8c8273", "#ddd5c8", "#ffffff"], // quartz
 ];
 
-/** Stones: four shades, dark → light. */
-const STONES: string[][] = [
-  ["#57575c", "#66666b", "#75757b", "#85858b"], // stone
-  ["#303037", "#3b3b43", "#47474f", "#54545d"], // deepslate
-  ["#4b4e47", "#585b53", "#656960", "#73776d"], // tuff
-];
-const EDGE_DARK = "#00000059";
-const EDGE_LIGHT = "#ffffff26";
+/** Fixed colours: outline, shine, wood (dark, light), iron (dark, light), paper (light, dark). */
+const FIXED: Record<string, string> = {
+  k: "#1c1a22",
+  w: "#ffffff",
+  a: "#5a3a1e",
+  b: "#9a6633",
+  g: "#6e6e78",
+  h: "#c4c4cc",
+  p: "#efe6cf",
+  q: "#c9bc9a",
+};
+
+/** Item templates, 16×16: `.` empty, `1`–`3` material, letters from FIXED. */
+const ITEMS: Record<string, string[]> = {
+  sword: [
+    "................",
+    "............kkk.",
+    "...........k33k.",
+    "..........k332k.",
+    ".........k332k..",
+    "........k332k...",
+    ".......k332k....",
+    "..kk..k332k.....",
+    "..kgkk332k......",
+    "...kgh32k.......",
+    "....kgk2k.......",
+    "...kabkghk......",
+    "..kabk.kgk......",
+    ".kkak...kk......",
+    ".kkk............",
+    "................",
+  ],
+  pickaxe: [
+    "................",
+    "....kkkkkk......",
+    "..kk333332kk....",
+    ".k333kkkk221k...",
+    ".k3kk..kbk221k..",
+    ".kk...kabk.k21k.",
+    "......kabk..k21k",
+    ".....kabk....k1k",
+    "....kabk......kk",
+    "...kabk.........",
+    "..kabk..........",
+    ".kabk...........",
+    ".kak............",
+    "..k.............",
+    "................",
+    "................",
+  ],
+  potion: [
+    "................",
+    "......kkkk......",
+    "......kbak......",
+    "......kkkk......",
+    ".......khk......",
+    ".......khk......",
+    "......khhhk.....",
+    ".....kh.hhhk....",
+    "....kh33222hk...",
+    "....k3w32221k...",
+    "....k3322211k...",
+    "....k2222111k...",
+    ".....k22111k....",
+    "......kkkkk.....",
+    "................",
+    "................",
+  ],
+  gem: [
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "...k3w333322k...",
+    "..k3w33322221k..",
+    "..kkkkkkkkkkkk..",
+    "..k333222221k...",
+    "...k3322221k....",
+    "....k32221k.....",
+    ".....k3221k.....",
+    "......k21k......",
+    ".......kk.......",
+    "................",
+    "................",
+    "................",
+    "................",
+  ],
+  apple: [
+    "................",
+    "........kk......",
+    ".......kak......",
+    "...kkkkbakkkk...",
+    "..k3w32kk3221k..",
+    ".k3w3322222211k.",
+    ".k333222222211k.",
+    ".k322222222111k.",
+    ".k322222221111k.",
+    ".k222222211111k.",
+    "..k2222211111k..",
+    "..k2222111111k..",
+    "...k22211111k...",
+    "....kk2kk1kk....",
+    "......k..k......",
+    "................",
+  ],
+  key: [
+    "................",
+    "................",
+    "................",
+    "..kkkk..........",
+    ".k3332k.........",
+    "k33kk22kkkkkkkk.",
+    "k3k..k233333332k",
+    "k2k..k222222211k",
+    "k22kk21kkk2kk1k.",
+    ".k2111k..k1k.kk.",
+    "..kkkk...kk.....",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+  ],
+  book: [
+    "................",
+    "...kkkkkkkkk....",
+    "..k33333332pk...",
+    "..k3kkkkk32pk...",
+    "..k3k222k32pk...",
+    "..k3kkkkk22pk...",
+    "..k32222221pk...",
+    "..k32222221pk...",
+    "..k3222ww21pk...",
+    "..k3222ww21pk...",
+    "..k22222211pk...",
+    "..k22222111qk...",
+    "..k1111111kk....",
+    "...kppppppk.....",
+    "....kkkkkkk.....",
+    "................",
+  ],
+  shield: [
+    "................",
+    "..kkkkkkkkkkk...",
+    "..khhhhhhhhgk...",
+    "..kh3332221gk...",
+    "..kh3w32221gk...",
+    "..kh3322211gk...",
+    "..kh2222211gk...",
+    "..kh2222111gk...",
+    "...kh22211gk....",
+    "...kh22111gk....",
+    "....kh211gk.....",
+    ".....kh1gk......",
+    "......kgk.......",
+    ".......k........",
+    "................",
+    "................",
+  ],
+};
+const ITEM_NAMES = Object.keys(ITEMS);
 
 /** FNV-1a, 32 bit. */
 function hash(s: string): number {
@@ -31,77 +184,35 @@ function hash(s: string): number {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 0x01000193);
   }
+  // Final avalanche (murmur3 fmix32): FNV's low bits alone repeat too often for short ids.
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
   return h >>> 0;
 }
 
-/** mulberry32: small seeded PRNG, [0, 1). */
-function rng(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+function pick(id: string) {
+  const h = hash(id);
+  const item = ITEM_NAMES[h % ITEM_NAMES.length];
+  const material = MATERIALS[Math.floor(h / ITEM_NAMES.length) % MATERIALS.length];
+  return { item, material };
 }
 
-/** Pixel colours, row by row (exported for tests). */
-/** Ore lump shapes ([dx, dy] cells), like the specks of Minecraft ore blocks. */
-const LUMPS: [number, number][][] = [
-  [[0, 0], [1, 0], [0, 1], [1, 1]],
-  [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1]],
-  [[0, 0], [1, 0], [1, 1], [2, 1]],
-  [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
-  [[0, 0], [0, 1], [1, 1], [1, 2]],
-  [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
-];
-
-/** Pixel colours, row by row (exported for tests). */
-export function packIconPixels(id: string): string[][] {
-  const r = rng(hash(id));
-  const ore = ORES[Math.floor(r() * ORES.length)];
-  const stone = STONES[Math.floor(r() * STONES.length)];
-
-  // Stone: shades weighted to the middle.
-  const px: string[][] = [];
-  for (let y = 0; y < SIZE; y++) {
-    const row: string[] = [];
-    for (let x = 0; x < SIZE; x++) row.push(stone[Math.min(3, Math.floor(((r() + r()) / 2) * 4))]);
-    px.push(row);
-  }
-
-  // Ore: 4–6 lumps placed off the edge, not touching each other.
-  const isOre: boolean[][] = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
-  const lumps = 4 + Math.floor(r() * 3);
-  for (let placed = 0, tries = 0; placed < lumps && tries < 60; tries++) {
-    const shape = LUMPS[Math.floor(r() * LUMPS.length)];
-    const ox = 1 + Math.floor(r() * (SIZE - 4));
-    const oy = 1 + Math.floor(r() * (SIZE - 4));
-    const cells = shape.map(([dx, dy]) => [ox + dx, oy + dy]);
-    const clear = cells.every(([x, y]) => {
-      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (isOre[y + j]?.[x + i]) return false;
-      return true;
-    });
-    if (!clear) continue;
-    for (const [x, y] of cells) isOre[y][x] = true;
-    placed++;
-  }
-  // Shading: light top-left cells, dark bottom-right ones, a stone shadow below-right of the lump.
-  for (let y = 0; y < SIZE; y++)
-    for (let x = 0; x < SIZE; x++) {
-      if (!isOre[y][x]) continue;
-      const up = isOre[y - 1]?.[x], left = isOre[y]?.[x - 1], down = isOre[y + 1]?.[x], right = isOre[y]?.[x + 1];
-      px[y][x] = !up && !left ? ore[2] : !down && !right ? ore[0] : ore[1];
-    }
-  for (let y = 0; y < SIZE - 1; y++)
-    for (let x = 0; x < SIZE - 1; x++) if (isOre[y][x] && !isOre[y + 1][x + 1]) px[y + 1][x + 1] = stone[0];
-  return px;
+/** Pixel colours row by row, `null` = transparent (exported for tests). */
+export function packIconPixels(id: string): (string | null)[][] {
+  const { item, material } = pick(id);
+  const palette: Record<string, string> = { ...FIXED, "1": material[0], "2": material[1], "3": material[2] };
+  return ITEMS[item].map((row) => [...row].map((c) => (c === "." ? null : palette[c])));
 }
 
-const cache = new Map<string, string>();
+export type PackIconArt = { url: string; tint: string; item: string };
 
-/** SVG data URL (rows merged into runs; crisp edges at any size). */
-export function packIcon(id: string): string {
+const cache = new Map<string, PackIconArt>();
+
+/** The item as an SVG data URL (rows merged into runs; crisp at any size) and the tile tint. */
+export function packIcon(id: string): PackIconArt {
   const hit = cache.get(id);
   if (hit) return hit;
   const px = packIconPixels(id);
@@ -111,19 +222,14 @@ export function packIcon(id: string): string {
     while (x < SIZE) {
       let w = 1;
       while (x + w < SIZE && px[y][x + w] === px[y][x]) w++;
-      rects.push(`<rect x="${x}" y="${y}" width="${w}" height="1" fill="${px[y][x]}"/>`);
+      const fill = px[y][x];
+      if (fill) rects.push(`<rect x="${x}" y="${y}" width="${w}" height="1" fill="${fill}"/>`);
       x += w;
     }
   }
-  // Block edge: light top/left, shadow bottom/right.
-  rects.push(
-    `<rect x="0" y="0" width="${SIZE}" height="1" fill="${EDGE_LIGHT}"/>`,
-    `<rect x="0" y="1" width="1" height="${SIZE - 1}" fill="${EDGE_LIGHT}"/>`,
-    `<rect x="0" y="${SIZE - 1}" width="${SIZE}" height="1" fill="${EDGE_DARK}"/>`,
-    `<rect x="${SIZE - 1}" y="0" width="1" height="${SIZE - 1}" fill="${EDGE_DARK}"/>`,
-  );
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" shape-rendering="crispEdges">${rects.join("")}</svg>`;
-  const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  cache.set(id, url);
-  return url;
+  const { item, material } = pick(id);
+  const art = { url: `data:image/svg+xml,${encodeURIComponent(svg)}`, tint: material[1], item };
+  cache.set(id, art);
+  return art;
 }

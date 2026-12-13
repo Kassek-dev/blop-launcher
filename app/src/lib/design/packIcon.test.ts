@@ -7,13 +7,18 @@ describe("generated pack icon (F-41)", () => {
     expect(a).toHaveLength(16);
     expect(a.every((r) => r.length === 16)).toBe(true);
     expect(packIconPixels("initial-pack")).toEqual(a);
-    expect(packIcon("initial-pack")).toMatch(/^data:image\/svg\+xml,/);
+    expect(packIcon("initial-pack").url).toMatch(/^data:image\/svg\+xml,/);
+    expect(packIcon("initial-pack").tint).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("differs between packs and has ore specks", () => {
+  it("differs between packs and is an item on a transparent background", () => {
     const ids = ["survival", "create-mods", "initial-pack", "skyblock", "magic", "tech"];
-    const icons = new Set(ids.map((id) => packIcon(id)));
+    const icons = new Set(ids.map((id) => packIcon(id).url));
     expect(icons.size).toBe(ids.length);
-    for (const id of ids) expect(new Set(packIconPixels(id).flat()).size).toBeGreaterThan(4); // 4 stone shades + ore
+    for (const id of ids) {
+      const px = packIconPixels(id).flat();
+      expect(px).toContain(null);
+      expect(new Set(px.filter(Boolean)).size).toBeGreaterThan(3); // outline + material shades
+    }
   });
 });
