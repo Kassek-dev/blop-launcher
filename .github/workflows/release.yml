@@ -102,4 +102,4 @@ jobs:
             Linux — `.AppImage` (aktualizuje się sam) albo `.deb`.
           releaseDraft: true
           prerelease: false
-          includeUpdaterJson: true
+          uploadUpdaterJson: true # tauri-action 1.0 renamed includeUpdaterJson (latest.json for self-update)
