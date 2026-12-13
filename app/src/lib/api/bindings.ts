@@ -56,7 +56,7 @@ export const commands = {
 	/** Server address (optional) for Quick Play and the friends' "Join". */
 	localSetServer: (id: string, address: string | null, autoConnect: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_set_server", { id, address, autoConnect }, options),
 	localSetSettings: (id: string, settings: PackSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_set_settings", { id, settings }, options),
-	localSearch: (id: string, kind: string, query: string, sort: string, offset: number, options?: InvokeOptions) => __TAURI_INVOKE<SearchView_Serialize>("local_search", { id, kind, query, sort, offset }, options),
+	localSearch: (id: string, kind: string, query: string, sort: string, offset: number, categories: string[], options?: InvokeOptions) => __TAURI_INVOKE<SearchView_Serialize>("local_search", { id, kind, query, sort, offset, categories }, options),
 	/** Mod card (ADR-0010 point 20): project, the version "Add" would take and what it brings along. */
 	localProject: (id: string, project: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectView_Serialize>("local_project", { id, project }, options),
 	/** Adds a project with its required dependencies, then whatever the jars still require (ADR-0015). */

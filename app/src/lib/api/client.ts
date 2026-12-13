@@ -122,7 +122,8 @@ export const local = {
   setAppearance: (id: string, name: string, iconSeed: string | null, iconPng: string | null) => call(commands.localSetAppearance(id, name, iconSeed, iconPng)),
   setServer: (id: string, address: string | null, autoConnect: boolean) => call(commands.localSetServer(id, address, autoConnect)),
   setSettings: (id: string, settings: PackSettings_Deserialize) => call(commands.localSetSettings(id, settings)),
-  search: (id: string, kind: string, query: string, sort: string, offset = 0) => call(commands.localSearch(id, kind, query, sort, offset)),
+  search: (id: string, kind: string, query: string, sort: string, offset = 0, categories: string[] = []) =>
+    call(commands.localSearch(id, kind, query, sort, offset, categories)),
   project: (id: string, project: string) => call(commands.localProject(id, project)),
   add: (id: string, project: string) => call(commands.localAdd(id, project)),
   removeItem: (id: string, path: string) => call(commands.localRemove(id, path)),

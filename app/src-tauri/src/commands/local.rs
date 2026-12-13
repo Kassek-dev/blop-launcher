@@ -564,6 +564,8 @@ pub async fn local_search(
     query: String,
     sort: String,
     offset: u32,
+    // Modrinth category names (AND), e.g. "optimization"; at most 3, they go into the query.
+    categories: Vec<String>,
 ) -> Result<SearchView, AppError> {
     let (paths, http) = deps(&state)?;
     let p = local::load(&paths, &id)?;
@@ -579,7 +581,15 @@ pub async fn local_search(
         kind,
         minecraft: p.minecraft.clone(),
         loader: p.loader_type(),
-        categories: vec![],
+        categories: categories
+            .into_iter()
+            .filter(|c| {
+                (1..=32).contains(&c.len())
+                    && c.bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"+-".contains(&b))
+            })
+            .take(3)
+            .collect(),
         sort: match sort.as_str() {
             "relevance" => Sort::Relevance,
             "updated" => Sort::Updated,

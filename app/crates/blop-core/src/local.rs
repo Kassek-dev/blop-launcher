@@ -317,7 +317,7 @@ pub async fn lock(id: &str) -> tokio::sync::OwnedMutexGuard<()> {
 fn check_name(name: &str) -> Result<String> {
     let n = name.trim();
     if n.is_empty() || n.chars().count() > 64 {
-        return Err(Error::Invalid("pack name must have 1–64 characters".into()));
+        return Err(Error::local("local.badName", n));
     }
     Ok(n.to_string())
 }
@@ -623,7 +623,7 @@ pub fn set_icon(
         }
         (None, Some(png)) => {
             if !png.starts_with(b"\x89PNG\r\n\x1a\n") || png.len() > 1 << 20 {
-                return Err(Error::Invalid("icon must be a PNG up to 1 MB".into()));
+                return Err(Error::local("local.badIcon", ""));
             }
             instance::write_atomic(&file, png)?;
             p.icon = Icon::File {
@@ -715,10 +715,7 @@ pub async fn add(
     let mut new: Vec<Item> = vec![];
     for r in plan {
         if !r.kind.allowed(pack.loader_type()) {
-            return Err(Error::Invalid(format!(
-                "{} cannot be added to this pack",
-                r.project.title
-            )));
+            return Err(Error::local("local.notAllowed", r.project.title.clone()));
         }
         if installed.projects.contains_key(&r.project.id) {
             continue;
@@ -730,10 +727,7 @@ pub async fn add(
             .chain(new.iter())
             .any(|i| i.path == item.path)
         {
-            return Err(Error::Invalid(format!(
-                "{} is already in the pack",
-                item.path
-            )));
+            return Err(Error::local("local.alreadyIn", item.name.clone()));
         }
         new.push(item);
     }
@@ -1051,10 +1045,7 @@ pub fn check_files(paths: &Paths, pack: &LocalPack, full: bool) -> Result<Vec<It
         };
         if !ok {
             if i.url.is_none() {
-                return Err(Error::Invalid(format!(
-                    "{} is missing and cannot be downloaded again",
-                    i.name
-                )));
+                return Err(Error::local("local.missingFile", i.name.clone()));
             }
             broken.push(i.clone());
         }

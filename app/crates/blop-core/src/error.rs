@@ -39,6 +39,10 @@ pub enum Error {
     /// Data folder change refused (F-40): sameFolder | nested | notEmpty | notAbsolute | gameRunning.
     #[error("data folder: {0}")]
     DataDir(&'static str),
+    /// Local pack refusal shown to the player (ADR-0015): `code` = `local.<x>` (translated by the UI), `name` = the
+    /// mod or pack it is about (the error's text, so it reaches the UI as `details`).
+    #[error("{name}")]
+    Local { code: &'static str, name: String },
     #[error("JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error("I/O: {0}")]
@@ -46,6 +50,13 @@ pub enum Error {
 }
 
 impl Error {
+    pub(crate) fn local(code: &'static str, name: impl Into<String>) -> Self {
+        Error::Local {
+            code,
+            name: name.into(),
+        }
+    }
+
     /// Stable machine-readable code for the UI.
     pub fn code(&self) -> &'static str {
         match self {
@@ -63,6 +74,7 @@ impl Error {
             Error::Cape(code) => code,
             Error::Cancelled => "cancelled",
             Error::DataDir(code) => code,
+            Error::Local { code, .. } => code,
             Error::Io(_) => "io",
         }
     }

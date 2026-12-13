@@ -5,7 +5,8 @@ Oprócz paczek od admina możesz składać własne: z modami, resourcepackami i 
 
 ## Nowa paczka
 
-W pasku bocznym, pod paczkami serwera, kliknij **+** (**Nowa paczka**). Masz dwie drogi.
+W pasku bocznym, pod paczkami serwera, kliknij **+** (**Nowa paczka**) albo kartę **Nowa paczka** na ekranie Start
+(sekcja **Twoje paczki**). Masz dwie drogi.
 
 **Od zera:**
 1. Podaj nazwę i wybierz ikonę: wylosuj albo wczytaj własny obrazek.
@@ -29,7 +30,8 @@ Kopia nie aktualizuje się razem z serwerem.
 ## Zawartość
 
 Zakładka **Zawartość** pokazuje wszystko, co jest w paczce: mody, resourcepacki i shadery.
-- **Dodaj zawartość** otwiera wyszukiwarkę Modrinth. Pokazuje tylko wersje pasujące do Twojej paczki.
+- **Dodaj zawartość** otwiera wyszukiwarkę Modrinth. Pokazuje tylko wersje pasujące do Twojej paczki. Możesz
+  zawęzić wyniki kategoriami (np. Optymalizacja, Dekoracje) i zmienić sortowanie.
 - Kliknij nazwę albo ikonę, a zobaczysz kartę: opis, galerię, wersję, która się zainstaluje, i zależności. Przycisk
   **Modrinth** otwiera stronę projektu.
 - **Zależności dodają się same.** Przykład: Supplementaries dociągnie Moonlight Lib.

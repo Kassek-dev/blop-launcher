@@ -84,7 +84,7 @@ pub fn version_loaders(kind: ContentType, loader: Option<LoaderType>) -> Result<
         ContentType::Shader => Ok(vec!["iris".into()]),
         ContentType::Mod => loader
             .map(|l| vec![loader_name(l).to_string()])
-            .ok_or_else(|| Error::Invalid("a vanilla pack cannot hold mods".into())),
+            .ok_or_else(|| Error::local("local.notAllowed", kind.as_str())),
     }
 }
 
@@ -178,12 +178,8 @@ pub struct Project {
 
 impl Project {
     pub fn kind(&self) -> Result<ContentType> {
-        ContentType::from_project_type(&self.project_type).ok_or_else(|| {
-            Error::Invalid(format!(
-                "{}: Modrinth project type \"{}\" cannot be added to a pack",
-                self.title, self.project_type
-            ))
-        })
+        ContentType::from_project_type(&self.project_type)
+            .ok_or_else(|| Error::local("local.notAllowed", self.title.clone()))
     }
 
     /// Page on modrinth.com.
@@ -444,46 +440,28 @@ pub async fn resolve(
         let p = api.project(&id).await?;
         if installed.projects.contains_key(&p.id) || !seen.insert(p.id.clone()) {
             if by.is_none() && installed.projects.contains_key(&p.id) {
-                return Err(Error::Invalid(format!(
-                    "{} is already in the pack",
-                    p.title
-                )));
+                return Err(Error::local("local.alreadyIn", p.title.clone()));
             }
             continue;
         }
         let kind = p.kind()?;
         if !kind.allowed(loader) {
-            return Err(Error::Invalid(format!(
-                "{}: a {} cannot be added to this pack",
-                p.title,
-                kind.as_str()
-            )));
+            return Err(Error::local("local.notAllowed", p.title.clone()));
         }
         let version = match pin {
             Some(vid) => {
                 let v = api.version(&vid).await?;
                 if !v.game_versions.iter().any(|g| g == minecraft) {
-                    return Err(Error::Invalid(format!(
-                        "{} {} (required by {}) does not support Minecraft {minecraft}",
-                        p.title,
-                        v.version_number,
-                        by.as_deref().unwrap_or("?")
-                    )));
+                    return Err(Error::local("local.noVersion", p.title.clone()));
                 }
                 v
             }
             None => {
                 let loaders = version_loaders(kind, loader)?;
                 let vs = api.versions(&p.id, &loaders, minecraft).await?;
-                pick_version(&vs).cloned().ok_or_else(|| {
-                    Error::Invalid(format!(
-                        "{}: no release for Minecraft {minecraft}{}",
-                        p.title,
-                        loader
-                            .map(|l| format!(" / {}", loader_name(l)))
-                            .unwrap_or_default()
-                    ))
-                })?
+                pick_version(&vs)
+                    .cloned()
+                    .ok_or_else(|| Error::local("local.noVersion", p.title.clone()))?
             }
         };
         let file = version.primary_file().cloned().ok_or_else(|| {
@@ -498,10 +476,10 @@ pub async fn resolve(
                         .as_ref()
                         .and_then(|dp| installed.projects.get(dp).cloned());
                     if let Some(name) = clash {
-                        return Err(Error::Invalid(format!(
-                            "{} is incompatible with {name}",
-                            p.title
-                        )));
+                        return Err(Error::local(
+                            "local.incompatible",
+                            format!("{} ↔ {name}", p.title),
+                        ));
                     }
                 }
                 "required" => match (dep, &d.version_id) {
@@ -547,10 +525,10 @@ pub async fn resolve(
                 .iter()
                 .find(|o| Some(&o.project.id) == d.project_id.as_ref())
             {
-                return Err(Error::Invalid(format!(
-                    "{} is incompatible with {}",
-                    r.project.title, o.project.title
-                )));
+                return Err(Error::local(
+                    "local.incompatible",
+                    format!("{} ↔ {}", r.project.title, o.project.title),
+                ));
             }
         }
     }
@@ -817,7 +795,8 @@ mod tests {
             &installed,
         ))
         .unwrap_err();
-        assert!(e.to_string().contains("incompatible with Sodium"), "{e}");
+        assert_eq!(e.code(), "local.incompatible");
+        assert!(e.to_string().ends_with("↔ Sodium"), "{e}");
         let plan = run(resolve(
             &f,
             "a",

@@ -1,16 +1,29 @@
 <!-- V-10 Start: greeting, recently played (GRAJ) with friends online (F-21), grid of server cards. -->
 <script lang="ts">
-  import type { PackSummary } from "../api/client";
+  import type { LocalSummary, PackSummary } from "../api/client";
   import { loaderName } from "../api/loader";
   import Announcements from "../components/Announcements.svelte";
   import Avatar from "../components/Avatar.svelte";
   import JoinButton from "../components/JoinButton.svelte";
+  import LocalIcon from "../components/LocalIcon.svelte";
   import PackArt from "../components/PackArt.svelte";
   import ServerStatus from "../components/ServerStatus.svelte";
-  import { formatBytes, t, tx } from "../i18n";
+  import { formatAgo, formatBytes, t, tx } from "../i18n";
   import { app, friendPack } from "../state/app.svelte";
 
   const recent = $derived(app.recent);
+  // ADR-0015: a local pack played more recently than any server pack takes the "Ostatnio grane" card.
+  const recentLocal = $derived.by((): LocalSummary | null => {
+    const played = app.locals.filter((l) => l.lastPlayed).sort((a, b) => Date.parse(b.lastPlayed!) - Date.parse(a.lastPlayed!));
+    const l = played[0];
+    if (!l) return null;
+    if (recent?.lastPlayed && Date.parse(recent.lastPlayed) >= Date.parse(l.lastPlayed!)) return null;
+    return l;
+  });
+
+  function openLocal(l: LocalSummary) {
+    app.route = { name: "local", id: l.id, tab: "overview" };
+  }
   const updates = $derived((app.catalog?.packs ?? []).filter((p) => p.installedVersion && p.installedVersion !== p.version).length);
 
   function state(p: PackSummary): { text: string; accent: boolean } {
@@ -43,7 +56,24 @@
   {/if}
 
   <div class="top" class:solo={!app.social}>
-  {#if recent}
+  {#if recentLocal}
+    {@const key = `local:${recentLocal.id}`}
+    <section class="recent">
+      <div class="art"><PackArt id={recentLocal.iconSeed ?? recentLocal.id} /></div>
+      <div class="body">
+        <div>
+          <div class="overline">{t("start.recent")}</div>
+          <button class="name t-display-md" onclick={() => openLocal(recentLocal)}>{recentLocal.name} <span class="own">{t("local.ownTag")}</span></button>
+        </div>
+        <div class="row">
+          <button class="play go" disabled={!!app.job || !!app.running} onclick={() => app.playLocal(recentLocal.id)}>
+            {app.running === key ? t("packs.running") : app.job?.packId === key ? t("common.wait") : t("server.play")}
+          </button>
+          <span class="meta">{recentLocal.loader ? loaderName(recentLocal.loader) : "Vanilla"} {recentLocal.minecraft}</span>
+        </div>
+      </div>
+    </section>
+  {:else if recent}
     <section class="recent">
       <div class="art"><PackArt id={recent.id} src={app.assets[recent.id]?.banner} /></div>
       <div class="body">
@@ -119,6 +149,34 @@
           {#each [0, 1, 2] as i (i)}<div class="card skeleton"></div>{/each}
         {/if}
       {/each}
+    </div>
+  </section>
+
+  <!-- V-12: the player's own packs, and "New pack" (also in the sidebar). -->
+  <section class="servers">
+    <h2 class="overline">{t("local.yourPacks")}</h2>
+    <div class="grid">
+      {#each app.locals as l (l.id)}
+        <button class="card" onclick={() => openLocal(l)}>
+          <div class="thumb"><PackArt id={l.iconSeed ?? l.id} sun={false} /><span class="licon"><LocalIcon pack={l} size={40} /></span></div>
+          <div class="info">
+            <div class="title">{l.name}</div>
+            <div class="chips">
+              <span class="chip">{l.loader ? loaderName(l.loader) : "Vanilla"} {l.minecraft}</span>
+              {#if l.loader}<span class="chip">{t("local.modCount", { n: l.modCount })}</span>{/if}
+            </div>
+            <div class="line">
+              <span class="own">{t("local.ownPack")}</span>
+              <span class="state">{l.lastPlayed ? t("server.lastPlayed", { when: formatAgo(l.lastPlayed) }) : t("local.notPlayed")}</span>
+            </div>
+          </div>
+        </button>
+      {/each}
+      <button class="card newcard" onclick={() => (app.creating = { mode: "zero" })}>
+        <span class="plus" aria-hidden="true">+</span>
+        <span class="title">{t("local.new")}</span>
+        <span class="muted">{t("local.newHint")}</span>
+      </button>
     </div>
   </section>
 </div>
@@ -300,6 +358,44 @@
   }
   .muted {
     color: var(--color-text-secondary);
+  }
+  .own {
+    color: var(--color-accent-300);
+    font-weight: 600;
+  }
+  .name .own {
+    font-family: var(--font-family-body, inherit);
+    font-size: var(--font-size-md);
+  }
+  .licon {
+    position: absolute;
+    left: 16px;
+    bottom: -14px;
+  }
+  .licon :global(.icon) {
+    border: 2px solid var(--color-bg-surface);
+  }
+  .card:has(.licon) .info {
+    padding-top: 22px;
+  }
+  .newcard {
+    min-height: 196px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+    background: transparent;
+    padding: 16px;
+    text-align: center;
+  }
+  .newcard:hover {
+    border-color: var(--color-accent-500);
+  }
+  .plus {
+    font-size: 32px;
+    line-height: 32px;
+    color: var(--color-accent-500);
   }
   .skeleton {
     height: 196px;

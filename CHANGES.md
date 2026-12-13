@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.6.0: poprawki przed wydaniem (po teście właściciela)
+- Błędy paczek lokalnych z kodem: `Error::Local { code, name }` (`local.alreadyIn`, `notAllowed`, `noVersion`,
+  `incompatible`, `badName`, `badIcon`, `missingFile`, `noLoaderBuild`), tłumaczone w UI z nazwą moda — zamiast
+  angielskiego tekstu z rdzenia.
+- Start: paczka lokalna grana później niż paczki serwera zajmuje „Ostatnio grane”; nowa sekcja „Twoje paczki”
+  (karty z ikoną, loaderem, liczbą modów) z kartą „Nowa paczka”.
+- Wyszukiwarka Modrinth: chipy kategorii (po kilka na rodzaj, łączone „i”, maks. 3), komenda `local_search` przyjmuje
+  `categories` (walidowane).
+- Nadal poza zakresem (0.7.0): „Zagraj ze mną” z paczki lokalnej, wysyłanie paczki znajomemu (F-37), własne pliki /
+  `.mrpack`.
+
 ## 2026-12-13 · 0.6.0 (e): interfejs paczek lokalnych
 - Tauri `commands/local.rs` (20 komend): lista/szczegóły, wersje MC dla loadera, tworzenie, kopia paczki serwera,
   duplikat, statystyki, usuwanie, nazwa i ikona (ziarno albo własny PNG 64×64 przeskalowany w UI), adres serwera,

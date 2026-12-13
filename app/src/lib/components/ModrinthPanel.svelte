@@ -32,6 +32,21 @@
     { id: "shader", key: "local.kindShaders" },
   ];
 
+  // Category chips (mockup LocalMods): a few common Modrinth categories per type, several can be on (AND).
+  const CATS: Record<Kind, string[]> = {
+    mod: ["optimization", "utility", "decoration", "technology", "adventure", "magic", "storage", "worldgen", "food", "mobs"],
+    resourcepack: ["vanilla-like", "simplistic", "realistic", "themed", "16x", "32x", "gui", "audio"],
+    shader: ["vanilla-like", "semi-realistic", "realistic", "cartoon", "fantasy", "potato", "low", "high"],
+  };
+  let cats = $state<string[]>([]);
+  const catLabel = (c: string) => {
+    const key = `local.cat.${c}` as Key;
+    return t(key) === key ? c : t(key);
+  };
+  function toggleCat(c: string) {
+    cats = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c].slice(-3);
+  }
+
   let query = $state("");
   let sort = $state("downloads");
   let hits = $state<HitView[]>([]);
@@ -56,7 +71,7 @@
     loading = true;
     error = "";
     try {
-      const r = await local.search(id, kind, query.trim(), query.trim() && sort === "downloads" ? "relevance" : sort, append ? hits.length : 0);
+      const r = await local.search(id, kind, query.trim(), query.trim() && sort === "downloads" ? "relevance" : sort, append ? hits.length : 0, cats);
       if (n !== seq) return;
       hits = append ? [...hits, ...r.hits] : r.hits;
       total = r.total;
@@ -68,9 +83,15 @@
   }
 
   // Debounced search when the query, type or order change.
+  // A new type starts without categories (they differ per type).
+  $effect(() => {
+    void kind;
+    cats = [];
+  });
   $effect(() => {
     void kind;
     void sort;
+    void cats;
     const q = query;
     const timer = setTimeout(() => void search(), q ? 300 : 0);
     return () => clearTimeout(timer);
@@ -179,6 +200,11 @@
         <p class="hint">{t("local.shaderNeeds", { mod: details.shaderMod === "oculus" ? "Oculus" : "Iris" })}</p>
       {/if}
       <input class="input" type="search" aria-label={t("local.searchLabel")} placeholder={t("local.searchPlaceholder")} bind:value={query} />
+      <div class="cats" role="group" aria-label={t("local.categories")}>
+        {#each CATS[kind] as c (c)}
+          <button class="chip cat" aria-pressed={cats.includes(c)} onclick={() => toggleCat(c)}>{catLabel(c)}</button>
+        {/each}
+      </div>
       <div class="sortrow">
         <label for="sort" class="hint">{t("local.sort")}</label>
         <select id="sort" class="input sm" bind:value={sort}>
@@ -266,6 +292,20 @@
   }
   .kinds button[aria-selected="true"] {
     background: var(--color-border-default);
+    color: var(--color-text-primary);
+  }
+  .cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cat {
+    cursor: pointer;
+    font-size: var(--font-size-xs);
+  }
+  .cat[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--color-accent-500) 18%, transparent);
+    border-color: var(--color-accent-500);
     color: var(--color-text-primary);
   }
   .sortrow {

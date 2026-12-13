@@ -200,7 +200,7 @@ pub async fn latest(http: &Http, loader: LoaderType, minecraft: &str) -> Result<
             parse_forge(&http.get_bytes(FORGE_PROMOTIONS).await?)?.remove(minecraft)
         }
     };
-    found.ok_or_else(|| Error::Invalid(format!("no {loader:?} build for Minecraft {minecraft}")))
+    found.ok_or_else(|| Error::local("local.noLoaderBuild", format!("{loader:?} {minecraft}")))
 }
 
 #[cfg(test)]

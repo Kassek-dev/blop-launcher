@@ -30,7 +30,8 @@ import {
   local,
   type LocalSummary,
 } from "../api/client";
-import { errorMessage, setLang, t } from "../i18n";
+import { errorMessage, type Key, setLang, t } from "../i18n";
+import pl from "../i18n/pl.json";
 
 export type Route =
   | { name: "welcome" }
@@ -429,6 +430,11 @@ export function describe(e: unknown): string {
 
 /** Local pack actions: core's "data" errors are about the player's input or Modrinth, so show their details. */
 export function describeLocal(e: unknown): string {
+  // Refusals with a code (core `Error::Local`): the message is the mod or pack name.
+  if (e instanceof CoreError && e.code.startsWith("local.")) {
+    const key = `error.${e.code}` as Key;
+    if (key in pl) return t(key, { name: e.message });
+  }
   if (e instanceof CoreError && e.code === "data") return t("local.failed", { details: e.message });
   return describe(e);
 }
