@@ -2,7 +2,10 @@
 //! `[pack]` of pack.toml; published with the next `pack release`. Without an icon launchers draw one from the pack id.
 
 use anyhow::{Context, Result, bail};
+use std::io::Write;
+use std::os::unix::process::CommandExt;
 use std::path::Path;
+use std::process::{Command, Stdio};
 
 use crate::paths::{APP_UID, Paths};
 use crate::{fsx, ui};
@@ -133,16 +136,23 @@ pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
         [p, w] => (p, w),
         _ => bail!(usage),
     };
+    if !valid_pack_id(pack) {
+        bail!("nieprawidłowa nazwa paczki: {pack}");
+    }
+    // packs-src belongs to the app user (uid 1000, often also a login user): read and write it as that user,
+    // so a planted symlink cannot make root overwrite, chown or read any other file.
     let dir = paths.lib().join("packs-src").join(pack);
     let toml_path = dir.join("pack.toml");
-    let toml = std::fs::read_to_string(&toml_path)
-        .with_context(|| format!("nie ma paczki {pack} ({})", toml_path.display()))?;
-    let save_toml = |text: &str| -> Result<()> {
-        fsx::write_file(&toml_path, text.as_bytes(), 0o644)?;
-        chown(&toml_path)
-    };
+    let toml = String::from_utf8(
+        read_as_app(&toml_path)
+            .with_context(|| format!("nie ma paczki {pack} ({})", toml_path.display()))?,
+    )
+    .context("pack.toml nie jest tekstem UTF-8")?;
     if what == "--remove" {
-        save_toml(&set_pack_key(&toml, kind.key(), None)?)?;
+        write_as_app(
+            &toml_path,
+            set_pack_key(&toml, kind.key(), None)?.as_bytes(),
+        )?;
         ui::ok(&match kind {
             Kind::Icon => format!("{pack}: bez własnej ikony — launchery narysują ją z id paczki"),
             Kind::Banner => format!("{pack}: bez własnego banera"),
@@ -153,9 +163,11 @@ pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
             std::fs::read(src).with_context(|| format!("nie mogę odczytać {}", src.display()))?;
         let name = check(kind, &bytes)?;
         let dest = dir.join(name);
-        fsx::write_file(&dest, &bytes, 0o644)?;
-        chown(&dest)?;
-        save_toml(&set_pack_key(&toml, kind.key(), Some(name))?)?;
+        write_as_app(&dest, &bytes)?;
+        write_as_app(
+            &toml_path,
+            set_pack_key(&toml, kind.key(), Some(name))?.as_bytes(),
+        )?;
         ui::ok(&format!("{pack}: {} → {}", src.display(), dest.display()));
     }
     ui::hint(&format!(
@@ -164,10 +176,50 @@ pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn chown(p: &Path) -> Result<()> {
+/// Same rule as pack-builder `init`.
+fn valid_pack_id(id: &str) -> bool {
+    let b = id.as_bytes();
+    (2..=48).contains(&b.len())
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && b.iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+}
+
+/// A command run as the app user when blopctl runs as root (std drops supplementary groups too).
+fn app_cmd(program: &str) -> Command {
+    let mut c = Command::new(program);
     if fsx::is_root() {
-        std::os::unix::fs::chown(p, Some(APP_UID), Some(APP_UID))
-            .with_context(|| format!("chown {}", p.display()))?;
+        c.uid(APP_UID).gid(APP_UID);
+    }
+    c
+}
+
+fn read_as_app(path: &Path) -> Result<Vec<u8>> {
+    let out = app_cmd("cat")
+        .arg("--")
+        .arg(path)
+        .stderr(Stdio::null())
+        .output()?;
+    if !out.status.success() {
+        bail!("nie mogę odczytać {}", path.display());
+    }
+    Ok(out.stdout)
+}
+
+/// Temporary file + rename, mode 0644, as the app user.
+fn write_as_app(path: &Path, data: &[u8]) -> Result<()> {
+    let mut child = app_cmd("sh")
+        .args([
+            "-c",
+            r#"umask 022 && t="$1.tmp.$$" && cat > "$t" && mv -f -- "$t" "$1""#,
+            "sh",
+        ])
+        .arg(path)
+        .stdin(Stdio::piped())
+        .spawn()?;
+    child.stdin.take().context("brak stdin")?.write_all(data)?;
+    if !child.wait()?.success() {
+        bail!("nie mogę zapisać {}", path.display());
     }
     Ok(())
 }
@@ -197,6 +249,26 @@ mod tests {
         b.extend(w.to_be_bytes());
         b.extend(h.to_be_bytes());
         b
+    }
+
+    #[test]
+    fn pack_ids() {
+        assert!(valid_pack_id("initial-pack"));
+        for bad in ["", "a", "../x", "A", "-x", "x/y", "x.y"] {
+            assert!(!valid_pack_id(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn writes_and_reads_as_app_user() {
+        let d = std::env::temp_dir().join(format!("blopctl-packimg-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("pack.toml");
+        write_as_app(&f, b"[pack]\n").unwrap();
+        write_as_app(&f, b"[pack]\nid = \"x\"\n").unwrap();
+        assert_eq!(read_as_app(&f).unwrap(), b"[pack]\nid = \"x\"\n");
+        assert!(read_as_app(&d.join("missing")).is_err());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

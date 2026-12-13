@@ -16,6 +16,10 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - `blopctl pack icon|banner <paczka> <plik>|--remove` (nowy `packimg.rs`): sprawdzenie formatu/rozmiaru, kopia do
   `packs-src/<id>/` (uid 1000), klucz w `[pack]` pack.toml (edycja tekstowa z zachowaniem reszty pliku); `pack --help`
   dopisuje te komendy. CI (job `blopctl`): brak ikony po `init`, odrzucenie nie-PNG, ustawienie ikony, `icon` w katalogu po wydaniu.
+- Poprawka bezpieczeństwa (przegląd automatyczny): `packs-src` należy do uid 1000 (na obrazach Ubuntu to też zwykły
+  użytkownik `ubuntu`) — podłożone dowiązanie zamiast `icon.png`/`pack.toml` pozwoliłoby rootowi nadpisać, oddać lub
+  ujawnić dowolny plik. Teraz `pack icon|banner` czyta i zapisuje `packs-src` procesem z uid/gid 1000 (bez grup roota),
+  a nazwa paczki jest sprawdzana jak w `pack init` (bez `../`).
 
 ## 2026-12-13 · Plan 0.5.0
 - Właściciel ustalił zakres 0.5.0: F-41 ikony paczek (nowe: generowany blok MC w launcherze — wariant A, + `blopctl pack
