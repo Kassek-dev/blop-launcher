@@ -12,6 +12,9 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - Animacja po najechaniu (ikona lub przycisk w pasku bocznym): podskok o 1 piksel grafiki + przechył −8° (`steps(2)`),
   jednorazowy błysk przesuwający się po kształcie przedmiotu (maska z tego samego SVG); `prefers-reduced-motion` wyłącza.
   Własne ikony z `blopctl pack icon` bez zmian.
+- Dodane na prośbę właściciela: siekierka, pochodnia (płomień w kolorze materiału), łuk ze strzałą (grot w kolorze
+  materiału), kwiatek-tulipan (płatki w kolorze materiału) → 12 przedmiotów × 8 kolorów. Uwaga: wybór przedmiotu zależy
+  od liczby przedmiotów, więc istniejące paczki dostały inne ikony (np. `initial-pack` → mikstura).
 
 ## 2026-12-13 · 0.5.0 loader Forge (od 1.12.2)
 - Inspekcja instalatorów (tylko odczyt) 1.12.2-14.23.5.2860, 1.16.5-36.2.39, 1.20.1-47.3.0: wszystkie w nowym formacie

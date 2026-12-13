@@ -1,4 +1,4 @@
-// F-41: default pack icon — a 16×16 pixel item (sword, pickaxe, potion, …) in a material colour, both picked from the
+// F-41: default pack icon — a 16×16 pixel item (sword, pickaxe, axe, bow, torch, flower, …) in a material colour, both picked from the
 // pack id: same id → same icon. Own pixel art, no Mojang textures. The item is transparent; PackIcon puts it on a tile
 // tinted with `tint` and animates it on hover.
 
@@ -16,7 +16,7 @@ const MATERIALS: [string, string, string][] = [
   ["#8c8273", "#ddd5c8", "#ffffff"], // quartz
 ];
 
-/** Fixed colours: outline, shine, wood (dark, light), iron (dark, light), paper (light, dark). */
+/** Fixed colours: outline, shine, wood (dark, light), iron (dark, light), paper (light, dark), leaf (light, dark), yellow. */
 const FIXED: Record<string, string> = {
   k: "#1c1a22",
   w: "#ffffff",
@@ -26,6 +26,9 @@ const FIXED: Record<string, string> = {
   h: "#c4c4cc",
   p: "#efe6cf",
   q: "#c9bc9a",
+  l: "#4caf3d",
+  m: "#2c7a2a",
+  y: "#ffd23f",
 };
 
 /** Item templates, 16×16: `.` empty, `1`–`3` material, letters from FIXED. */
@@ -173,6 +176,78 @@ const ITEMS: Record<string, string[]> = {
     ".......k........",
     "................",
     "................",
+  ],
+  axe: [
+    "................",
+    ".......kkkk.....",
+    "......k3332k....",
+    ".....k33322kk...",
+    ".....k3322kabk..",
+    ".....k322kabk1k.",
+    "......kkkabk21k.",
+    ".......kabk221k.",
+    "......kabkkkkk..",
+    ".....kabk.......",
+    "....kabk........",
+    "...kabk.........",
+    "..kabk..........",
+    ".kabk...........",
+    ".kak............",
+    "..k.............",
+  ],
+  torch: [
+    "................",
+    "......k.........",
+    ".....k3k........",
+    "....k33k.k......",
+    "....k3w32k......",
+    "...k3ww321k.....",
+    "...k3w2221k.....",
+    "....k2211k......",
+    ".....kbbk.......",
+    ".....kbak.......",
+    ".....kbak.......",
+    ".....kbak.......",
+    ".....kbak.......",
+    ".....kbak.......",
+    ".....kaak.......",
+    "......kk........",
+  ],
+  bow: [
+    "...kkkkkk.......",
+    "..kbbbaaak......",
+    "..khkkkbbakk....",
+    "..khk..kkbaak...",
+    "..khk....kbak...",
+    ".kkhk.....kbak..",
+    "khhhkkkkkkkba3k.",
+    "khbbbbbbbbbgg22k",
+    "khhhkkkkkkkaa1k.",
+    ".kkhk.....kbak..",
+    "..khk.....kbak..",
+    "..khk....kbak...",
+    "..khk..kkbaak...",
+    "..khkkkbbakk....",
+    "..kbbbaaak......",
+    "...kkkkkk.......",
+  ],
+  flower: [
+    "................",
+    "...k...k...k....",
+    "..k3k.k3k.k2k...",
+    "..k33k332k22k...",
+    "..k3332222221k..",
+    "..k3w22222211k..",
+    "..k32222221111k.",
+    "...k222221111k..",
+    "....k2211111k...",
+    "..kk.klmkkkk....",
+    ".kllkklmkklmk...",
+    ".kllmklmklmmk...",
+    "..kllmlmlmmk....",
+    "...klllmmmk.....",
+    "....kklmkk......",
+    "......kk........",
   ],
 };
 const ITEM_NAMES = Object.keys(ITEMS);
