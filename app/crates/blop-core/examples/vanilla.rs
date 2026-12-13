@@ -1,5 +1,5 @@
 //! Dev tool for spikes S-4/S-5: install and launch vanilla Minecraft with an offline identity.
-//!   cargo run -p blop-core --example vanilla -- [version=1.21.4] [name=BlopDev] [--no-launch] [--loader fabric:<v>|neoforge:<v>]
+//!   cargo run -p blop-core --example vanilla -- [version=1.21.4] [name=BlopDev] [--no-launch] [--loader fabric:<v>|neoforge:<v>|forge:<v>]
 //! Data folder: BLOP_DATA_DIR or the normal launcher folder (ADR-0008).
 
 use std::{
@@ -143,6 +143,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         quick_play_server: None,
         launcher_version: blop_core::VERSION.into(),
     };
+    launch::extract_natives(&spec.version, &paths, &env, &spec.natives_dir)?;
     let cmd = launch::build_command(&spec, &paths, &env)?;
     if no_launch {
         println!("{}", cmd.display_masked(&spec.account.access_token));

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://blop.invalid/schemas/pack-source.schema.json",
   "title": "Blop — źródło serwera dla admina (packs/<id>/pack.toml)",
-  "description": "Plik TOML edytowany przez admina (ręcznie lub przez pack-builder add/remove). pack-builder parsuje TOML i waliduje go tym schematem. Rozwiązane wersje trafiają do pack.lock.json.",
+  "description": "Plik TOML edytowany przez admina (ręcznie lub przez `blopctl pack add/remove`). `blopctl pack` parsuje TOML i waliduje go tym schematem. Rozwiązane wersje trafiają do pack.lock.json.",
   "type": "object",
   "properties": {
     "pack": {
@@ -23,7 +23,7 @@
         },
         "version": {
           "$ref": "common.schema.json#/$defs/semver",
-          "description": "Ostatnio wydana wersja; podbijana przez `pack-builder release`."
+          "description": "Ostatnio wydana wersja; podbijana przez `blopctl pack release`."
         },
         "minecraft": {
           "type": "string"
@@ -158,6 +158,14 @@
           "replaces": {
             "type": "string",
             "description": "Notatka: zamiennik moda CF bez zgody na dystrybucję."
+          },
+          "side": {
+            "enum": [
+              "client",
+              "server",
+              "both"
+            ],
+            "description": "Nadpisuje stronę z Modrinth (zapisaną w pack.lock.json): client — tylko gracze (serwer gry pomija), server — tylko serwer gry, both — obie strony."
           }
         },
         "required": [

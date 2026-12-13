@@ -3,11 +3,14 @@
   import { onMount } from "svelte";
   import { inTauri } from "./lib/api/client";
   import CrashDialog from "./lib/components/CrashDialog.svelte";
+  import JoinDialog from "./lib/components/JoinDialog.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import UpdateBar from "./lib/components/UpdateBar.svelte";
   import { t } from "./lib/i18n";
   import { app } from "./lib/state/app.svelte";
+  import Account from "./lib/views/Account.svelte";
+  import Friends from "./lib/views/Friends.svelte";
   import Login from "./lib/views/Login.svelte";
   import Register from "./lib/views/Register.svelte";
   import Server from "./lib/views/Server.svelte";
@@ -18,8 +21,17 @@
   onMount(() => {
     void app.init();
     // F-19: refresh server status every 30 s while the window is visible.
+    let ticks = 0;
     const timer = setInterval(() => {
-      if (app.session && document.visibilityState === "visible") void app.refreshStatus();
+      app.clock = Date.now(); // announcements expire on time (F-34)
+      ticks++;
+      if (app.session && document.visibilityState === "visible") {
+        // F-34: new announcements and pack versions show up without a restart (every 10 min, not during a job).
+        if (ticks % 20 === 0 && !app.job) void app.loadCatalog();
+        void app.refreshStatus();
+        // F-21: friends online on Start and the sidebar badge (the Friends view polls faster).
+        if (app.route.name !== "friends") void app.refreshSocial();
+      }
     }, 30_000);
     return () => clearInterval(timer);
   });
@@ -43,12 +55,20 @@
       <Sidebar />
       <main>
         {#if route.name === "start"}<UpdateBar />{/if}
+        {#each app.invites.slice(0, 1) as inv (inv.fromId)}
+          <div class="notice invite" role="status" aria-live="polite">
+            <span>{t("join.invite", { name: inv.fromName, pack: inv.packName ?? app.pack(inv.packId)?.name ?? inv.packId })}</span>
+            <span class="grow"></span>
+            <button class="btn sm primary" disabled={!!app.job || !!app.running} title={app.running || app.job ? t("join.closeGame") : undefined} onclick={() => app.acceptInvite(inv)}>{t("join.button")}</button>
+            <button class="btn sm" onclick={() => app.declineInvite(inv)}>{t("join.decline")}</button>
+          </div>
+        {/each}
         {#if notice}
           <div class="notice alert" class:info={notice.kind === "info"} role="alert">
             <span>{notice.text}</span>
             <span class="grow"></span>
             {#if notice.packId && notice.kind === "error"}
-              <button class="btn sm" onclick={() => app.play(notice.packId!, true)} disabled={!!app.job || !!app.running}>{t("packs.repair")}</button>
+              <button class="btn sm" onclick={() => app.repair(notice.packId!)} disabled={!!app.job || !!app.running}>{t("packs.repair")}</button>
             {/if}
             <button class="btn sm icon" aria-label={t("common.close")} onclick={() => (app.notice = null)}>✕</button>
           </div>
@@ -57,6 +77,10 @@
           {#key route.id}<Server id={route.id} tab={route.tab} />{/key}
         {:else if route.name === "settings"}
           <Settings />
+        {:else if route.name === "friends"}
+          <Friends />
+        {:else if route.name === "account"}
+          <Account />
         {:else}
           <Start />
         {/if}
@@ -70,6 +94,7 @@
     <Welcome />
   {/if}
   {#if app.crash && signedIn}<CrashDialog exit={app.crash} />{/if}
+  {#if app.joinAsk && signedIn}<JoinDialog ask={app.joinAsk} />{/if}
   {#if !inTauri}<p class="preview">{t("m0.browser")}</p>{/if}
 </div>
 
@@ -99,6 +124,14 @@
     border-radius: 0;
     border-width: 0 0 1px;
     padding: 8px 40px;
+  }
+  .invite {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: color-mix(in srgb, var(--color-accent-500) 12%, var(--color-bg-surface));
+    border-bottom: 1px solid color-mix(in srgb, var(--color-accent-500) 40%, transparent);
+    font-weight: 600;
   }
   .grow {
     flex: 1;

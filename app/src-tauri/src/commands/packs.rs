@@ -8,13 +8,13 @@ use blop_core::{
     instance::{self, InstanceState},
     launch,
     meta::Env,
-    packs::{self, LocalizedText, Manifest},
+    packs::{self, AnnouncementLevel, LocalizedText, Manifest},
     play::{Player, prepare_pack},
     sync::{self, Verify},
 };
 use serde::Serialize;
 use specta::Type;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 use tokio_util::sync::CancellationToken;
 
@@ -61,10 +61,25 @@ pub struct PackSummary {
     pub has_banner: bool,
 }
 
+/// Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AnnouncementView {
+    pub id: String,
+    pub important: bool,
+    pub text: Text,
+    /// None = global (Start screen).
+    pub pack_id: Option<String>,
+    pub url: Option<String>,
+    pub published: String,
+    pub until: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogView {
     pub packs: Vec<PackSummary>,
+    pub announcements: Vec<AnnouncementView>,
     /// Pack server unreachable: the cached catalog is shown.
     pub offline: bool,
 }
@@ -141,10 +156,25 @@ fn changelog_view(e: &packs::ChangelogEntry) -> ChangelogView {
 
 /// The verified catalog (cached copy when offline). Also remembers `authServer` for sign-in.
 #[tauri::command]
-pub async fn catalog_get(state: State<'_, AppState>) -> Result<CatalogView, AppError> {
+pub async fn catalog_get(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<CatalogView, AppError> {
     let (paths, http) = deps(&state)?;
     let (catalog, offline) =
         packs::load_catalog(&http, &paths, state.catalog_url, &state.trusted_keys).await?;
+    // F-36: important announcements and new versions of installed packs.
+    let installed: std::collections::HashMap<String, String> = catalog
+        .packs
+        .iter()
+        .filter_map(|p| {
+            InstanceState::load(&paths, &p.id)
+                .ok()
+                .flatten()
+                .map(|s| (p.id.clone(), s.installed_version))
+        })
+        .collect();
+    crate::notify::catalog(&app, &catalog, &installed);
     *state.auth_server.lock().unwrap() = Some(catalog.auth_server.clone());
     let mut list: Vec<_> = catalog.packs.iter().collect();
     list.sort_by_key(|p| (p.order.unwrap_or(i64::MAX), p.name.to_lowercase()));
@@ -171,23 +201,47 @@ pub async fn catalog_get(state: State<'_, AppState>) -> Result<CatalogView, AppE
                 .flatten()
                 .and_then(|s| s.last_played),
             install_size: p.install_size.map(|b| b as f64),
-            has_icon: p.icon.is_some(),
+            has_icon: p
+                .icon
+                .as_ref()
+                .is_some_and(|a| a.sha256 != LEGACY_PLACEHOLDER_ICON),
             has_banner: p.banner.is_some(),
         })
         .collect();
-    let view = CatalogView { packs, offline };
+    let announcements = catalog
+        .announcements
+        .iter()
+        .map(|a| AnnouncementView {
+            id: a.id.clone(),
+            important: a.level == AnnouncementLevel::Important,
+            text: Text::from(&a.text),
+            pack_id: a.pack_id.clone(),
+            // Opened in the system browser: only https links from the signed catalog.
+            url: a.url.clone().filter(|u| u.starts_with("https://")),
+            published: a.published.clone(),
+            until: a.until.clone(),
+        })
+        .collect();
+    let view = CatalogView {
+        packs,
+        announcements,
+        offline,
+    };
     *state.catalog.lock().unwrap() = Some((catalog, offline));
     Ok(view)
 }
 
 /// GRAJ: sync the pack and start the game. Resolves once the game has started; its exit arrives as `game-exited`.
-/// `repair` = hash every file (F-09 "Napraw").
+/// `repair` = hash every file (F-09 "Napraw"); `launch = false` only syncs (standalone "Napraw").
 #[tauri::command]
 pub async fn pack_play(
     app: AppHandle,
     state: State<'_, AppState>,
     pack_id: String,
     repair: bool,
+    launch: bool,
+    // "Join a friend": connect to the pack's server whatever the auto-connect setting (ADR-0013).
+    join: bool,
 ) -> Result<PlayStarted, AppError> {
     let (paths, http) = deps(&state)?;
     let job_id = NEXT_JOB.fetch_add(1, Ordering::Relaxed);
@@ -240,9 +294,21 @@ pub async fn pack_play(
             &pack_id,
             &player,
             verify,
+            join,
             env!("CARGO_PKG_VERSION"),
         )
         .await?;
+        let summary = PlayStarted {
+            pack_id: pack_id.clone(),
+            version: p.manifest.version.clone(),
+            changes: p.changes.iter().map(changelog_view).collect(),
+            downloaded: p.sync.downloaded as u32,
+            deleted: p.sync.deleted.len() as u32,
+            offline: p.offline,
+        };
+        if !launch {
+            return Ok(summary);
+        }
         let started = std::time::SystemTime::now();
         let game = launch::spawn(
             &p.prepared.command,
@@ -251,6 +317,15 @@ pub async fn pack_play(
         )
         .await?;
 
+        let social = app.state::<super::social::SocialState>();
+        let pack_name = catalog
+            .packs
+            .iter()
+            .find(|e| e.id == pack_id)
+            .map(|e| e.name.clone())
+            .unwrap_or_else(|| pack_id.clone());
+        *social.playing.lock().unwrap() = Some((pack_id.clone(), pack_name));
+        social.kick.notify_one();
         let (app2, id2) = (app.clone(), pack_id.clone());
         let (log_file, game_dir) = (
             p.prepared.log_file.clone(),
@@ -259,6 +334,11 @@ pub async fn pack_play(
         tauri::async_runtime::spawn(async move {
             let code = game.wait().await.ok().flatten();
             let seconds = started.elapsed().map(|d| d.as_secs()).unwrap_or(0) as u32;
+            {
+                let social = app2.state::<super::social::SocialState>();
+                *social.playing.lock().unwrap() = None;
+                social.kick.notify_one();
+            }
             // V-09: only a failed run is analysed (log tail, crash report, likely cause).
             let crash = if code == Some(0) {
                 None
@@ -284,14 +364,7 @@ pub async fn pack_play(
             }
             .emit(&app2);
         });
-        Ok::<_, blop_core::Error>(PlayStarted {
-            pack_id: pack_id.clone(),
-            version: p.manifest.version.clone(),
-            changes: p.changes.iter().map(changelog_view).collect(),
-            downloaded: p.sync.downloaded as u32,
-            deleted: p.sync.deleted.len() as u32,
-            offline: p.offline,
-        })
+        Ok::<_, blop_core::Error>(summary)
     }
     .await;
     *state.job.lock().unwrap() = None;
@@ -437,7 +510,81 @@ pub struct PackDetails {
     pub jvm_args: Vec<String>,
     pub changelog: Vec<ChangelogView>,
     pub optional: Vec<OptionalFile>,
+    /// Every file of the pack (Mods tab, F-25).
+    pub mods: Vec<ModView>,
     pub settings: PackSettings,
+}
+
+/// One file of the pack for the Mods tab.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ModView {
+    pub name: String,
+    pub file: String,
+    /// mods | resourcepacks | shaderpacks | other (from the path)
+    pub kind: String,
+    /// modrinth | curseforge | direct
+    pub source: String,
+    /// Project page on Modrinth / CurseForge (only built from safe ids).
+    pub page_url: Option<String>,
+    pub size: f64,
+    pub optional: bool,
+    pub enabled: bool,
+}
+
+/// Slugs and ids from the manifest end up in a URL: allow only `[a-z0-9_-]`.
+fn safe_id(id: &str) -> Option<&str> {
+    (!id.is_empty()
+        && id.len() <= 100
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_'))
+    .then_some(id)
+}
+
+fn mod_view(f: &packs::FileEntry, choices: &std::collections::BTreeMap<String, bool>) -> ModView {
+    use packs::Source;
+    let file = f.path.rsplit('/').next().unwrap_or(&f.path).to_string();
+    let top = f.path.split('/').next().unwrap_or_default();
+    let kind = if matches!(top, "mods" | "resourcepacks" | "shaderpacks") {
+        top
+    } else {
+        "other"
+    };
+    let (source, page_url) = match &f.source {
+        Source::Modrinth {
+            project_id, slug, ..
+        } => {
+            let id = slug
+                .as_deref()
+                .and_then(safe_id)
+                .or_else(|| safe_id(&project_id.to_lowercase()).map(|_| project_id.as_str()));
+            (
+                "modrinth",
+                id.map(|id| format!("https://modrinth.com/project/{id}")),
+            )
+        }
+        Source::Curseforge { slug, .. } => (
+            "curseforge",
+            slug.as_deref()
+                .and_then(safe_id)
+                .map(|s| format!("https://www.curseforge.com/minecraft/mc-mods/{s}")),
+        ),
+        Source::Direct => ("direct", None),
+    };
+    ModView {
+        name: f.name.clone().unwrap_or_else(|| file.clone()),
+        file,
+        kind: kind.into(),
+        source: source.into(),
+        page_url,
+        size: f.size as f64,
+        optional: f.optional.is_some(),
+        enabled: f
+            .optional
+            .as_ref()
+            .is_none_or(|o| sync::optional_enabled(&f.path, o.default, choices)),
+    }
 }
 
 /// Everything the server tabs show; the manifest is fetched (and cached by hash) even before installing.
@@ -515,6 +662,15 @@ pub async fn pack_details(
                 })
             })
             .collect(),
+        mods: {
+            let mut m: Vec<ModView> = manifest
+                .files
+                .iter()
+                .map(|f| mod_view(f, &choices))
+                .collect();
+            m.sort_by_key(|x| (x.kind != "mods", x.name.to_lowercase()));
+            m
+        },
         settings: PackSettings {
             memory_mb: s.memory_mb,
             jvm_args: s.jvm_args.clone(),
@@ -555,6 +711,10 @@ pub fn pack_settings_set(
     inst.save(&paths)?;
     Ok(())
 }
+
+/// The solid emerald square `pack init` wrote before 0.5.0: drawn as a generated icon instead (F-41).
+const LEGACY_PLACEHOLDER_ICON: &str =
+    "8ab27eaedbe82fd6aeebe0274279f0915367efa4d418034b43bde582abff4234";
 
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -600,7 +760,11 @@ pub async fn pack_assets(
             }
         }
     };
-    let (icon, banner) = tokio::join!(get(e.icon.clone()), get(e.banner.clone()));
+    let icon = e
+        .icon
+        .clone()
+        .filter(|a| a.sha256 != LEGACY_PLACEHOLDER_ICON);
+    let (icon, banner) = tokio::join!(get(icon), get(e.banner.clone()));
     Ok(PackAssets { icon, banner })
 }
 
@@ -689,4 +853,19 @@ pub fn pack_open_crash_reports(
     app.opener()
         .open_path(dir.display().to_string(), None::<&str>)
         .map_err(|e| AppError::new("io", e.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_id;
+
+    #[test]
+    fn only_safe_ids_reach_urls() {
+        assert_eq!(safe_id("sodium"), Some("sodium"));
+        assert_eq!(safe_id("fabric-api_2"), Some("fabric-api_2"));
+        assert_eq!(safe_id("../evil"), None);
+        assert_eq!(safe_id("a?b=c"), None);
+        assert_eq!(safe_id(""), None);
+        assert_eq!(safe_id("Sodium"), None);
+    }
 }

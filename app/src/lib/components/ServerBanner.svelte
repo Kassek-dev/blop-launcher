@@ -1,21 +1,26 @@
 <!-- V-03 banner: art + scrim, chips (loader, version, status), name, address, GRAJ / progress, ⚙, tabs (V-04). -->
 <script lang="ts">
   import type { PackDetails } from "../api/client";
+  import { loaderName } from "../api/loader";
   import { formatAgo, t, type Key } from "../i18n";
   import { app } from "../state/app.svelte";
   import PackArt from "./PackArt.svelte";
   import ServerStatus from "./ServerStatus.svelte";
 
-  type Tab = "overview" | "changes" | "settings";
+  type Tab = "overview" | "mods" | "changes" | "settings";
   let { details, tab, onTab }: { details: PackDetails; tab: Tab; onTab: (t: Tab) => void } = $props();
 
   const id = $derived(details.id);
   const job = $derived(app.job?.packId === id ? app.job : null);
   const progress = $derived(job?.progress ?? null);
   const percent = $derived(progress && progress.total ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 0);
-  const loaderName = $derived(details.loader === "neoforge" ? "NeoForge" : details.loader === "fabric" ? "Fabric" : details.loader);
+  const loader = $derived(loaderName(details.loader));
+  // ADR-0012: the game server's state from the hub — restart countdown before an update, failed start.
+  const game = $derived(app.social?.servers?.find((s) => s.packId === id) ?? null);
+  const restartMin = $derived(game?.restartAt ? Math.max(0, Math.ceil((game.restartAt * 1000 - app.clock) / 60_000)) : null);
   const tabs: { id: Tab; key: Key }[] = [
     { id: "overview", key: "server.tabOverview" },
+    { id: "mods", key: "server.tabMods" },
     { id: "changes", key: "server.tabChanges" },
     { id: "settings", key: "server.tabSettings" },
   ];
@@ -27,7 +32,7 @@
 
   <div class="text">
     <div class="chips">
-      <span class="chip glass">{loaderName} {details.minecraft}</span>
+      <span class="chip glass">{loader} {details.minecraft}</span>
       <span class="chip glass">v{details.version}</span>
       {#if details.server}<span class="chip glass"><ServerStatus status={app.status[id]} long /></span>{/if}
     </div>
@@ -41,6 +46,15 @@
         · <span class="upd">{t("start.updateOnPlay", { version: details.version })}</span>
       {/if}
     </p>
+    {#if restartMin !== null}
+      <p class="gs warn" role="status">
+        {restartMin > 0
+          ? t("server.restartIn", { n: restartMin, version: game?.restartVersion ?? "" })
+          : t("server.restartNow", { version: game?.restartVersion ?? "" })}
+      </p>
+    {:else if game?.state === "failed"}
+      <p class="gs bad" role="status">{t("server.startFailed", { version: game.failed ?? "" })}</p>
+    {/if}
   </div>
 
   <div class="actions">
@@ -123,6 +137,25 @@
     margin: 0;
     font-size: var(--font-size-md);
     color: #c9d0da;
+  }
+  .gs {
+    margin: 8px 0 0;
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    backdrop-filter: blur(8px);
+  }
+  .gs.warn {
+    background: color-mix(in srgb, var(--color-state-warning) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-state-warning) 45%, transparent);
+    color: var(--color-state-warning);
+  }
+  .gs.bad {
+    background: color-mix(in srgb, var(--color-state-danger) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-state-danger) 45%, transparent);
+    color: var(--color-state-danger);
   }
   .upd {
     color: var(--color-accent-400);

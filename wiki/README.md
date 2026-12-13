@@ -34,7 +34,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
 | [Słownik pojęć](01-project/glossary.md) | 🟡 draft | — | — |
-| [Wymagania](01-project/requirements.md) | 🟡 draft | [vision](01-project/vision.md) | [features](07-product/features.md), [tech-stack-options](06-tech/tech-stack-options.md), [views](07-product/views.md) |
+| [Wymagania](01-project/requirements.md) | 🟡 draft | [vision](01-project/vision.md) | [ADR-0010](01-project/decisions/ADR-0010.md), [features](07-product/features.md), [tech-stack-options](06-tech/tech-stack-options.md), [views](07-product/views.md) |
 | [Wizja projektu](01-project/vision.md) | 🟡 draft | — | [architecture-overview](08-architecture/architecture-overview.md), [design-references](05-design/design-references.md), [requirements](01-project/requirements.md) |
 
 ### `01-project/decisions/` — decision
@@ -43,12 +43,18 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 |--------|--------|-----------|---------------|
 | [Struktura wiki i sposób dokumentowania](01-project/decisions/ADR-0001.md) | 🟢 accepted | — | — |
 | [Stos technologiczny launchera](01-project/decisions/ADR-0002.md) | 🟢 accepted | [tech-stack-options](06-tech/tech-stack-options.md) | [ADR-0004](01-project/decisions/ADR-0004.md) |
-| [Model kont — wszyscy gracze przez konta Blop (Drasl)](01-project/decisions/ADR-0003.md) | 🟢 accepted | [mc-auth-offline](02-minecraft/mc-auth-offline.md) | — |
+| [Model kont — wszyscy gracze przez konta Blop (Drasl)](01-project/decisions/ADR-0003.md) | 🟢 accepted | [mc-auth-offline](02-minecraft/mc-auth-offline.md) | [ADR-0009](01-project/decisions/ADR-0009.md), [ADR-0014](01-project/decisions/ADR-0014.md) |
 | [Framework UI](01-project/decisions/ADR-0004.md) | 🟢 accepted | [ADR-0002](01-project/decisions/ADR-0002.md), [design-system](05-design/design-system.md) | [app-structure](08-architecture/app-structure.md) |
 | [Zakres MVP](01-project/decisions/ADR-0005.md) | 🟢 accepted | [mvp](07-product/mvp.md) | — |
-| [Format katalogu i manifestu v1 oraz podpis](01-project/decisions/ADR-0006.md) | 🟢 accepted | [modpack-manifest](03-modding/modpack-manifest.md) | [data-flows](08-architecture/data-flows.md), [pack-builder](08-architecture/pack-builder.md) |
-| [Monorepo i wdrożenie serwera (Proxmox, WireGuard, Caddy)](01-project/decisions/ADR-0007.md) | 🟢 accepted | [architecture-overview](08-architecture/architecture-overview.md) | [ci-release](08-architecture/ci-release.md), [vps-server](08-architecture/vps-server.md) |
+| [Format katalogu i manifestu v1 oraz podpis](01-project/decisions/ADR-0006.md) | 🟢 accepted | [modpack-manifest](03-modding/modpack-manifest.md) | [ADR-0009](01-project/decisions/ADR-0009.md), [data-flows](08-architecture/data-flows.md), [pack-builder](08-architecture/pack-builder.md) |
+| [Monorepo i wdrożenie serwera (Proxmox, WireGuard, Caddy)](01-project/decisions/ADR-0007.md) | 🟢 accepted | [architecture-overview](08-architecture/architecture-overview.md) | [ADR-0009](01-project/decisions/ADR-0009.md), [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0012](01-project/decisions/ADR-0012.md), [ci-release](08-architecture/ci-release.md), [deployment](08-architecture/deployment.md), [server-setup-guide](08-architecture/server-setup-guide.md), [vps-server](08-architecture/vps-server.md) |
 | [Dystrybucja i środowisko uruchomieniowe launchera](01-project/decisions/ADR-0008.md) | 🟢 accepted | [self-update](04-launcher/self-update.md), [mc-java-runtime](02-minecraft/mc-java-runtime.md) | [app-structure](08-architecture/app-structure.md), [ci-release](08-architecture/ci-release.md), [data-flows](08-architecture/data-flows.md) |
+| [Usługa blop-hub: znajomi, obecność online, zgłoszenia awarii](01-project/decisions/ADR-0009.md) | 🟢 accepted | [ADR-0003](01-project/decisions/ADR-0003.md), [ADR-0006](01-project/decisions/ADR-0006.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [ADR-0013](01-project/decisions/ADR-0013.md), [ADR-0014](01-project/decisions/ADR-0014.md), [deployment](08-architecture/deployment.md) |
+| [Lokalne paczki gracza](01-project/decisions/ADR-0010.md) | 🟢 accepted | [requirements](01-project/requirements.md), [features](07-product/features.md) | — |
+| [Instalator i program zarządzania serwerem (blopctl)](01-project/decisions/ADR-0011.md) | 🟢 accepted | [ADR-0007](01-project/decisions/ADR-0007.md), [deployment](08-architecture/deployment.md) | [ADR-0012](01-project/decisions/ADR-0012.md), [blopctl](08-architecture/blopctl.md) |
+| [Serwer gry w blopctl](01-project/decisions/ADR-0012.md) | 🟢 accepted | [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [ADR-0013](01-project/decisions/ADR-0013.md), [game-server](08-architecture/game-server.md) |
+| [Dołącz do znajomego (F-35)](01-project/decisions/ADR-0013.md) | 🟢 accepted | [ADR-0009](01-project/decisions/ADR-0009.md), [ADR-0012](01-project/decisions/ADR-0012.md) | — |
+| [Peleryny: hasło przy zmianie i galeria admina](01-project/decisions/ADR-0014.md) | 🟢 accepted | [ADR-0003](01-project/decisions/ADR-0003.md), [ADR-0009](01-project/decisions/ADR-0009.md) | — |
 
 ### `02-minecraft/` — minecraft
 
@@ -69,7 +75,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [CurseForge API](03-modding/curseforge-api.md) | 🟡 draft | [mod-loaders](03-modding/mod-loaders.md) | [modpack-formats](03-modding/modpack-formats.md) |
 | [Loadery modów (Fabric, Quilt, Forge, NeoForge)](03-modding/mod-loaders.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md) | [curseforge-api](03-modding/curseforge-api.md), [modpack-manifest](03-modding/modpack-manifest.md), [modrinth-api](03-modding/modrinth-api.md) |
 | [Istniejące formaty paczek (.mrpack, CurseForge)](03-modding/modpack-formats.md) | 🟡 draft | [modrinth-api](03-modding/modrinth-api.md), [curseforge-api](03-modding/curseforge-api.md) | [modpack-manifest](03-modding/modpack-manifest.md) |
-| [Manifest paczki Blop Launcher (format serwera)](03-modding/modpack-manifest.md) | 🟡 draft | [modpack-formats](03-modding/modpack-formats.md), [mod-loaders](03-modding/mod-loaders.md) | [ADR-0006](01-project/decisions/ADR-0006.md), [architecture-overview](08-architecture/architecture-overview.md), [instance-settings](04-launcher/instance-settings.md), [mod-sync](04-launcher/mod-sync.md), [pack-builder](08-architecture/pack-builder.md), [vps-server](08-architecture/vps-server.md) |
+| [Manifest paczki Blop Launcher (format serwera)](03-modding/modpack-manifest.md) | 🟡 draft | [modpack-formats](03-modding/modpack-formats.md), [mod-loaders](03-modding/mod-loaders.md) | [ADR-0006](01-project/decisions/ADR-0006.md), [architecture-overview](08-architecture/architecture-overview.md), [game-server](08-architecture/game-server.md), [instance-settings](04-launcher/instance-settings.md), [mod-sync](04-launcher/mod-sync.md), [pack-builder](08-architecture/pack-builder.md), [vps-server](08-architecture/vps-server.md) |
 | [Modrinth API](03-modding/modrinth-api.md) | 🟡 draft | [mod-loaders](03-modding/mod-loaders.md) | [modpack-formats](03-modding/modpack-formats.md) |
 
 ### `04-launcher/` — launcher
@@ -98,7 +104,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
-| [Lista funkcjonalności](07-product/features.md) | 🟡 draft | [requirements](01-project/requirements.md), [views](07-product/views.md) | [mvp](07-product/mvp.md) |
+| [Lista funkcjonalności](07-product/features.md) | 🟡 draft | [requirements](01-project/requirements.md), [views](07-product/views.md) | [ADR-0010](01-project/decisions/ADR-0010.md), [mvp](07-product/mvp.md) |
 | [Zakres MVP](07-product/mvp.md) | 🟡 draft | [features](07-product/features.md) | [ADR-0005](01-project/decisions/ADR-0005.md), [implementation-readiness](08-architecture/implementation-readiness.md) |
 | [Lista widoków](07-product/views.md) | 🟡 draft | [requirements](01-project/requirements.md) | [features](07-product/features.md) |
 
@@ -108,10 +114,14 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 |--------|--------|-----------|---------------|
 | [Struktura aplikacji (moduły, foldery)](08-architecture/app-structure.md) | 🟡 draft | [architecture-overview](08-architecture/architecture-overview.md), [ADR-0004](01-project/decisions/ADR-0004.md), [ADR-0008](01-project/decisions/ADR-0008.md) | — |
 | [Architektura — przegląd systemu](08-architecture/architecture-overview.md) | 🟡 draft | [vision](01-project/vision.md), [modpack-manifest](03-modding/modpack-manifest.md) | [ADR-0007](01-project/decisions/ADR-0007.md), [app-structure](08-architecture/app-structure.md), [data-flows](08-architecture/data-flows.md), [implementation-readiness](08-architecture/implementation-readiness.md) |
-| [CI/CD i wydania](08-architecture/ci-release.md) | 🟡 draft | [ADR-0007](01-project/decisions/ADR-0007.md), [ADR-0008](01-project/decisions/ADR-0008.md) | — |
+| [blopctl — instalator i program zarządzania serwerem](08-architecture/blopctl.md) | 🟡 draft | [ADR-0011](01-project/decisions/ADR-0011.md), [vps-server](08-architecture/vps-server.md), [deployment](08-architecture/deployment.md) | [game-server](08-architecture/game-server.md) |
+| [CI/CD i wydania](08-architecture/ci-release.md) | 🟡 draft | [ADR-0007](01-project/decisions/ADR-0007.md), [ADR-0008](01-project/decisions/ADR-0008.md) | [deployment](08-architecture/deployment.md) |
 | [Przepływy danych](08-architecture/data-flows.md) | 🟡 draft | [architecture-overview](08-architecture/architecture-overview.md), [ADR-0006](01-project/decisions/ADR-0006.md), [ADR-0008](01-project/decisions/ADR-0008.md) | — |
+| [Wdrożenie, konfiguracja dev/produkcja i kopie zapasowe](08-architecture/deployment.md) | 🟡 draft | [vps-server](08-architecture/vps-server.md), [ci-release](08-architecture/ci-release.md), [ADR-0007](01-project/decisions/ADR-0007.md), [ADR-0009](01-project/decisions/ADR-0009.md) | [ADR-0011](01-project/decisions/ADR-0011.md), [blopctl](08-architecture/blopctl.md), [server-setup-guide](08-architecture/server-setup-guide.md) |
+| [Serwer gry (blopctl game)](08-architecture/game-server.md) | 🟡 draft | [ADR-0012](01-project/decisions/ADR-0012.md), [blopctl](08-architecture/blopctl.md), [modpack-manifest](03-modding/modpack-manifest.md) | — |
 | [Gotowość do wdrożenia — luki i spike'i](08-architecture/implementation-readiness.md) | 🟡 draft | [architecture-overview](08-architecture/architecture-overview.md), [mvp](07-product/mvp.md) | — |
-| [Narzędzie admina pack-builder](08-architecture/pack-builder.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [ADR-0006](01-project/decisions/ADR-0006.md) | — |
-| [Serwer VPS — hosting paczek i narzędzie admina](08-architecture/vps-server.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [ADR-0007](01-project/decisions/ADR-0007.md) | — |
+| [Narzędzie admina paczek (blopctl pack, dawniej pack-builder)](08-architecture/pack-builder.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [ADR-0006](01-project/decisions/ADR-0006.md) | — |
+| [Instrukcja krok po kroku — serwer Blop od czystego Ubuntu Server](08-architecture/server-setup-guide.md) | 🟡 draft | [deployment](08-architecture/deployment.md), [vps-server](08-architecture/vps-server.md), [ADR-0007](01-project/decisions/ADR-0007.md) | — |
+| [Serwer VPS — hosting paczek i narzędzie admina](08-architecture/vps-server.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [blopctl](08-architecture/blopctl.md), [deployment](08-architecture/deployment.md), [server-setup-guide](08-architecture/server-setup-guide.md) |
 
 <!-- INDEX:END -->

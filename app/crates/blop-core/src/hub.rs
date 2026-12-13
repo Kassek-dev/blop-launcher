@@ -1,0 +1,370 @@
+//! Client of blop-hub (ADR-0009): presence, friends, online players, crash reports. Authenticated with the player's
+//! Drasl access token; the hub address comes from the signed catalog (`hubServer`).
+
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::{Value, json};
+
+use crate::{Error, Result, http::Http};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Me {
+    pub id: String,
+    pub name: String,
+    /// everyone | friends
+    pub visibility: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Friend {
+    pub id: String,
+    pub name: String,
+    /// online | playing | offline
+    pub status: String,
+    pub pack_id: Option<String>,
+    pub pack_name: Option<String>,
+    /// While playing: ok (on the pack's game server) | singleplayer | restarting | serverDown | noServer (ADR-0013).
+    #[serde(default)]
+    pub join: Option<String>,
+    /// unix ms
+    pub last_seen: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PlayerRef {
+    pub id: String,
+    pub name: String,
+}
+
+/// "Play with me" from a friend (ADR-0013); valid while they play that pack, at most 30 minutes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayInvite {
+    pub from: PlayerRef,
+    pub pack_id: String,
+    pub pack_name: Option<String>,
+    /// unix ms
+    pub created: f64,
+    pub expires: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Request {
+    pub id: String,
+    pub name: String,
+    pub created: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Friends {
+    pub friends: Vec<Friend>,
+    pub incoming: Vec<Request>,
+    pub outgoing: Vec<Request>,
+    /// Older hubs do not send it.
+    #[serde(default)]
+    pub play_invites: Vec<PlayInvite>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OnlinePlayer {
+    pub id: String,
+    pub name: String,
+    pub status: String,
+    pub friend: bool,
+    pub pack_name: Option<String>,
+}
+
+/// Game server state reported by blopctl (ADR-0012 point 15).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameServer {
+    pub pack_id: String,
+    pub version: Option<String>,
+    /// running | starting | stopped | updating | failed | unknown
+    pub state: String,
+    #[serde(default)]
+    pub player_count: u32,
+    pub max_players: Option<u32>,
+    pub failed: Option<String>,
+    /// Unix ms of an announced restart (update countdown).
+    pub restart_at: Option<f64>,
+    pub restart_version: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CrashReport {
+    pub pack_id: String,
+    pub launcher_version: String,
+    pub os: String,
+    pub exit_code: Option<i32>,
+    pub hint: Option<String>,
+    pub log: String,
+    pub crash_report: String,
+}
+
+/// Presence sent every minute.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Presence {
+    Online,
+    Playing { pack_id: String, pack_name: String },
+}
+
+pub struct HubClient {
+    http: Http,
+    base: String,
+    token: String,
+}
+
+/// Hub error code → stable UI code (`error.hub.*`).
+fn hub_code(code: &str, status: u16) -> &'static str {
+    match code {
+        "no_player" => "hub.no_player",
+        "self" => "hub.self",
+        "bad_name" => "hub.bad_name",
+        "rate_limited" | "too_many_requests" => "hub.rate_limited",
+        "too_large" => "hub.too_large",
+        "no_request" => "hub.no_request",
+        "not_found" => "hub.not_found",
+        "not_friend" => "hub.not_friend",
+        "not_on_server" => "hub.not_on_server",
+        "unauthorized" => "auth.expired",
+        _ if status >= 500 => "network",
+        _ => "hub.error",
+    }
+}
+
+impl HubClient {
+    pub fn new(http: Http, hub_server: &str, token: String) -> Self {
+        Self {
+            http,
+            base: hub_server.trim_end_matches('/').to_string(),
+            token,
+        }
+    }
+
+    async fn call<T: DeserializeOwned>(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Option<T>> {
+        let mut req = self
+            .http
+            .client()
+            .request(method, format!("{}/v1/{path}", self.base))
+            .bearer_auth(&self.token)
+            .timeout(std::time::Duration::from_secs(20));
+        if let Some(b) = body {
+            req = req.json(b);
+        }
+        let resp = req.send().await?;
+        let status = resp.status();
+        if status == reqwest::StatusCode::NO_CONTENT {
+            return Ok(None);
+        }
+        if !status.is_success() {
+            let code = resp
+                .json::<Value>()
+                .await
+                .ok()
+                .and_then(|v| v["error"].as_str().map(str::to_owned))
+                .unwrap_or_default();
+            if status == reqwest::StatusCode::UNAUTHORIZED {
+                return Err(Error::Auth {
+                    kind: crate::auth::AuthKind::Expired,
+                    message: "hub: token rejected".into(),
+                });
+            }
+            return Err(Error::Hub(hub_code(&code, status.as_u16())));
+        }
+        Ok(Some(resp.json::<T>().await?))
+    }
+
+    pub async fn me(&self) -> Result<Me> {
+        self.call(reqwest::Method::GET, "me", None)
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))
+    }
+
+    pub async fn set_visibility(&self, everyone: bool) -> Result<Me> {
+        let body = json!({ "visibility": if everyone { "everyone" } else { "friends" } });
+        self.call(reqwest::Method::PUT, "me", Some(&body))
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))
+    }
+
+    pub async fn presence(&self, p: &Presence) -> Result<()> {
+        let body = match p {
+            Presence::Online => json!({ "state": "online" }),
+            Presence::Playing { pack_id, pack_name } => {
+                json!({ "state": "playing", "packId": pack_id, "packName": pack_name })
+            }
+        };
+        self.call::<Value>(reqwest::Method::POST, "presence", Some(&body))
+            .await
+            .map(|_| ())
+    }
+
+    pub async fn offline(&self) -> Result<()> {
+        self.call::<Value>(reqwest::Method::DELETE, "presence", None)
+            .await
+            .map(|_| ())
+    }
+
+    pub async fn friends(&self) -> Result<Friends> {
+        self.call(reqwest::Method::GET, "friends", None)
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))
+    }
+
+    pub async fn online(&self) -> Result<Vec<OnlinePlayer>> {
+        #[derive(Deserialize)]
+        struct List {
+            players: Vec<OnlinePlayer>,
+        }
+        let l: List = self
+            .call(reqwest::Method::GET, "online", None)
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))?;
+        Ok(l.players)
+    }
+
+    /// Game servers; an older hub without them (404) gives an empty list.
+    pub async fn game_servers(&self) -> Result<Vec<GameServer>> {
+        #[derive(Deserialize)]
+        struct List {
+            servers: Vec<GameServer>,
+        }
+        match self
+            .call::<List>(reqwest::Method::GET, "game-servers", None)
+            .await
+        {
+            Ok(l) => Ok(l.map(|l| l.servers).unwrap_or_default()),
+            Err(Error::Hub("hub.not_found")) => Ok(vec![]),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Returns sent | accepted | already.
+    pub async fn request(&self, name: &str) -> Result<String> {
+        let v: Value = self
+            .call(
+                reqwest::Method::POST,
+                "friends/requests",
+                Some(&json!({ "name": name.trim() })),
+            )
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))?;
+        Ok(v["status"].as_str().unwrap_or("sent").to_string())
+    }
+
+    pub async fn accept(&self, player_id: &str) -> Result<()> {
+        let id = check_id(player_id)?;
+        self.call::<Value>(
+            reqwest::Method::POST,
+            &format!("friends/requests/{id}/accept"),
+            None,
+        )
+        .await
+        .map(|_| ())
+    }
+
+    pub async fn drop_request(&self, player_id: &str) -> Result<()> {
+        let id = check_id(player_id)?;
+        self.call::<Value>(
+            reqwest::Method::DELETE,
+            &format!("friends/requests/{id}"),
+            None,
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// "Play with me" to a friend; the hub accepts it only while we are on our pack's game server.
+    pub async fn invite(&self, player_id: &str) -> Result<()> {
+        let id = check_id(player_id)?;
+        self.call::<Value>(
+            reqwest::Method::POST,
+            "play-invites",
+            Some(&json!({ "to": id })),
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Dismisses an incoming invite (declined, or accepted and joining).
+    pub async fn drop_invite(&self, from_id: &str) -> Result<()> {
+        let id = check_id(from_id)?;
+        self.call::<Value>(reqwest::Method::DELETE, &format!("play-invites/{id}"), None)
+            .await
+            .map(|_| ())
+    }
+
+    pub async fn unfriend(&self, player_id: &str) -> Result<()> {
+        let id = check_id(player_id)?;
+        self.call::<Value>(reqwest::Method::DELETE, &format!("friends/{id}"), None)
+            .await
+            .map(|_| ())
+    }
+
+    /// Sends a crash report; returns the code for the admin (`BLOP-XXXX-XXXX`).
+    pub async fn report(&self, r: &CrashReport) -> Result<String> {
+        let v: Value = self
+            .call(
+                reqwest::Method::POST,
+                "reports",
+                Some(&serde_json::to_value(r)?),
+            )
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))?;
+        v["code"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| Error::Invalid("hub: no report code".into()))
+    }
+}
+
+/// Player ids go into URL paths: only 32 lowercase hex.
+fn check_id(id: &str) -> Result<&str> {
+    (id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+    .then_some(id)
+    .ok_or_else(|| Error::Invalid(format!("bad player id {id}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_and_codes() {
+        assert!(check_id(&"a".repeat(32)).is_ok());
+        assert!(check_id("../../admin").is_err());
+        assert!(check_id(&"A".repeat(32)).is_err());
+        assert_eq!(hub_code("no_player", 404), "hub.no_player");
+        assert_eq!(hub_code("internal", 500), "network");
+        assert_eq!(hub_code("whatever", 400), "hub.error");
+    }
+
+    #[test]
+    fn friends_with_join_state_and_invites() {
+        let new = r#"{"friends":[{"id":"bb","name":"Bob","status":"playing","packId":"survival","packName":"Survival","join":"ok","lastSeen":1,"since":1}],
+            "incoming":[],"outgoing":[],
+            "playInvites":[{"from":{"id":"bb","name":"Bob"},"packId":"survival","packName":"Survival","created":5,"expires":1800005}]}"#;
+        let f: Friends = serde_json::from_str(new).unwrap();
+        assert_eq!(f.friends[0].join.as_deref(), Some("ok"));
+        assert_eq!(f.play_invites[0].from.name, "Bob");
+        assert_eq!(f.play_invites[0].expires, 1_800_005.0);
+        // A hub before 0.4.0: no join state, no invites.
+        let old = r#"{"friends":[{"id":"bb","name":"Bob","status":"online","packId":null,"packName":null,"lastSeen":1}],"incoming":[],"outgoing":[]}"#;
+        let f: Friends = serde_json::from_str(old).unwrap();
+        assert!(f.friends[0].join.is_none() && f.play_invites.is_empty());
+    }
+}

@@ -1,6 +1,10 @@
-<!-- V-10 Start: greeting, recently played (GRAJ), grid of server cards. Friends online come after the MVP. -->
+<!-- V-10 Start: greeting, recently played (GRAJ) with friends online (F-21), grid of server cards. -->
 <script lang="ts">
   import type { PackSummary } from "../api/client";
+  import { loaderName } from "../api/loader";
+  import Announcements from "../components/Announcements.svelte";
+  import Avatar from "../components/Avatar.svelte";
+  import JoinButton from "../components/JoinButton.svelte";
   import PackArt from "../components/PackArt.svelte";
   import ServerStatus from "../components/ServerStatus.svelte";
   import { formatBytes, t, tx } from "../i18n";
@@ -32,11 +36,13 @@
     </p>
   </header>
 
+  <Announcements />
   {#if app.catalog?.offline}<p class="alert info">{t("packs.offline")}</p>{/if}
   {#if app.catalogError}
     <p class="alert" role="alert">{app.catalogError} <button class="link" onclick={() => app.loadCatalog()}>{t("common.retry")}</button></p>
   {/if}
 
+  <div class="top" class:solo={!app.social}>
   {#if recent}
     <section class="recent">
       <div class="art"><PackArt id={recent.id} src={app.assets[recent.id]?.banner} /></div>
@@ -62,6 +68,29 @@
       </div>
     </section>
   {/if}
+  {#if app.social}
+    {@const online = app.friendsOnline}
+    <aside class="panel friends">
+      <div class="fhead">
+        <span class="overline">{t("friends.online")}</span>
+        <button class="link" onclick={() => (app.route = { name: "friends" })}>
+          {app.social.incoming.length ? t("friends.requestsShort", { n: app.social.incoming.length }) : t("friends.all")}
+        </button>
+      </div>
+      {#each online.slice(0, 4) as f (f.id)}
+        <div class="friend">
+          <Avatar size={20} id={f.id} />
+          <span class="fn">{f.name}</span>
+          <span class="fp">{f.status === "playing" ? (f.packName ?? t("friends.inGame")) : t("friends.inLauncher")}</span>
+          <JoinButton friend={f} small />
+        </div>
+      {:else}
+        <p class="fp wrap">{app.social.friends.length ? t("friends.noneOnline") : t("friends.noFriendsYet")}</p>
+      {/each}
+      {#if online.length > 4}<span class="fp">{t("friends.more", { n: online.length - 4 })}</span>{/if}
+    </aside>
+  {/if}
+  </div>
 
   <section class="servers">
     <h2 class="overline">{t("packs.title")}</h2>
@@ -76,7 +105,7 @@
           <div class="info">
             <div class="title">{p.name}</div>
             <div class="chips">
-              <span class="chip">{p.loader === "neoforge" ? "NeoForge" : p.loader === "fabric" ? "Fabric" : p.loader} {p.minecraft}</span>
+              <span class="chip">{loaderName(p.loader)} {p.minecraft}</span>
               <span class="chip">v{p.version}</span>
             </div>
             <div class="line">
@@ -111,6 +140,51 @@
   }
   .alert {
     margin: 0;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 16px;
+  }
+  .top.solo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .friends {
+    height: 148px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .fhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fhead .link {
+    font-size: var(--font-size-xs);
+  }
+  .friend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--font-size-sm);
+    min-width: 0;
+  }
+  .fn {
+    font-weight: 600;
+  }
+  .fp {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fp.wrap {
+    white-space: normal;
   }
   .recent {
     display: flex;

@@ -3,7 +3,7 @@ id: app-structure
 title: Struktura aplikacji (moduły, foldery)
 category: architecture
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [architecture-overview, ADR-0004, ADR-0008]
 related: [tech-stack-options, mod-sync, mc-launch-process, data-flows, views, design-system]
 sources: []
@@ -55,7 +55,7 @@ app/
     tauri.conf.json  capabilities/  icons/
     src/
       main.rs  lib.rs        # builder: pluginy (updater, deep-link, single-instance, shell, os)
-      commands/              # #[tauri::command] — cienkie wywołania blop-core: auth.rs, packs.rs (katalog, szczegóły, assety, status, Graj, ustawienia serwera), settings.rs (ustawienia launchera, RAM systemu)
+      commands/              # #[tauri::command] — cienkie wywołania blop-core: auth.rs, packs.rs (katalog, szczegóły, assety, status, Graj, ustawienia serwera), settings.rs (ustawienia launchera, RAM systemu), social.rs (znajomi, obecność, skiny, zgłoszenia — ADR-0009)
       events.rs              # EventSink → app.emit("progress", …)
       state.rs               # AppState { core, current job, cancellation token }
       (lib.rs)               # blop://invite/<kod>: deep-link + single-instance → zdarzenie InviteLink / invite_pending (zimny start)
@@ -69,7 +69,7 @@ app/
       design/                # tokens.css (generowane z wiki/05-design/design-tokens.json), fonts/ (Pixelify, Inter, JetBrains Mono — lokalnie)
       design/components.css  # klasy komponentów: .btn, .play, .chip, .panel, .input, .switch, .seg, .alert, .bar
       components/            # TitleBar, Sidebar, ServerBanner, ServerStatus, PackArt, PackIcon, Avatar, Ground, Changelog, InstallSteps
-      views/                 # Welcome, Register, Login, Start, Server (zakładki Przegląd/Zmiany/Ustawienia), Settings; Account*, Crash*
+      views/                 # Welcome, Register, Login, Start, Server (zakładki Przegląd/Mody/Zmiany/Ustawienia), Settings, Friends, Account (skin)
                              # routing = `app.route` w stanie (bez URL)
     assets/                  # logo (SVG z makiety, wariant A), ikony pikselowe
 ```
@@ -114,7 +114,7 @@ app/
   (wrapper `src/lib/api/client.ts` → `CoreError`). Bindings regeneruje `cargo test -p blop-launcher`, CI sprawdza zgodność z commitem.
 - Klucze katalogu i adres w czasie builda (`src-tauri/build.rs`: `BLOP_CATALOG_URL`, `BLOP_CATALOG_PUBKEYS`; w dev klucz z `server/data/secrets`).
 - Identyfikator aplikacji Tauri: `io.github.kassek-dev.blop-launcher` (folder danych i tak liczy `blop-core::paths`, ADR-0008).
-- UI używa TypeScript 6 (svelte-check nie działa z natywnym TS 7); pack-builder — TS 7.
+- UI używa TypeScript 6 (svelte-check nie działa z natywnym TS 7).
 
 ## Wpływ na launcher
 

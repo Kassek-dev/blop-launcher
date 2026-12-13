@@ -1,0 +1,103 @@
+# Paczki modów (`blopctl pack`)
+
+Paczka to jeden „serwer” widoczny w launcherze: wersja Minecrafta, loader, mody, configi, ustawienia pamięci i
+opcjonalnie adres serwera gry. Źródło paczki to folder `/var/lib/blop/packs-src/<id>/` z plikiem `pack.toml`;
+`blopctl pack release` zamienia go w podpisany manifest, który pobierają launchery.
+
+Wszystkie komendy wykonuj przez `sudo`. Zmiany w `pack.toml` (komendami albo ręcznie) gracze zobaczą dopiero
+po **`release`**.
+
+## Pierwsza paczka
+
+```bash
+sudo blopctl pack init survival --minecraft 1.21.1 --loader neoforge   # fabric | neoforge | forge
+sudo blopctl pack add survival modrinth:sodium        # mod z Modrinth + wymagane zależności
+sudo blopctl pack add survival jei                    # sam slug = Modrinth
+sudo blopctl pack release survival --note "Start serwera!"
+```
+
+`release` rozwiązuje wersje modów (najnowsze zgodne z wersją MC i loaderem), zapisuje je w `pack.lock.json`,
+buduje manifest z listą zmian, podpisuje katalog i od razu sprawdza wynik. Gracze dostaną paczkę przy
+następnym otwarciu launchera.
+
+## Mody
+
+| Polecenie | Co robi |
+|-----------|---------|
+| `pack add <id> modrinth:<slug>[@wersja]` | mod z Modrinth (konkretna wersja po `@`); wymagane zależności dochodzą same |
+| `pack add <id> <slug> --optional [--off] [--description "…"]` | mod, który gracz może wyłączyć (`--off` = domyślnie wyłączony) |
+| `pack add <id> <slug> --path shaderpacks/` | shadery, resourcepacki — inny folder (zwykle wykrywany sam z typu projektu) |
+| `pack add <id> <slug> --server-only` | tylko serwer gry (np. Chunky) — gracze go nie pobierają |
+| `pack add <id> <slug> --client-only` | tylko gracze (mody oznaczone tak na Modrinth — automatycznie) |
+| `pack add <id> direct:files/<plik>.jar --name "…"` | własny plik: najpierw skopiuj go do `packs-src/<id>/files/` |
+| `pack remove <id> <mod>` | usuwa mod (`sodium`, `modrinth:sodium`, `direct:files/x.jar`) |
+| `pack update <id> [mody…]` | odświeża wersje (wszystkie albo wskazane) do najnowszych zgodnych |
+| `--allow-beta` | przy `add`/`update`/`release`: przyjmij wersję beta, gdy nie ma wydania |
+
+Mody z CurseForge nie są jeszcze obsługiwane — użyj ich odpowiednika z Modrinth.
+
+## Wydanie
+
+```bash
+sudo blopctl pack release <id>            # 1.0.0 → 1.0.1
+sudo blopctl pack release <id> --minor    # 1.0.1 → 1.1.0   (--major → 2.0.0)
+sudo blopctl pack release <id> --note "Nowy mod: Create"
+sudo blopctl pack release <id> --no-announce
+```
+
+Lista zmian powstaje sama (dodane / zaktualizowane / usunięte mody, zmiana wersji MC lub loadera, RAM) plus
+notatka z `--note` albo z pliku `NOTES.md` w folderze paczki. Domyślnie pojawia się też ogłoszenie „Nowa wersja”
+przy paczce na 7 dni. Jeśli na tej maszynie działa serwer gry tej paczki, zaktualizuje się od razu
+(z odliczaniem, gdy ktoś gra).
+
+Opublikowanej wersji nie da się zmienić — poprawka to kolejne wydanie.
+
+## Wygląd w launcherze
+
+```bash
+sudo blopctl pack icon <id> ikona.png        # kwadratowy PNG 16–1024 px; bez ikony launcher rysuje własną
+sudo blopctl pack banner <id> baner.webp     # PNG/WebP ok. 2256×640
+sudo blopctl pack icon <id> --remove
+```
+
+Nazwę, opis (PL/EN), zalecany RAM i argumenty JVM ustawiasz w `pack.toml` (sekcje `[pack]`, `[memory]`, `[jvm]`).
+
+## Configi i pliki gry (`overrides/`)
+
+Pliki z `packs-src/<id>/overrides/` trafiają do folderu gry gracza (np. `overrides/config/sodium-options.json`).
+Kiedy launcher je nadpisuje, określają reguły w `pack.toml`:
+
+```toml
+[overrides]
+default_policy = "if-unmodified"   # nadpisz, jeśli gracz nie zmieniał pliku
+rules = [
+  { path = "options.txt", policy = "once" },        # tylko przy pierwszej instalacji
+  { path = "config/blop/**", policy = "always" },  # zawsze
+]
+```
+
+Pliki tylko dla serwera gry: `packs-src/<id>/server-overrides/`.
+
+## Serwer gry w paczce
+
+```bash
+sudo blopctl pack set-server <id> mc.mojadomena.pl:25565
+sudo blopctl pack release <id>
+```
+
+Launcher pokaże status serwera na banerze i połączy z nim po starcie gry. Zwykle nie trzeba tego robić ręcznie —
+ustawia to [`blopctl game add`](Serwer-gry).
+
+## Inne
+
+```bash
+sudo blopctl pack list      # paczki
+sudo blopctl pack verify    # sprawdź opublikowane pliki: podpis, schematy, sumy
+```
+
+**Klucz podpisu katalogu** (`/var/lib/blop/secrets/catalog-signing.key`) tworzy `setup`. Launchery ufają tylko
+temu kluczowi — nie zgub go (jest w kopiach zapasowych). `pack keygen --force` tworzy nowy klucz i **odcina
+wszystkie wydane launchery** od paczek, dopóki nie dostaną nowej wersji z nowym kluczem.
+
+Pełna pomoc: [Komendy blopctl → pack](Komendy-blopctl#blopctl-pack). Format plików:
+[`schemas/examples/pack.toml`](https://github.com/Kassek-dev/blop-launcher/blob/main/schemas/examples/pack.toml).

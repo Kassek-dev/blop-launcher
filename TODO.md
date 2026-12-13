@@ -7,14 +7,28 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-1. [x] Etap 8: architektura — ADR-0006/0007/0008, `schemas/` + `tools/schemas.py`, app-structure, vps-server, pack-builder, data-flows, ci-release, implementation-readiness.
-2. [x] M0 (2026-12-11): szkielet `app/` (Tauri 2 + Svelte 5 + `blop-core`), `server/` (dev-stack `dev.sh`), pack-builder, `ci.yml` — CI zielone (Linux + Windows), S-1 ✅, S-3 🟡.
-3. [x] M1 — S-4 ✅ (Mojang + Adoptium) i S-5 ✅ na Linuksie i Windows; panel dev przetestowany przez właściciela (2026-12-11). Zakres: `blop-core` http/download/meta/java/launch, spike'i S-4 (runtime Mojanga) i S-5 (uruchomienie 1.21.4) — plan w `implementation-readiness.md`.
-3a. [ ] 🧑 Infrastruktura — **niepotrzebna do M0–M5** (dev w `compose.dev.yaml`): klucz API CurseForge od M3 (tylko mody z CF); subdomeny `auth.`/`packs.`, VM Debian 13 + Docker, TCP 80/443 przez WireGuard i maszyna serwera gry przed M6 (beta).
-4. [x] Etap 7: typografia v0.2 + makiety v2 wszystkich widoków (kanwa, strona „v2”; kopia `wiki/05-design/mockups/v2-views/`). Właściciel: bez uwag (2026-12-11).
-5. [ ] Etap 1/2: zweryfikować strony `draft` agentami `wiki-researcher` (równolegle: Drasl usage/API + OIDC Microsoft, Forge 1.12.2 + processory, Java runtime, launch process, Modrinth, CurseForge).
-6. [ ] Spike Drasl/Entra OIDC (po MVP, F-15); spike'i M1–M6 w implementation-readiness (S-2, S-4…S-10; S-3 klientem w M2).
-- [x] ~~Wniosek do Mojang o Minecraft API~~ — niepotrzebny przy ADR-0003 (logowanie MS przez OIDC w Drasl).
+**Stan (2026-12-13):** wydane **0.5.0** (launcher + `blopctl`), wiki na GitHubie opublikowana. Produkcja `bloppo.pl` działa na `blopctl` (przeprowadzka z
+`prod.sh` przez `setup --restore`, VPS aarch64 za systemowym Caddy, tryb proxy `127.0.0.1:8480`) — hub 0.4.0, serwer gry
+`initial-pack` (NeoForge 1.21.1, port 25565, `auto_connect = true`). Stary `~/blop-launcher` na VPS zostaje jako plan awaryjny
+(do usunięcia po tygodniu bez problemów).
+
+1. [ ] 🧑 Kopia poza VPS: `sudo blopctl config set backup.remote …` + `sudo blopctl backup` (konta, paczki i świat na jednej maszynie).
+2. [ ] 🧑 Kopia kluczy `~/.tauri` (podpis aktualizacji launchera + `blopctl-release.key`) poza komputer.
+3. [ ] 🧑 Test na dwóch kontach: „Dołącz”, zaproszenie z zasobnika, powiadomienia przy schowanym oknie (F-35/F-36).
+4. [ ] 🧑 Testy ręczne z 0.3.0: F-40 przeniesienie folderu danych na inny dysk (Windows), okno awarii gry, limit pobierania.
+5. [x] **0.5.0** wydane 2026-12-13 (latest), wiki GitHuba opublikowana (`tools/gh_wiki.py publish`);
+   🧑 na serwerze: `sudo blopctl update`, potem galeria z `server/gallery/README.md`:
+   - [x] F-41 ikony paczek (2026-12-13): generowany pikselowy przedmiot z animacją po najechaniu (`packIcon.ts`, `PackIcon.svelte`) + `blopctl pack icon|banner <paczka> <plik>|--remove`; stara zielona ikona pomijana;
+   - [x] F-22 peleryny (2026-12-13, ADR-0014): hasło przy zmianie (API Drasla v3), własny PNG 64×32 + galeria `blopctl cape`; galeria skinów `blopctl skin`; gotowe 6+6 w `server/gallery/`; 🧑 test ręczny w launcherze, 🧑 wgranie galerii na serwer po wydaniu 0.5.0 (README);
+   - [x] loader **Forge** od 1.12.2 (2026-12-13): wspólny instalator z NeoForge (`loaders::forge`), natywne biblioteki LWJGL < 1.19, pack-builder `--loader forge`; sprawdzone 1.12.2 / 1.16.5 / 1.20.1 do menu na Linuksie, instalacja na Windows (`spike-install`, run 49107863904); 🧑 test paczki Forge w launcherze;
+   - [x] ~~pakiet AUR~~ → odrzucony przez właściciela; zamiast niego **skrypt `install-launcher.sh`** (2026-12-13, ADR-0008): AppImage + skrót w menu + ikony, aktualizuje się sam; test w CI (job `installer`);
+   - [x] `blopctl pack`/`announce` natywnie w Rust (2026-12-13): `server/blopctl/src/pack/`, jako uid 1000, zgodność z TS sprawdzona w obie strony; wersja TS usunięta, dev-stack przez `./dev.sh pack` (decyzja właściciela);
+6. [ ] Potem (rekomendacja): **lokalne paczki gracza** F-30…F-33, F-37 — zacząć od `/discovery-loop features`
+   (tworzenie od zera, import `.mrpack`, łączenie z serwerem Blop, wygląd obok paczek z serwera), potem architektura (ADR-0010) + makieta V-12.
+7. [ ] Przegląd PR-ów Dependabota (ocena, bez scalania).
+8. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
+
+Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
 
 ---
 
@@ -38,11 +52,11 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Etap 2 — Biblioteka wiedzy: skrypty, mody, wersje
 - [~] `03-modding/*` — treść draft
-- [ ] Zweryfikować instalację NeoForge/Forge (processory, tryb headless instalatora)
+- [x] Zweryfikować instalację NeoForge/Forge (processory wykonywane samodzielnie; 2026-12-11 / 2026-12-13)
 - [ ] Zweryfikować Modrinth API (rate limit, `version_files/update`) i CurseForge API (ID loaderów, ToS klucza)
 - [ ] Nowa strona: packwiz jako wzorzec dla źródła paczki (`pack.toml`)
 - [x] Nowa strona: Drasl (`drasl-auth-server.md`) — draft
-- [ ] Forge 1.12.2: format legacy, launchwrapper, Java 8
+- [x] Forge 1.12.2: launchwrapper, Java 8 — aktualne buildy mają nowy format instalatora (2026-12-13)
 - [ ] Nowa strona: biblioteki do wykorzystania (`@xmcl/*`, crate'y Rust) — po wstępnym kierunku technologii
 - [ ] 🧑 Lista planowanych paczek właściciela (wersja MC, loader, przybliżona liczba modów)
 
@@ -91,5 +105,29 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 - [x] M3 Paczki + Fabric: catalog, manifest, sync, mody opcjonalne, pack-builder end-to-end — przetestowane przez właściciela (2026-12-11)
 - [x] M4 NeoForge (processory) — instalator NeoForge (processory) ✅ na Linuksie i Windows, S-6 ✅, potwierdzone w aplikacji (2026-12-11)
 - [~] M5 UI wg makiet: Welcome/Login/Register, sidebar, Start, baner + zakładki (Przegląd/Zmiany/Ustawienia), postęp, ustawienia launchera, status serwera (F-19), deep link (F-18), PL/EN — zrobione i potwierdzone przez właściciela (2026-12-11); domknięte: okno awarii V-09 (analiza logu/crash-reportu, bez wysyłki — F-26 po MVP), limit prędkości pobierania; 🧑 szybki test okna awarii i limitu
-- [~] M6 Wydanie: updater w aplikacji (AppImage/NSIS w tle + instalacja przy restarcie/zamknięciu, .deb/AUR informacja), pasek aktualizacji, `release.yml`, `tools/bump_version.py` — zrobione; S-7 ✅ Linux lokalnie (2026-12-11). 🧑 do bety: klucz podpisu aktualizacji + sekrety/zmienne GitHub, domena + VM (S-2) i produkcyjny klucz katalogu, pierwsze wydanie 0.x; AUR później
-- [ ] Wdrożenie stacku na prawdziwy VPS
+- [~] M6 Wydanie: updater w aplikacji (AppImage/NSIS w tle + instalacja przy restarcie/zamknięciu, .deb/AUR informacja), pasek aktualizacji, `release.yml`, `tools/bump_version.py` — zrobione; S-7 ✅ Linux lokalnie (2026-12-11). klucz podpisu aktualizacji + sekrety GitHub ustawione (2026-12-11); beta = zwykłe wydania 0.x (decyzja właściciela). serwer produkcyjny działa (`bloppo.pl`, tymczasowo na VPS za systemowym Caddy, 2026-12-12), klucz katalogu i zmienne `BLOP_CATALOG_URL`/`BLOP_CATALOG_PUBKEYS` ustawione i sprawdzone; wydania 0.1.0, 0.1.1 i 0.1.2 opublikowane (2026-12-12); samoczynna aktualizacja 0.1.0 → 0.1.1 sprawdzona na Windows i AppImage (2026-12-12); 🧑 kopie z crona + kopia poza VPS, serwer gry; później przeniesienie na docelowy serwer; 🧑 kopia zapasowa `~/.tauri/blop-updater.*`; AUR później; PR-y Dependabota (główne wersje akcji) — przejrzeć przy pierwszym wydaniu
+- [~] Po MVP — zrobione: F-25 zakładka Mody, F-23 zasobnik, F-26 wysyłka logów, F-22 skiny, F-21 znajomi + „Teraz online” (blop-hub, ADR-0009) (2026-12-11); dalej do ustalenia: F-12 wiele kont, F-15 Microsoft (OIDC), peleryny, powiadomienia o zaproszeniach
+  - [x] ADR-0009 potwierdzony przez właściciela, widoczność domyślnie „wszyscy” (2026-12-11)
+  - [x] 🧑 Na produkcji: rekord DNS `hub.` i `PB_HUB_URL`
+- [x] 0.1.2 (2026-12-12): F-34 ogłoszenia, pobieranie aktualizacji w tle, `blop://` w AppImage.
+- [ ] Po MVP — plan (pętla 2026-12-12): **0.2.0: `blopctl`** (niżej); potem serwer gry + `pack-builder export-server`; F-35 „Dołącz do znajomego”, F-36 powiadomienia ✅ (0.4.1); lokalne paczki F-30/F-33/F-31/F-32/F-37
+      (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); CurseForge, Forge, F-12, peleryny — gdy potrzebne
+- [x] **F-40 folder danych** (2026-12-12): `blop-core::paths::{inspect_target, relocate}` (ten sam dysk: rename z wycofaniem; inny dysk: kopia → przełączenie → usunięcie), Ustawienia → Gra „Zmień…”/„Przywróć domyślny”; 🧑 do sprawdzenia ręcznie na Windows (przeniesienie na inny dysk).
+- [x] **0.4.0 F-35 „Dołącz do znajomego”** (wydane 2026-12-13) ([ADR-0013](wiki/01-project/decisions/ADR-0013.md), pętla 2026-12-12): hub ✅ (2026-12-12: `join` przy znajomym, `/v1/play-invites`, raport co 30 s w `blopctl`); launcher ✅ (2026-12-12) — „Dołącz” (Start, Znajomi), okno z rozmiarem, start z połączeniem, pasek zaproszenia + powiadomienie systemowe, „Zaproś do gry” w menu zasobnika; 🧑 test ręczny na dwóch kontach. Bez zasobnika: przycisk „Zaproś” w widoku Znajomi (0.4.1, decyzja 2026-12-13).
+- [x] **0.3.0 serwer gry** (wydane 2026-12-12) (ADR-0012, R-23, F-38): (1) ✅ strona architektury `game-server.md` (2026-12-12) (kontener itzg + authlib-injector,
+      porty, `export-server` i mody tylko-serwerowe, wykrywanie nowej wersji z katalogu, odliczanie, RCON, kopie świata);
+      (2) ✅ manifest `side`/`serverFiles`/`serverOverrides` + pack-builder (`--server-only`/`--client-only`, strona z Modrinth w lockfile) + `blop-core` (2026-12-12); (3) ✅ (2026-12-12) `blopctl game add|list|start|stop|status|
+      console|say|op|deop|allow|deny|config|pregen|backup|restore|update` + rola „serwer gry” w `setup`; (4) aktualizacja z odliczaniem
+      + ogłoszenie, nieudany start → serwer wyłączony (bez cofania), raport stanu do huba (ADR-0012 pkt 14–15) ✅ (2026-12-12: hub `PUT|GET /v1/game-servers`, token `game token`, `status` na ServerA, komunikat w banerze serwera); (5) ✅ CI: serwer gry z paczką testową, wejście gracza (`server/seed/join.ts`, 2026-12-12). 🧑 wybór maszyny przy wdrożeniu.
+      ~~0.3.x: F-39 mapa~~ — odrzucona przez właściciela (2026-12-12); BlueMap ewentualnie ręcznie jako mod `--server-only`.
+- [x] **0.2.0 `blopctl`** (wydane 2026-12-12) (ADR-0011, R-22) — instalator jedną komendą + program zarządzania serwerem ([blopctl](wiki/08-architecture/blopctl.md)):
+      (1) ✅ architektura, jedna wersja projektu, spike API Drasla (2026-12-12);
+      (2) ✅ `release.yml`: binarki musl x86_64/aarch64, obrazy GHCR, `SHA256SUMS` + podpis, `install.sh`; CI job `blopctl` (install → setup → komendy → backup → restore);
+      (3)–(4) ✅ `setup`, `status`, `doctor`, `start/stop/restart/logs`, `update`/`--rollback`, `invite`, `user`, `admin login`, `backup`/`restore` (+ kopie z `prod.sh`), `config`, `uninstall`, timer kopii;
+      `pack`/`announce` przez obraz pack-buildera — sprawdzone lokalnie w piaskownicy (2026-12-12);
+      ✅ klucz wydań ustawiony (sekret `BLOPCTL_SIGNING_KEY`, zmienna `BLOPCTL_RELEASE_PUBKEY`; kopia u właściciela `~/.tauri/blopctl-release.key`, 2026-12-12) — 🧑 kopia zapasowa poza komputer;
+      obrazy GHCR publiczne od razu (dziedziczą widoczność repo); 🧑 próba `install.sh` na czystej VM (np. docelowy serwer).
+      0.3.0: (5) `pack`/`announce` natywnie w Rust (pack-builder TS → Rust); (6) `game` (serwer gry, authlib-injector, mody z paczki);
+      (7) ✅ przeprowadzka `bloppo.pl` (`prod.sh backup` → `blopctl setup --restore`, 2026-12-13); później panel www.
+- [x] Instrukcja wdrożenia, `prod.sh` (backup/restore/update), próba produkcji `rehearsal.sh` w CI, rozdzielenie dev/wydania launchera (2026-12-12) — [deployment](wiki/08-architecture/deployment.md)
+- [x] Wdrożenie stacku na prawdziwy VPS — `bloppo.pl` na `blopctl` (2026-12-13); 🧑 miejsce na kopie poza VM (`backup.remote`)

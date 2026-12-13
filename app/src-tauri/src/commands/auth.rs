@@ -92,6 +92,7 @@ pub async fn session_get(state: State<'_, AppState>) -> Result<Option<SessionInf
 #[tauri::command]
 pub async fn auth_login(
     state: State<'_, AppState>,
+    social: State<'_, super::social::SocialState>,
     username: String,
     password: String,
 ) -> Result<SessionInfo, AppError> {
@@ -101,6 +102,7 @@ pub async fn auth_login(
         .login(username.trim(), &password)
         .await?;
     store::save(&paths, &s).await?;
+    social.kick.notify_one();
     Ok(info(&s, false))
 }
 
@@ -124,6 +126,7 @@ pub async fn auth_register(
 #[tauri::command]
 pub async fn auth_logout(state: State<'_, AppState>) -> Result<(), AppError> {
     let (paths, http) = deps(&state)?;
+    super::social::go_offline(&state).await;
     if let Some(s) = store::load(&paths).await? {
         let _ = AuthClient::new(&http, &s.auth_server).invalidate(&s).await;
     }

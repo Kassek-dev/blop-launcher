@@ -198,8 +198,10 @@ pub fn verify_manifest(entry: &CatalogEntry, manifest_bytes: &[u8]) -> Result<Ma
     for path in manifest
         .files
         .iter()
+        .chain(&manifest.server_files)
         .map(|f| &f.path)
         .chain(manifest.overrides.iter().map(|o| &o.path))
+        .chain(manifest.server_overrides.iter().map(|o| &o.path))
     {
         check_rel_path(path)?;
     }
@@ -225,7 +227,7 @@ pub fn check_rel_path(path: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::check_rel_path;
+    use super::{FileEntry, Manifest, check_rel_path};
 
     #[test]
     fn rel_paths() {
@@ -250,5 +252,41 @@ mod tests {
         ] {
             assert!(check_rel_path(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn sides_split_player_and_game_server_files() {
+        let file = |path: &str, side: &str| {
+            let side = if side.is_empty() {
+                String::new()
+            } else {
+                format!(r#","side":"{side}""#)
+            };
+            format!(
+                r#"{{"path":"{path}","source":{{"type":"direct"}},"url":"https://x/{path}","hashes":{{"sha1":"{}"}},"size":1{side}}}"#,
+                "a".repeat(40)
+            )
+        };
+        let json = format!(
+            r#"{{"schemaVersion":1,"id":"p","name":"P","version":"1.0.0","released":"2026-12-12T00:00:00Z",
+            "minecraft":"1.21.4","loader":{{"type":"fabric","version":"0.16.14"}},"memory":{{"minMb":2048,"recommendedMb":4096}},
+            "files":[{},{},{}],"serverFiles":[{}]}}"#,
+            file("mods/both.jar", ""),
+            file("mods/client.jar", "client"),
+            file("mods/future.jar", "something-new"),
+            file("mods/chunky.jar", ""),
+        );
+        let m: Manifest = serde_json::from_str(&json).unwrap();
+        fn paths<'a>(it: impl Iterator<Item = &'a FileEntry>) -> Vec<&'a str> {
+            it.map(|f| f.path.as_str()).collect()
+        }
+        assert_eq!(
+            paths(m.player_files()),
+            ["mods/both.jar", "mods/client.jar", "mods/future.jar"]
+        );
+        assert_eq!(
+            paths(m.game_server_files()),
+            ["mods/both.jar", "mods/future.jar", "mods/chunky.jar"]
+        );
     }
 }

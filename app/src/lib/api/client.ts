@@ -43,9 +43,11 @@ export async function appInfo(): Promise<AppInfo | null> {
 }
 
 export const windowControls = {
+  hide: () => inTauri && getCurrentWindow().hide(),
   restore: async () => {
     if (!inTauri) return;
     const w = getCurrentWindow();
+    await w.show();
     await w.unminimize();
     await w.setFocus();
   },
@@ -55,6 +57,7 @@ export const windowControls = {
 };
 
 export type {
+  ModView,
   UpdateInfo_Serialize as UpdateInfo,
   CrashInfo,
   GameExited_Serialize as GameExited,
@@ -64,18 +67,29 @@ export type {
   PackSettings_Serialize as PackSettings,
   ServerStatusView,
   SystemInfo,
+  DataDirInfo,
   JobProgress,
   CatalogView_Serialize as CatalogView,
+  AnnouncementView_Serialize as AnnouncementView,
   ChangelogView_Serialize as ChangelogView,
   OptionalFile_Serialize as OptionalFile,
   PackSummary_Serialize as PackSummary,
   PlayStarted_Serialize as PlayStarted,
   Text,
+  Social_Serialize as Social,
+  FriendView,
+  InviteView,
+  OnlineView,
+  RequestView,
+  SkinView_Serialize as SkinView,
+  GalleryItemView,
 } from "./bindings";
 
 export const packs = {
   catalog: () => call(commands.catalogGet()),
-  play: (packId: string, repair = false) => call(commands.packPlay(packId, repair)),
+  play: (packId: string, repair = false, join = false) => call(commands.packPlay(packId, repair, true, join)),
+  /** Hash every file and fix what differs, without starting the game (F-09 "Napraw"). */
+  repair: (packId: string) => call(commands.packPlay(packId, true, false, false)),
   optional: (packId: string) => call(commands.packOptionalGet(packId)),
   setOptional: (packId: string, path: string, enabled: boolean) => call(commands.packOptionalSet(packId, path, enabled)),
   details: (packId: string) => call(commands.packDetails(packId)),
@@ -91,7 +105,15 @@ export const launcher = {
   saveSettings: (s: LauncherSettings_Deserialize) => call(commands.settingsSet(s)),
   system: () => call(commands.systemInfo()),
   invitePending: () => (inTauri ? call(commands.invitePending()) : Promise.resolve(null)),
+  dataDir: () => call(commands.dataDirGet()),
+  pickFolder: () => call(commands.dataDirPick()),
+  checkFolder: (path: string) => call(commands.dataDirCheck(path)),
+  moveData: (path: string) => call(commands.dataDirMove(path)),
 };
+
+export function onDataMoveProgress(handler: (p: { doneMb: number; totalMb: number }) => void): Promise<() => void> {
+  return inTauri ? events.dataMoveProgress.listen((e) => handler(e.payload)) : Promise.resolve(() => {});
+}
 
 export const updates = {
   info: () => (inTauri ? call(commands.updateInfo()) : Promise.resolve(null)),
@@ -112,6 +134,10 @@ export function onInviteLink(handler: (code: string) => void): Promise<() => voi
   return inTauri ? events.inviteLink.listen((e) => handler(e.payload.code)) : Promise.resolve(() => {});
 }
 
+export function onFriendsChanged(handler: () => void): Promise<() => void> {
+  return inTauri ? events.friendsChanged.listen(() => handler()) : Promise.resolve(() => {});
+}
+
 export function onGameExited(handler: (e: GameExited_Serialize) => void): Promise<() => void> {
   return inTauri ? events.gameExited.listen((e) => handler(e.payload as GameExited_Serialize)) : Promise.resolve(() => {});
 }
@@ -130,3 +156,27 @@ export function jobCancel(): Promise<void> {
 export function onJobProgress(handler: (p: JobProgress) => void): Promise<() => void> {
   return inTauri ? events.jobProgress.listen((e) => handler(e.payload)) : Promise.resolve(() => {});
 }
+
+/** Friends, presence, crash reports (blop-hub, ADR-0009) and skins (F-22). */
+export const social = {
+  get: () => (inTauri ? call(commands.socialGet()) : Promise.resolve(null)),
+  request: (name: string) => call(commands.friendRequest(name)),
+  accept: (playerId: string) => call(commands.friendAccept(playerId)),
+  decline: (playerId: string) => call(commands.friendDecline(playerId)),
+  remove: (playerId: string) => call(commands.friendRemove(playerId)),
+  invite: (playerId: string) => call(commands.playInviteSend(playerId)),
+  dropInvite: (fromId: string) => call(commands.playInviteDrop(fromId)),
+  setVisibility: (everyone: boolean) => call(commands.socialVisibilitySet(everyone)),
+  sendReport: (packId: string, exitCode: number | null, hint: string | null, crashReport: string | null) =>
+    call(commands.crashReportSend(packId, exitCode, hint, crashReport)),
+};
+
+export const skins = {
+  mine: () => call(commands.skinGet()),
+  set: (pngBase64: string, slim: boolean) => call(commands.skinSet(pngBase64, slim)),
+  reset: () => call(commands.skinReset()),
+  /** Cape: PNG 64×32 (base64) or null to remove; the password is used once (ADR-0014). */
+  setCape: (pngBase64: string | null, password: string) => call(commands.capeSet(pngBase64, password)),
+  gallery: (kind: "capes" | "skins") => (inTauri ? call(commands.galleryGet(kind)) : Promise.resolve([])),
+  of: (playerId: string) => (inTauri ? call(commands.playerSkin(playerId)) : Promise.resolve(null)),
+};

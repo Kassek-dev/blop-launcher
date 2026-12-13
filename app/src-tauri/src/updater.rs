@@ -1,5 +1,5 @@
 //! Launcher self-update (ADR-0008, self-update.md): check at start and every 6 h, download in the background, install on
-//! "Uruchom ponownie" or when the launcher closes. Only AppImage and NSIS update themselves; .deb / AUR / dev builds
+//! "Uruchom ponownie" or when the launcher closes. Only AppImage and NSIS update themselves; .deb / dev builds
 //! just learn about a new version. Artifacts are verified with the minisign key in `plugins.updater.pubkey`.
 
 use std::{sync::Mutex, time::Duration};
@@ -20,7 +20,7 @@ pub enum InstallKind {
     Dev,
     AppImage,
     Nsis,
-    /// .deb / AUR: the package manager updates it.
+    /// .deb: the package manager updates it.
     System,
 }
 
@@ -55,6 +55,8 @@ pub struct UpdateInfo {
     pub notes: Option<String>,
     /// Downloaded and verified: installs on restart.
     pub ready: bool,
+    /// A self-updating install is downloading `available` in the background.
+    pub downloading: bool,
     pub releases_url: String,
 }
 
@@ -76,12 +78,18 @@ pub struct UpdateState {
 
 fn info(app: &AppHandle, s: &UpdateState) -> UpdateInfo {
     let found = s.found.lock().unwrap().clone();
+    let kind = install_kind(app);
+    let ready = s.ready.lock().unwrap().is_some();
     UpdateInfo {
-        kind: install_kind(app),
+        kind,
+        downloading: found.is_some()
+            && !ready
+            && *s.busy.lock().unwrap()
+            && matches!(kind, InstallKind::AppImage | InstallKind::Nsis),
         current: app.package_info().version.to_string(),
         available: found.as_ref().map(|(v, _)| v.clone()),
         notes: found.and_then(|(_, n)| n),
-        ready: s.ready.lock().unwrap().is_some(),
+        ready,
         releases_url: RELEASES_URL.into(),
     }
 }
@@ -101,6 +109,10 @@ pub async fn check(app: &AppHandle) -> Result<(), String> {
         *busy = true;
     }
     let result = async {
+        eprintln!(
+            "update: checking ({kind:?}, current {})",
+            app.package_info().version
+        );
         let Some(update) = app
             .updater()
             .map_err(|e| e.to_string())?
@@ -108,6 +120,7 @@ pub async fn check(app: &AppHandle) -> Result<(), String> {
             .await
             .map_err(|e| e.to_string())?
         else {
+            eprintln!("update: up to date");
             return Ok(());
         };
         eprintln!("update: {} available ({:?})", update.version, kind);
@@ -136,6 +149,13 @@ pub async fn check(app: &AppHandle) -> Result<(), String> {
     }
     .await;
     *state.busy.lock().unwrap() = false;
+    if result.is_err() && state.found.lock().unwrap().is_some() {
+        // Download failed: the UI stops showing progress and offers the manual download instead.
+        let _ = UpdateChanged {
+            info: info(app, &state),
+        }
+        .emit(app);
+    }
     result
 }
 

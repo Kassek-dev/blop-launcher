@@ -20,8 +20,9 @@ jobs:
       docs: ${{ steps.f.outputs.docs }}
       core: ${{ steps.f.outputs.core }}
       app: ${{ steps.f.outputs.app }}
-      pack-builder: ${{ steps.f.outputs.pack-builder }}
       server: ${{ steps.f.outputs.server }}
+      installer: ${{ steps.f.outputs.installer }}
+      blopctl: ${{ steps.f.outputs.blopctl }}
     steps:
       - uses: actions/checkout@v5
       - uses: dorny/paths-filter@v3
@@ -31,8 +32,20 @@ jobs:
             docs: ['wiki/**', 'schemas/**', 'tools/*.py', 'CLAUDE.md']
             core: ['app/crates/**', 'app/Cargo.*', 'schemas/**']
             app: ['app/**', 'wiki/05-design/design-tokens.json']
-            pack-builder: ['tools/pack-builder/**', 'schemas/**']
-            server: ['server/**', 'tools/pack-builder/**', 'schemas/**']
+            server: ['server/**', 'schemas/**']
+            installer: ['app/packaging/**']
+            blopctl: ['server/**', 'app/crates/blop-core/**', 'tools/release_sign.mjs', 'tools/gh_wiki.py', 'docs/github-wiki/**', 'schemas/**', '.github/workflows/ci.yml']
+
+  installer:
+    # Linux install script for players (ADR-0008): shellcheck + install/update/uninstall with a fake AppImage.
+    needs: changes
+    if: needs.changes.outputs.installer == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get install -y -qq desktop-file-utils >/dev/null
+      - run: shellcheck -S warning app/packaging/*.sh
+      - run: app/packaging/test-install-launcher.sh
 
   docs:
     needs: changes
@@ -96,20 +109,6 @@ jobs:
       - run: git diff --exit-code -- src/lib/api/bindings.ts
       - run: npx tauri build --debug --no-bundle
 
-  pack-builder:
-    needs: changes
-    if: needs.changes.outputs.pack-builder == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run: { working-directory: tools/pack-builder }
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: "24", cache: npm, cache-dependency-path: tools/pack-builder/package-lock.json }
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
@@ -120,15 +119,215 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: "24" }
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: server/hub
       - run: DOMAIN=example.com docker compose config --quiet
-      - run: ./dev.sh --profile game --profile tools config --quiet
+      - run: ./dev.sh --profile game config --quiet
       - run: docker run --rm -e DOMAIN=example.com -v "$PWD/caddy:/etc/caddy:ro" caddy:2.11 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - run: docker run --rm -e DOMAIN=example.com -e SITE_SCHEME=http:// -e TRUSTED_PROXIES=private_ranges -v "$PWD/caddy:/etc/caddy:ro" caddy:2.11 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       # Smoke test of the dev stack: Drasl registration with invite + Yggdrasil through Caddy TLS (spike S-1).
       - run: ./dev.sh up
       - run: |
           for i in $(seq 30); do ./dev.sh logs drasl | grep -q "invite" && break; sleep 2; done
           ./dev.sh seed
+      # Packs on the dev stack go through blopctl (scripts/pack.sh): publish one so smoke checks packs.localhost too.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: server/blopctl }
+      - run: |
+          ./dev.sh pack keygen
+          ./dev.sh pack init demo
+          ./dev.sh pack release demo --no-announce
+          ./dev.sh announce add "dev" --days 1
+          ./dev.sh pack verify
       - run: ./dev.sh smoke
-      - run: ./dev.sh --profile tools build pack-builder
+      - run: ./dev.sh down
+      # Production rehearsal (deployment.md): production compose + prod.sh on DOMAIN=prod.localhost, backup → wipe → restore.
+      - run: bash -n prod.sh && bash -n rehearsal.sh
+      - run: ./rehearsal.sh init && ./rehearsal.sh up
+      - run: ./rehearsal.sh keygen
+      - run: |
+          for i in $(seq 30); do ./rehearsal.sh admin | grep -q "invite=" && break; sleep 2; done
+          ./rehearsal.sh admin
+      - run: |
+          ./rehearsal.sh backup
+          ./rehearsal.sh down
+          docker run --rm -v "$PWD:/s" alpine:3.22 rm -rf /s/data-rehearsal
+          ./rehearsal.sh restore "$(ls -1t backups-rehearsal/*.tar.gz | head -1)"
+          test -s data-rehearsal/secrets/catalog-signing.key
+      - run: |
+          sleep 5 && ./rehearsal.sh ca
+          ./rehearsal.sh status | tee status.txt
+          grep -q "auth.prod.localhost/ → 200" status.txt && grep -q "hub.prod.localhost/healthz → 200" status.txt
+      # Behind another TLS proxy (BEHIND_PROXY, compose.proxy.yaml): plain HTTP on a local port, routed by Host.
+      - run: |
+          ./rehearsal.sh down
+          printf 'DOMAIN=prod.localhost\nDRASL_ADMIN=blopadmin\nBEHIND_PROXY=127.0.0.1:8480\n' > .env.proxytest
+          export BLOP_ENV=.env.proxytest BLOP_PROJECT=blop-proxytest DATA_DIR=./data-proxytest BLOP_NO_PULL=1
+          ./prod.sh init && ./prod.sh up
+          for i in $(seq 30); do curl -sf -H 'Host: hub.prod.localhost' http://127.0.0.1:8480/healthz && break; sleep 2; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: auth.prod.localhost' http://127.0.0.1:8480/)" = 200
+          ./prod.sh ps --format '{{.Ports}}' | grep -q '127.0.0.1:8480->80/tcp'
+          ! ./prod.sh ps --format '{{.Ports}}' | grep -q '0.0.0.0:443'
       - if: always()
-        run: ./dev.sh down
+        run: |
+          ./dev.sh down; ./rehearsal.sh clean
+          BLOP_ENV=.env.proxytest BLOP_PROJECT=blop-proxytest DATA_DIR=./data-proxytest ./prod.sh down -v || true
+
+  # blopctl (ADR-0011): lint + unit tests, then the real thing on the runner — install.sh → setup as root with systemd and
+  # Docker → invites, accounts, backup, restore — using a throwaway release key and locally built images.
+  blopctl:
+    needs: changes
+    if: needs.changes.outputs.blopctl == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "clippy, rustfmt" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: server/blopctl }
+      - uses: actions/setup-node@v5
+        with: { node-version: "24" }
+      - working-directory: server/blopctl
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      # The GitHub wiki command reference is generated from `blopctl --help` (docs/github-wiki/).
+      - run: python3 tools/gh_wiki.py gen --check
+      - name: Release files signed with a throwaway key
+        run: |
+          keys=$(node tools/release_sign.mjs keygen)
+          echo "BLOPCTL_SIGNING_KEY=$(echo "$keys" | awk '/SECRET/{print $2}')" >> "$GITHUB_ENV"
+          pub=$(echo "$keys" | awk '/PUBLIC/{print $2}')
+          (cd server/blopctl && BLOPCTL_RELEASE_PUBKEY=$pub cargo build --locked)
+          mkdir -p rel && cp server/blopctl/target/debug/blopctl rel/blopctl-x86_64-linux
+          cd rel && sha256sum blopctl-x86_64-linux > SHA256SUMS && BLOPCTL_SIGNING_KEY=$(echo "$keys" | awk '/SECRET/{print $2}') node ../tools/release_sign.mjs sign SHA256SUMS
+      - run: docker build -q -f server/hub/Dockerfile -t blop-hub:ci .
+      - name: install.sh + setup (services + game, direct mode, *.localhost, systemd)
+        run: |
+          printf 'ci-admin-pass-1\n' > /tmp/pw
+          sudo BLOP_BASE_URL="file://$PWD/rel" sh server/install.sh --yes --role both --domain ci.localhost --admin blopadmin \
+            --password-file /tmp/pw --mode direct --hub-image blop-hub:ci --no-pull
+          systemctl is-enabled blop.service blop-backup.timer
+          test -f /etc/blop/admin.token && test "$(sudo stat -c %a /etc/blop/admin.token)" = 600
+          sudo test -s /var/lib/blop/secrets/catalog-signing.key
+      - name: Commands
+        run: |
+          set -x
+          sudo blopctl status
+          sudo blopctl invite create | tee inv.txt
+          grep -q '^blop://invite/' inv.txt
+          code=$(sed -n 's|^blop://invite/||p' inv.txt | head -1)
+          curl -sf -X POST http://127.0.0.1:25585/drasl/api/v3/users -H 'Content-Type: application/json' \
+            -d "{\"username\":\"CiPlayer\",\"password\":\"ci-player-pass\",\"inviteCode\":\"$code\"}" > /dev/null
+          sudo blopctl user ban CiPlayer
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:25585/drasl/api/v3/login -H 'Content-Type: application/json' -d '{"username":"CiPlayer","password":"ci-player-pass"}')" = 403
+          sudo blopctl user unban CiPlayer
+          sudo blopctl user list | grep -q CiPlayer
+          ! sudo blopctl user ban blopadmin
+          sudo blopctl pack init demo
+          # F-41: no default icon; own icon checked (square PNG) and put into [pack]
+          ! sudo grep -q '^icon' /var/lib/blop/packs-src/demo/pack.toml
+          python3 -c "import zlib,struct;c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d));open('/tmp/icon.png','wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',32,32,8,2,0,0,0))+c(b'IDAT',zlib.compress((b'\0'+b'\x30\x60\x90'*32)*32))+c(b'IEND',b''))"
+          ! sudo blopctl pack icon demo /etc/hostname
+          sudo blopctl pack icon demo /tmp/icon.png
+          sudo grep -q '^icon = "icon.png"' /var/lib/blop/packs-src/demo/pack.toml
+          # F-22: cape gallery served next to the catalog
+          python3 -c "import zlib,struct;c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d));open('/tmp/cape.png','wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',64,32,8,2,0,0,0))+c(b'IDAT',zlib.compress((b'\0'+b'\x30\x60\x90'*64)*32))+c(b'IEND',b''))"
+          ! sudo blopctl cape add blop /tmp/icon.png
+          sudo blopctl cape add blop /tmp/cape.png --name "Blop"
+          sudo blopctl cape list | grep -q Blop
+          curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/capes/index.json | grep -q '"id": "blop"'
+          test "$(curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/capes/blop.png | sha256sum | cut -c1-64)" = "$(sha256sum < /tmp/cape.png | cut -c1-64)"
+          sudo blopctl cape add old /tmp/cape.png && sudo blopctl cape remove old
+          ! sudo blopctl cape list | grep -q '^old'
+          # Skin gallery: the ready-made skins from the repo (64×64), --slim kept in the index
+          ! sudo blopctl skin add bad /tmp/cape.png
+          sudo blopctl skin add wizard server/gallery/skins/wizard.png --name "Czarodziejka" --slim
+          sudo blopctl skin add robot server/gallery/skins/robot.png --name "Robot"
+          sudo blopctl skin list | grep -q 'Czarodziejka (slim)'
+          curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/skins/index.json | grep -q '"slim": true'
+          ! sudo blopctl cape add x /tmp/cape.png --slim
+          sudo blopctl config set backup.keep 5
+          test "$(sudo blopctl config get backup.keep)" = 5
+          curl -sk --resolve auth.ci.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://auth.ci.localhost/ | grep -q 200
+          sudo blopctl doctor || true
+      - name: Game server (ADR-0012)
+        run: |
+          set -x
+          sudo blopctl status | grep -q 'klucz katalogu'
+          sudo blopctl pack release demo --no-announce
+          sudo grep -q '"icon"' /var/lib/blop/public/catalog.json
+          # Native pack tools (0.5.0) run as the app user: published files belong to uid 1000, the key stays 0600.
+          test "$(sudo stat -c %u /var/lib/blop/public/catalog.json)" = 1000
+          test "$(sudo stat -c %a /var/lib/blop/secrets/catalog-signing.key)" = 600
+          sudo blopctl pack verify
+          sudo blopctl announce add "Witajcie w CI" --days 1 --important
+          sudo blopctl announce list | grep -q 'Witajcie w CI'
+          curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/catalog.json | grep -q 'Witajcie w CI'
+          id=$(sudo blopctl announce list | awk '/Witajcie/{print $1}')
+          sudo blopctl announce remove "$id"
+          ! sudo blopctl announce list | grep -q 'Witajcie w CI'
+          ! sudo blopctl pack add demo cf:123
+          sudo blopctl game add demo --accept-eula --memory 1G --yes
+          sudo blopctl game list | grep -q 'demo.*działa'
+          # Healthy = authlib-injector reached auth.ci.localhost through Caddy (it stops the server otherwise).
+          ! sudo grep -q ERROR /var/lib/blop/game/demo/data/authlib-injector.log
+          sudo blopctl game op demo CiPlayer
+          sudo grep -q CiPlayer /var/lib/blop/game/demo/data/ops.json
+          sudo grep -q blopadmin /var/lib/blop/game/demo/data/ops.json
+          ! sudo blopctl game op demo NoSuchPlayer
+          sudo blopctl game say demo hello from CI
+          sudo blopctl game config demo difficulty hard --now
+          sudo grep -q '^difficulty=hard' /var/lib/blop/game/demo/data/server.properties
+          sudo blopctl game backup demo
+          sudo ls /var/backups/blop/game/demo/ | grep -q '^world-'
+          systemctl is-enabled blop-game-watch.timer
+          # New pack version with a server-only mod: the watch service installs it by itself.
+          sudo blopctl pack add demo modrinth:chunky --server-only
+          sudo blopctl pack release demo --no-announce
+          for i in $(seq 90); do sudo grep -q '"version": "1.0.1"' /var/lib/blop/game/demo/state.json && break; sleep 5; done
+          sudo blopctl game status demo
+          sudo grep -q '"version": "1.0.1"' /var/lib/blop/game/demo/state.json
+          sudo ls /var/lib/blop/game/demo/data/mods | grep -qi chunky
+          ! sudo grep -q '"failed"' /var/lib/blop/game/demo/state.json
+          sudo blopctl game pregen demo 32
+          # Step 5: a real player joins in online mode (Blop account → Drasl session → authlib-injector), and a
+          # player without a session is refused. Protocol 769 = 1.21.4 (the demo pack).
+          port=$(grep -o '"[0-9]*:25565"' /var/lib/blop/compose.yaml | head -1 | tr -d '"' | cut -d: -f1)
+          node server/seed/join.ts --auth http://127.0.0.1:25585 --user CiPlayer --password ci-player-pass --port "$port"
+          sudo grep -q 'CiPlayer joined the game' /var/lib/blop/game/demo/data/logs/latest.log
+          ! node server/seed/join.ts --auth http://127.0.0.1:25585 --user CiPlayer --password ci-player-pass --port "$port" --skip-session > refused.txt 2>&1
+          cat refused.txt; grep -q unverified_username refused.txt
+          # Step 4 (ADR-0012 point 15): state reported to the hub, game token for other machines.
+          sudo blopctl game token | grep -qE '^[0-9a-f]{64}$'
+          hub() { sudo docker compose -p blop -f /var/lib/blop/compose.yaml exec -T hub node src/cli.ts "$@"; }
+          hub game-servers | tee /dev/stderr | grep -q '"packId":"demo","version":"1.0.1","state":"running"'
+          sudo blopctl status | grep -q demo
+          # ADR-0013: while a player stays on the server, the 30 s report puts them in the hub's list ("Join" in the launcher).
+          systemctl is-enabled blop-game-report.timer
+          node server/seed/join.ts --auth http://127.0.0.1:25585 --user CiPlayer --password ci-player-pass --port "$port" --stay 75 &
+          for i in $(seq 35); do hub game-servers | grep -q '"players":\["CiPlayer"\]' && break; sleep 2; done
+          hub game-servers | tee /dev/stderr | grep -q '"players":\["CiPlayer"\]'
+          wait
+          sudo blopctl doctor || true
+      - name: Backup → uninstall --purge → setup --restore
+        run: |
+          set -x
+          sudo blopctl backup
+          f=$(sudo ls -1t /var/backups/blop/ | head -1)
+          sudo cp "/var/backups/blop/$f" /tmp/moved.tar.gz
+          sudo blopctl uninstall --purge --yes
+          ! test -e /etc/blop/blop.toml
+          sudo blopctl setup --yes --restore /tmp/moved.tar.gz --password-file /tmp/pw --no-pull \
+            --hub-image blop-hub:ci --pack-builder-image ignored:0
+          sudo blopctl user list | grep -q CiPlayer
+          sudo test -d /var/lib/blop/packs-src/demo
+          test "$(sudo blopctl config get backup.keep)" = 5
+      - if: failure()
+        run: |
+          sudo blopctl logs -n 80 || true
+          sudo blopctl game logs demo -n 120 || true
+          sudo journalctl -u blop-game-watch.service --no-pager -n 80 || true
+          sudo cat /var/lib/blop/game/demo/state.json || true

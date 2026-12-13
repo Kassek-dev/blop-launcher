@@ -7,7 +7,7 @@ services:
       default:
         # Containers (the test game server) reach https://auth.localhost and https://packs.localhost through Caddy,
         # exactly like clients do — Drasl's API-location header redirects authlib-injector to its BaseURL.
-        aliases: [auth.localhost, packs.localhost]
+        aliases: [auth.localhost, packs.localhost, hub.localhost]
 
   drasl:
     ports:
@@ -45,9 +45,10 @@ services:
     extends:
       file: game/compose.yaml
       service: minecraft
-    # Inside the Docker network the game server talks to Drasl directly (AUTH_URL in .env.dev: no TLS, no *.localhost).
+    # authlib-injector must use https://auth.localhost: Drasl redirects it to its public BaseURL anyway (spike 2026-12-12);
+    # Caddy answers that name inside the Docker network (alias above), Java trusts its local CA via the truststore.
     volumes:
-      - ./data/game:/data
+      - ${DATA_DIR:-./data}/game:/data
       - truststore:/trust:ro
     depends_on:
       authlib:

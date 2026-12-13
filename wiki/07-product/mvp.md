@@ -3,7 +3,7 @@ id: mvp
 title: Zakres MVP
 category: product
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [features]
 related: [ADR-0005, requirements, architecture-overview, vps-server]
 sources: []
@@ -32,7 +32,7 @@ na serwerze właściciela, a ryzykowne elementy (Drasl + authlib-injector, insta
 | Granie | F-07 uruchomienie gry · F-06 RAM/JVM per paczka · F-19 status serwera na banerze |
 | UI | F-24 dashboard „Start” · F-25 (częściowo) zakładki **Przegląd, Zmiany, Ustawienia** · F-28 ustawienia launchera · F-27 PL + EN |
 | Launcher | F-08 self-update (w tle, instalacja przy restarcie) |
-| Platformy | Windows (NSIS) + Linux (AppImage, .deb; AUR w M6) — [ADR-0008](../01-project/decisions/ADR-0008.md) |
+| Platformy | Windows (NSIS) + Linux (AppImage, .deb, skrypt `install-launcher.sh`; AUR odrzucony 2026-12-13) — [ADR-0008](../01-project/decisions/ADR-0008.md) |
 | Loadery | **Fabric, NeoForge** |
 | Serwer | statyczny hosting (`catalog.json`, manifesty, pliki), **Drasl** z `RequireInvite`, **CLI pack-builder** (TS/Node), serwer gry z authlib-injector |
 | Dev | **docker-compose symulujący VPS** (R-19): hosting, Drasl, pack-builder, testowy serwer MC |

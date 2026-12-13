@@ -1,11 +1,12 @@
 {
   "name": "blop-launcher",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.5.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "app": "tauri dev --config src-tauri/tauri.dev.json",
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",

@@ -3,9 +3,9 @@ id: features
 title: Lista funkcjonalności
 category: product
 status: draft
-updated: 2026-12-11
+updated: 2026-12-12
 depends_on: [requirements, views]
-related: [mvp, launcher-references, ADR-0003, ADR-0005]
+related: [mvp, launcher-references, ADR-0003, ADR-0005, ADR-0010]
 sources: []
 ---
 
@@ -31,9 +31,9 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-06 | Ustawienia RAM i JVM per paczka | Must | V-06 | R-08 | ✅ |
 | F-07 | Uruchomienie gry | Must | V-03 | R-04 | ✅ |
 | F-08 | Samoaktualizacja launchera — w tle, instalacja przy restarcie | Must | V-08 | R-09 | ✅ |
-| F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 | po MVP |
+| F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 | ✅ (M3: „Napraw pliki” = pełna weryfikacja sum) |
 | F-10 | Mody opcjonalne (tylko klienckie, oznaczone w manifeście) — przełączniki w zakładce Ustawienia paczki | Should | V-06 | R-08 | ✅ |
-| F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — | po MVP |
+| F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — | ✅ (M3/M5: Quick Play z manifestu, przełącznik w Ustawieniach serwera) |
 | F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 | po MVP |
 | F-13 | Logowanie kontem Blop (Drasl, Yggdrasil) + authlib-injector | Must | V-02 | R-11 | ✅ |
 | F-14 | Rejestracja konta Blop z kodem zaproszenia | Must | V-01, V-02 | R-14 | ✅ |
@@ -43,17 +43,37 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 | ✅ |
 | F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — | ✅ |
 | F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 | ✅ |
-| F-21 | Znajomi online — kto gra i w której paczce | Could | V-10 | — | po MVP |
-| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | po MVP |
-| F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — | po MVP |
+| F-21 | Znajomi online — kto gra i w której paczce; dodawanie znajomych po nicku, „Teraz online” | Could | V-10 | — | ✅ 2026-12-11 (blop-hub, [ADR-0009](../01-project/decisions/ADR-0009.md)) |
+| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | ✅ skin + model + podgląd + awatary (2026-12-11); peleryny ✅ kod 0.5.0 (2026-12-13, [ADR-0014](../01-project/decisions/ADR-0014.md)): własny PNG 64×32 lub galeria admina (`blopctl cape`), hasło przy każdej zmianie; galeria skinów (`blopctl skin`, bez hasła); gotowe 6 skinów + 6 peleryn w `server/gallery/` |
+| F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — | ✅ zasobnik (2026-12-11); „Wyślij log” → F-26 |
 | F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 | ✅ |
 | F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ |
-| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | po MVP |
+| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | ✅ 2026-12-11 (blop-hub; admin: `dev.sh reports`) |
 | F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ |
-| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ częściowo (Przegląd, Zmiany, Ustawienia) |
+| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ (Przegląd, Mody, Zmiany, Ustawienia; dane serwera w Przeglądzie) |
 | F-29 | „Otwórz folder paczki” — otwiera `instances/<pack-id>/.minecraft` w menedżerze plików (zrzuty, światy, własne resourcepacki) | Should | V-04 | R-08 | ✅ |
+| F-30 | Lokalna paczka gracza: wersja MC + loader (Fabric/NeoForge) + mody z Modrinth (wyszukiwarka, wersje i zależności automatycznie, aktualizacje) | Should | V-12 | R-20 | po MVP ([ADR-0010](../01-project/decisions/ADR-0010.md)) |
+| F-31 | „Zaproponuj adminowi” — eksport lokalnej paczki do `pack.toml` pack-buildera | Could | V-12 | R-20 | po MVP |
+| F-32 | Gra w lokalnej paczce widoczna u znajomych („Teraz online”) | Could | V-10 | R-20 | po MVP |
+| F-33 | Kopia lokalna paczki serwera — **niezależna**: zamraża stan z chwili utworzenia, dalej zwykła paczka lokalna (2026-12-12) | Should | V-04, V-12 | R-20 | po MVP |
+| F-34 | Ogłoszenia admina: globalne na Start i przypięte do paczki, poziom info/ważne, data wygaśnięcia, zamykane przez gracza; w podpisanym katalogu (pack-builder); `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą) | Should | V-10, V-03 | R-21 | ✅ 0.1.2 (2026-12-12) |
+| F-35 | „Dołącz do znajomego” — przycisk przy grającym znajomym (Start „Teraz online”, Znajomi) gdy jest na serwerze paczki, i zaproszenie „Graj ze mną” (z menu w zasobniku, ważne dopóki zapraszający gra; pasek + powiadomienie systemowe): instalacja paczki (pytanie z rozmiarem) i gra od razu połączona z serwerem paczki; tylko znajomi ([ADR-0013](../01-project/decisions/ADR-0013.md)) | Could | V-10 | — | 0.4.0 |
+| F-36 | Powiadomienia (systemowe, gdy okno schowane + plakietka): zaproszenie do znajomych / przyjęte zaproszenie, ważne ogłoszenie, nowa wersja zainstalowanej paczki — ✅ 0.4.1: każda rzecz raz na uruchomienie, stare (sprzed startu launchera) bez powiadomienia; zaproszenia do gry od 0.4.0 | Could | — | R-21 | 0.4.1 |
+| F-38 | Serwer gry na paczkę (`blopctl game`): mody z paczki, aktualizacja przy wydaniu (od razu / odliczanie 5 min + ogłoszenie w launcherze), kopie świata, konsola/`say`/`op`, whitelista, ustawienia, statystyki, pre-generacja | Must | V-03 | R-23 | 0.3.0 |
+| F-40 | Zmiana folderu danych (Ustawienia → Gra): jeden folder na Javę, pliki gry i instancje; przeniesienie z paskiem postępu przy zamkniętej grze, tylko do pustego folderu lub istniejącego folderu Blop; „Przywróć domyślny” | Should | V-07 | — | 0.3.0 |
+| F-41 | Ikony paczek: domyślna ikona generowana w launcherze z id paczki — pikselowy **przedmiot** 16×16 w stylu MC (miecz, kilof, siekierka, łuk, pochodnia, mikstura, klejnot, jabłko, kwiatek, klucz, księga, tarcza — w jednym z 8 kolorów materiału, na kaflu podbarwionym tym kolorem; po najechaniu przedmiot podskakuje i przechyla się, z błyskiem po kształcie, wyłączone przy „ogranicz ruch”; ten sam wzór zawsze dla tej samej paczki, bez grafik Mojanga; działa też dla przyszłych paczek lokalnych); własna ikona i baner przez `blopctl pack icon|banner <paczka> <plik>` (sprawdza format/rozmiar, kopiuje do źródła paczki, przypomina o `pack release`) — ✅ kod (2026-12-13): `app/src/lib/design/packIcon.ts`, `blopctl/src/packimg.rs`; stara zastępcza ikona z `pack init` (szmaragdowy kwadrat) rozpoznawana po sha256 i pomijana (launcher + `pack release`), `init` już jej nie tworzy | Should | V-03, V-10 | — | 0.5.0 |
+| F-39 | ~~Mapa świata w przeglądarce (BlueMap, `map.<domena>`, tylko zalogowani kontem Blop); w launcherze przycisk „Mapa”~~ — **odrzucone** 2026-12-12 (zbędny dodatek; BlueMap można dodać do paczki samemu jako mod `--server-only`) | — | V-03 | R-23 | — |
+| F-37 | Udostępnij lokalną paczkę znajomemu przez hub (lista modów + wersje, bez plików) → u znajomego powstaje taka sama paczka lokalna | Could | V-12, V-10 | R-20 | po MVP |
 
 Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
+
+### Runda 2026-12-12 (po wydaniu 0.1.x)
+- Przyjęte: F-30…F-37 (lokalne paczki — [ADR-0010](../01-project/decisions/ADR-0010.md), ogłoszenia z auto-ogłoszeniem wydania, dołącz do znajomego, powiadomienia, udostępnianie paczki znajomemu).
+- Szczegóły: lokalne paczki w pasku bocznym pod serwerami (+ „+”); kopia paczki serwera niezależna; powiadomienia: zaproszenia, ważne ogłoszenia, nowa wersja paczki (bez „znajomy zaczął grać”).
+- Serwer gry (pętla 2026-12-12, [ADR-0012](../01-project/decisions/ADR-0012.md)): F-38 w 0.3.0; F-39 mapa odrzucona (2026-12-12).
+- F-41 (2026-12-13, właściciel): wariant A — generowany blok MC zamiast kafelka z literą; odrzucone: mozaika ikon modów, logo loadera, sam ładniejszy kafelek. Tego samego dnia zmiana: zamiast bloków **przedmioty** + minimalna animacja po najechaniu (bloki się nie spodobały).
+- F-35 (pętla 2026-12-12, [ADR-0013](../01-project/decisions/ADR-0013.md)): serwer paczki, „Dołącz” tylko gdy znajomy jest na serwerze, zaproszenie „Graj ze mną” z zasobnika (bez informacji zwrotnej), tylko znajomi, pytanie z rozmiarem przy braku paczki, powiadomienia systemowe o zaproszeniu (część F-36).
+- Na teraz nie: import .mrpack/zip, czysta vanilla jako osobna funkcja, Discord Rich Presence, galeria zrzutów ekranu, powiadomienie „znajomy zaczął grać”, ostrzeżenia zgodności modów jako osobna funkcja.
 
 ## Wpływ na launcher
 

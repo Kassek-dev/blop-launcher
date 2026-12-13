@@ -1,5 +1,5 @@
-# Manual check of spikes S-4/S-5/S-6 on real runners: Mojang Java + Adoptium fallback, vanilla, Fabric and NeoForge install
-# (with NeoForge's installer processors) and the command line.
+# Manual check of spikes S-4/S-5/S-6 on real runners: Mojang Java + Adoptium fallback, vanilla, Fabric, NeoForge and Forge install
+# (with the installer processors) and the command line.
 # No GPU on runners, so the game itself is not started (`--no-launch`). Run: gh workflow run spike-install.yml
 name: spike-install
 
@@ -37,3 +37,9 @@ jobs:
         run: cargo run -q -p blop-core --example vanilla -- 1.21.1 Runner --no-launch --loader neoforge:21.1.268 | grep installed
       - name: Fabric install
         run: cargo run -q -p blop-core --example vanilla -- 1.21.4 Runner --no-launch --loader fabric:0.20.1 | grep installed
+      - name: Forge install (modern, processors + mojmaps)
+        run: cargo run -q -p blop-core --example vanilla -- 1.20.1 Runner --no-launch --loader forge:47.3.0 | grep installed
+      - name: Forge install (1.16.5, MCP processors)
+        run: cargo run -q -p blop-core --example vanilla -- 1.16.5 Runner --no-launch --loader forge:36.2.39 | grep installed
+      - name: Forge install (legacy 1.12.2, launchwrapper + natives)
+        run: cargo run -q -p blop-core --example vanilla -- 1.12.2 Runner --no-launch --loader forge:14.23.5.2860 | grep installed

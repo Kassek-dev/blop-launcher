@@ -1,7 +1,7 @@
-<!-- V-09 crash dialog (mockup Crash): what happened, likely cause, log tail, next steps. Log upload (F-26) after the MVP. -->
+<!-- V-09 crash dialog (mockup Crash): what happened, likely cause, log tail, next steps; F-26 sends the log to the admin. -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { type GameExited, type PackDetails, packs } from "../api/client";
+  import { type GameExited, type PackDetails, packs, social } from "../api/client";
   import { t, type Key } from "../i18n";
   import { app, describe } from "../state/app.svelte";
 
@@ -12,6 +12,27 @@
   let copied = $state(false);
   let error = $state("");
   let dialog: HTMLElement;
+  let sending = $state(false);
+  let reportCode = $state("");
+  let codeCopied = $state(false);
+
+  async function sendLog() {
+    sending = true;
+    error = "";
+    try {
+      reportCode = await social.sendReport(exit.packId, exit.code, crash.hint, crash.crashReport);
+    } catch (e) {
+      error = describe(e);
+    } finally {
+      sending = false;
+    }
+  }
+
+  async function copyCode() {
+    await navigator.clipboard.writeText(reportCode);
+    codeCopied = true;
+    setTimeout(() => (codeCopied = false), 1500);
+  }
 
   const crash = $derived(exit.crash!);
   const name = $derived(app.pack(exit.packId)?.name ?? exit.packId);
@@ -83,12 +104,24 @@
     {#if showLog}
       <pre class="log scroll" aria-label={t("crash.log")}>{crash.tail.join("\n") || "—"}</pre>
     {/if}
+    {#if reportCode}
+      <div class="sent" role="status">
+        <span>{t("crash.sent")}</span>
+        <code>{reportCode}</code>
+        <button class="btn sm" onclick={copyCode}>{codeCopied ? t("server.copied") : t("crash.copyCode")}</button>
+      </div>
+    {:else if app.social}
+      <p class="hint">{t("crash.sendHint")}</p>
+    {/if}
     {#if error}<p class="alert">{error}</p>{/if}
 
     <div class="actions">
       <button class="btn" onclick={() => (showLog = !showLog)}>{showLog ? t("crash.hideLog") : t("crash.showLog")}</button>
       {#if showLog}<button class="btn" onclick={copyLog}>{copied ? t("server.copied") : t("crash.copyLog")}</button>{/if}
       <button class="btn" onclick={() => packs.openCrashReports(exit.packId).catch((e) => (error = describe(e)))}>{t("crash.openFolder")}</button>
+      {#if app.social && !reportCode}
+        <button class="btn" disabled={sending} onclick={sendLog}>{sending ? t("common.wait") : t("crash.send")}</button>
+      {/if}
       <span class="grow"></span>
       {#if hint === "memory"}
         <button class="btn primary" onclick={changeRam}>{t("crash.changeRam")}</button>
@@ -231,6 +264,24 @@
   }
   .grow {
     flex: 1;
+  }
+  .hint {
+    font-size: var(--font-size-xs);
+    line-height: 16px;
+    color: var(--color-text-secondary);
+  }
+  .sent {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--font-size-sm);
+    color: var(--color-accent-400);
+  }
+  .sent code {
+    padding: 4px 8px;
+    color: var(--color-text-primary);
+    font-weight: 600;
+    letter-spacing: 0.04em;
   }
   .alert {
     margin: 0;

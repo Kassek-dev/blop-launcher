@@ -18,6 +18,12 @@ graph LR
     ADR_0006["ADR-0006"]
     ADR_0007["ADR-0007"]
     ADR_0008["ADR-0008"]
+    ADR_0009["ADR-0009"]
+    ADR_0010["ADR-0010"]
+    ADR_0011["ADR-0011"]
+    ADR_0012["ADR-0012"]
+    ADR_0013["ADR-0013"]
+    ADR_0014["ADR-0014"]
   end
   subgraph minecraft[02-minecraft]
     drasl_auth_server["drasl-auth-server"]
@@ -56,10 +62,14 @@ graph LR
   subgraph architecture[08-architecture]
     app_structure["app-structure"]
     architecture_overview["architecture-overview"]
+    blopctl["blopctl"]
     ci_release["ci-release"]
     data_flows["data-flows"]
+    deployment["deployment"]
+    game_server["game-server"]
     implementation_readiness["implementation-readiness"]
     pack_builder["pack-builder"]
+    server_setup_guide["server-setup-guide"]
     vps_server["vps-server"]
   end
   ADR_0002 --> tech_stack_options
@@ -71,6 +81,19 @@ graph LR
   ADR_0007 --> architecture_overview
   ADR_0008 --> self_update
   ADR_0008 --> mc_java_runtime
+  ADR_0009 --> ADR_0003
+  ADR_0009 --> ADR_0006
+  ADR_0009 --> ADR_0007
+  ADR_0010 --> requirements
+  ADR_0010 --> features
+  ADR_0011 --> ADR_0007
+  ADR_0011 --> deployment
+  ADR_0012 --> ADR_0011
+  ADR_0012 --> ADR_0007
+  ADR_0013 --> ADR_0009
+  ADR_0013 --> ADR_0012
+  ADR_0014 --> ADR_0003
+  ADR_0014 --> ADR_0009
   requirements --> vision
   drasl_auth_server --> mc_auth_offline
   mc_game_files --> mc_version_manifest
@@ -100,15 +123,28 @@ graph LR
   app_structure --> ADR_0008
   architecture_overview --> vision
   architecture_overview --> modpack_manifest
+  blopctl --> ADR_0011
+  blopctl --> vps_server
+  blopctl --> deployment
   ci_release --> ADR_0007
   ci_release --> ADR_0008
   data_flows --> architecture_overview
   data_flows --> ADR_0006
   data_flows --> ADR_0008
+  deployment --> vps_server
+  deployment --> ci_release
+  deployment --> ADR_0007
+  deployment --> ADR_0009
+  game_server --> ADR_0012
+  game_server --> blopctl
+  game_server --> modpack_manifest
   implementation_readiness --> architecture_overview
   implementation_readiness --> mvp
   pack_builder --> modpack_manifest
   pack_builder --> ADR_0006
+  server_setup_guide --> deployment
+  server_setup_guide --> vps_server
+  server_setup_guide --> ADR_0007
   vps_server --> modpack_manifest
   vps_server --> ADR_0007
 ```

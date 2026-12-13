@@ -21,7 +21,7 @@ python3 ../tools/design_tokens.py      # po zmianie wiki/05-design/design-tokens
 ```
 
 Konfiguracja builda (`src-tauri/build.rs`): `BLOP_CATALOG_URL` (domyślnie `https://packs.localhost/catalog.json`) i
-`BLOP_CATALOG_PUBKEYS` (base64, po przecinku; domyślnie klucz z `server/data/secrets/catalog-signing.pub` po `pack-builder keygen`).
+`BLOP_CATALOG_PUBKEYS` (base64, po przecinku; domyślnie klucz z `server/data/secrets/catalog-signing.pub` po `server/dev.sh pack keygen`).
 `BLOP_DATA_DIR` w czasie działania nadpisuje folder danych.
 
 Linux: wymaga `webkit2gtk-4.1` (Arch: `webkit2gtk-4.1`, Debian/Ubuntu: `libwebkit2gtk-4.1-dev`).

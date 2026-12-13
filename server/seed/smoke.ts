@@ -85,10 +85,27 @@ async function main() {
 
   const cat = await fetch(`${packs}/catalog.json`, { method: "HEAD" });
   if (cat.status === 404) {
-    console.log("skip packs.localhost — nothing published yet (pack-builder release)");
+    console.log("skip packs.localhost — nothing published yet (./dev.sh pack release <id>)");
   } else {
     check("catalog.json served with no-cache", cat.ok && cat.headers.get("cache-control") === "no-cache", cat.headers.get("cache-control") ?? "");
   }
+
+  // blop-hub (ADR-0009): the Drasl token identifies the player; presence and the online list work.
+  const hub = "https://hub.localhost";
+  const token = r.json?.accessToken as string | undefined;
+  const hubCall = (method: string, path: string, body?: unknown) =>
+    fetch(`${hub}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  const me = await hubCall("GET", "/v1/me");
+  const meBody = me.ok ? await me.json() : null;
+  check("hub resolves the Drasl token", me.status === 200 && meBody?.name === name, `${me.status} ${meBody?.name ?? ""}`);
+  check("hub rejects a bad token", (await fetch(`${hub}/v1/me`, { headers: { authorization: "Bearer not-a-real-token-123" } })).status === 401);
+  const pres = await hubCall("POST", "/v1/presence", { state: "playing", packId: "smoke", packName: "Smoke" });
+  check("hub presence", pres.status === 204, String(pres.status));
+  await hubCall("DELETE", "/v1/presence");
 
   // Clean up the test user (admin API).
   if (reg.json?.user?.uuid) {

@@ -3,7 +3,7 @@ id: architecture-overview
 title: Architektura — przegląd systemu
 category: architecture
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [vision, modpack-manifest]
 related: [vps-server, app-structure, self-update, tech-stack-options, mvp, data-flows, pack-builder, ci-release, implementation-readiness, ADR-0006, ADR-0007, ADR-0008]
 sources: []
@@ -32,7 +32,7 @@ flowchart LR
     CA[Caddy TLS]
     PUB[(packs.: catalog.json + .sig, manifesty, pliki)]
     D[Drasl auth.: konta, zaproszenia, skiny]
-    T[pack-builder CLI]
+    T[blopctl pack]
   end
   S[Serwer gry MC + authlib-injector]
   GH[GitHub: repo, Actions, Releases]

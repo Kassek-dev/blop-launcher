@@ -3,9 +3,9 @@ id: requirements
 title: Wymagania
 category: project
 status: draft
-updated: 2026-12-11
+updated: 2026-12-12
 depends_on: [vision]
-related: [features, mvp]
+related: [features, mvp, ADR-0010]
 sources: []
 ---
 
@@ -43,7 +43,11 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 | R-17 | Logi i crash reporty gry można wysłać na VPS właściciela (discovery 2026-12-11) | [vps-server](../08-architecture/vps-server.md) |
 | R-18 | Interfejs w języku **polskim i angielskim** (discovery 2026-12-11) | [app-structure](../08-architecture/app-structure.md) |
 | R-19 | **Lokalne środowisko Docker symulujące VPS** (hosting paczek, Drasl, pack-builder, testowy serwer MC) do pracy i testów (discovery MVP 2026-12-11) | [vps-server](../08-architecture/vps-server.md) |
-| R-16 | Launcher obsługuje **wyłącznie paczki z VPS** — bez czystej vanilli, własnych modów i importu paczek (discovery 2026-12-11) | [vision](vision.md) |
+| R-20 | Gracz może tworzyć **lokalne paczki**: wersja MC + loader + mody z Modrinth, także jako kopia paczki serwera; może je zaproponować adminowi; znajomi widzą grę w lokalnej paczce. Bez importu .mrpack/zip (discovery 2026-12-12, [ADR-0010](decisions/ADR-0010.md)) | [modrinth-api](../03-modding/modrinth-api.md) |
+| R-21 | Admin publikuje **ogłoszenia** w launcherze: globalne (ekran Start) i przypięte do paczki, z poziomem ważności i datą wygaśnięcia, podpisane jak katalog (discovery 2026-12-12) | [vps-server](../08-architecture/vps-server.md) |
+| R-23 | Serwer gry na paczkę zarządzany przez `blopctl game` (logowanie kontami Blop, mody z paczki + tylko-serwerowe, aktualizacja przy wydaniu paczki z odliczaniem, kopie świata, konsola, whitelista, operatorzy, ustawienia, statystyki, pre-generacja; mapa świata dla zalogowanych) — discovery 2026-12-12, ADR-0012 | [vps-server](../08-architecture/vps-server.md) |
+| R-22 | Serwer Blop instaluje się **jedną komendą z kreatorem** (pytania zamiast edycji plików) i jest zarządzany programem **`blopctl`** (komendy, pomoc, podpowiadanie, diagnoza `doctor`, aktualizacje, paczki, gracze, kopie, serwer gry); na serwer nie trafia kod launchera (discovery 2026-12-12, ADR-0011) | [vps-server](../08-architecture/vps-server.md) |
+| R-16 | ~~Launcher obsługuje **wyłącznie paczki z VPS** — bez czystej vanilli, własnych modów i importu paczek (discovery 2026-12-11)~~ → zmienione 2026-12-12 na R-20 ([ADR-0010](decisions/ADR-0010.md)) | [vision](vision.md) |
 
 ### Wymagania niefunkcjonalne (wstępne)
 

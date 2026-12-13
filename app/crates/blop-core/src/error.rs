@@ -26,8 +26,19 @@ pub enum Error {
         kind: crate::auth::AuthKind,
         message: String,
     },
+    /// blop-hub refused (`code` from its `{error}` body, ADR-0009).
+    #[error("hub: {0}")]
+    Hub(&'static str),
+    #[error("skin: {0}")]
+    Skin(String),
+    /// Cape refused (F-22): cape.badFile | cape.noPlayer | cape.rejected.
+    #[error("cape: {0}")]
+    Cape(&'static str),
     #[error("cancelled")]
     Cancelled,
+    /// Data folder change refused (F-40): sameFolder | nested | notEmpty | notAbsolute | gameRunning.
+    #[error("data folder: {0}")]
+    DataDir(&'static str),
     #[error("JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error("I/O: {0}")]
@@ -38,7 +49,8 @@ impl Error {
     /// Stable machine-readable code for the UI.
     pub fn code(&self) -> &'static str {
         match self {
-            Error::Signature(_) | Error::Rollback { .. } => "signature",
+            Error::Signature(_) => "signature",
+            Error::Rollback { .. } => "rollback",
             Error::Hash { .. } => "hash",
             Error::Invalid(_) | Error::Json(_) => "data",
             Error::Network(_) => "network",
@@ -46,7 +58,11 @@ impl Error {
             Error::Loader(_) => "loader",
             Error::Game(_) => "game",
             Error::Auth { kind, .. } => kind.code(),
+            Error::Hub(code) => code,
+            Error::Skin(_) => "skin",
+            Error::Cape(code) => code,
             Error::Cancelled => "cancelled",
+            Error::DataDir(code) => code,
             Error::Io(_) => "io",
         }
     }

@@ -1,6 +1,7 @@
 **/node_modules
 **/target
-server/data
+server/data*
+server/backups*
 app
 wiki
 .git

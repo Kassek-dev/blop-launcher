@@ -20,9 +20,9 @@ export const commands = {
 	catalogGet: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogView_Serialize>("catalog_get", undefined, options),
 	/**
 	 * GRAJ: sync the pack and start the game. Resolves once the game has started; its exit arrives as `game-exited`.
-	 * `repair` = hash every file (F-09 "Napraw").
+	 * `repair` = hash every file (F-09 "Napraw"); `launch = false` only syncs (standalone "Napraw").
 	 */
-	packPlay: (packId: string, repair: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PlayStarted_Serialize>("pack_play", { packId, repair }, options),
+	packPlay: (packId: string, repair: boolean, launch: boolean, join: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PlayStarted_Serialize>("pack_play", { packId, repair, launch, join }, options),
 	/** Optional files of an installed pack with the player's choices (F-10). */
 	packOptionalGet: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<OptionalFile_Serialize[]>("pack_optional_get", { packId }, options),
 	/** Saves a choice; files change at the next Play. */
@@ -43,6 +43,39 @@ export const commands = {
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<LauncherSettings_Serialize>("settings_get", undefined, options),
 	settingsSet: (settings: LauncherSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
 	systemInfo: (options?: InvokeOptions) => __TAURI_INVOKE<SystemInfo>("system_info", undefined, options),
+	dataDirGet: (options?: InvokeOptions) => __TAURI_INVOKE<DataDirInfo>("data_dir_get", undefined, options),
+	/** Native folder picker; None when cancelled. */
+	dataDirPick: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("data_dir_pick", undefined, options),
+	/** "empty" (data will be moved there) or "blopData" (switch to it, nothing moved). */
+	dataDirCheck: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("data_dir_check", { path }, options),
+	/** Moves the data (game closed, no download running) and restarts the launcher in the new place. */
+	dataDirMove: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("data_dir_move", { path }, options),
+	/** Friends, requests and who is online; None = no hub on this server. */
+	socialGet: (options?: InvokeOptions) => __TAURI_INVOKE<Social_Serialize | null>("social_get", undefined, options),
+	/** Friend request by player name; returns sent | accepted | already. */
+	friendRequest: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("friend_request", { name }, options),
+	friendAccept: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("friend_accept", { playerId }, options),
+	/** Declines an incoming or cancels an outgoing request. */
+	friendDecline: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("friend_decline", { playerId }, options),
+	friendRemove: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("friend_remove", { playerId }, options),
+	/** "Play with me" to a friend (also from the tray menu). */
+	playInviteSend: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("play_invite_send", { playerId }, options),
+	/** Dismisses an invite (declined, or accepted — the UI then joins). */
+	playInviteDrop: (fromId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("play_invite_drop", { fromId }, options),
+	socialVisibilitySet: (everyone: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("social_visibility_set", { everyone }, options),
+	/** Sends the last game log (and the crash report of that run) to the hub; returns the report code. */
+	crashReportSend: (packId: string, exitCode: number | null, hint: string | null, crashReport: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("crash_report_send", { packId, exitCode, hint, crashReport }, options),
+	/** Skin of the signed-in player. */
+	skinGet: (options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("skin_get", undefined, options),
+	/** New skin from a PNG (base64, 64×64 or 64×32); `slim` = Alex-style arms. */
+	skinSet: (pngBase64: string, slim: boolean, options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("skin_set", { pngBase64, slim }, options),
+	skinReset: (options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("skin_reset", undefined, options),
+	/** Sets (`png_base64`) or removes (None) the cape; the account password is used once and not kept (ADR-0014). */
+	capeSet: (pngBase64: string | null, password: string, options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize>("cape_set", { pngBase64, password }, options),
+	/** One of the admin's galleries ("capes" | "skins"); empty when the server has none. */
+	galleryGet: (kind: string, options?: InvokeOptions) => __TAURI_INVOKE<GalleryItemView[]>("gallery_get", { kind }, options),
+	/** Skin image of any player (avatars of friends and the signed-in player), cached for 10 minutes. */
+	playerSkin: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("player_skin", { playerId }, options),
 	/** The UI asks once at start-up for an invite code from a `blop://invite/…` link. */
 	invitePending: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("invite_pending", undefined, options),
 	updateInfo: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo_Serialize>("update_info", undefined, options),
@@ -53,6 +86,8 @@ export const commands = {
 
 /** Events */
 export const events = {
+	dataMoveProgress: makeEvent<DataMoveProgress, DataMoveProgress>("data-move-progress"),
+	friendsChanged: makeEvent<FriendsChanged, FriendsChanged>("friends-changed"),
 	gameExited: makeEvent<GameExited_Serialize, GameExited_Deserialize>("game-exited"),
 	inviteLink: makeEvent<InviteLink, InviteLink>("invite-link"),
 	jobProgress: makeEvent<JobProgress, JobProgress>("job-progress"),
@@ -96,6 +131,33 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time. */
+export type AnnouncementView = AnnouncementView_Serialize | AnnouncementView_Deserialize;
+
+/**  Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time. */
+export type AnnouncementView_Deserialize = {
+	id: string,
+	important: boolean,
+	text: Text,
+	/**  None = global (Start screen). */
+	packId?: string | null,
+	url?: string | null,
+	published: string,
+	until?: string | null,
+};
+
+/**  Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time. */
+export type AnnouncementView_Serialize = {
+	id: string,
+	important: boolean,
+	text: Text,
+	/**  None = global (Start screen). */
+	packId: string | null,
+	url: string | null,
+	published: string,
+	until: string | null,
+};
+
 /**  Error shape seen by the UI: translated by `code` (i18n). */
 export type AppError = {
 	code: string,
@@ -126,12 +188,14 @@ export type CatalogView = CatalogView_Serialize | CatalogView_Deserialize;
 
 export type CatalogView_Deserialize = {
 	packs: PackSummary_Deserialize[],
+	announcements: AnnouncementView_Deserialize[],
 	/**  Pack server unreachable: the cached catalog is shown. */
 	offline: boolean,
 };
 
 export type CatalogView_Serialize = {
 	packs: PackSummary_Serialize[],
+	announcements: AnnouncementView_Serialize[],
 	/**  Pack server unreachable: the cached catalog is shown. */
 	offline: boolean,
 };
@@ -181,6 +245,61 @@ export type CrashInfo_Serialize = {
 	tail: string[],
 };
 
+/**  Data folder (F-40): where Java, game files and instances live. */
+export type DataDirInfo = {
+	current: string,
+	/**  The default location (used again when chosen). */
+	defaultDir: string,
+	moved: boolean,
+};
+
+/**  Moving the data folder (F-40), in MB. */
+export type DataMoveProgress = {
+	doneMb: number,
+	totalMb: number,
+};
+
+export type FriendView = FriendView_Serialize | FriendView_Deserialize;
+
+export type FriendView_Deserialize = {
+	id: string,
+	name: string,
+	/**  online | playing | offline */
+	status: string,
+	packId?: string | null,
+	packName?: string | null,
+	/**  While playing: ok | singleplayer | restarting | serverDown | noServer (ADR-0013 "Join"). */
+	join?: string | null,
+	/**  Unix seconds of the last heartbeat. */
+	lastSeen?: number | null,
+};
+
+export type FriendView_Serialize = {
+	id: string,
+	name: string,
+	/**  online | playing | offline */
+	status: string,
+	packId: string | null,
+	packName: string | null,
+	/**  While playing: ok | singleplayer | restarting | serverDown | noServer (ADR-0013 "Join"). */
+	join: string | null,
+	/**  Unix seconds of the last heartbeat. */
+	lastSeen: number | null,
+};
+
+/**  Friends data changed in the background (play invite, friend request, accepted request): the UI refreshes it. */
+export type FriendsChanged = Record<string, never>;
+
+/**  A cape or skin from the admin's gallery (`capes|skins/index.json`, ADR-0014). */
+export type GalleryItemView = {
+	id: string,
+	name: string,
+	/**  PNG data URL (verified by sha256). */
+	image: string,
+	/**  Skins: Alex-style arms. */
+	slim: boolean,
+};
+
 /**  The game process ended (`code` = None when killed by a signal); `crash` is set unless the exit code is 0. */
 export type GameExited = GameExited_Serialize | GameExited_Deserialize;
 
@@ -202,16 +321,66 @@ export type GameExited_Serialize = {
 	crash: CrashInfo_Serialize | null,
 };
 
+/**  Game server state from the hub (ADR-0012): restart notice and failed start. */
+export type GameServerView = GameServerView_Serialize | GameServerView_Deserialize;
+
+/**  Game server state from the hub (ADR-0012): restart notice and failed start. */
+export type GameServerView_Deserialize = {
+	packId: string,
+	/**  running | starting | stopped | updating | failed | unknown */
+	state: string,
+	version?: string | null,
+	/**  Unix seconds of an announced restart. */
+	restartAt?: number | null,
+	restartVersion?: string | null,
+	failed?: string | null,
+};
+
+/**  Game server state from the hub (ADR-0012): restart notice and failed start. */
+export type GameServerView_Serialize = {
+	packId: string,
+	/**  running | starting | stopped | updating | failed | unknown */
+	state: string,
+	version: string | null,
+	/**  Unix seconds of an announced restart. */
+	restartAt: number | null,
+	restartVersion: string | null,
+	failed: string | null,
+};
+
 /**  How this copy was installed: decides whether it can replace itself. */
 export type InstallKind = 
 /**  Debug build or no update key configured: no checks. */
 "dev" | "appimage" | "nsis" | 
-/**  .deb / AUR: the package manager updates it. */
+/**  .deb: the package manager updates it. */
 "system";
 
 /**  `blop://invite/<code>` opened (F-18): the UI goes to registration with the code filled in. */
 export type InviteLink = {
 	code: string,
+};
+
+/**  "Play with me" from a friend (ADR-0013). */
+export type InviteView = InviteView_Serialize | InviteView_Deserialize;
+
+/**  "Play with me" from a friend (ADR-0013). */
+export type InviteView_Deserialize = {
+	fromId: string,
+	fromName: string,
+	packId: string,
+	packName?: string | null,
+	/**  Unix seconds. */
+	expires: number,
+};
+
+/**  "Play with me" from a friend (ADR-0013). */
+export type InviteView_Serialize = {
+	fromId: string,
+	fromName: string,
+	packId: string,
+	packName: string | null,
+	/**  Unix seconds. */
+	expires: number,
 };
 
 export type JobProgress = {
@@ -228,8 +397,10 @@ export type LauncherSettings = LauncherSettings_Serialize | LauncherSettings_Des
 export type LauncherSettings_Deserialize = {
 	/**  system | pl | en */
 	language: string,
-	/**  minimize | keep | close */
+	/**  minimize | hide (tray) | keep | close */
 	afterLaunch: string,
+	/**  quit | tray */
+	onClose: string,
 	/**  1–16 */
 	parallelDownloads: number,
 	/**  KB/s, 0 = unlimited */
@@ -241,14 +412,67 @@ export type LauncherSettings_Deserialize = {
 export type LauncherSettings_Serialize = {
 	/**  system | pl | en */
 	language: string,
-	/**  minimize | keep | close */
+	/**  minimize | hide (tray) | keep | close */
 	afterLaunch: string,
+	/**  quit | tray */
+	onClose: string,
 	/**  1–16 */
 	parallelDownloads: number,
 	/**  KB/s, 0 = unlimited */
 	downloadLimitKbps: number,
 	defaultMemoryMb: number,
 	lastPack: string | null,
+};
+
+/**  One file of the pack for the Mods tab. */
+export type ModView = ModView_Serialize | ModView_Deserialize;
+
+/**  One file of the pack for the Mods tab. */
+export type ModView_Deserialize = {
+	name: string,
+	file: string,
+	/**  mods | resourcepacks | shaderpacks | other (from the path) */
+	kind: string,
+	/**  modrinth | curseforge | direct */
+	source: string,
+	/**  Project page on Modrinth / CurseForge (only built from safe ids). */
+	pageUrl?: string | null,
+	size: number | null,
+	optional: boolean,
+	enabled: boolean,
+};
+
+/**  One file of the pack for the Mods tab. */
+export type ModView_Serialize = {
+	name: string,
+	file: string,
+	/**  mods | resourcepacks | shaderpacks | other (from the path) */
+	kind: string,
+	/**  modrinth | curseforge | direct */
+	source: string,
+	/**  Project page on Modrinth / CurseForge (only built from safe ids). */
+	pageUrl: string | null,
+	size: number | null,
+	optional: boolean,
+	enabled: boolean,
+};
+
+export type OnlineView = OnlineView_Serialize | OnlineView_Deserialize;
+
+export type OnlineView_Deserialize = {
+	id: string,
+	name: string,
+	status: string,
+	friend: boolean,
+	packName?: string | null,
+};
+
+export type OnlineView_Serialize = {
+	id: string,
+	name: string,
+	status: string,
+	friend: boolean,
+	packName: string | null,
 };
 
 export type OptionalFile = OptionalFile_Serialize | OptionalFile_Deserialize;
@@ -305,6 +529,8 @@ export type PackDetails_Deserialize = {
 	jvmArgs: string[],
 	changelog: ChangelogView_Deserialize[],
 	optional: OptionalFile_Deserialize[],
+	/**  Every file of the pack (Mods tab, F-25). */
+	mods: ModView_Deserialize[],
 	settings: PackSettings_Deserialize,
 };
 
@@ -328,6 +554,8 @@ export type PackDetails_Serialize = {
 	jvmArgs: string[],
 	changelog: ChangelogView_Serialize[],
 	optional: OptionalFile_Serialize[],
+	/**  Every file of the pack (Mods tab, F-25). */
+	mods: ModView_Serialize[],
 	settings: PackSettings_Serialize,
 };
 
@@ -408,6 +636,11 @@ export type PlayStarted_Serialize = {
 	offline: boolean,
 };
 
+export type RequestView = {
+	id: string,
+	name: string,
+};
+
 export type ServerStatusView = {
 	online: boolean,
 	players: number,
@@ -426,8 +659,52 @@ export type SessionInfo = {
 	offline: boolean,
 };
 
+export type SkinView = SkinView_Serialize | SkinView_Deserialize;
+
+export type SkinView_Deserialize = {
+	/**  PNG data URL; None = default look. */
+	image?: string | null,
+	slim: boolean,
+	/**  Cape PNG (64×32) data URL; None = no cape. */
+	cape?: string | null,
+};
+
+export type SkinView_Serialize = {
+	/**  PNG data URL; None = default look. */
+	image: string | null,
+	slim: boolean,
+	/**  Cape PNG (64×32) data URL; None = no cape. */
+	cape: string | null,
+};
+
+export type Social = Social_Serialize | Social_Deserialize;
+
+export type Social_Deserialize = {
+	friends: FriendView_Deserialize[],
+	incoming: RequestView[],
+	outgoing: RequestView[],
+	online: OnlineView_Deserialize[],
+	/**  Shown in "online now" to everyone (true) or only to friends. */
+	visibleToAll: boolean,
+	servers: GameServerView_Deserialize[],
+	playInvites: InviteView_Deserialize[],
+};
+
+export type Social_Serialize = {
+	friends: FriendView_Serialize[],
+	incoming: RequestView[],
+	outgoing: RequestView[],
+	online: OnlineView_Serialize[],
+	/**  Shown in "online now" to everyone (true) or only to friends. */
+	visibleToAll: boolean,
+	servers: GameServerView_Serialize[],
+	playInvites: InviteView_Serialize[],
+};
+
 export type SystemInfo = {
 	totalMemoryMb: number,
+	/**  A system tray exists (F-23 options are offered only then). */
+	tray: boolean,
 };
 
 /**  Text in both UI languages (English falls back to Polish). */
@@ -460,6 +737,8 @@ export type UpdateInfo_Deserialize = {
 	notes?: string | null,
 	/**  Downloaded and verified: installs on restart. */
 	ready: boolean,
+	/**  A self-updating install is downloading `available` in the background. */
+	downloading: boolean,
 	releasesUrl: string,
 };
 
@@ -472,6 +751,8 @@ export type UpdateInfo_Serialize = {
 	notes: string | null,
 	/**  Downloaded and verified: installs on restart. */
 	ready: boolean,
+	/**  A self-updating install is downloading `available` in the background. */
+	downloading: boolean,
 	releasesUrl: string,
 };
 

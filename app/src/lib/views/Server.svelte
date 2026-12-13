@@ -1,13 +1,15 @@
 <!-- V-03/V-04 server view: banner + tabs Przegląd / Zmiany / Ustawienia; V-05 install progress replaces the tab while preparing. -->
 <script lang="ts">
+  import Announcements from "../components/Announcements.svelte";
   import { type OptionalFile, type PackDetails, packs, type SystemInfo, launcher } from "../api/client";
   import Changelog from "../components/Changelog.svelte";
   import InstallSteps from "../components/InstallSteps.svelte";
+  import ModsList from "../components/ModsList.svelte";
   import ServerBanner from "../components/ServerBanner.svelte";
   import { formatBytes, formatDate, t, tx } from "../i18n";
   import { app, describe } from "../state/app.svelte";
 
-  type Tab = "overview" | "changes" | "settings";
+  type Tab = "overview" | "mods" | "changes" | "settings";
   let { id, tab }: { id: string; tab: Tab } = $props();
 
   let details = $state<PackDetails | null>(null);
@@ -116,6 +118,7 @@
   {/if}
 
   <div class="content">
+    <Announcements packId={id} />
     {#if error}<p class="alert" role="alert">{error}</p>{/if}
     {#if !details}
       {#if !error}<p class="muted">{t("common.loading")}</p>{/if}
@@ -151,7 +154,7 @@
         <section class="panel">
           <h2 class="overline">{t("server.details")}</h2>
           <div class="stats num">
-            <div class="stat"><div class="k">{t("server.mods")}</div><div class="v">{details.modCount}</div></div>
+            <button class="stat link-stat" onclick={() => setTab("mods")}><div class="k">{t("server.mods")} →</div><div class="v">{details.modCount}</div></button>
             <div class="stat"><div class="k">{t("server.ramRec")}</div><div class="v">{gb(details.memoryRecommendedMb)}</div></div>
             <div class="stat"><div class="k">{t("server.size")}</div><div class="v">{details.installSize ? formatBytes(details.installSize) : "—"}</div></div>
             <div class="stat">
@@ -163,6 +166,8 @@
           </div>
         </section>
       </div>
+    {:else if tab === "mods"}
+      <ModsList mods={details.mods} />
     {:else if tab === "changes"}
       <div class="changes">
         {#each details.changelog as c, i (c.version)}
@@ -283,7 +288,7 @@
               {/if}
               <div class="tools span">
                 <button class="btn sm" disabled={!installed} onclick={() => packs.openFolder(id).catch((e) => (error = describe(e)))}>{t("server.openFolder")}</button>
-                <button class="btn sm" disabled={!installed || !!app.job || !!app.running} onclick={() => app.play(id, true)}>{t("packs.repair")}</button>
+                <button class="btn sm" disabled={!installed || !!app.job || !!app.running} onclick={() => app.repair(id)}>{t("packs.repair")}</button>
                 {#if saved}<span class="hint ok">{t("common.saved")}</span>{/if}
               </div>
             </div>
@@ -361,6 +366,13 @@
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-lg);
     padding: 12px 14px;
+  }
+  .link-stat {
+    text-align: left;
+    color: inherit;
+  }
+  .link-stat:hover {
+    border-color: var(--color-border-strong);
   }
   .k {
     font-size: var(--font-size-xs);

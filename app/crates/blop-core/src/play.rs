@@ -74,6 +74,7 @@ pub async fn prepare_vanilla(
         quick_play_server: o.server,
         launcher_version: o.launcher_version,
     };
+    launch::extract_natives(&spec.version, paths, env, &spec.natives_dir)?;
     let command = launch::build_command(&spec, paths, env)?;
     let log_file = paths.logs().join(format!("game-{}.log", o.instance_id));
     Ok(Prepared {
@@ -127,6 +128,8 @@ pub async fn prepare_pack(
     pack_id: &str,
     player: &Player,
     verify: Verify,
+    // "Join a friend" (ADR-0013): connect to the pack's server even when auto-connect is off.
+    connect: bool,
     launcher_version: &str,
 ) -> Result<PreparedPack> {
     packs::check_pack_id(pack_id)?;
@@ -264,7 +267,7 @@ pub async fn prepare_pack(
     let server = manifest
         .server
         .as_ref()
-        .filter(|_| auto_connect)
+        .filter(|_| auto_connect || connect)
         .map(|x| format!("{}:{}", x.host, x.port_or_default()));
 
     let jar = authlib::ensure_jar(dl, paths).await?;
@@ -294,6 +297,7 @@ pub async fn prepare_pack(
         quick_play_server: server,
         launcher_version: launcher_version.into(),
     };
+    launch::extract_natives(&spec.version, paths, env, &spec.natives_dir)?;
     let command = launch::build_command(&spec, paths, env)?;
     let log_file = paths.logs().join(format!("game-{pack_id}.log"));
     Ok(PreparedPack {

@@ -59,6 +59,29 @@ impl ServerAddress {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AnnouncementLevel {
+    Info,
+    Important,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Announcement {
+    pub id: String,
+    pub level: AnnouncementLevel,
+    pub text: LocalizedText,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    pub published: String,
+    /// RFC 3339; hidden afterwards.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<String>,
+}
+
 /// A file referenced from the catalog by hash (icon, banner, manifest).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Asset {
@@ -74,6 +97,12 @@ pub struct Catalog {
     pub serial: u64,
     pub published: String,
     pub auth_server: String,
+    /// blop-hub (ADR-0009): friends, presence, crash reports. None = those features are hidden.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hub_server: Option<String>,
+    /// Admin announcements (F-34): global ones on Start, `pack_id` pins one to a pack.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub announcements: Vec<Announcement>,
     pub packs: Vec<CatalogEntry>,
 }
 
@@ -122,8 +151,39 @@ pub struct Manifest {
     pub files: Vec<FileEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overrides: Vec<OverrideEntry>,
+    /// Game server only (ADR-0012); launchers never download these.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub server_files: Vec<FileEntry>,
+    /// Game server configs, always overwritten (ADR-0012).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub server_overrides: Vec<OverrideEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub changelog: Vec<ChangelogEntry>,
+}
+
+impl Manifest {
+    /// Files a player's instance gets: `files[]` without anything marked server-only.
+    pub fn player_files(&self) -> impl Iterator<Item = &FileEntry> {
+        self.files.iter().filter(|f| f.side != Some(Side::Server))
+    }
+
+    /// Files a game server gets: `files[]` without client-only entries, plus `serverFiles[]`.
+    pub fn game_server_files(&self) -> impl Iterator<Item = &FileEntry> {
+        self.files
+            .iter()
+            .filter(|f| f.side != Some(Side::Client))
+            .chain(self.server_files.iter())
+    }
+}
+
+/// Which side a file is for; absent = both (ADR-0012). Unknown future values are kept as `Other` (both sides).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Side {
+    Client,
+    Server,
+    #[serde(other)]
+    Other,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -184,6 +244,8 @@ pub struct FileEntry {
     pub size: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optional: Option<Optional>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub side: Option<Side>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -85,6 +85,60 @@ impl CommandLine {
     }
 }
 
+/// Pre-1.19 natives (LWJGL 2/3 classifier jars): extracted afresh into `natives_dir` before each start, skipping
+/// `extract.exclude` (e.g. `META-INF/`). 1.19+ versions have none (LWJGL unpacks itself) — nothing happens.
+pub fn extract_natives(
+    version: &VersionJson,
+    paths: &Paths,
+    env: &Env,
+    natives_dir: &std::path::Path,
+) -> Result<()> {
+    let libraries_dir = paths.shared().join("libraries");
+    let natives: Vec<_> = version
+        .libraries
+        .iter()
+        .filter_map(|l| l.native(env).transpose().map(|f| (l, f)))
+        .collect();
+    if natives.is_empty() {
+        return Ok(());
+    }
+    if natives_dir.exists() {
+        std::fs::remove_dir_all(natives_dir).map_err(|e| Error::io_at(natives_dir, e))?;
+    }
+    std::fs::create_dir_all(natives_dir).map_err(|e| Error::io_at(natives_dir, e))?;
+    for (lib, file) in natives {
+        let jar = crate::paths::join_rel(&libraries_dir, &file?.path);
+        let f = std::fs::File::open(&jar).map_err(|e| Error::io_at(&jar, e))?;
+        let mut zip = zip::ZipArchive::new(f)
+            .map_err(|e| Error::Invalid(format!("{}: {e}", jar.display())))?;
+        let exclude = lib
+            .extract
+            .as_ref()
+            .map(|e| e.exclude.as_slice())
+            .unwrap_or(&[]);
+        for i in 0..zip.len() {
+            let mut entry = zip
+                .by_index(i)
+                .map_err(|e| Error::Invalid(format!("{}: {e}", jar.display())))?;
+            // enclosed_name: no absolute paths or `..` from the archive.
+            let Some(rel) = entry.enclosed_name() else {
+                continue;
+            };
+            let name = rel.to_string_lossy().replace('\\', "/");
+            if entry.is_dir() || exclude.iter().any(|x| name.starts_with(x.as_str())) {
+                continue;
+            }
+            let out = natives_dir.join(rel);
+            if let Some(parent) = out.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| Error::io_at(parent, e))?;
+            }
+            let mut w = std::fs::File::create(&out).map_err(|e| Error::io_at(&out, e))?;
+            std::io::copy(&mut entry, &mut w).map_err(|e| Error::io_at(&out, e))?;
+        }
+    }
+    Ok(())
+}
+
 /// Builds the JVM + game argument list. Libraries must already be downloaded (paths only are computed here).
 pub fn build_command(spec: &LaunchSpec, paths: &Paths, env: &Env) -> Result<CommandLine> {
     let v = &spec.version;

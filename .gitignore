@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 !server/.env.dev
+!server/.env.rehearsal
 *.key
 *.pem
 
@@ -26,6 +27,8 @@ app/src-tauri/gen/
 
 # server runtime data (volumes, secrets)
 server/data/
+server/data-rehearsal*/
+server/backups*/
 
 # local Claude settings
 .claude/settings.local.json

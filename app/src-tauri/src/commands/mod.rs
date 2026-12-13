@@ -3,6 +3,7 @@
 pub mod auth;
 pub mod packs;
 pub mod settings;
+pub mod social;
 
 use serde::Serialize;
 use specta::Type;

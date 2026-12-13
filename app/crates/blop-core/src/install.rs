@@ -106,8 +106,14 @@ pub fn game_downloads(paths: &Paths, version: &VersionJson, env: &Env) -> Result
     }
     let libraries = paths.shared().join("libraries");
     for lib in &version.libraries {
-        if let Some(f) = lib.file(env)? {
+        for f in [lib.file(env)?, lib.native(env)?].into_iter().flatten() {
             crate::packs::check_rel_path(&f.path)?;
+            if f.url.is_empty() {
+                return Err(Error::Invalid(format!(
+                    "library {} has no download url",
+                    lib.name
+                )));
+            }
             files.push(Download::new(
                 f.url,
                 crate::paths::join_rel(&libraries, &f.path),

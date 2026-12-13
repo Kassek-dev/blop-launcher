@@ -3,6 +3,7 @@
   "serial": 42,
   "published": "2026-12-10T18:00:05Z",
   "authServer": "https://auth.example.com",
+  "hubServer": "https://hub.example.com",
   "packs": [
     {
       "id": "survival-2027",

@@ -4,6 +4,476 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Wydanie 0.5.0
+- `bump_version.py 0.5.0`, tag `v0.5.0`: Forge, ikony-przedmioty, peleryny + galerie skinów/peleryn, natywne
+  `blopctl pack`/`announce`, skrypt instalacyjny dla Linuksa, opisy w pomocy `blopctl`. Wiki GitHuba publikowana razem z wydaniem
+  (właściciel utworzył pierwszą stronę).
+- `release.yml` zielone (run dla 4a4435c); sprawdzone: `SHA256SUMS` + podpis (`self-verify`), `latest.json` 0.5.0 (Windows,
+  AppImage, .deb), `install-launcher.sh` = plik z repo. Opis wydania z sekcjami launcher / Linux / serwer / aktualizacja;
+  opublikowane jako „latest”. Wiki: 12 stron w `blop-launcher.wiki.git`. Skrypt instalacyjny sprawdzony na opublikowanym
+  wydaniu (podstawiony `HOME`).
+- 🧑 Na serwerze: `sudo blopctl update` (0.4.1 → 0.5.0), potem galerie z `server/gallery/README.md`.
+
+## 2026-12-13 · README od nowa + wiki na GitHubie
+- README: funkcje, instalacja launchera (Windows, skrypt Linux, AppImage/.deb), instalacja serwera (`install.sh`,
+  kreator, pierwsza paczka, serwer gry, zaproszenie), uwaga o własnym buildzie launchera, rozwój, linki do wiki.
+- Wiki GitHuba: źródło w `docs/github-wiki/` (Home, Instalacja launchera, Pierwsze kroki, Instalacja serwera, Paczki
+  modów, Serwer gry, Gracze i ogłoszenia, Kopie i aktualizacje, Rozwiązywanie problemów, Rozwój projektu, pasek boczny).
+  `Komendy-blopctl.md` generowana z `blopctl --help` (`tools/gh_wiki.py gen`, stała szerokość 100; CI `--check`
+  w jobie `blopctl`); `tools/gh_wiki.py publish` wypycha strony do `blop-launcher.wiki.git`.
+- `blopctl`: opisy wszystkich argumentów w pomocy (wcześniej gołe `<PACK>`, `<NAME>`, `-y`…), bez wewnętrznych
+  odnośników (F-10, ADR-0012); `pack add <slug>` bez prefiksu = Modrinth (jak w `pack remove`).
+- CLAUDE.md: `docs/github-wiki/`, `tools/gh_wiki.py` i obowiązek aktualizacji wiki przy zmianach komend.
+- Otwarte: repozytorium wiki powstaje dopiero po zapisaniu pierwszej strony w przeglądarce (właściciel) — potem `publish`.
+
+## 2026-12-13 · 0.5.0 skrypt instalacyjny dla Linuksa zamiast AUR
+- Decyzja właściciela: bez AUR; instalacja „jak Discord/Steam” — wybrany skrypt (opcje: skrypt, własne repo APT/DNF,
+  Flatpak). Zapis w ADR-0008 („Zmiana 2026-12-13”), self-update, ci-release, mvp, README (sekcja Instalacja).
+- `app/packaging/install-launcher.sh` (wydanie: `releases/latest/download/install-launcher.sh`, `curl … | bash`):
+  bez roota; AppImage z najnowszego wydania (API GitHuba, suma `digest` sprawdzana) → `~/.local/opt/blop-launcher/`,
+  podmiana przez `rename`; ikony z wnętrza AppImage; `blop-launcher.desktop` (Gry, `StartupWMClass`, `blop://`);
+  `~/.local/bin/blop-launcher`; bez FUSE — `APPIMAGE_EXTRACT_AND_RUN=1` i podpowiedź `fuse3`. `--uninstall` zostawia
+  dane, `--purge` usuwa je po wpisaniu „usuń” (z folderem przeniesionym przez F-40). `BLOP_APPIMAGE` = plik lokalny.
+- Sprawdzone lokalnie w podstawionym `HOME`: instalacja z prawdziwego wydania 0.4.1 (plik identyczny z wydaniem),
+  aktualizacja, odinstalowanie, odmowa `--purge` bez potwierdzenia, błędne repozytorium; `desktop-file-validate` OK.
+  Wydanie 0.4.1 ma statyczny runtime AppImage (wystarcza `fusermount`, bez `libfuse2`).
+- CI: job `installer` (shellcheck + `test-install-launcher.sh` z atrapą AppImage); `release.yml` dołącza skrypt
+  do wydania i podaje polecenie w opisie. Komentarze o AUR usunięte z updatera.
+
+## 2026-12-13 · 0.5.0 dev-stack na `blopctl pack`, pack-builder (TS) usunięty
+- Decyzja właściciela: jedna implementacja narzędzia paczek. `tools/pack-builder/` usunięty razem z jobem CI
+  i obrazem `blop-pack-builder` w wydaniach (stare wersje 0.2–0.4 mają swoje obrazy w GHCR).
+- `server/scripts/pack.sh <data> <domena> pack|announce …` — buduje `blopctl` (cargo albo `BLOPCTL_BIN`) i uruchamia
+  go na folderze danych przez tę samą zmienną `BLOPCTL_PACK_ENV`, co proces potomny roota; odmawia jako root.
+  `./dev.sh pack|announce …`, `./prod.sh pb|keygen` z niego korzystają; usługa `pack-builder` zniknęła z `compose.yaml`.
+- CI `server`: dev-stack wydaje paczkę i ogłoszenie przez `./dev.sh pack`, więc smoke sprawdza też `packs.localhost`.
+- Dokumentacja: strona wiki narzędzia paczek przepisana pod `blopctl pack` (id `pack-builder` bez zmian), README,
+  CLAUDE.md, ci-release, vps-server, deployment, opisy schematów, ADR-0011 p. 12 oznaczony jako zrealizowany.
+- AUR: właściciel rezygnuje (wymaga publikacji w oficjalnym repozytorium) — zamiast tego skrypt instalacyjny (następny wpis).
+
+## 2026-12-13 · 0.5.0 `blopctl pack`/`announce` natywnie w Rust
+- Port `tools/pack-builder` (TS) do `server/blopctl/src/pack/` 1:1: `list`, `init`, `add` (Modrinth z zależnościami,
+  `direct:`, `--optional/--off`, `--server-only/--client-only`), `remove`, `set-server`, `update`, `release` (lockfile,
+  pliki direct, overrides z zasadami, changelog z migawki, ikona/baner, katalog z serialem, ogłoszenie „nowa wersja”),
+  `verify`, `keygen`; `announce add|list|remove`. Schematy JSON wbudowane w binarkę (crate `jsonschema`), podpis Ed25519
+  z kluczem PKCS#8 PEM (zgodny z kluczami z Node), `serde_json` z `preserve_order` (kolejność pól jak w TS).
+- Uprawnienia: jako root `blopctl` uruchamia sam siebie jako uid 1000 (`BLOPCTL_PACK_ENV`) — prawa dawnego kontenera;
+  `icon`/`banner` bez zmian. `setup` tworzy klucz natywnie, `game add` ustawia adres natywnie.
+- Compose bez usługi `pack-builder`; `images.pack_builder` czytane ze starych configów i pomijane przy zapisie,
+  `setup --pack-builder-image` ignorowana (stare polecenia działają). Podkomendy z polską pomocą w clap.
+- Zgodność sprawdzona lokalnie na prawdziwym Modrinth: Rust 1.0.0 → TS 1.0.1 → Rust 1.1.0 na tym samym stanie, każde
+  zweryfikowane drugą implementacją; te same pola manifestu/katalogu. Testy: 38 w `blopctl` (glob, wersje, edycje
+  `pack.toml`, ogłoszenia, podpis + przykładowy katalog podpisany przez TS, wersje loaderów z atrapą HTTP).
+- CI (job `blopctl`): bez budowania obrazu pack-buildera; nowe: pliki publiczne należą do uid 1000, klucz 0600,
+  `pack verify`, `announce add/list/remove` widoczne w katalogu przez HTTPS, odrzucenie `cf:`.
+- Otwarte: czy usunąć wersję TS (dev-stack nadal jej używa) — pytanie do właściciela.
+
+## 2026-12-13 · 0.5.0 F-41: ikony-przedmioty zamiast bloków
+- Prośba właściciela: bloki „ruda” się nie podobają → pikselowe przedmioty 16×16 (własna grafika, bez tekstur Mojanga):
+  miecz, kilof, mikstura, klejnot, jabłko, klucz, księga, tarcza × 8 kolorów materiału, wybór z id paczki (FNV-1a +
+  mieszanie fmix32 — same niskie bity FNV dawały powtórki). Przedmiot przezroczysty, 40 px na kaflu 48 px podbarwionym
+  kolorem materiału.
+- Animacja po najechaniu (ikona lub przycisk w pasku bocznym): podskok o 1 piksel grafiki + przechył −8° (`steps(2)`),
+  jednorazowy błysk przesuwający się po kształcie przedmiotu (maska z tego samego SVG); `prefers-reduced-motion` wyłącza.
+  Własne ikony z `blopctl pack icon` bez zmian.
+- Dodane na prośbę właściciela: siekierka, pochodnia (płomień w kolorze materiału), łuk ze strzałą (grot w kolorze
+  materiału), kwiatek-tulipan (płatki w kolorze materiału) → 12 przedmiotów × 8 kolorów. Uwaga: wybór przedmiotu zależy
+  od liczby przedmiotów, więc istniejące paczki dostały inne ikony (np. `initial-pack` → mikstura).
+
+## 2026-12-13 · 0.5.0 loader Forge (od 1.12.2)
+- Inspekcja instalatorów (tylko odczyt) 1.12.2-14.23.5.2860, 1.16.5-36.2.39, 1.20.1-47.3.0: wszystkie w nowym formacie
+  (`install_profile.json` + `version.json` + `maven/`); 1.12.2 bez processorów (launchwrapper, Java 8), 1.16.5 — 4
+  processory MCP, 1.20.1 — jak NeoForge. Jedna ścieżka zamiast planowanych dwóch; stare instalatory z `versionInfo` →
+  czytelny błąd.
+- `blop-core`: `loaders::neoforge` → `loaders::forge` z `Flavor {Forge, NeoForge}` (Maven, nazwa profilu
+  `<mc>-forge-<v>`, wersja krótka lub pełna); rozpakowanie `maven/` z instalatora do `libraries/` (bez `..`); biblioteki
+  z pustym `url` zostają na classpath (sprawdzane po processorach).
+- Natywne biblioteki sprzed 1.19 (`natives` + `classifiers`): `Library::native`, pobieranie w `install_vanilla`,
+  `launch::extract_natives` przed startem (z `extract.exclude`). Dotąd odrzucane — teraz działa też czysta wanilia 1.12.2–1.18.
+- Błąd w `merge_onto`: deduplikacja w obrębie listy wanilii gubiła `lwjgl-glfw` 3.2.2 w 1.16.5 (wpis 3.2.1 tylko dla
+  macOS był pierwszy) — teraz tylko „loader nad rodzicem”, test regresji.
+- Znalezisko: na CachyOS/Arch (`zlib-ng-compat`) Java Mojanga używa systemowego `libz`, więc jarsplitter daje inne sha1
+  niż w `outputs` instalatora (sprawdzone: niezależne od strefy czasowej). Niezgodność wyjścia processora = ostrzeżenie
+  w `install.log` (`!!`), brak pliku = błąd.
+- Sprawdzone lokalnie: Forge 1.12.2, 1.16.5, 1.20.1 i NeoForge 1.21.1 — instalacja i start do menu głównego.
+- pack-builder: `init --loader forge`, `latest` z `promotions_slim.json` (recommended → latest), `1.20.1-47.3.0` →
+  `47.3.0` (itzg `FORGE_VERSION`), Forge < 1.12.2 odrzucany; testy. Crash: wzorce wyjątków Forge. UI: `loaderName()`
+  (Forge w chipach). `spike-install.yml`: kroki Forge (Windows do sprawdzenia ręcznym uruchomieniem).
+
+## 2026-12-13 · 0.5.0 galeria skinów + gotowe skiny i peleryny
+- Prośba właściciela: galeria skinów jak peleryn. `blopctl` `capes.rs` → `gallery.rs` (rodzaj cape/skin):
+  `blopctl skin add <id> <plik> [--name] [--slim]|list|remove`, `skins/index.json` (`slim` tylko gdy prawda); Caddy:
+  `skins/index.json` bez cache. Rdzeń: `auth::gallery` (wspólne `list`/`image` z kontrolą sha256 i formatu), Tauri
+  `gallery_get(kind)` (zamiast `cape_gallery`), `GalleryItemView.slim`. UI: galeria pod skinem w Konto (miniatury
+  `SkinPreview`, zaznaczenie bieżącego, jedno kliknięcie — bez hasła).
+- `server/gallery/`: 6 skinów (Odkrywca, Górnik, Rycerz, Czarodziejka-slim, Ninja, Robot) i 6 peleryn (Blop, Nocne niebo,
+  Ogień, Las, Ocean, Tęcza) — własna grafika pikselowa CC0 z `make.py` (bez zależności; peleryny z obszarem elytry),
+  README z komendami wgrania (pobranie z GitHuba + `blopctl skin|cape add`). Gotowych skinów z sieci nie pobierano
+  (niejasne licencje, zasoby Mojanga).
+- CI (job `blopctl`): galeria skinów z plikami z repo, `--slim` w indeksie, odrzucenie złego rozmiaru i `--slim` dla peleryny.
+
+## 2026-12-13 · 0.5.0 F-22 peleryny (ADR-0014)
+- Research + test na własnym kontenerze Drasl 4.0.2: API Minecraft Services Drasla nie przyjmuje peleryn (profil zawsze
+  `capes: []`); działa tylko `PATCH /drasl/api/v3/players/{uuid}` (`capeBase64`/`deleteCape`) z tokenem API z
+  `POST /drasl/api/v3/login`. Zwykły gracz: tylko własny gracz, 64×32, bez `capeUrl`; `textures.CAPE.url` w serwerze sesji.
+  Token API jest stały i nieunieważnialny przez API.
+- Decyzje właściciela (ADR-0014): hasło przy każdej zmianie (nic nie zapisujemy), własny plik + galeria admina.
+- `blop-core::auth::cape` (`check_png` 64×32 ≤ 64 KB, `set`, `gallery` z `capes/index.json` obok katalogu, `gallery_image`
+  z kontrolą sha256), `Error::Cape` (`cape.badFile|noPlayer|rejected`), `Skin.cape` z serwera sesji, `skin::cape_texture`.
+- Tauri: `SkinView.cape`, `cape_set(pngBase64|null, password)`, `cape_gallery`. UI: `CapePanel` w widoku Konto (podgląd
+  zewnętrznej strony, wgrywanie, usuwanie, galeria z zaznaczeniem bieżącej, formularz hasła), teksty PL/EN.
+- `blopctl cape add|list|remove` (`capes.rs`, zapis jako uid 1000 jak `pack icon`); Caddy: `capes/index.json` bez cache.
+  CI (job `blopctl`): odrzucenie złego rozmiaru, dodanie, `index.json` i PNG przez HTTPS (suma się zgadza), usunięcie.
+- 🧑 Do sprawdzenia ręcznie w launcherze: wgranie/usunięcie peleryny i wybór z galerii (GUI poza CI).
+
+## 2026-12-13 · 0.5.0 F-41 ikony paczek
+- Przyczyna „zielonego boxa”: `pack-builder init` zapisywał zastępczą ikonę 32×32 w kolorze szmaragdu, a launcher pokazywał
+  ją jak prawdziwą. Teraz `init` jej nie tworzy (`icon` w szablonie zakomentowane z podpowiedzią), `pack release` pomija
+  plik o jej sha256, a launcher (`pack_assets`, `has_icon`) traktuje go jak brak ikony — istniejące paczki (np.
+  `initial-pack`) dostaną nową ikonę od razu po aktualizacji launchera, bez ponownego wydania.
+- Launcher: `app/src/lib/design/packIcon.ts` — ikona 16×16 z id paczki (FNV-1a + mulberry32): kamień (stone/deepslate/tuff)
+  w 4 odcieniach, 4–6 bryłek rudy (8 kolorów: szmaragd, diament, złoto, redstone, lapis, ametyst, miedź, kwarc) z jasnym
+  lewym-górnym i ciemnym prawym-dolnym pikselem + cień na kamieniu, krawędź bloku; SVG `data:` z cache. `PackIcon.svelte`
+  bierze `id`. Testy: deterministyczność, różne paczki → różne ikony.
+- `blopctl pack icon|banner <paczka> <plik>|--remove` (nowy `packimg.rs`): sprawdzenie formatu/rozmiaru, kopia do
+  `packs-src/<id>/` (uid 1000), klucz w `[pack]` pack.toml (edycja tekstowa z zachowaniem reszty pliku); `pack --help`
+  dopisuje te komendy. CI (job `blopctl`): brak ikony po `init`, odrzucenie nie-PNG, ustawienie ikony, `icon` w katalogu po wydaniu.
+- Poprawka bezpieczeństwa (przegląd automatyczny): `packs-src` należy do uid 1000 (na obrazach Ubuntu to też zwykły
+  użytkownik `ubuntu`) — podłożone dowiązanie zamiast `icon.png`/`pack.toml` pozwoliłoby rootowi nadpisać, oddać lub
+  ujawnić dowolny plik. Teraz `pack icon|banner` czyta i zapisuje `packs-src` procesem z uid/gid 1000 (bez grup roota),
+  a nazwa paczki jest sprawdzana jak w `pack init` (bez `../`).
+
+## 2026-12-13 · Plan 0.5.0
+- Właściciel ustalił zakres 0.5.0: F-41 ikony paczek (nowe: generowany blok MC w launcherze — wariant A, + `blopctl pack
+  icon|banner`), F-22 peleryny, loader Forge, pakiet AUR, natywne `pack`/`announce` w `blopctl`. Wpis F-41 w `features.md`,
+  plan w `TODO.md` „Teraz” pkt 5. Lokalne paczki gracza przesunięte za 0.5.0.
+
+## 2026-12-13 · Wydanie 0.4.1 + zamknięcie sesji
+- `bump_version.py 0.4.1`, tag `v0.4.1` (F-36 powiadomienia, „Zaproś” bez zasobnika); `release.yml` zielone, sprawdzone `SHA256SUMS` + podpis, `install.sh`, `latest.json`, obrazy GHCR 0.4.1; opublikowane jako „latest”. Serwer bez zmian.
+- Stan na koniec sesji: produkcja `bloppo.pl` na `blopctl` (hub 0.4.0, serwer gry `initial-pack` z `auto_connect`),
+  launcher 0.4.1. `deployment.md` — adnotacja o przeprowadzce i planie awaryjnym; `TODO.md` „Teraz” przepisane pod
+  następną sesję (zadania właściciela: kopia poza VPS, kopia `~/.tauri`, test na dwóch kontach, testy ręczne 0.3.0;
+  następna funkcja: lokalne paczki F-30…F-33/F-37 od pętli pytań).
+- Lekcje z przeprowadzki: placeholder w komendzie (`blop-XXXX`) wkleja się dosłownie — w instrukcjach dawać polecenie
+  wyliczające ścieżkę; ręczna edycja `pack.toml` potrafi zdublować `[server]` (pack-builder zgłasza błąd TOML, nic nie
+  publikuje).
+
+## 2026-12-13 · F-36 powiadomienia + „Zaproś” bez zasobnika (ADR-0013)
+- Nowy moduł `src-tauri/src/notify.rs`: powiadomienia systemowe tylko przy schowanym/zminimalizowanym oknie (w widoku
+  launcher pokazuje to samo: pasek zaproszenia, plakietki, ogłoszenia na Start). Każda rzecz raz na uruchomienie;
+  zaproszenia do znajomych, ogłoszenia i wersje paczek z pierwszego sprawdzenia tylko zapamiętywane (start launchera
+  nie powtarza starych wiadomości), zaproszenia do gry — od razu (wygasają po 30 min).
+  - pętla obecności: zaproszenie do gry, zaproszenie do znajomych, przyjęte zaproszenie (znajomy, który przy
+    poprzednim sprawdzeniu był wysłanym zaproszeniem);
+  - przy ładowaniu katalogu (`catalog_get`, co 10 min z UI): ważne ogłoszenie (`level = important`), nowa wersja
+    zainstalowanej paczki.
+- Zdarzenie `PlayInvitesChanged` → `FriendsChanged` (UI odświeża znajomych także po zaproszeniu do znajomych).
+- ADR-0013, otwarte pytanie zamknięte (decyzja właściciela): bez zasobnika przycisk „Zaproś” (`InviteButton`) przy
+  znajomym online w widoku Znajomi w trakcie gry; `SystemInfo.tray` → `app.tray`.
+- 🧑 Do sprawdzenia ręcznie (GUI): powiadomienia przy schowanym oknie (zaproszenie do znajomych, przyjęcie, ważne
+  ogłoszenie `blopctl announce … --important`, nowa wersja paczki).
+
+## 2026-12-13 · Wydanie 0.4.0
+- `bump_version.py 0.4.0`, tag `v0.4.0`, `release.yml` zielone; sprawdzone: `SHA256SUMS` + podpis, `install.sh`, `latest.json`,
+  obrazy GHCR 0.4.0. Opublikowane jako „latest” (F-35 „Dołącz do znajomego”, zaproszenia, poprawka `game add`).
+- Produkcja `bloppo.pl` działa już na `blopctl` z serwerem gry `initial-pack` (auto-połączenie przez `[server] auto_connect`).
+- 🧑 Dalej: `sudo blopctl update` na VPS, test na dwóch kontach.
+
+## 2026-12-12 · Przeprowadzka `bloppo.pl` na `blopctl` + poprawka `game add`
+- Właściciel przeniósł produkcję: `prod.sh backup` → `blopctl setup --restore … --role both` (VPS aarch64, za systemowym Caddy).
+- Błąd: `game add` zapisywał serwer i włączał `blop-game-watch.timer` przed wzięciem blokady — timer zaczynał instalację
+  pierwszy, a `game add` czekał bez żadnego komunikatu. Teraz blokada jest brana przed zapisem konfiguracji, a każde czekanie
+  na blokadę wypisuje, na co czeka (i jak podejrzeć `journalctl -u blop-game-watch -f`).
+
+## 2026-12-12 · 0.4.0 F-35: launcher („Dołącz”, zaproszenia, powiadomienia)
+- `blop-core`: `Friend.join`, `Friends.play_invites` (stary hub → puste), `HubClient::invite|drop_invite`, kody
+  `hub.not_friend|not_on_server|not_found` (poprawka: `game_servers` na starym hubie faktycznie daje pustą listę);
+  `prepare_pack(…, connect)` — połączenie z serwerem paczki niezależnie od auto-połączenia.
+- Tauri: `pack_play(…, join)`, `play_invite_send|drop`, `Social.playInvites`, `FriendView.join`; pętla obecności pobiera
+  zaproszenia (zdarzenie `PlayInvitesChanged` + powiadomienie systemowe przy schowanym oknie, `tauri-plugin-notification`),
+  podmenu „Zaproś do gry” w zasobniku w trakcie gry (potwierdzenie powiadomieniem). Nowe zależności zbus 6 sprawdzone
+  (`zruntime`, `zocket`, `zcheapstr` — autor zbus, organizacja z-galaxy).
+- UI: `JoinButton` (Znajomi, Start), `JoinDialog` z rozmiarem, pasek zaproszenia, teksty PL/EN.
+- Do sprawdzenia ręcznie na dwóch kontach (GUI poza CI).
+
+## 2026-12-12 · 0.4.0 F-35: hub („Dołącz” i zaproszenia)
+- Hub: `join` przy grającym znajomym (`ok|singleplayer|restarting|serverDown|noServer` z raportów serwerów gry),
+  `playInvites` w `GET /v1/friends`, `POST /v1/play-invites` (tylko znajomi, tylko z serwera, limit), `DELETE` (odrzucenie);
+  ważność 30 min i tylko dopóki nadawca gra tę paczkę. Testy: 6/6.
+- `blopctl`: `blop-game-report.timer` co 30 s (`game report`) — lista graczy w hubie bez czekania na 2-minutowy cykl aktualizacji.
+- `seed/join.ts --stay N`: gracz zostaje w grze, odpowiada na keep-alive (sprawdzone lokalnie 45 s); CI sprawdza, że hub
+  widzi gracza na serwerze.
+
+## 2026-12-12 · Pętla F-35 „Dołącz do znajomego” → ADR-0013
+- Ustalenia właściciela (3 rundy): dołączanie na **serwer gry paczki** znajomego; „Dołącz” przy znajomym (Start „Teraz online”,
+  Znajomi) aktywne tylko, gdy znajomy jest na serwerze (wg raportu serwera gry), nieaktywne, gdy sam grasz; zaproszenie
+  „Graj ze mną” wysyłane z menu w zasobniku, ważne dopóki zapraszający gra (max 30 min), dociera paskiem w launcherze
+  i powiadomieniem systemowym (kawałek F-36), bez informacji zwrotnej; tylko znajomi; brak paczki → pytanie z rozmiarem.
+- ADR-0013 `accepted`, F-35 → 0.4.0. Otwarte: wysyłanie zaproszeń na systemach bez zasobnika.
+
+## 2026-12-12 · Decyzja: bez mapy świata (F-39)
+- Właściciel rezygnuje z mapy BlueMap jako części aplikacji (zbędny dodatek). Kto chce mapę, dodaje BlueMap do paczki sam
+  (`blopctl pack add <paczka> modrinth:bluemap --server-only`) i sam wystawia jego port. F-39 odrzucone, ADR-0012 pkt 11–12 wycofane.
+
+## 2026-12-12 · Wydanie 0.3.0
+- `bump_version.py 0.3.0`, tag `v0.3.0`; `release.yml` zielone (launcher Windows/Linux, `blopctl` x86_64/aarch64, obrazy GHCR).
+- Sprawdzone przed publikacją: `SHA256SUMS` + podpis (`blopctl self-verify`), `install.sh` = kopia z repo, `latest.json` 0.3.0,
+  obrazy `blop-hub`/`blop-pack-builder:0.3.0` dostępne. Opublikowane jako „latest” z notatkami (serwery gry, zapowiedź
+  restartu, folder danych). Zainstalowane launchery i `blopctl update` dostaną 0.3.0 same.
+
+## 2026-12-12 · 0.3.0 krok 5: wejście gracza w CI
+- `server/seed/join.ts`: minimalny klient Minecraft Java (protokół 769 = 1.21.4) — konto Blop → Drasl Yggdrasil → dołączenie
+  do sesji → szyfrowanie i kompresja → konfiguracja → stan gry; `--skip-session` sprawdza, że serwer odrzuca gracza bez sesji.
+- CI (job `blopctl`): `CiPlayer` wchodzi na serwer `demo` z modami (log „joined the game”), bez sesji dostaje `unverified_username`.
+- Sprawdzone lokalnie na serwerze gry z dev-stacku (kontener testowy usunięty po próbie).
+- Hub: lista serwerów dla graczy zawiera tylko liczbę graczy (bez nicków — uwaga z przeglądu bezpieczeństwa: nicki omijały
+  „widoczny tylko dla znajomych”).
+
+## 2026-12-12 · 0.3.0 krok 4: raport serwera gry do huba + zapowiedź restartu
+- Hub: tabela `game_servers`, `PUT /v1/game-servers/<pack>` (token maszyn gry z `<data>/game-token`, porównanie w stałym
+  czasie), `GET /v1/game-servers` dla graczy, CLI `game-servers|game-report|game-remove`; raport bez świeżości > 10 min = `unknown`.
+- `blopctl`: moduł `report` — puls przy każdym `watch`, `updating` z `restartAt` przy odliczaniu, raport po aktualizacji i po
+  nieudanym starcie; lokalnie przez CLI huba, z innej maszyny HTTPS z tokenem; `game token` (pokaż / ustaw), pytanie o token
+  w kreatorze roli `game` (`--hub-token`), `status` na ServerA pokazuje serwery z innych maszyn, `game remove` czyści wpis.
+- Launcher: `HubClient::game_servers` (stary hub bez endpointu → pusta lista), `Social.servers`, komunikat w banerze serwera
+  (restart za N min z wersją / nieudany start), teksty PL/EN.
+- CI: e2e sprawdza token i raport `demo` 1.0.1 `running` w hubie.
+
+## 2026-12-12 · F-40 zmiana folderu danych + poprawka `blopctl game`
+- Decyzje właściciela: jeden „Folder danych” (Java, pliki gry, instancje razem), istniejące pliki przenoszone, docelowo tylko
+  pusty folder lub folder z danymi Blop (cudze pliki odrzucane) — F-40, notka w ADR-0008.
+- `blop-core`: `Paths::at_base` czyta wskaźnik `data-location.json` w domyślnym folderze; `inspect_target` (ścieżka
+  bezwzględna, nie ten sam / zagnieżdżony, pusty albo Blop) i `relocate` (rename z wycofaniem; między dyskami kopia z postępem,
+  przełączenie, dopiero potem usunięcie oryginałów; powrót do domyślnego usuwa wskaźnik); `Error::DataDir`; test e2e na plikach.
+- Aplikacja: komendy `data_dir_get|pick|check|move` (wybór folderu przez `tauri-plugin-dialog`, blokada przy grze/zadaniu,
+  zdarzenie `DataMoveProgress`, restart po sukcesie), sekcja w Ustawieniach, teksty PL/EN; buildy debug liczą folder `-dev`
+  od domyślnego folderu, nie od przeniesionego.
+- `blopctl game`: komendy RCON (`op`, `say`, `console`, `whitelist`, `pregen`…) czekają, aż serwer startujący po aktualizacji
+  będzie zdrowy (CI padało na `pregen` tuż po aktualizacji). CI zielone, w tym pełny test serwera gry.
+- Otwarte: ręczny test przeniesienia między dyskami na Windows.
+
+## 2026-12-12 · 0.3.0 krok 3: `blopctl game` (serwery gry)
+- Spike'i: `op`/`whitelist add` przez RCON działają dla kont Drasl przed pierwszym wejściem; adres wewnętrzny Drasla nie pomaga
+  (Drasl przekierowuje authlib-injector na publiczny BaseURL) → `https://auth.<domena>` przez aliasy Caddy w sieci Dockera,
+  dla `*.localhost` truststore z lokalnym CA; obraz itzg przypięty `2026.12.0-java{8..25}`.
+- `blopctl`: rola `game` (kreator: usługi / usługi + gra / tylko gra z kluczem katalogu), `config set role`, komendy
+  `game add|list|status|start|stop|restart|logs|console|say|op|deop|whitelist|allow|deny|config|update|backup|restore|pregen|remove`,
+  timer `blop-game-watch` (co 2 min; po `pack release` od razu), aktualizacja: staging z weryfikacją sum → odliczanie → kopia
+  świata → podmiana → zdrowie; nieudany start = serwer wyłączony, wersja nie ponawiana. `status`/`doctor` wg ról, klucz katalogu
+  w `status`, kopie światów w `blopctl backup`. pack-builder: `set-server`.
+- CI (job `blopctl`, rola `both`): serwer gry z authlib-injector przez Caddy, op/say/config/kopia, nowe wydanie z modem
+  tylko-serwerowym instalowane przez timer, `pregen`.
+- Zostało (krok 4): raport stanu do huba + ogłoszenie o restarcie w launcherze.
+
+## 2026-12-12 · 0.3.0 krok 2: mody serwera w manifeście i pack-builderze
+- ADR-0012 runda 4: nieudany start po aktualizacji → **serwer się wyłącza, bez cofania modów**; **raport stanu serwera gry do huba**
+  (widoczny na ServerA, ogłoszenie o restarcie także dla osobnej maszyny).
+- Schematy: `side` przy pliku manifestu, `serverFiles[]`, `serverOverrides[]` (zgodne wstecz, `schemaVersion` 1); `side`
+  (`client|server|both`) przy modzie w `pack.toml`.
+- pack-builder: `add` przyjmuje mody tylko-serwerowe (wcześniej błąd), `--server-only`/`--client-only`; strona z Modrinth w
+  `pack.lock.json` (stare lockfile uzupełniane przy `release`); folder `server-overrides/` (tworzony przez `init`); `verify`
+  sprawdza też pliki serwera. Testy 13/13.
+- `blop-core`: `Side`, `FileEntry.side`, `Manifest.server_files/server_overrides`, `player_files()` (używane przez synchronizację
+  launchera) i `game_server_files()`; ścieżki plików serwera walidowane. Testy 34 + 8 (+ test stron), clippy czysty (app, blopctl).
+
+## 2026-12-12 · Architektura serwera gry (`wiki/08-architecture/game-server.md`)
+- Mody serwera z **tego samego podpisanego manifestu** co launcher: `side: "client"` przy wpisach `files[]` (serwer pomija),
+  nowe `serverFiles[]` i `serverOverrides[]` (stare launchery ich nie widzą) — zgodne wstecz, `schemaVersion` 1; zastępuje
+  osobny `export-server`. pack-builder: `side` w `pack.toml` (domyślnie z Modrinth), `--server-only`/`--client-only`.
+- `blop-game-watch` (co 2 min + od razu po `pack release` lokalnie): staging z weryfikacją sum → czekanie na graczy (RCON) →
+  kopia świata (`save-off`) → podmiana → start i sprawdzenie zdrowia. ServerB: domena ServerA + klucz publiczny katalogu w kreatorze.
+- Komendy `blopctl game …`, `[[game]]` w `blop.toml`, porty 25565+, op/whitelista przez RCON (spike: konta Drasl).
+- Otwarte dla właściciela: automatyczny powrót po nieudanej aktualizacji; raport stanu ServerB → ServerA.
+
+## 2026-12-12 · Pętla ustaleń: serwer gry (ADR-0012, 0.3.0)
+- Trzy rundy → **ADR-0012 (accepted)**, R-23, F-38 (0.3.0), F-39 (0.3.x): serwer **na paczkę** przez `blopctl game`, maszyna
+  jeszcze niewybrana (oba warianty: ta sama co usługi / osobna), aktualizacja przy wydaniu paczki (pusty — od razu, ktoś gra —
+  czat + restart po 5 min, kopia świata przed, ogłoszenie w launcherze), zawsze włączony, mody tylko-serwerowe w paczce, RAM
+  proponowany wg maszyny, kopie świata, konsola/`say`/`op` (admin automatycznie + wybrani), whitelista, ustawienia, statystyki,
+  pre-generacja; mapa BlueMap tylko dla zalogowanych — po 0.3.0.
+- Plan 0.3.0 w `TODO.md`; następny krok: strona architektury serwera gry.
+
+## 2026-12-12 · Wydanie 0.2.0 (`blopctl`)
+- Klucz wydań serwera wygenerowany (`tools/release_sign.mjs keygen`), sekret `BLOPCTL_SIGNING_KEY` i zmienna `BLOPCTL_RELEASE_PUBKEY`
+  ustawione (sekret przez stdin), oryginał u właściciela `~/.tauri/blopctl-release.key` (0600) — 🧑 kopia zapasowa.
+- **0.2.0 opublikowane**: launcher bez zmian + serwer (`install.sh`, `blopctl` x86_64/aarch64, `SHA256SUMS(.sig)`, obrazy GHCR
+  multi-arch). Sprawdzone: sumy i podpis pobranych plików, `self-verify`, anonimowe pobieranie obrazów (publiczne bez zmian
+  ustawień), `latest.json` = 0.2.0, opublikowany instalator z `releases/latest` instaluje `blopctl` 0.2.0.
+
+## 2026-12-12 · Etap 9 — `blopctl` (0.2.0): instalator i program zarządzania serwerem
+- Decyzja właściciela: **jedna wersja** dla launchera i serwera (ADR-0011 pkt 16, tag `vX.Y.Z`).
+- Spike API Drasla 4.0.2 (czysty kontener): pierwsze konto admina przez `POST /drasl/api/v3/users` z kodem z logu pierwszego startu
+  + `requestApiToken` → token admina; dostępne `users`, `invites`, `PATCH /users/:uuid` (hasło, `isLocked`), `DELETE`.
+- Nowy crate **`server/blopctl`** (Rust, osobny `Cargo.lock`): kreator `setup` (pytania albo flagi, wykrywanie zajętych 80/443 →
+  tryb proxy z gotową konfiguracją, instalacja Dockera, konto admina przez API, klucz katalogu, `doctor` na końcu), `status`, `doctor`
+  (kontenery, DNS + Cloudflare, lokalny port w trybie proxy, HTTPS, podpis katalogu, dysk, kopie, token, nowa wersja),
+  `start/stop/restart/logs`, `invite`, `user` (ban/unban/hasło/usuń, admin chroniony), `admin login`, `pack`/`announce`/`reports`
+  (przez obecne obrazy), `backup` (+ rsync/rclone, timer systemd) / `restore` (też kopie z `prod.sh`), `config show|get|set|apply`,
+  `update` (lista zmian, kopia, podpisana binarka, automatyczny powrót) / `--rollback`, `uninstall [--purge]`, podpowiadanie i man.
+  Konfiguracja `/etc/blop/blop.toml`, dane `/var/lib/blop` (nazwy jak `server/data/`), generowany `compose.yaml` z tym samym
+  Caddyfile i szablonem Drasla co dev-stack (test pilnuje zgodności obrazów). `BLOP_ROOT`/`BLOP_PROJECT` — próby bez roota.
+- `server/install.sh` (pobranie, suma, podpis przez `blopctl self-verify`, kreator z `/dev/tty`), `tools/release_sign.mjs`
+  (klucz i podpis Ed25519 `SHA256SUMS`), `release.yml`: joby `blopctl` (musl x86_64 + natywny aarch64), `images` (GHCR multi-arch),
+  `server-assets`; `ci.yml`: job `blopctl` z pełnym testem instalacji jako root z systemd; `bump_version.py` obejmuje `blopctl`.
+- `blop-core`: feature `client` (domyślny) dla `keyring`/`auth::store` — `blopctl` bez D-Bus; `#[allow(deprecated)]` dla `ring` w nowszym rustls.
+- Sprawdzone lokalnie (piaskownica obok dev-stacku): setup od zera, zaproszenia, konta, paczki/ogłoszenia, kopia, przywrócenie kopii
+  z `prod.sh`, przeprowadzka `uninstall --purge` → `setup --restore`, `install.sh` z podpisem (i odrzucenie podrobionego), statyczna binarka
+  (4,4 MB). Naprawione po drodze: zawieszanie `docker compose` na odziedziczonym stdin, puste foldery „odkładane” przy przywracaniu,
+  rozpoznanie `static-pie` w wydaniu.
+- Dokumentacja: [blopctl](wiki/08-architecture/blopctl.md) (stan implementacji), ci-release (sekrety `BLOPCTL_*`), ADR-0011, notki
+  w deployment/server-setup-guide, `server/README.md`.
+- Przegląd bezpieczeństwa (automatyczny) → poprawione: przywracanie kopii jako root sprawdza i rozpakowuje archiwum **tym samym
+  parserem** (crate `tar`: tylko pliki i foldery w znanych katalogach, bez dowiązań, ścieżek bezwzględnych i `..`, bez kopiowania
+  praw i właścicieli; `lchown` zamiast `chown -R`), `ensure_dir` nie zmienia praw przez dowiązanie; z ustawień kopii przechodzą tylko
+  domena, admin, sieć i liczba kopii — obrazy nigdy, `backup.remote` po potwierdzeniu albo z `--remote`. Testy na spreparowanych archiwach.
+- 🧑 Przed wydaniem 0.2.0: klucz wydań serwera; po wydaniu: pakiety GHCR publiczne.
+
+## 2026-12-12 · Wydanie 0.1.2 + projekt `blopctl` (start 0.2.0)
+- **0.1.2 opublikowane**: ogłoszenia (F-34), stan „pobieranie w tle” w UI aktualizacji, rejestracja `blop://` w AppImage.
+  Wydanie zbudowane w CI (Windows NSIS, AppImage, .deb), `latest.json` = 0.1.2.
+- Nowa strona [blopctl](wiki/08-architecture/blopctl.md): instalator (`install.sh` → `self-verify` → `setup`), pytania kreatora,
+  układ plików i `blop.toml`, komendy 0.2.0 (setup, status, doctor, update, invite, user, backup/restore; `pack` przez obecny
+  pack-builder do 0.3.0), crate `server/blopctl` + feature `client` w `blop-core`, test CI `server-e2e` zamiast `rehearsal.sh`.
+- Do decyzji: **jedna wersja** dla launchera i serwera (tag `vX.Y.Z`) zamiast `server-v*` (rekomendacja); spike API Drasla.
+
+## 2026-12-12 · Pętla ustaleń: instalator i zarządzanie serwerem (ADR-0011)
+- Właściciel: instalacja serwera (`git clone`, budowanie obrazów, edycja plików, `prod.sh`) ma za dużo ręcznych kroków
+  i pobiera kod launchera. Trzy rundy pytań → **ADR-0011 (accepted)**, wymaganie **R-22**:
+  - monorepo zostaje; tag `server-vX.Y.Z` → gotowe obrazy w GHCR + binarka `blopctl` + `install.sh` w GitHub Releases;
+  - `blopctl` w Rust (komendy, pomoc, podpowiadanie, man), instalacja `curl … releases/latest/download/install.sh | sudo sh`
+    → kreator `blopctl setup` (Docker, DNS/porty/proxy, role: usługi Blop / serwer gry / obie);
+  - układ jak usługi systemowe: `/etc/blop/blop.toml`, `/var/lib/blop/`, `/var/backups/blop/`, `blop.service`, journald; usługi w Dockerze
+    z konfiguracją generowaną przez `blopctl`;
+  - zakres: status/start/stop/logi, `doctor`, `update` (z listą zmian i kopią przed), paczki i ogłoszenia (pack-builder przepisany
+    do Rusta), gracze i zaproszenia (API Drasla), kopie z timerem, serwer gry na dowolnej maszynie; później panel www;
+  - bez `blopctl migrate`: `bloppo.pl` przejdzie przez backup → restore przy przeprowadzce.
+- Plan etapów w `TODO.md`; kolejność względem innych funkcji do potwierdzenia przez właściciela.
+
+## 2026-12-12 · Etap 9 — F-34 ogłoszenia + `blop://` w AppImage (do 0.1.2)
+- Katalog: opcjonalne `announcements` (id, level info/important, tekst PL/EN, `packId`, `url`, `published`, `until`; max 20) — schemat,
+  `blop-core` (`Announcement`, test kontraktu), widok `AnnouncementView` w `catalog_get`.
+- pack-builder: `announce add|list|remove` (źródło `packs-src/announcements.json`, każda zmiana podpisuje katalog z `serial + 1`),
+  `release` dodaje auto-ogłoszenie „Nowa wersja …” przy paczce na 7 dni (`--no-announce`), wygasłe znikają przy publikacji;
+  wspólny `writeCatalog` dla `release` i ogłoszeń. Testy (13) i próba na dev-stacku (add → verify → serwowany katalog → remove).
+- Launcher: komponent `Announcements` — globalne na Start, przypięte w widoku paczki; „Ważne” wyróżnione, link „Więcej” (tylko https),
+  zamknięte pamiętane lokalnie; wygasanie co 30 s, katalog odświeżany co 10 min (poza zadaniem). Sprawdzone w przeglądarce z atrapą IPC.
+- AppImage: plugin deep-link przerywał rejestrację `blop://` na `update-desktop-database` (biblioteki z AppImage) → `xdg-mime default`
+  nie było wywoływane, linki zaproszeń nie otwierały launchera na świeżej instalacji. Obejście: ponowienie obu poleceń bez zmiennych
+  wskazujących do AppImage; odtworzone i sprawdzone w rozpakowanym AppImage.
+
+## 2026-12-12 · Etap 5 (powrót) — pętla funkcji po wydaniu 0.1.x
+- **ADR-0010 (accepted, właściciel):** lokalne paczki gracza — R-16 („tylko paczki z VPS”) zmienione na R-20: wersja MC + loader +
+  mody z Modrinth (F-30), niezależna kopia paczki serwera (F-33), „Zaproponuj adminowi” → `pack.toml` (F-31), gra widoczna u znajomych
+  (F-32), udostępnianie znajomemu przez hub (F-37); UI: ikony pod serwerami w pasku bocznym + „+” (V-12). Bez importu .mrpack/zip.
+- **R-21 / F-34 ogłoszenia** (do 0.1.2): globalne na Start + przypięte do paczki, info/ważne, wygasanie, zamykanie przez gracza,
+  w podpisanym katalogu; `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą).
+- Backlog: F-35 „Dołącz do znajomego”, F-36 powiadomienia (zaproszenia, ważne ogłoszenia, nowa wersja paczki).
+- Na teraz nie: import paczek, czysta vanilla, Discord RPC, galeria zrzutów, „znajomy zaczął grać”.
+
+## 2026-12-12 · Etap 9 — test aktualizacji 0.1.0 → 0.1.1
+- Windows (NSIS): aktualizacja zadziałała. Linux (AppImage): też zadziałała — plik na Pulpicie (nazwa bez zmian, `…0.1.0…AppImage`)
+  ma rozmiar wydania 0.1.1 i został podmieniony przy zamknięciu launchera. Mylący był interfejs: w trakcie pobierania w tle
+  (AppImage ≈ 85 MB) Ustawienia pokazywały „Dostępna 0.1.1” z przyciskiem „Pobierz”, który otwiera stronę wydania.
+- Poprawka: `UpdateInfo.downloading`; Ustawienia pokazują „Pobieranie 0.1.1 w tle…” (przycisk nieaktywny), pasek na Start
+  „pobiera się w tle”; nieudane pobranie wysyła zdarzenie, więc wraca przycisk ręcznego pobrania. Log: `update: checking / up to date /
+  available / downloaded`. Sprawdzone lokalnie buildem udającym 0.1.0 (pobranie i weryfikacja 0.1.1, widok Ustawień).
+
+## 2026-12-12 · Etap 9 — wydanie 0.1.1 (poprawki po teście 0.1.0; opublikowane, `latest.json` → 0.1.1)
+- Błąd „Lista serwerów ma nieprawidłowy podpis” u właściciela: wydanie odziedziczyło stary folder danych wersji dev
+  (zapamiętany numer katalogu 5 > produkcyjny 1 → ochrona przed cofnięciem). Dane przeniesione do `blop-launcher-dev`;
+  cofnięcie katalogu ma teraz osobny kod i komunikat (`rollback`) zamiast „zły podpis”.
+- Podgląd skina nie przełączał classic ↔ slim (model czytany tylko w `img.onload`, więc efekt Svelte go nie śledził) — poprawione,
+  plus pomijanie spóźnionego rysowania starego obrazka.
+- „Napraw pliki” uruchamiało grę: `pack_play` ma parametr `launch`; samodzielne „Napraw pliki” (widok serwera, komunikat błędu)
+  tylko sprawdza i poprawia pliki, potem komunikat „Pliki naprawione — poprawiono N” / „wszystko w porządku”.
+  „Napraw i graj” w oknie awarii działa jak dotąd.
+- „Sprawdź” (aktualizacje) bez widocznego efektu, gdy wersja jest aktualna → krótki komunikat „Sprawdzono — masz najnowszą wersję”.
+
+## 2026-12-12 · Etap 9 — M6: pierwsze wydanie 0.1.0 (szkic)
+- Tag `v0.1.0` → pierwsze uruchomienie `release.yml` zatrzymała nowa kontrola: GitHub Actions dostawał 403 od `packs.bloppo.pl`
+  (rekordy w trybie proxy Cloudflare blokującym centra danych — groziło to też sprawdzaniem logowania przez serwer gry).
+  Właściciel przełączył `auth`/`packs`/`hub` na „DNS only”; ponowne uruchomienie: check ✅, Windows NSIS ✅, Linux AppImage + .deb ✅.
+- Szkic wydania z `latest.json` (Windows, AppImage, .deb) i podpisami; binarka z .deb zawiera tylko `https://packs.bloppo.pl/catalog.json`
+  i produkcyjny klucz katalogu (brak adresów dev). Opublikowane przez Claude na prośbę właściciela (opis wydania: nowości + instalacja); `releases/latest/download/latest.json` → 200.
+
+## 2026-12-12 · Etap 9 — M6: serwer produkcyjny działa (`bloppo.pl`)
+- Właściciel postawił stack na publicznym VPS za systemowym Caddy (`BEHIND_PROXY`) — **tymczasowo**, docelowo inny serwer
+  (decyzja właściciela); opis przeniesienia w `deployment` („Przeniesienie na inny serwer”: backup → restore → DNS, launchery bez zmian).
+- Sprawdzone z zewnątrz: `auth.`/`packs.`/`hub.bloppo.pl` → 200, katalog serial 1 (`initial-pack`) z `authServer`/`hubServer`,
+  podpis zgodny z `BLOP_CATALOG_PUBKEYS` (keyId `42c7ff88c5681795`).
+- Poprawka: zmienna GitHub `BLOP_CATALOG_URL` miała przykładową domenę z instrukcji → `https://packs.bloppo.pl/catalog.json`.
+  `release.yml` (job `check`) pobiera teraz katalog spod `BLOP_CATALOG_URL` i weryfikuje podpis kluczami `BLOP_CATALOG_PUBKEYS` —
+  zła domena lub klucz zatrzymują wydanie przed budowaniem.
+
+## 2026-12-12 · Etap 9 — M6: tryb „za innym proxy” (pierwsze wdrożenie)
+- Pierwsze `./prod.sh up` na serwerze właściciela: porty 80/443 zajmuje systemowy Caddy, który obsługuje już inne strony
+  (przez WireGuard). Zamiast go wyłączać: nowy tryb `BEHIND_PROXY=<host:port>` w `.env` → `prod.sh` dołącza `compose.proxy.yaml`,
+  Caddy Blop słucha tylko tam na zwykłym HTTP (`SITE_SCHEME=http://` w tym samym Caddyfile), ufa `X-Forwarded-*` z adresów prywatnych;
+  zewnętrzny proxy robi TLS i `reverse_proxy` dla `auth.`/`packs.`/`hub.`.
+- Sprawdzone lokalnie z zewnętrznym Caddy (TLS) obok działającego dev-stacku: rejestracja w Draslu, Yggdrasil, hub, podpisany katalog
+  z adresami `https://`; dev smoke bez błędów. CI: walidacja Caddyfile w obu trybach i start stacku w trybie proxy.
+- `server-setup-guide`: wariant C (4.5), wiersze w rozwiązywaniu problemów, zapora Oracle Cloud; `deployment`, `vps-server`, `server/README`, `.env.example`.
+- Otwarte (🧑): docelowe miejsce stacku — ten publiczny serwer czy VM w domu (ADR-0007 zakładał VM w domu).
+
+## 2026-12-12 · Etap 9 — M6: instrukcja serwera od czystego Ubuntu Server
+- Nowa strona wiki `server-setup-guide`: krok po kroku od instalacji Ubuntu Server w Proxmoxie (dysk LVM, stały adres, SSH na klucze,
+  UFW, unattended-upgrades), Docker z oficjalnego repozytorium, DNS (`auth.`, `packs.`, `hub.`, `mc.`), sieć (przekierowanie
+  na routerze albo wzorzec VPS + WireGuard z DNAT — do weryfikacji), `.env`, `prod.sh init/up/status/admin/keygen`, pierwsza paczka,
+  kopie zapasowe (cron, kopia poza VM, test odtworzenia), zmienne GitHub i wydanie, serwer gry, rozwiązywanie problemów, mapa plików
+  i lista danych do przekazania po wdrożeniu (tylko publiczne; czego nie wysyłać).
+- `deployment` linkuje nową stronę; `vps-server`: dane huba w `data/hub` (nie w wolumenie), polecenia `prod.sh`.
+- Otwarte (🧑): topologia publicznego punktu wejścia (router czy VPS + WireGuard).
+
+## 2026-12-12 · Etap 9 — M6: wdrożenie, kopie zapasowe, próba produkcji
+- Prośba właściciela: zachować lokalny stack Dockera do dalszego rozwoju, a wydania mają same brać produkcyjne domeny i klucze.
+  Odpowiedź: tak już działa — `release.yml` po tagu wstrzykuje zmienne GitHub przy budowaniu (`build.rs`), adresy `auth.`/`hub.`
+  przychodzą z podpisanego katalogu; nic w kodzie nie jest podmieniane. Opis: nowa strona wiki `deployment`.
+- `server/prod.sh` (init, up, status, admin, keygen, pb, reports, backup, restore, update, logs) i `server/rehearsal.sh`
+  (ten sam proces na `*.prod.localhost`, projekt `blop-rehearsal`, `data-rehearsal/`); `compose.yaml` z `DATA_DIR` i `HUB_USER`,
+  dane huba w `data/hub` zamiast wolumenu (prostsza kopia); `.dockerignore` wyklucza `server/data*`, `server/backups*`.
+- Kopia zapasowa: krótki stop Drasla i huba (spójne SQLite), tar w kontenerze (pliki Drasla należą do roota), 600, 14 ostatnich.
+- Próba produkcji przeprowadzona: init → up → admin (link z logu) → keygen → `pb release` → launcher zbudowany jak w wydaniu
+  (tylko adres i klucz próby w binarce, brak śladów dev) zalogował się, pobrał katalog, hub działał → backup → skasowanie danych →
+  restore → gracz loguje się, klucz katalogu ten sam → update. Próba dołączona do CI (job `server`).
+- Launcher: wersja debug ma osobny folder danych `blop-launcher-dev`, identyfikator `….dev` i tytuł „Blop Launcher Dev” (`npm run app`),
+  znacznik „· DEV” w pasku; rejestruje `blop://` tylko z `BLOP_DEV_DEEPLINK=1` — nie zabiera linków zainstalowanemu wydaniu.
+- Poprawka: pusty komunikat w karcie „Znajomi online” zawijany zamiast ucinany.
+- Otwarte (🧑): miejsce kopii poza VM; dalej infrastruktura i pierwsze wydanie.
+
+## 2026-12-11 · Etap 9 — po MVP: znajomi i „Teraz online” (F-21), skiny (F-22), wysyłka logów (F-26)
+- **ADR-0009** (zakres: właściciel; szczegóły: Claude, do przeglądu): nowa usługa **blop-hub** (`server/hub/`, TypeScript na Node 24,
+  `node:http` + `node:sqlite`, zero zależności) pod `hub.<domena>`; gracza uwierzytelnia jego token Drasla sprawdzany w Draslu.
+  Zbadane na Drasl 4.0.2: profil `minecraftservices/minecraft/profile`, upload/reset skina, wyszukiwanie po nicku.
+- Hub: obecność (heartbeat 60 s / offline po 150 s), znajomi (zaproszenie po nicku, wzajemne łączą się same, akceptuj/odrzuć/usuń),
+  „Teraz online” z ustawieniem widoczności (paczkę widzą tylko znajomi), zgłoszenia awarii z kodem `BLOP-XXXX-XXXX` (gzip, 5/h, 30 dni),
+  CLI admina (`./dev.sh reports`, `./dev.sh report <KOD>`). 4 testy `node:test`; w compose, Caddy (`hub.{$DOMAIN}`), smoke i CI.
+- Katalog: opcjonalne pole `hubServer` (schemat, przykład, pack-builder `PB_HUB_URL`, `blop-core`). Przykładowy katalog podpisany
+  nowym jednorazowym kluczem (`keyId` 8e646969fad3880f; prywatny wyrzucony).
+- `blop-core`: `hub` (klient), `auth::skin` (odczyt/upload/reset, skin dowolnego gracza z sessionservera, walidacja PNG 64×64/64×32),
+  `crash::read_tail` publiczne; przykład `social` (sprawdzony z dev-stackiem: zaproszenie → akceptacja → „gra w Blop Neo”, skin slim widoczny dla innych, reset, zgłoszenie).
+- Launcher: `commands/social.rs` (znajomi, widoczność, skiny z cache 10 min, zgłoszenia — log skracany do ~ zamiast katalogu domowego),
+  pętla obecności w Rust (wie, w co gracz gra; bez odświeżania tokenu w tle), offline przy wylogowaniu i zamknięciu.
+- UI: widok **Znajomi** (dodawanie, zaproszenia, lista ze statusem, wysłane, „Teraz online” + przełącznik widoczności), karta
+  „Znajomi online” na Start (jak w makiecie), przycisk w pasku bocznym z licznikiem, widok **Konto** (podgląd skina z przodu, wgrywanie PNG,
+  Classic/Slim, przywróć domyślny), awatary z twarzy skina, „Wyślij log” w oknie awarii z kodem do skopiowania. Sprawdzone wizualnie (Playwright + atrapa IPC).
+- Po przeglądzie bezpieczeństwa: cache tokenów w hubie skrócony do 60 s i czyszczony przy wylogowaniu; pola metadanych zgłoszeń
+  ograniczone do bezpiecznych znaków, CLI admina usuwa znaki sterujące terminala.
+- Właściciel przetestował i potwierdził (widoczność domyślnie „wszyscy”).
+- Otwarte: peleryny; powiadomienia o nowych zaproszeniach (np. w zasobniku).
+
+## 2026-12-11 · Etap 9 — M6: klucze wydań · po MVP: zakładka Mody, zasobnik
+- Decyzje właściciela: beta jako zwykłe wydania `0.x`; klucz podpisu aktualizacji generuje Claude.
+- Klucz updatera (minisign, z losowym hasłem) wygenerowany w `~/.tauri/blop-updater.key` (+ `.pub`, `.password`, prawa 0600, poza repo),
+  sprawdzony podpisem testowym; ustawione `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (sekrety) i
+  `TAURI_UPDATER_PUBKEY` (zmienna) w repo GitHub. Właściciel musi zrobić kopię zapasową tych plików.
+- `release.yml`: akcje przypięte do SHA, Dependabot dla akcji (otworzył 5 PR-ów z głównymi wersjami — nie scalone).
+- F-25 zakładka „Mody”: wszystkie pliki paczki z wyszukiwarką, filtrem typu, źródłem (Modrinth/CurseForge/Blop), rozmiarem, stanem
+  opcjonalnych i linkiem do strony projektu (URL tylko z bezpiecznych identyfikatorów, test).
+- F-23 zasobnik: ikona z menu Pokaż/Zakończ, „Po uruchomieniu gry: schowaj do zasobnika” (okno wraca po zamknięciu gry),
+  „Zamknięcie okna: schowaj do zasobnika / zakończ” (`onClose` ze schematu); drugie uruchomienie pokazuje ukryte okno; bez zasobnika
+  (Linux bez StatusNotifier) opcje są ukryte. Sprawdzone na żywo (KDE Wayland/XWayland).
+- `features.md`: F-09, F-11 oznaczone jako zrobione (były w M3/M5).
+
 ## 2026-12-11 · Etap 9 — M6 (w toku): self-update i pipeline wydań
 - Updater (`src-tauri/src/updater.rs`, `tauri-plugin-updater` 2.14): sprawdzanie przy starcie i co 6 h, pobieranie w tle
   (AppImage, NSIS), instalacja po „Uruchom ponownie” lub przy zamknięciu launchera; .deb/AUR — tylko informacja z linkiem do

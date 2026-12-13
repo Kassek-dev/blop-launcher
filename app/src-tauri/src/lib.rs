@@ -2,7 +2,9 @@
 
 mod commands;
 mod events;
+mod notify;
 mod state;
+mod tray;
 mod updater;
 
 use state::AppState;
@@ -49,6 +51,25 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::settings::settings_get,
             commands::settings::settings_set,
             commands::settings::system_info,
+            commands::settings::data_dir_get,
+            commands::settings::data_dir_pick,
+            commands::settings::data_dir_check,
+            commands::settings::data_dir_move,
+            commands::social::social_get,
+            commands::social::friend_request,
+            commands::social::friend_accept,
+            commands::social::friend_decline,
+            commands::social::friend_remove,
+            commands::social::play_invite_send,
+            commands::social::play_invite_drop,
+            commands::social::social_visibility_set,
+            commands::social::crash_report_send,
+            commands::social::skin_get,
+            commands::social::skin_set,
+            commands::social::skin_reset,
+            commands::social::cape_set,
+            commands::social::gallery_get,
+            commands::social::player_skin,
             invite_pending,
             updater::update_info,
             updater::update_check,
@@ -58,6 +79,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             events::JobProgress,
             events::GameExited,
             events::InviteLink,
+            events::DataMoveProgress,
+            events::FriendsChanged,
             updater::UpdateChanged
         ])
 }
@@ -77,35 +100,54 @@ pub fn run() {
     #[cfg(debug_assertions)]
     {
         export_bindings_dev(&builder);
+        use_dev_data_dir();
         use_dev_stack_certificates();
     }
 
     tauri::Builder::default()
         // Must be the first plugin: a second launch (e.g. a clicked blop:// link) is forwarded here.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.set_focus();
-            }
+            tray::show_main(app);
             for arg in argv {
                 handle_url(app, &arg);
             }
         }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::UpdateState::default())
         .manage(AppState::from_build_config())
         .manage(PendingInvite::default())
+        .manage(commands::social::SocialState::default())
+        .manage(notify::NotifyState::default())
         .invoke_handler(builder.invoke_handler())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                tray::on_close_requested(window, api);
+            }
+        })
         .setup(move |app| {
             builder.mount_events(app)?;
             updater::spawn_checks(app.handle().clone());
+            commands::social::spawn_presence(app.handle().clone());
+            tray::create(app.handle());
             use tauri_plugin_deep_link::DeepLinkExt;
             // Linux/Windows outside an installer (dev, AppImage): register blop:// at runtime (S-9).
+            // A debug build would take blop:// links away from an installed release: only with BLOP_DEV_DEEPLINK=1.
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
-            if let Err(e) = app.deep_link().register_all() {
+            if (!cfg!(debug_assertions) || std::env::var_os("BLOP_DEV_DEEPLINK").is_some())
+                && let Err(e) = app.deep_link().register_all()
+            {
                 eprintln!("blop:// registration failed: {e}");
+                #[cfg(target_os = "linux")]
+                match register_scheme_outside_appimage() {
+                    Ok(()) => {
+                        eprintln!("blop:// registered with xdg-mime (without AppImage libraries)")
+                    }
+                    Err(e) => eprintln!("blop:// fallback registration failed: {e}"),
+                }
             }
             if let Ok(Some(urls)) = app.deep_link().get_current() {
                 for url in urls {
@@ -123,13 +165,33 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Blop Launcher")
         .run(|app, event| {
-            // A downloaded update installs at the latest when the launcher closes (self-update.md).
-            if let tauri::RunEvent::Exit = event
-                && let Err(e) = updater::install_pending(app)
-            {
-                eprintln!("update install failed: {e}");
+            if let tauri::RunEvent::Exit = event {
+                // Friends see us offline right away instead of after the presence timeout (ADR-0009).
+                tauri::async_runtime::block_on(commands::social::go_offline(
+                    &app.state::<AppState>(),
+                ));
+                // A downloaded update installs at the latest when the launcher closes (self-update.md).
+                if let Err(e) = updater::install_pending(app) {
+                    eprintln!("update install failed: {e}");
+                }
             }
         });
+}
+
+/// Debug builds keep their own data folder (`blop-launcher-dev`): the dev stack's session, catalog serial and
+/// instances never mix with an installed release on the same machine (deployment.md). BLOP_DATA_DIR still wins.
+#[cfg(debug_assertions)]
+fn use_dev_data_dir() {
+    if std::env::var_os("BLOP_DATA_DIR").is_some() {
+        return;
+    }
+    if let Some(p) = blop_core::paths::Paths::from_env() {
+        let dir = p
+            .base()
+            .with_file_name(format!("{}-dev", blop_core::paths::APP_DIR));
+        // SAFETY: called at start-up before any other thread exists.
+        unsafe { std::env::set_var("BLOP_DATA_DIR", dir) };
+    }
 }
 
 /// Debug builds talk to the local dev stack (server/dev.sh): trust Caddy's local CA in the launcher (HTTP)
@@ -159,6 +221,53 @@ fn export_bindings_dev(builder: &tauri_specta::Builder<tauri::Wry>) {
             path,
         )
         .expect("failed to export TypeScript bindings");
+}
+
+/// AppImage: the deep-link plugin writes `<exe>-handler.desktop`, but the helper tools it then runs inherit the AppImage's
+/// library path (`LD_LIBRARY_PATH` etc. pointing into the mount) and can crash on the host's binaries
+/// (`update-desktop-database: undefined symbol`), so `xdg-mime default` never runs. Repeat both with the AppImage-only
+/// variables removed.
+#[cfg(target_os = "linux")]
+fn register_scheme_outside_appimage() -> Result<(), String> {
+    use std::process::Command;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let stem = exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("no executable name")?;
+    let file = format!("{stem}-handler.desktop");
+    let apps = std::env::var_os("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".local/share")))
+        .ok_or("no data home")?
+        .join("applications");
+    if !apps.join(&file).is_file() {
+        return Err(format!("{} missing", apps.join(&file).display()));
+    }
+    let appdir = std::env::var("APPDIR").ok().filter(|d| !d.is_empty());
+    let clean = |program: &str| {
+        let mut cmd = Command::new(program);
+        for (key, value) in std::env::vars_os() {
+            let inside = appdir
+                .as_deref()
+                .is_some_and(|d| value.to_string_lossy().contains(d));
+            if inside || key == "LD_LIBRARY_PATH" || key == "LD_PRELOAD" {
+                cmd.env_remove(&key);
+            }
+        }
+        cmd
+    };
+    // The MIME cache is only an optimisation: a failure here is not fatal.
+    let _ = clean("update-desktop-database").arg(&apps).status();
+    let status = clean("xdg-mime")
+        .args(["default", &file, "x-scheme-handler/blop"])
+        .status()
+        .map_err(|e| format!("xdg-mime: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("xdg-mime: {status}"))
+    }
 }
 
 #[cfg(test)]

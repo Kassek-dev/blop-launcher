@@ -11,7 +11,7 @@ use std::{
 pub enum Hint {
     /// `OutOfMemoryError`: more RAM.
     Memory,
-    /// Missing/incompatible mod dependencies (Fabric, NeoForge).
+    /// Missing/incompatible mod dependencies (Fabric, NeoForge, Forge).
     Mods,
     /// Class file version too new: wrong Java.
     Java,
@@ -64,6 +64,9 @@ pub fn hint(text: &str) -> Option<Hint> {
                 "Incompatible mod set",
                 "Missing or unsupported mandatory dependencies",
                 "net.neoforged.fml.ModLoadingException",
+                "net.minecraftforge.fml.ModLoadingException",
+                "net.minecraftforge.fml.LoadingFailedException",
+                "net.minecraftforge.fml.common.MissingModsException",
                 "Mod resolution failed",
                 "DuplicateModsFoundException",
                 "Mixin apply failed",
@@ -125,7 +128,8 @@ pub fn analyze(log_file: &Path, game_dir: &Path, started: SystemTime) -> Report 
     }
 }
 
-fn read_tail(path: &Path, max: u64) -> String {
+/// Last `max` bytes of a file as text (empty when unreadable).
+pub fn read_tail(path: &Path, max: u64) -> String {
     use std::io::{Read, Seek, SeekFrom};
     let Ok(mut f) = std::fs::File::open(path) else {
         return String::new();

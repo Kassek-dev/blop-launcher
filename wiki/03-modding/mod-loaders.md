@@ -3,10 +3,10 @@ id: mod-loaders
 title: Loadery modów (Fabric, Quilt, Forge, NeoForge)
 category: modding
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [mc-version-manifest]
 related: [mc-launch-process, modpack-manifest, modrinth-api]
-sources: [https://meta.fabricmc.net/, https://meta.quiltmc.org/, https://maven.neoforged.net/, https://files.minecraftforge.net/]
+sources: [https://meta.fabricmc.net/, https://meta.quiltmc.org/, https://maven.neoforged.net/, https://files.minecraftforge.net/, https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json, https://maven.minecraftforge.net/net/minecraftforge/forge/]
 ---
 
 # Loadery modów (Fabric, Quilt, Forge, NeoForge)
@@ -40,7 +40,7 @@ na podstawie [manifestu paczki](modpack-manifest.md).
   jara klienta) i `version.json`.
 - Opcje: (a) uruchomić instalator headless, (b) wykonać processory samodzielnie (tak robią Prism/Modrinth App).
   **Wybrane (b)** — zgodnie z app-structure; kontrola nad pobieraniem, hashami i postępem.
-- Sprawdzone w M4 (2026-12-11, `blop-core::loaders::neoforge`, NeoForge 21.1.268 + MC 1.21.1, spike S-6):
+- Sprawdzone w M4 (2026-12-11, `blop-core::loaders::neoforge`, od 0.5.0 `loaders::forge` z `Flavor::NeoForge`, NeoForge 21.1.268 + MC 1.21.1, spike S-6):
   - wersje: `GET https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge` → `{versions: [...]}`;
     prefiks z wersji MC (`1.21.1` → `21.1.`), bety mają `-beta`;
   - instalator (7 MB) to kontener: `install_profile.json` (spec 1: `data`, `processors`, 70 bibliotek) + `version.json`
@@ -55,9 +55,35 @@ na podstawie [manifestu paczki](modpack-manifest.md).
     (`versions/neoforge-<v>/neoforge-<v>.jar`) — robimy hardlink (fallback kopia) do jara wanilii, inaczej konflikt modułów;
   - gra startuje do menu z Sodium i FerriteCore (Sodium dociąga własne moduły zgodności Fabric API).
 
-### Forge (legacy i aktualny)
-- Maven: `https://maven.minecraftforge.net/net/minecraftforge/forge/<mc>-<ver>/forge-<mc>-<ver>-installer.jar`
-- 1.13+ — jak NeoForge (processory). ≤1.12.2 — prostszy format (universal jar).
+### Forge (od 1.12.2)
+- Maven: `https://maven.minecraftforge.net/net/minecraftforge/forge/<mc>-<ver>/forge-<mc>-<ver>-installer.jar` (+ `.sha1`).
+- Wersje: `promotions_slim.json` → `{promos: {"<mc>-recommended": "47.4.28", "<mc>-latest": "47.4.29", …}}`; nie każda
+  wersja MC ma `recommended`. Wersja Forge jest per MC (`47.3.0`), artefakt Maven to `<mc>-<forge>`; profil
+  w `versions/` nazywa się `<mc>-forge-<forge>`.
+- Sprawdzone w 0.5.0 (2026-12-13, `blop-core::loaders::forge`, wspólny kod z NeoForge; instalacja + start do menu
+  głównego na Linuksie): **1.12.2-14.23.5.2860**, **1.16.5-36.2.39**, **1.20.1-47.3.0**. Wnioski z inspekcji instalatorów:
+  - wszystkie trzy mają ten sam „nowy” format: `install_profile.json` (`spec` 0 lub 1) + `version.json` w korzeniu
+    + `maven/` z bibliotekami w środku (sam jar Forge ma w `version.json` pusty `url` — kopiujemy go z `maven/`
+    do `libraries/` i zostawiamy na classpath);
+  - **1.12.2** (`spec` 0): zero processorów i pusty `data`; `version.json` z `minecraftArguments`
+    (`--tweakClass net.minecraftforge.fml.common.launcher.FMLTweaker`), `mainClass` `net.minecraft.launchwrapper.Launch`,
+    Java 8 (jre-legacy z wanilii). Stare buildy 1.12.2 / starsze MC mają `versionInfo` wewnątrz `install_profile.json`
+    — nieobsługiwane (czytelny błąd „wybierz nowszy build”);
+  - **1.16.5** (`spec` 0): 4 processory (MCP_DATA, jarsplitter, SpecialSource, binarypatcher) bez `sides`,
+    `BINPATCH` = `/data/client.lzma`; `mainClass` `cpw.mods.modlauncher.Launcher`, `--launchTarget fmlclient`; Java 8;
+  - **1.20.1** (`spec` 1): jak NeoForge — `DOWNLOAD_MOJMAPS`, `MERGE_MAPPING`, jarsplitter, ForgeAutoRenamingTool,
+    binarypatcher; processory `server` pomijamy; `BootstrapLauncher` + `-p …`; Java 17;
+  - ⚠️ `outputs` mają sha1 (`MC_SLIM_SHA` itd.), ale **na systemach z `zlib-ng` (Arch/CachyOS: `zlib-ng-compat`)**
+    Java runtime Mojanga linkuje systemowe `libz.so.1` i jarsplitter zapisuje te same pliki inaczej skompresowane →
+    inny sha1 (niezależnie od strefy czasowej, sprawdzone). Oficjalny instalator by się tu wywrócił; my tylko
+    logujemy ostrzeżenie (`!!` w `install.log`), bo wejścia są weryfikowane wcześniej;
+  - starsze wersje MC (< 1.19) mają natywne biblioteki LWJGL jako `classifiers` + `natives` — launcher pobiera je
+    i rozpakowuje (bez `extract.exclude`, np. `META-INF/`) do `instances/<id>/natives` przed każdym startem;
+  - przy scalaniu profilu z wanilią duplikaty usuwamy tylko „loader nad rodzicem”: 1.16.5 ma `lwjgl-glfw` 3.2.1
+    (macOS) i 3.2.2 (reszta) — wcześniejsza deduplikacja w obrębie jednej listy gubiła wariant dla Linuksa/Windows.
+- Serwer gry: itzg `TYPE=FORGE`, `FORGE_VERSION=<forge>` (krótka wersja), obraz `-java8` dla 1.12.2/1.16.5 (wg
+  `javaVersion` z manifestu Mojanga). `blopctl pack`: `--loader forge`, `latest` = recommended → latest, pełna wersja
+  skracana do krótkiej, Forge < 1.12.2 odrzucany.
 
 ### Dane pomocnicze
 - **Prism Launcher meta** (`https://meta.prismlauncher.org/`) — znormalizowane metadane wielu loaderów, przydatne jako referencja formatu ⚠️ do weryfikacji licencji/zgody na użycie.
@@ -65,13 +91,14 @@ na podstawie [manifestu paczki](modpack-manifest.md).
 ## Wpływ na launcher
 
 - Abstrakcja `LoaderInstaller` z implementacjami per loader; wynik: scalony version JSON.
-- Wymagane: **Fabric + Forge + NeoForge** ([R-12](../01-project/requirements.md)). Forge i NeoForge mają wspólny mechanizm processorów → jedna implementacja dla obu. Kolejność w MVP — decyzja w etapie 6.
+- Wymagane: **Fabric + Forge + NeoForge** ([R-12](../01-project/requirements.md)). Forge i NeoForge mają wspólny mechanizm processorów → jedna implementacja dla obu (`loaders::forge`, `Flavor`). Fabric + NeoForge w MVP, Forge w 0.5.0.
 - Instalacja Forge/NeoForge wymaga działającej Javy już przed instalacją (processory).
 
 ## Otwarte pytania
 
 - [x] Jakich loaderów używają planowane paczki właściciela? → **Fabric, Forge, NeoForge** (2026-12-11; [R-12](../01-project/requirements.md)). Quilt poza zakresem.
-- [x] Które wersje Forge? → **od 1.12.2 wzwyż** (2026-12-11). Potrzebne dwie ścieżki instalacji: legacy (1.12.2 — universal jar, bez processorów, Java 8) i modern (1.13+ — processory). ⚠️ zweryfikować szczegóły formatu 1.12.2 (np. `launchwrapper`, `minecraftArguments`).
+- [x] Które wersje Forge? → **od 1.12.2 wzwyż** (2026-12-11). Zweryfikowane 2026-12-13: aktualne buildy 1.12.2 mają ten sam format instalatora co 1.13+ (bez processorów), więc wystarcza jedna ścieżka; launchwrapper + `minecraftArguments` obsługiwał już launcher.
+- [x] Forge na Windows → instalacja 1.12.2 / 1.16.5 / 1.20.1 przechodzi na runnerze Windows (`spike-install.yml`, 2026-12-13); start gry sprawdzony tylko na Linuksie.
 
 ## Powiązane
 

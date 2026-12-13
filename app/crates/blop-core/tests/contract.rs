@@ -1,4 +1,4 @@
-//! Contract tests: the Rust types must read schemas/examples/* exactly as published by pack-builder (ADR-0006).
+//! Contract tests: the Rust types must read schemas/examples/* exactly as published by `blopctl pack` (ADR-0006).
 //! A format change that breaks either side fails here and in tools/schemas.py.
 
 use std::{fs, path::PathBuf};
@@ -25,7 +25,7 @@ fn assert_roundtrip<T: serde::de::DeserializeOwned + serde::Serialize>(bytes: &[
 
 #[test]
 fn example_key_id() {
-    assert_eq!(keys().key_ids(), vec!["9c3f32a6cb086881".to_string()]);
+    assert_eq!(keys().key_ids(), vec!["8e646969fad3880f".to_string()]);
 }
 
 #[test]
@@ -62,6 +62,7 @@ fn rejects_tampering_rollback_and_unknown_keys() {
         err,
         blop_core::Error::Rollback { got: 42, seen: 43 }
     ));
+    assert_eq!(err.code(), "rollback");
 
     let other = TrustedKeys::parse("SvmJAxTjlGyf9xPHi+y1qCZhtiolOzfDZkhSy962Ykw=").unwrap();
     assert_eq!(
@@ -113,4 +114,27 @@ fn damaged_settings_are_reported_not_reset() {
     std::fs::write(paths.settings_file(), b"{ broken").unwrap();
     assert!(blop_core::settings::Settings::load_checked(&paths).is_err());
     assert_eq!(std::fs::read(paths.settings_file()).unwrap(), b"{ broken");
+}
+
+#[test]
+fn catalog_with_announcements_parses() {
+    let json = r#"{"schemaVersion":1,"serial":3,"published":"2026-12-12T12:00:00Z","authServer":"https://auth.test",
+      "announcements":[
+        {"id":"a-1","level":"important","text":{"pl":"Restart","en":"Restart"},"published":"2026-12-12T12:00:00Z","until":"2026-12-13T12:00:00Z"},
+        {"id":"release-demo-1-1-0","level":"info","text":"Nowa wersja","packId":"demo","url":"https://example.com","published":"2026-12-12T11:00:00Z"}
+      ],"packs":[]}"#;
+    let c: blop_core::packs::Catalog = serde_json::from_str(json).unwrap();
+    assert_eq!(c.announcements.len(), 2);
+    assert_eq!(
+        c.announcements[0].level,
+        blop_core::packs::AnnouncementLevel::Important
+    );
+    assert_eq!(c.announcements[1].pack_id.as_deref(), Some("demo"));
+    assert_eq!(c.announcements[0].text.get("en"), "Restart");
+    // Older catalogs without the field still parse.
+    let old: blop_core::packs::Catalog = serde_json::from_str(
+        r#"{"schemaVersion":1,"serial":1,"published":"x","authServer":"https://a","packs":[]}"#,
+    )
+    .unwrap();
+    assert!(old.announcements.is_empty());
 }

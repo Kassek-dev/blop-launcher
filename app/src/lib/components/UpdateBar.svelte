@@ -1,4 +1,4 @@
-<!-- Launcher update strip on Start (mockup Start): ready → restart; .deb/AUR → link to the release. -->
+<!-- Launcher update strip on Start (mockup Start): downloading → info; ready → restart; .deb → link to the release. -->
 <script lang="ts">
   import { openUrl, updates } from "../api/client";
   import { t } from "../i18n";
@@ -18,14 +18,14 @@
   }
 </script>
 
-{#if u?.available && (u.ready || u.kind === "system")}
+{#if u?.available && (u.ready || u.downloading || u.kind === "system")}
   <div class="bar" role="status">
     <svg width="16" height="16" viewBox="0 0 8 8" class="pixel" aria-hidden="true"
       ><path fill="var(--color-accent-500)" d="M3 0h2v4h2v1H6v1H5v1H3V6H2V5H1V4h2z" /><path fill="var(--color-accent-500)" d="M0 7h8v1H0z" /></svg
     >
     <span>
       <strong>Blop Launcher {u.available}</strong>
-      {u.ready ? t("update.ready") : t("update.system")}
+      {u.ready ? t("update.ready") : u.downloading ? t("update.downloading") : t("update.system")}
     </span>
     <span class="grow"></span>
     <button class="link muted" onclick={() => openUrl(`${u.releasesUrl}/tag/v${u.available}`)}>{t("update.whatsNew")}</button>

@@ -3,7 +3,7 @@ id: mc-game-files
 title: Pliki gry — biblioteki, assety, natives
 category: minecraft
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [mc-version-manifest]
 related: [mc-launch-process, mod-sync]
 sources: [https://minecraft.wiki/w/Client.json, https://minecraft.wiki/w/.minecraft]
@@ -66,7 +66,7 @@ pobierać tych samych plików dla każdej paczki.
 - [x] Lokalizacja `<data>` → Windows `%APPDATA%\blop-launcher`, Linux `$XDG_DATA_HOME/blop-launcher` (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 - [x] Czy pozwalamy graczowi zmienić folder danych? → **nie** (stała lokalizacja per system), 2026-12-11.
 - [x] Linux: `~/.local/share` (XDG) zamiast widocznego `~/blop-launcher` → **XDG**; podfolder paczek nazywa się **`instances`** jak w Modrinth/CurseForge/Prism (potwierdzone przez właściciela po teście M1, 2026-12-11). Łatwy dostęp: F-29 „Otwórz folder paczki”.
-- [x] Gdzie instaluje się sam program? → osobno od danych: Windows NSIS `%LOCALAPPDATA%\Programs\Blop Launcher`, Linux AppImage dowolnie / .deb i AUR `/usr/bin` — aktualizacja ani odinstalowanie nie ruszają światów.
+- [x] Gdzie instaluje się sam program? → osobno od danych: Windows NSIS `%LOCALAPPDATA%\Programs\Blop Launcher`, Linux AppImage dowolnie (skrypt: `~/.local/opt/blop-launcher/`) / .deb `/usr/bin` — aktualizacja ani odinstalowanie nie ruszają światów.
 
 ## Powiązane
 

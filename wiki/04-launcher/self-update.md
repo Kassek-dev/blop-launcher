@@ -3,7 +3,7 @@ id: self-update
 title: Samoaktualizacja launchera
 category: launcher
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: []
 related: [tech-stack-options, architecture-overview]
 sources: [https://v2.tauri.app/plugin/updater/, https://www.electron.build/auto-update]
@@ -56,6 +56,7 @@ Bez kanałów w MVP (decyzja 2026-12-11); betę realizują pre-release na GitHub
 - [x] Aktualizacja wymuszona czy opcjonalna? → **pobieranie w tle, instalacja przy restarcie** (pasek „Uruchom ponownie”; najpóźniej przy następnym starcie), 2026-12-11.
 - [x] Certyfikat code signing (Windows) → **nie na razie** (2026-12-11); instrukcja instalacji opisze ostrzeżenie SmartScreen. Aktualizacje podpisane kluczem Tauri (minisign).
 - [x] Linux → **AppImage (auto-update) + .deb + AUR `blop-launcher-bin`** (te dwa: informacja o nowej wersji), Windows NSIS per-user (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
+  Zmiana 2026-12-13: **AUR odrzucony**, zamiast niego skrypt `install-launcher.sh` (AppImage + skrót w menu, aktualizuje się sam jak AppImage).
 
 ## Powiązane
 

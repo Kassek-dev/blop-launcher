@@ -1,6 +1,6 @@
 <!-- V-07 launcher settings: language, after launch, downloads, default RAM, Java, about, account. -->
 <script lang="ts">
-  import { appInfo, type LauncherSettings, launcher, openUrl, updates } from "../api/client";
+  import { appInfo, type DataDirInfo, type LauncherSettings, launcher, onDataMoveProgress, openUrl, type SystemInfo, updates } from "../api/client";
   import Avatar from "../components/Avatar.svelte";
   import { setLang, t } from "../i18n";
   import { app, describe } from "../state/app.svelte";
@@ -10,7 +10,7 @@
   let saved = $state(false);
   // svelte-ignore state_referenced_locally
   let s = $state<LauncherSettings>(
-    app.settings ? { ...app.settings } : { language: "system", afterLaunch: "minimize", parallelDownloads: 6, downloadLimitKbps: 0, defaultMemoryMb: 4096, lastPack: null },
+    app.settings ? { ...app.settings } : { language: "system", afterLaunch: "minimize", onClose: "quit", parallelDownloads: 6, downloadLimitKbps: 0, defaultMemoryMb: 4096, lastPack: null },
   );
 
   async function save() {
@@ -31,15 +31,61 @@
     void save();
   }
 
+  let system = $state<SystemInfo | null>(null);
+  launcher
+    .system()
+    .then((x) => (system = x))
+    .catch(() => {});
+
   let checking = $state(false);
+  let upToDateNote = $state(false);
   async function checkNow() {
     checking = true;
     try {
       app.update = await updates.check();
+      if (!app.update?.available) {
+        upToDateNote = true;
+        setTimeout(() => (upToDateNote = false), 2500);
+      }
     } catch (e) {
       error = describe(e);
     } finally {
       checking = false;
+    }
+  }
+
+  // F-40: one data folder (Java, game files, instances) that can be moved elsewhere.
+  let dataDir = $state<DataDirInfo | null>(null);
+  launcher
+    .dataDir()
+    .then((d) => (dataDir = d))
+    .catch(() => {});
+  let pending = $state<{ path: string; kind: string } | null>(null);
+  let moving = $state<{ doneMb: number; totalMb: number } | null>(null);
+
+  async function choose(path?: string | null) {
+    error = "";
+    const picked = path ?? (await launcher.pickFolder().catch((e) => ((error = describe(e)), null)));
+    if (!picked) return;
+    try {
+      pending = { path: picked, kind: await launcher.checkFolder(picked) };
+    } catch (e) {
+      error = describe(e);
+    }
+  }
+
+  async function move() {
+    if (!pending) return;
+    error = "";
+    moving = { doneMb: 0, totalMb: 0 };
+    const stop = await onDataMoveProgress((p) => (moving = p));
+    try {
+      await launcher.moveData(pending.path); // restarts the launcher on success
+    } catch (e) {
+      error = describe(e);
+      moving = null;
+    } finally {
+      stop();
     }
   }
 
@@ -73,10 +119,23 @@
           </div>
           <select id="after" class="input sm sel" bind:value={s.afterLaunch} onchange={save}>
             <option value="minimize">{t("settings.afterMinimize")}</option>
+            {#if system?.tray || s.afterLaunch === "hide"}<option value="hide">{t("settings.afterTray")}</option>{/if}
             <option value="keep">{t("settings.afterKeep")}</option>
             <option value="close">{t("settings.afterClose")}</option>
           </select>
         </div>
+        {#if system?.tray || s.onClose === "tray"}
+          <div class="row">
+            <div>
+              <label for="close">{t("settings.onClose")}</label>
+              <div class="sub">{t("settings.onCloseHint")}</div>
+            </div>
+            <select id="close" class="input sm sel" bind:value={s.onClose} onchange={save}>
+              <option value="quit">{t("settings.closeQuit")}</option>
+              <option value="tray">{t("settings.closeTray")}</option>
+            </select>
+          </div>
+        {/if}
       </section>
 
       <section class="grp">
@@ -123,6 +182,41 @@
           </div>
           <div class="ro">{t("settings.javaAuto")}</div>
         </div>
+        <div class="row">
+          <div class="data">
+            <div>{t("settings.dataDir")}</div>
+            <div class="sub">{t("settings.dataDirHint")}</div>
+            <div class="sub mono">{dataDir?.current ?? "—"}</div>
+          </div>
+          <div class="btns">
+            {#if dataDir?.moved}
+              <button class="btn sm" disabled={!!app.job || !!moving} onclick={() => choose(dataDir!.defaultDir)}>{t("settings.dataDirDefault")}</button>
+            {/if}
+            <button class="btn sm" disabled={!!app.job || !!moving} onclick={() => choose()}>{t("settings.dataDirChange")}</button>
+          </div>
+        </div>
+        {#if pending}
+          <div class="row confirm" role="group" aria-label={t("settings.dataDir")}>
+            <div class="data">
+              <div>{pending.kind === "blopData" ? t("settings.dataDirAdopt") : t("settings.dataDirMove")}</div>
+              <div class="sub mono">{pending.path}</div>
+              {#if moving}
+                <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax={moving.totalMb} aria-valuenow={moving.doneMb}>
+                  <span style:width={`${moving.totalMb ? Math.min(100, (moving.doneMb / moving.totalMb) * 100) : 5}%`}></span>
+                </div>
+                <div class="sub num">{moving.totalMb ? `${moving.doneMb} / ${moving.totalMb} MB` : t("common.wait")}</div>
+              {:else}
+                <div class="sub">{t("settings.dataDirRestart")}</div>
+              {/if}
+            </div>
+            <div class="btns">
+              <button class="btn sm" disabled={!!moving} onclick={() => (pending = null)}>{t("common.cancel")}</button>
+              <button class="btn sm primary" disabled={!!moving || !!app.job} onclick={move}>
+                {pending.kind === "blopData" ? t("settings.dataDirAdoptGo") : t("settings.dataDirMoveGo")}
+              </button>
+            </div>
+          </div>
+        {/if}
       </section>
 
       <section class="grp">
@@ -150,7 +244,9 @@
                   <div class="sub accent">
                     {app.update.ready
                       ? t("update.readyShort", { version: app.update.available })
-                      : t("update.availableShort", { version: app.update.available })}
+                      : app.update.downloading
+                        ? t("update.downloadingShort", { version: app.update.available })
+                        : t("update.availableShort", { version: app.update.available })}
                   </div>
                 {:else if app.update && app.update.kind !== "dev"}
                   <div class="sub">{t("update.upToDate")}</div>
@@ -160,6 +256,8 @@
               </div>
               {#if app.update?.ready}
                 <button class="btn sm" disabled={!!app.job} onclick={() => updates.restart().catch((e) => (error = describe(e)))}>{t("update.restart")}</button>
+              {:else if app.update?.downloading}
+                <button class="btn sm" disabled>{t("common.wait")}</button>
               {:else if app.update?.available}
                 <button class="btn sm" onclick={() => openUrl(`${app.update!.releasesUrl}/tag/v${app.update!.available}`)}>{t("update.download")}</button>
               {:else if app.update && app.update.kind !== "dev"}
@@ -178,6 +276,7 @@
     </div>
   </div>
   {#if saved}<p class="saved" role="status">{t("common.saved")}</p>{/if}
+  {#if upToDateNote}<p class="saved" role="status">{t("update.checkedUpToDate")}</p>{/if}
 </div>
 
 <style>
@@ -266,6 +365,27 @@
   }
   .data {
     min-width: 0;
+  }
+  .btns {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .confirm {
+    background: var(--color-bg-elevated);
+  }
+  .bar {
+    margin-top: 8px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-bg-surface);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--color-accent-500);
+    transition: width 0.2s;
   }
   .mono {
     font-family: var(--font-family-mono);
