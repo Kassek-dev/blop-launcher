@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.6.0 (a): klient Modrinth w blop-core
+- `blop-core::modrinth`:
+  - wyszukiwanie (facets: typ, wersja MC, loader, Iris dla shaderów, kategorie; sortowanie), projekt ze szczegółami;
+  - wybór wersji (najnowsza release, inaczej beta; nigdy alpha);
+  - `resolve` (zależności `required` rekurencyjnie, przypięte `version_id`, pomijanie tego, co już jest w paczce,
+    błąd przy `incompatible` z paczką lub między nowymi plikami, limit głębokości 8, shader → Iris, vanilla bez modów);
+  - `updates` (`POST /version_files/update`). Dostęp przez trait `Api`, więc logika jest testowana na atrapie.
+- `Http::post_json` z tymi samymi ponowieniami co `get`.
+- Testy: 7 jednostkowych + `live` (ręcznie, `--ignored`). Na prawdziwym API: Supplementaries → Moonlight;
+  Complementary → Iris (beta) → Sodium; Fresh Animations; aktualizacje po sha1.
+
 ## 2026-12-13 · Architektura paczek lokalnych (ADR-0015)
 - **ADR-0015**:
   - folder `local-packs/<id>/` z `pack.json` (nowy schemat `local-pack.schema.json` + przykład, sprawdzane w

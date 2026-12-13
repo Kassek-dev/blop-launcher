@@ -17,6 +17,7 @@ pub mod java;
 pub mod launch;
 pub mod loaders;
 pub mod meta;
+pub mod modrinth;
 pub mod packs;
 pub mod paths;
 pub mod play;

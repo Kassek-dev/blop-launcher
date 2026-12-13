@@ -2,7 +2,7 @@
 
 use std::{sync::Once, time::Duration};
 
-use serde::de::DeserializeOwned;
+use serde::{Serialize, de::DeserializeOwned};
 
 use crate::{Error, Result};
 
@@ -59,24 +59,56 @@ impl Http {
 
     /// GET with retries on connection errors, 429 and 5xx. Returns a response with a success status.
     pub async fn get(&self, url: &str) -> Result<reqwest::Response> {
+        self.send("GET", url, || self.client.get(url)).await
+    }
+
+    /// POST of a JSON body with the same retries as [`Http::get`] (idempotent queries only, e.g. Modrinth lookups).
+    pub async fn post_json<B: Serialize + ?Sized, T: DeserializeOwned>(
+        &self,
+        url: &str,
+        body: &B,
+    ) -> Result<T> {
+        let res = self
+            .send("POST", url, || self.client.post(url).json(body))
+            .await?;
+        Ok(serde_json::from_slice(&res.bytes().await?)?)
+    }
+
+    async fn send(
+        &self,
+        method: &str,
+        url: &str,
+        req: impl Fn() -> reqwest::RequestBuilder,
+    ) -> Result<reqwest::Response> {
         let mut last = None;
         for attempt in 0..ATTEMPTS {
             if attempt > 0 {
                 tokio::time::sleep(Duration::from_millis(400 * 2u64.pow(attempt - 1))).await;
             }
-            match self.client.get(url).send().await {
+            match req().send().await {
                 Ok(res) if res.status().is_success() => return Ok(res),
                 Ok(res) if res.status().as_u16() == 429 || res.status().is_server_error() => {
-                    last = Some(Error::Network(format!("GET {url}: HTTP {}", res.status())));
+                    last = Some(Error::Network(format!(
+                        "{method} {url}: HTTP {}",
+                        res.status()
+                    )));
                 }
-                Ok(res) => return Err(Error::Network(format!("GET {url}: HTTP {}", res.status()))),
+                Ok(res) => {
+                    return Err(Error::Network(format!(
+                        "{method} {url}: HTTP {}",
+                        res.status()
+                    )));
+                }
                 Err(e) if e.is_connect() || e.is_timeout() || e.is_request() => {
-                    last = Some(Error::Network(format!("GET {url}: {}", e.without_url())));
+                    last = Some(Error::Network(format!(
+                        "{method} {url}: {}",
+                        e.without_url()
+                    )));
                 }
                 Err(e) => return Err(e.into()),
             }
         }
-        Err(last.unwrap_or_else(|| Error::Network(format!("GET {url} failed"))))
+        Err(last.unwrap_or_else(|| Error::Network(format!("{method} {url} failed"))))
     }
 
     pub async fn get_bytes(&self, url: &str) -> Result<Vec<u8>> {
