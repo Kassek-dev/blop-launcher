@@ -12,6 +12,16 @@ pub const API: &str = "https://api.modrinth.com/v2";
 const MAX_DEPTH: usize = 8;
 /// Modrinth project of the Iris shader loader (shaders need it on Fabric and NeoForge).
 pub const IRIS: &str = "iris";
+/// Oculus: Iris port for Forge (owner 2026-12-13: shaders on Forge too).
+pub const OCULUS: &str = "oculus";
+
+/// Mod that loads shader packs for a loader; None = vanilla (no shaders).
+pub fn shader_loader_mod(loader: Option<LoaderType>) -> Option<&'static str> {
+    match loader? {
+        LoaderType::Fabric | LoaderType::Neoforge => Some(IRIS),
+        LoaderType::Forge => Some(OCULUS),
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -53,10 +63,8 @@ impl ContentType {
         match self {
             ContentType::Resourcepack => true,
             ContentType::Mod => loader.is_some(),
-            // Iris exists for Fabric and NeoForge; Forge would need Oculus (not in 0.6.0).
-            ContentType::Shader => {
-                matches!(loader, Some(LoaderType::Fabric | LoaderType::Neoforge))
-            }
+            // Iris (Fabric, NeoForge) or Oculus (Forge) loads them; vanilla cannot.
+            ContentType::Shader => shader_loader_mod(loader).is_some(),
         }
     }
 }
@@ -514,8 +522,10 @@ pub async fn resolve(
                 _ => {}
             }
         }
-        if kind == ContentType::Shader {
-            queue.push_back((IRIS.into(), None, Some(p.id.clone()), depth + 1));
+        if kind == ContentType::Shader
+            && let Some(m) = shader_loader_mod(loader)
+        {
+            queue.push_back((m.into(), None, Some(p.id.clone()), depth + 1));
         }
         out.push(Resolved {
             project: p,
@@ -680,7 +690,9 @@ mod tests {
     fn content_rules() {
         assert!(!ContentType::Mod.allowed(None));
         assert!(ContentType::Resourcepack.allowed(None));
-        assert!(!ContentType::Shader.allowed(Some(LoaderType::Forge)));
+        assert!(ContentType::Shader.allowed(Some(LoaderType::Forge)));
+        assert!(!ContentType::Shader.allowed(None));
+        assert_eq!(shader_loader_mod(Some(LoaderType::Forge)), Some(OCULUS));
         assert!(ContentType::Shader.allowed(Some(LoaderType::Neoforge)));
         assert_eq!(
             version_loaders(ContentType::Shader, None).unwrap(),
@@ -915,6 +927,19 @@ mod tests {
             shader.iter().map(|r| r.path()).collect::<Vec<_>>()
         );
         assert!(shader.iter().any(|r| r.project.slug == "iris"));
+        let forge = run(resolve(
+            &m,
+            "complementary-reimagined",
+            "1.20.1",
+            Some(LoaderType::Forge),
+            &Installed::default(),
+        ))
+        .unwrap();
+        println!(
+            "forge shader: {:?}",
+            forge.iter().map(|r| r.path()).collect::<Vec<_>>()
+        );
+        assert!(forge.iter().any(|r| r.project.slug == OCULUS));
         let rp = run(resolve(
             &m,
             "fresh-animations",
