@@ -83,7 +83,7 @@ format kopii z `prod.sh backup` też wczytywany).
 | `/etc/blop/admin.token` | token API konta admina w Drasl (`setup`, `blopctl admin login`) | 0600 root |
 | `/var/lib/blop/compose.yaml`, `Caddyfile`, `drasl/config.toml` | **generowane** przez `blopctl` (nagłówek „nie edytuj”) | 0644 |
 | `/var/lib/blop/{drasl,hub,packs-src,public,caddy}/` | dane usług (`packs-src/<id>/pack.toml`, `overrides/`, `announcements.json`) — nazwy jak `server/data/` z `prod.sh`, więc jego kopie przywracają się bez zmian | `hub`, `packs-src`, `public`: uid 1000 (użytkownik `node` w obrazach) |
-| `/var/lib/blop/secrets/` | `catalog-signing.key` (+ `.pub`), `curseforge.key` — tutaj, nie w `/etc`, bo pisze je pack-builder w kontenerze | 0700, uid 1000 |
+| `/var/lib/blop/secrets/` | `catalog-signing.key` (+ `.pub`), `curseforge.key` — tutaj, nie w `/etc`, bo pisze je `blopctl pack` jako uid 1000 (wcześniej kontener pack-buildera) | 0700, uid 1000 |
 | `/var/backups/blop/` | kopie `blop-<data>.tar.gz` | 0700 root |
 | `/etc/systemd/system/blop.service`, `blop-backup.{service,timer}` | jednostki | |
 | `/usr/share/bash-completion/completions/blopctl`, `/usr/local/share/zsh/site-functions/_blopctl`, `/usr/share/fish/vendor_completions.d/blopctl.fish`, `/usr/local/share/man/man1/blopctl.1` | podpowiadanie, man (`setup` zapisuje) | |
@@ -125,7 +125,7 @@ check = true                   # status pokazuje nową wersję; bez automatyczny
 | `user list` / `user ban <nick>` / `user unban <nick>` / `user password <nick>` / `user delete <nick>` | konta (API Drasla; konto admina chronione przed ban/delete) |
 | `admin login` | nowy token admina (zgubiony token, po przywróceniu cudzej kopii) |
 | `backup` / `backup list` / `restore <plik>` | kopie (spójne: zatrzymanie Drasla i huba na czas kopii, jak `prod.sh backup`; `backup.remote` → rsync/rclone); przywraca też kopie z `prod.sh` |
-| `pack …`, `announce …` | 0.2.0: przekazywane do obecnego pack-buildera (obraz `blop-pack-builder`, też `pack keygen`); natywnie w Rust — plan 0.5.0 |
+| `pack …`, `announce …` | od 0.5.0 natywnie w Rust (`src/pack/`, port `tools/pack-builder` 1:1: te same pliki, podpis, schematy wbudowane w binarkę); jako root `blopctl` uruchamia sam siebie jako uid 1000 (prawa dawnego kontenera — symlink w `packs-src` nie da roota). Podkomendy: `list`, `init`, `add`, `remove`, `set-server`, `update`, `release`, `verify`, `keygen`, `icon`, `banner`; `announce add|list|remove`. 0.2.0–0.4.x: obraz `blop-pack-builder` |
 | `pack icon <paczka> <plik.png>` / `pack banner <paczka> <plik>` / `… --remove` | (0.5.0, F-41) natywnie: sprawdza obraz (ikona: kwadratowy PNG 16–1024 px, ≤ 1 MB; baner: PNG szerszy niż wyższy albo WebP, ≤ 4 MB), kopiuje do `packs-src/<id>/` i ustawia `icon`/`banner` w `[pack]` pack.toml (`--remove` zakomentowuje); publikacja przy `pack release`. Bez ikony launcher rysuje ją z id paczki |
 | `cape add <id> <plik.png> [--name …]` / `cape list` / `cape remove <id>`; `skin add <id> <plik.png> [--name …] [--slim]` / `skin list` / `skin remove <id>` | (0.5.0, F-22, [ADR-0014](../01-project/decisions/ADR-0014.md)) natywnie: galeria peleryn — PNG 64×32 do 64 KB w `public/capes/<id>.png` + `capes/index.json` (id, nazwa, sha256), zapis jako uid 1000; launcher pokazuje ją w Konto → Peleryna; skiny tak samo (`skins/`, PNG 64×64 lub 64×32, `slim` w indeksie) |
 | `reports [N]` / `report <KOD>` | zgłoszenia awarii (hub) |
@@ -146,7 +146,7 @@ Później: `pack` natywnie w Rust, panel www (`blopctl web` / usługa).
   Docker przez CLI `docker compose` (bez demona API w Rust — prościej, te same komunikaty błędów).
 - Komunikaty i pomoc **tylko po polsku** (0.2.0; administratorzy to właściciel i znajomi) — angielski, jeśli kiedyś potrzebny.
 - `BLOP_ROOT` (wszystkie ścieżki pod wskazanym folderem, bez systemd i bez roota) + `BLOP_PROJECT` (nazwa projektu compose) —
-  próby lokalne obok dev-stacku; ukryte flagi `setup --hub-image/--pack-builder-image/--no-pull` dla obrazów zbudowanych lokalnie.
+  próby lokalne obok dev-stacku; ukryte flagi `setup --hub-image/--no-pull` dla obrazów zbudowanych lokalnie (`--pack-builder-image` od 0.5.0 ignorowana).
 - Kod `compose.yaml`, `Caddyfile`, `config.toml` Drasla — szablony wkompilowane (`include_str!`) i wypełniane z `blop.toml`;
   `server/compose*.yaml` z repo zostają dla `dev.sh` i porównywane w teście z wygenerowanym (żeby się nie rozjechały).
 

@@ -44,13 +44,6 @@ pub fn hub_image(cfg: &Config) -> String {
         .unwrap_or_else(|| format!("{IMAGE_REPO}/blop-hub:{VERSION}"))
 }
 
-pub fn pack_builder_image(cfg: &Config) -> String {
-    cfg.images
-        .pack_builder
-        .clone()
-        .unwrap_or_else(|| format!("{IMAGE_REPO}/blop-pack-builder:{VERSION}"))
-}
-
 pub fn drasl_config(cfg: &Config) -> String {
     DRASL_TEMPLATE
         .replace("@DOMAIN@", &cfg.domain)
@@ -253,18 +246,6 @@ fn services(cfg: &Config, paths: &Paths) -> String {
     y.push_str(&vol(at("hub"), "/data"));
     y.push_str("    depends_on: [drasl]\n\n");
 
-    y.push_str(&format!(
-        "  # Run on demand: blopctl pack <args>\n  pack-builder:\n    profiles: [tools]\n    image: {}\n    user: {app_user}\n    environment:\n\
-         \x20     PB_SRC_DIR: \"/data/packs-src\"\n      PB_PUBLIC_DIR: \"/data/public\"\n      PB_SECRETS_DIR: \"/data/secrets\"\n\
-         \x20     PB_PUBLIC_URL: {}\n      PB_AUTH_URL: {}\n      PB_HUB_URL: {}\n    volumes:\n",
-        q(&pack_builder_image(cfg)),
-        q(&format!("https://packs.{d}")),
-        q(&format!("https://auth.{d}")),
-        q(&format!("https://hub.{d}")),
-    ));
-    y.push_str(&vol(at("packs-src"), "/data/packs-src"));
-    y.push_str(&vol(at("public"), "/data/public"));
-    y.push_str(&vol(at("secrets"), "/data/secrets"));
     y
 }
 
@@ -331,7 +312,7 @@ mod tests {
         assert!(y.contains("\"/srv/x/var/lib/blop/public:/srv/public:ro\""));
         assert!(y.contains("\"127.0.0.1:25585:25585\""));
         assert!(y.contains(&format!("ghcr.io/kassek-dev/blop-hub:{VERSION}")));
-        assert!(y.contains("PB_PUBLIC_URL: \"https://packs.bloppo.pl\""));
+        assert!(!y.contains("pack-builder")); // blopctl pack runs natively since 0.5.0
         assert!(!y.contains("SITE_SCHEME"));
 
         cfg.network.mode = Mode::Proxy;

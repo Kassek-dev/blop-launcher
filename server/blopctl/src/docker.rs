@@ -99,15 +99,6 @@ fn parse_ps(out: &str) -> Result<Vec<Container>> {
         .collect()
 }
 
-/// Run a one-off container of the pack-builder (profile "tools") with the given arguments, output to the terminal.
-pub fn run_pack_builder(paths: &Paths, args: &[String]) -> Result<()> {
-    fsx::run(
-        compose(paths)
-            .args(["--profile", "tools", "run", "--rm", "pack-builder"])
-            .args(args),
-    )
-}
-
 /// The hub's admin CLI inside the running container (crash reports).
 pub fn hub_cli(paths: &Paths, args: &[&str]) -> Result<()> {
     fsx::run(

@@ -4,6 +4,23 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.5.0 `blopctl pack`/`announce` natywnie w Rust
+- Port `tools/pack-builder` (TS) do `server/blopctl/src/pack/` 1:1: `list`, `init`, `add` (Modrinth z zależnościami,
+  `direct:`, `--optional/--off`, `--server-only/--client-only`), `remove`, `set-server`, `update`, `release` (lockfile,
+  pliki direct, overrides z zasadami, changelog z migawki, ikona/baner, katalog z serialem, ogłoszenie „nowa wersja”),
+  `verify`, `keygen`; `announce add|list|remove`. Schematy JSON wbudowane w binarkę (crate `jsonschema`), podpis Ed25519
+  z kluczem PKCS#8 PEM (zgodny z kluczami z Node), `serde_json` z `preserve_order` (kolejność pól jak w TS).
+- Uprawnienia: jako root `blopctl` uruchamia sam siebie jako uid 1000 (`BLOPCTL_PACK_ENV`) — prawa dawnego kontenera;
+  `icon`/`banner` bez zmian. `setup` tworzy klucz natywnie, `game add` ustawia adres natywnie.
+- Compose bez usługi `pack-builder`; `images.pack_builder` czytane ze starych configów i pomijane przy zapisie,
+  `setup --pack-builder-image` ignorowana (stare polecenia działają). Podkomendy z polską pomocą w clap.
+- Zgodność sprawdzona lokalnie na prawdziwym Modrinth: Rust 1.0.0 → TS 1.0.1 → Rust 1.1.0 na tym samym stanie, każde
+  zweryfikowane drugą implementacją; te same pola manifestu/katalogu. Testy: 38 w `blopctl` (glob, wersje, edycje
+  `pack.toml`, ogłoszenia, podpis + przykładowy katalog podpisany przez TS, wersje loaderów z atrapą HTTP).
+- CI (job `blopctl`): bez budowania obrazu pack-buildera; nowe: pliki publiczne należą do uid 1000, klucz 0600,
+  `pack verify`, `announce add/list/remove` widoczne w katalogu przez HTTPS, odrzucenie `cf:`.
+- Otwarte: czy usunąć wersję TS (dev-stack nadal jej używa) — pytanie do właściciela.
+
 ## 2026-12-13 · 0.5.0 F-41: ikony-przedmioty zamiast bloków
 - Prośba właściciela: bloki „ruda” się nie podobają → pikselowe przedmioty 16×16 (własna grafika, bez tekstur Mojanga):
   miecz, kilof, mikstura, klejnot, jabłko, klucz, księga, tarcza × 8 kolorów materiału, wybór z id paczki (FNV-1a +

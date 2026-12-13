@@ -3,7 +3,7 @@ id: pack-builder
 title: Narzędzie admina pack-builder
 category: architecture
 status: draft
-updated: 2026-12-12
+updated: 2026-12-13
 depends_on: [modpack-manifest, ADR-0006]
 related: [vps-server, modrinth-api, curseforge-api, modpack-formats, ADR-0005]
 sources: []
@@ -13,6 +13,8 @@ sources: []
 
 > **TL;DR:** CLI w TypeScript/Node (`tools/pack-builder/`, obraz Dockera). Admin edytuje `pack.toml`, a `pack-builder release`
 > rozwiązuje wersje (Modrinth/CurseForge), zapisuje `pack.lock.json`, generuje manifest z changelogiem, podbija `serial` i podpisuje katalog — atomowo.
+> **Od 0.5.0 na serwerze działa port w Rust: `blopctl pack`/`announce`** (`server/blopctl/src/pack/`, bez obrazu Dockera);
+> wersja TS zostaje dla dev-stacku (`server/dev.sh`) i jako wzorzec — zmiany formatu trzeba robić w obu (test zgodności niżej).
 
 ## Kontekst
 
@@ -79,6 +81,16 @@ Kod: `tools/pack-builder/` ([README](../../tools/pack-builder/README.md)); Node 
 - `java.major` z version JSON Mojanga (nadpisanie: `[jvm] java_major`); `loader.version = "latest"` rozwiązywany dla Fabric (meta.fabricmc.net, najnowszy stabilny).
 - Obraz Dockera: `tools/pack-builder/Dockerfile` (kontekst = root repo, schematy w obrazie); `docker compose run --rm --user "$(id -u):$(id -g)" pack-builder …`.
 
+### Port w Rust (`blopctl pack`, 0.5.0)
+
+- Moduły 1:1 z TS: `source` (pack.toml + edycje tekstowe z komentarzami), `lock`, `modrinth`, `minecraft` (Java, wersje
+  loaderów), `release`, `announce`, `sign` (Ed25519, klucz PKCS#8 PEM jak z Node), `verify`, `schema` (crate `jsonschema`,
+  schematy z `schemas/` wbudowane w binarkę), `commands`.
+- Uprawnienia: `sudo blopctl pack …` uruchamia ponownie `blopctl` jako uid 1000 (zmienna `BLOPCTL_PACK_ENV` z folderami
+  i adresami) — tak jak kontener; `icon`/`banner` zostają w procesie roota z odczytem/zapisem jako uid 1000 (`packimg`).
+- Zgodność sprawdzona 2026-12-13 na prawdziwym Modrinth: wydania na przemian Rust → TS → Rust na tym samym stanie,
+  każde zweryfikowane drugą implementacją (`verify`: podpis, sumy, schematy); te same pola manifestu i katalogu.
+
 ## Wpływ na launcher
 
 - Launcher nie rozwiązuje wersji — dostaje gotowe `url` + `hashes` ([architecture-overview](architecture-overview.md)).
@@ -88,6 +100,7 @@ Kod: `tools/pack-builder/` ([README](../../tools/pack-builder/README.md)); Node 
 
 - [ ] `export-server` — generowanie zestawu modów dla serwera gry z tego samego `pack.toml` (po MVP).
 - [ ] Panel www dla admina (po MVP, opcjonalnie).
+- [ ] 🧑 Czy zostawić wersję TS na stałe (dev-stack, dwie implementacje do utrzymania), czy przenieść dev-stack na `blopctl pack` i usunąć `tools/pack-builder` oraz obraz `blop-pack-builder` z wydań?
 
 ## Powiązane
 

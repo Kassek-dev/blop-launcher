@@ -11,10 +11,10 @@ Kod: `server/blopctl/` (Rust), instalator: `server/install.sh`. Próba lokalna b
 
 ```bash
 cd server/blopctl && cargo build
-docker build -f ../hub/Dockerfile -t blop-hub:trial ../.. && docker build -f ../../tools/pack-builder/Dockerfile -t blop-pack-builder:trial ../..
+docker build -f ../hub/Dockerfile -t blop-hub:trial ../..
 export BLOP_ROOT=/tmp/blop-trial BLOP_PROJECT=blop-trial BLOP_ADMIN_PASSWORD=trial-pass-123
 target/debug/blopctl setup --yes --domain trial.localhost --mode proxy --listen 127.0.0.1:8481 --api 127.0.0.1:25587 \
-  --hub-image blop-hub:trial --pack-builder-image blop-pack-builder:trial --no-pull
+  --hub-image blop-hub:trial --no-pull
 target/debug/blopctl status;  target/debug/blopctl uninstall --purge --yes
 ```
 

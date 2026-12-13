@@ -9,6 +9,7 @@ mod fsx;
 mod gallery;
 mod game;
 mod net;
+mod pack;
 mod packimg;
 mod paths;
 mod release;
@@ -102,11 +103,8 @@ enum Cmd {
     #[command(subcommand)]
     Admin(AdminCmd),
     /// Paczki modów: init, add, remove, update, release, verify, list, icon, banner… — blopctl pack --help
-    #[command(disable_help_flag = true)]
-    Pack {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
-    },
+    #[command(subcommand)]
+    Pack(pack::PackCmd),
     /// Galeria peleryn w launcherze (Konto → Peleryna): add, list, remove
     #[command(subcommand)]
     Cape(GalleryCmd),
@@ -114,11 +112,8 @@ enum Cmd {
     #[command(subcommand)]
     Skin(GalleryCmd),
     /// Ogłoszenia w launcherze: add "<tekst>" [--important] [--pack ID] [--days N], list, remove <id>
-    #[command(disable_help_flag = true)]
-    Announce {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
-    },
+    #[command(subcommand)]
+    Announce(pack::AnnounceCmd),
     /// Serwery gry Minecraft dla paczek (rola game) — blopctl game --help
     #[command(subcommand)]
     Game(GameCmd),
@@ -379,6 +374,21 @@ pub fn cli_command() -> clap::Command {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    // `blopctl pack|announce` re-run as the app user by the root process (pack::exec).
+    if let Some(env) = pack::child_env() {
+        let r = match cli.cmd {
+            Cmd::Pack(c) => pack::run_native(&env, pack::Run::Pack(c)),
+            Cmd::Announce(c) => pack::run_native(&env, pack::Run::Announce(c)),
+            _ => Err(anyhow::anyhow!("nieoczekiwane polecenie w procesie paczek")),
+        };
+        return match r {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{} {e:#}", ui::red("błąd:"));
+                ExitCode::FAILURE
+            }
+        };
+    }
     let paths = Paths::detect();
     match run(cli.cmd, &paths) {
         Ok(code) => code,
@@ -488,39 +498,40 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
             drasl::save_token(paths, &token)?;
             ui::ok(&format!("zalogowano jako {}", cfg.admin));
         }
-        Cmd::Pack { args } => {
+        Cmd::Pack(c) => {
             if !cfg.has_services() {
                 bail!(
                     "paczki są na maszynie z usługami Blop ({}) — tam: blopctl pack …",
                     cfg.domain
                 );
             }
-            let image = match args.first().map(String::as_str) {
-                Some("icon") => Some(packimg::Kind::Icon),
-                Some("banner") => Some(packimg::Kind::Banner),
-                _ => None,
-            };
-            if let Some(kind) = image {
-                need_root(paths)?;
-                packimg::run(paths, kind, &args[1..])?;
-            } else if args.is_empty() || args.iter().any(|a| a == "-h") {
-                docker::run_pack_builder(paths, &["--help".to_string()])?;
-                println!(
-                    "\nblopctl dodaje:\n  icon <id> <plik.png> | --remove     własna ikona (kwadratowy PNG); bez niej launcher rysuje ją z id\n  banner <id> <plik> | --remove      baner (PNG/WebP, ok. 2256×640)"
-                );
-            } else {
-                docker::run_pack_builder(paths, &args)?;
-                // A release on this machine updates its game server right away instead of at the next watch.
-                if args.first().map(String::as_str) == Some("release")
-                    && let Some(pack) = args.get(1)
-                    && cfg.games.iter().any(|g| &g.pack == pack)
-                {
-                    if service::trigger_game_watch(paths) {
-                        ui::ok(&format!(
-                            "serwer gry {pack} aktualizuje się w tle (odliczanie, gdy ktoś gra): blopctl game status {pack}"
-                        ));
-                    } else {
-                        ui::hint(&format!("serwer gry {pack}: blopctl game update {pack}"));
+            match c {
+                pack::PackCmd::Icon { args } => {
+                    need_root(paths)?;
+                    packimg::run(paths, packimg::Kind::Icon, &args)?;
+                }
+                pack::PackCmd::Banner { args } => {
+                    need_root(paths)?;
+                    packimg::run(paths, packimg::Kind::Banner, &args)?;
+                }
+                c => {
+                    let released = match &c {
+                        pack::PackCmd::Release { id, .. } => Some(id.clone()),
+                        _ => None,
+                    };
+                    let argv: Vec<String> = std::env::args().skip(1).collect();
+                    pack::exec(&cfg, paths, &argv, pack::Run::Pack(c))?;
+                    // A release on this machine updates its game server right away instead of at the next watch.
+                    if let Some(pack) = released
+                        && cfg.games.iter().any(|g| g.pack == pack)
+                    {
+                        if service::trigger_game_watch(paths) {
+                            ui::ok(&format!(
+                                "serwer gry {pack} aktualizuje się w tle (odliczanie, gdy ktoś gra): blopctl game status {pack}"
+                            ));
+                        } else {
+                            ui::hint(&format!("serwer gry {pack}: blopctl game update {pack}"));
+                        }
                     }
                 }
             }
@@ -528,14 +539,15 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
         Cmd::Game(c) => game_cmd(cfg, paths, c)?,
         Cmd::Cape(c) => gallery_cmd(&cfg, paths, gallery::Kind::Cape, c)?,
         Cmd::Skin(c) => gallery_cmd(&cfg, paths, gallery::Kind::Skin, c)?,
-        Cmd::Announce { args } => {
-            let mut all = vec!["announce".to_string()];
-            all.extend(if args.is_empty() {
-                vec!["--help".to_string()]
-            } else {
-                args
-            });
-            docker::run_pack_builder(paths, &all)?;
+        Cmd::Announce(c) => {
+            if !cfg.has_services() {
+                bail!(
+                    "ogłoszenia są na maszynie z usługami Blop ({}) — tam: blopctl announce …",
+                    cfg.domain
+                );
+            }
+            let argv: Vec<String> = std::env::args().skip(1).collect();
+            pack::exec(&cfg, paths, &argv, pack::Run::Announce(c))?;
         }
         Cmd::Reports { count } => docker::hub_cli(paths, &["reports", &count.to_string()])?,
         Cmd::Report { code } => docker::hub_cli(paths, &["report", &code])?,
@@ -840,10 +852,12 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
             ui::ok(&format!("serwer gry {pack} działa na porcie {port}"));
             match (&address, cfg.has_services()) {
                 (Some(a), true) => {
-                    docker::run_pack_builder(
-                        paths,
-                        &["set-server".into(), pack.clone(), a.clone()],
-                    )?;
+                    let c = pack::PackCmd::SetServer {
+                        id: pack.clone(),
+                        address: a.clone(),
+                    };
+                    let argv = ["pack", "set-server", &pack, a].map(String::from);
+                    pack::exec(&cfg, paths, &argv, pack::Run::Pack(c))?;
                     ui::hint(&format!(
                         "adres {a} trafi do launcherów z następnym wydaniem: blopctl pack release {pack}"
                     ));
@@ -1429,7 +1443,6 @@ fn config_cmd(mut cfg: Config, paths: &Paths, c: ConfigCmd) -> Result<()> {
             "backup.remote" => cfg.backup.remote.clone(),
             "updates.check" => cfg.updates.check.to_string(),
             "images.hub" => render::hub_image(cfg),
-            "images.pack_builder" => render::pack_builder_image(cfg),
             _ => bail!("nieznany klucz {key} (blopctl config show)"),
         })
     };
@@ -1461,7 +1474,6 @@ fn config_cmd(mut cfg: Config, paths: &Paths, c: ConfigCmd) -> Result<()> {
                 "backup.remote" => cfg.backup.remote = value,
                 "updates.check" => cfg.updates.check = b(&value)?,
                 "images.hub" => cfg.images.hub = opt(&value),
-                "images.pack_builder" => cfg.images.pack_builder = opt(&value),
                 "role" => {
                     let roles: Vec<String> = value
                         .split([',', ' '])

@@ -195,14 +195,12 @@ jobs:
           (cd server/blopctl && BLOPCTL_RELEASE_PUBKEY=$pub cargo build --locked)
           mkdir -p rel && cp server/blopctl/target/debug/blopctl rel/blopctl-x86_64-linux
           cd rel && sha256sum blopctl-x86_64-linux > SHA256SUMS && BLOPCTL_SIGNING_KEY=$(echo "$keys" | awk '/SECRET/{print $2}') node ../tools/release_sign.mjs sign SHA256SUMS
-      - run: |
-          docker build -q -f server/hub/Dockerfile -t blop-hub:ci .
-          docker build -q -f tools/pack-builder/Dockerfile -t blop-pack-builder:ci .
+      - run: docker build -q -f server/hub/Dockerfile -t blop-hub:ci .
       - name: install.sh + setup (services + game, direct mode, *.localhost, systemd)
         run: |
           printf 'ci-admin-pass-1\n' > /tmp/pw
           sudo BLOP_BASE_URL="file://$PWD/rel" sh server/install.sh --yes --role both --domain ci.localhost --admin blopadmin \
-            --password-file /tmp/pw --mode direct --hub-image blop-hub:ci --pack-builder-image blop-pack-builder:ci --no-pull
+            --password-file /tmp/pw --mode direct --hub-image blop-hub:ci --no-pull
           systemctl is-enabled blop.service blop-backup.timer
           test -f /etc/blop/admin.token && test "$(sudo stat -c %a /etc/blop/admin.token)" = 600
           sudo test -s /var/lib/blop/secrets/catalog-signing.key
@@ -253,6 +251,17 @@ jobs:
           sudo blopctl status | grep -q 'klucz katalogu'
           sudo blopctl pack release demo --no-announce
           sudo grep -q '"icon"' /var/lib/blop/public/catalog.json
+          # Native pack tools (0.5.0) run as the app user: published files belong to uid 1000, the key stays 0600.
+          test "$(sudo stat -c %u /var/lib/blop/public/catalog.json)" = 1000
+          test "$(sudo stat -c %a /var/lib/blop/secrets/catalog-signing.key)" = 600
+          sudo blopctl pack verify
+          sudo blopctl announce add "Witajcie w CI" --days 1 --important
+          sudo blopctl announce list | grep -q 'Witajcie w CI'
+          curl -sk --resolve packs.ci.localhost:443:127.0.0.1 https://packs.ci.localhost/catalog.json | grep -q 'Witajcie w CI'
+          id=$(sudo blopctl announce list | awk '/Witajcie/{print $1}')
+          sudo blopctl announce remove "$id"
+          ! sudo blopctl announce list | grep -q 'Witajcie w CI'
+          ! sudo blopctl pack add demo cf:123
           sudo blopctl game add demo --accept-eula --memory 1G --yes
           sudo blopctl game list | grep -q 'demo.*działa'
           # Healthy = authlib-injector reached auth.ci.localhost through Caddy (it stops the server otherwise).
@@ -304,7 +313,7 @@ jobs:
           sudo blopctl uninstall --purge --yes
           ! test -e /etc/blop/blop.toml
           sudo blopctl setup --yes --restore /tmp/moved.tar.gz --password-file /tmp/pw --no-pull \
-            --hub-image blop-hub:ci --pack-builder-image blop-pack-builder:ci
+            --hub-image blop-hub:ci --pack-builder-image ignored:0
           sudo blopctl user list | grep -q CiPlayer
           sudo test -d /var/lib/blop/packs-src/demo
           test "$(sudo blopctl config get backup.keep)" = 5

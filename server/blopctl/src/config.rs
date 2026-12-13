@@ -196,7 +196,8 @@ pub struct Updates {
 pub struct Images {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hub: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Before 0.5.0 `blopctl pack` ran a pack-builder image; read from old configs and dropped on the next save.
+    #[serde(default, skip_serializing)]
     pub pack_builder: Option<String>,
 }
 
@@ -400,10 +401,7 @@ impl Config {
                 "backup.remote: \"rsync:user@host:/ścieżka\" albo \"rclone:zdalny:ścieżka\" (albo puste)"
             );
         }
-        for img in [&self.images.hub, &self.images.pack_builder]
-            .into_iter()
-            .flatten()
-        {
+        for img in [&self.images.hub].into_iter().flatten() {
             if img.is_empty()
                 || img
                     .chars()

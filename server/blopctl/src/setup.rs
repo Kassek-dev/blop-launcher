@@ -68,7 +68,7 @@ pub struct SetupArgs {
     /// Obraz huba zamiast wydanego (próby i CI)
     #[arg(long, hide = true)]
     pub hub_image: Option<String>,
-    /// Obraz pack-buildera zamiast wydanego (próby i CI)
+    /// Ignorowane od 0.5.0 (paczki obsługuje sam blopctl); zostaje, by stare polecenia działały
     #[arg(long, hide = true)]
     pub pack_builder_image: Option<String>,
     /// Bez pobierania obrazów (obrazy zbudowane lokalnie)
@@ -313,7 +313,6 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
         cfg.backup.remote = r.trim().to_string();
     }
     cfg.images.hub = args.hub_image.clone();
-    cfg.images.pack_builder = args.pack_builder_image.clone();
     cfg.validate()?;
 
     let restoring = args.restore.is_some();
@@ -397,7 +396,9 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
     let key_existed = paths.secrets().join("catalog-signing.key").exists();
     if !key_existed {
         ui::step("tworzę klucz podpisu katalogu paczek…");
-        docker::run_pack_builder(paths, &["keygen".to_string()])?;
+        let argv = ["pack", "keygen"].map(String::from);
+        let c = crate::pack::PackCmd::Keygen { force: false };
+        crate::pack::exec(&cfg, paths, &argv, crate::pack::Run::Pack(c))?;
     }
     let pubkey = std::fs::read_to_string(paths.catalog_pubkey())
         .unwrap_or_default()
