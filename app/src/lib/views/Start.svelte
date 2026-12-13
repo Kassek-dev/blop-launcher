@@ -8,7 +8,7 @@
   import PackArt from "../components/PackArt.svelte";
   import ServerStatus from "../components/ServerStatus.svelte";
   import { formatBytes, t, tx } from "../i18n";
-  import { app } from "../state/app.svelte";
+  import { app, friendPack } from "../state/app.svelte";
 
   const recent = $derived(app.recent);
   const updates = $derived((app.catalog?.packs ?? []).filter((p) => p.installedVersion && p.installedVersion !== p.version).length);
@@ -81,7 +81,7 @@
         <div class="friend">
           <Avatar size={20} id={f.id} />
           <span class="fn">{f.name}</span>
-          <span class="fp">{f.status === "playing" ? (f.packName ?? t("friends.inGame")) : t("friends.inLauncher")}</span>
+          <span class="fp">{f.status === "playing" ? (friendPack(f) ?? t("friends.inGame")) : t("friends.inLauncher")}</span>
           <JoinButton friend={f} small />
         </div>
       {:else}

@@ -71,8 +71,10 @@ app/
       i18n/                  # pl.json, en.json, index.ts (własny: t(), tx(), formatBytes/Date/Ago), state.svelte.ts (reaktywny język)
       design/                # tokens.css (generowane z wiki/05-design/design-tokens.json), fonts/ (Pixelify, Inter, JetBrains Mono — lokalnie)
       design/components.css  # klasy komponentów: .btn, .play, .chip, .panel, .input, .switch, .seg, .alert, .bar
-      components/            # TitleBar, Sidebar, ServerBanner, ServerStatus, PackArt, PackIcon, Avatar, Ground, Changelog, InstallSteps
-      views/                 # Welcome, Register, Login, Start, Server (zakładki Przegląd/Mody/Zmiany/Ustawienia), Settings, Friends, Account (skin)
+      components/            # TitleBar, Sidebar, ServerBanner, ServerStatus, PackArt, PackIcon, Avatar, Ground, Changelog, InstallSteps;
+                             # 0.6.0: LocalBanner, LocalIcon, LocalCreate (kreator), LocalDialogs (nazwa/ikona, duplikat, usunięcie), ModrinthPanel (wyszukiwarka + karta moda)
+      views/                 # Welcome, Register, Login, Start, Server (zakładki Przegląd/Mody/Zmiany/Ustawienia), Settings, Friends, Account (skin),
+                             # Local (paczka lokalna: Przegląd/Zawartość/Ustawienia; trasa `local`, zadania i zdarzenia `local:<id>`)
                              # routing = `app.route` w stanie (bez URL)
     assets/                  # logo (SVG z makiety, wariant A), ikony pikselowe
 ```

@@ -40,6 +40,36 @@ export const commands = {
 	packOpenFolder: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_open_folder", { packId }, options),
 	/** V-09: opens `crash-reports` (or the game folder when there is none yet). */
 	packOpenCrashReports: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_open_crash_reports", { packId }, options),
+	localList: (options?: InvokeOptions) => __TAURI_INVOKE<LocalSummary_Serialize[]>("local_list", undefined, options),
+	localGet: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<LocalDetails_Serialize>("local_get", { id }, options),
+	/** Minecraft versions for the wizard: full releases the loader supports, newest first. */
+	localVersions: (loader: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("local_versions", { loader }, options),
+	localCreate: (name: string, iconSeed: string, minecraft: string, loader: string | null, options?: InvokeOptions) => __TAURI_INVOKE<LocalSummary_Serialize>("local_create", { name, iconSeed, minecraft, loader }, options),
+	/** F-33: copy of an installed server pack. */
+	localCopyServer: (packId: string, name: string, optionsTxt: boolean, resourcepacksAndShaders: boolean, worlds: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LocalSummary_Serialize>("local_copy_server", { packId, name, optionsTxt, resourcepacksAndShaders, worlds }, options),
+	/** F-42. */
+	localDuplicate: (id: string, name: string, worlds: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LocalSummary_Serialize>("local_duplicate", { id, name, worlds }, options),
+	/** Worlds and size of a local pack (delete confirmation) or of an installed server pack (copy wizard). */
+	localStats: (id: string, server: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LocalStats>("local_stats", { id, server }, options),
+	localDelete: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_delete", { id }, options),
+	localSetAppearance: (id: string, name: string, iconSeed: string | null, iconPng: string | null, options?: InvokeOptions) => __TAURI_INVOKE<LocalSummary_Serialize>("local_set_appearance", { id, name, iconSeed, iconPng }, options),
+	/** Server address (optional) for Quick Play and the friends' "Join". */
+	localSetServer: (id: string, address: string | null, autoConnect: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_set_server", { id, address, autoConnect }, options),
+	localSetSettings: (id: string, settings: PackSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_set_settings", { id, settings }, options),
+	localSearch: (id: string, kind: string, query: string, sort: string, offset: number, options?: InvokeOptions) => __TAURI_INVOKE<SearchView_Serialize>("local_search", { id, kind, query, sort, offset }, options),
+	/** Mod card (ADR-0010 point 20): project, the version "Add" would take and what it brings along. */
+	localProject: (id: string, project: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectView_Serialize>("local_project", { id, project }, options),
+	/** Adds a project with its required dependencies, then whatever the jars still require (ADR-0015). */
+	localAdd: (id: string, project: string, options?: InvokeOptions) => __TAURI_INVOKE<AddResult>("local_add", { id, project }, options),
+	/** Removes an item; returns dependencies nothing needs any more (the UI offers to remove them too). */
+	localRemove: (id: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ItemView_Serialize[]>("local_remove", { id, path }, options),
+	/** F-43. */
+	localToggle: (id: string, path: string, enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_toggle", { id, path, enabled }, options),
+	localUpdates: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<UpdateView_Serialize[]>("local_updates", { id }, options),
+	/** Installs the updates for the items in `only` (all available when empty). */
+	localUpdateApply: (id: string, only: string[], options?: InvokeOptions) => __TAURI_INVOKE<AddResult>("local_update_apply", { id, only }, options),
+	localPlay: (id: string, repair: boolean, launch: boolean, join: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LocalStarted>("local_play", { id, repair, launch, join }, options),
+	localOpenFolder: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_open_folder", { id }, options),
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<LauncherSettings_Serialize>("settings_get", undefined, options),
 	settingsSet: (settings: LauncherSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
 	systemInfo: (options?: InvokeOptions) => __TAURI_INVOKE<SystemInfo>("system_info", undefined, options),
@@ -131,6 +161,13 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type AddResult = {
+	/**  Names of everything added (the project first, then dependencies). */
+	added: string[],
+	/**  Mod ids still missing after the jar check (shown as "Brakuje: …"). */
+	missing: string[],
+};
+
 /**  Admin announcement (F-34). Expiry (`until`) is applied by the UI, which knows the current time. */
 export type AnnouncementView = AnnouncementView_Serialize | AnnouncementView_Deserialize;
 
@@ -272,6 +309,11 @@ export type FriendView_Deserialize = {
 	join?: string | null,
 	/**  Unix seconds of the last heartbeat. */
 	lastSeen?: number | null,
+	/**  Playing a local pack (ADR-0015): `packName` is its name, `server` its address (may be None). */
+	local: boolean,
+	server?: string | null,
+	/**  Id of my local pack with the same mods, Minecraft and loader ("Join" works only then). */
+	matchingLocal?: string | null,
 };
 
 export type FriendView_Serialize = {
@@ -285,6 +327,11 @@ export type FriendView_Serialize = {
 	join: string | null,
 	/**  Unix seconds of the last heartbeat. */
 	lastSeen: number | null,
+	/**  Playing a local pack (ADR-0015): `packName` is its name, `server` its address (may be None). */
+	local: boolean,
+	server: string | null,
+	/**  Id of my local pack with the same mods, Minecraft and loader ("Join" works only then). */
+	matchingLocal: string | null,
 };
 
 /**  Friends data changed in the background (play invite, friend request, accepted request): the UI refreshes it. */
@@ -348,6 +395,32 @@ export type GameServerView_Serialize = {
 	failed: string | null,
 };
 
+export type HitView = HitView_Serialize | HitView_Deserialize;
+
+export type HitView_Deserialize = {
+	projectId: string,
+	slug: string,
+	title: string,
+	author: string,
+	description: string,
+	iconUrl?: string | null,
+	categories: string[],
+	downloads: number | null,
+	inPack: boolean,
+};
+
+export type HitView_Serialize = {
+	projectId: string,
+	slug: string,
+	title: string,
+	author: string,
+	description: string,
+	iconUrl: string | null,
+	categories: string[],
+	downloads: number | null,
+	inPack: boolean,
+};
+
 /**  How this copy was installed: decides whether it can replace itself. */
 export type InstallKind = 
 /**  Debug build or no update key configured: no checks. */
@@ -381,6 +454,38 @@ export type InviteView_Serialize = {
 	packName: string | null,
 	/**  Unix seconds. */
 	expires: number,
+};
+
+export type ItemView = ItemView_Serialize | ItemView_Deserialize;
+
+export type ItemView_Deserialize = {
+	path: string,
+	name: string,
+	/**  mod | resourcepack | shader */
+	kind: string,
+	version?: string | null,
+	enabled: boolean,
+	/**  Added as a dependency of another item. */
+	dependency: boolean,
+	projectId?: string | null,
+	iconUrl?: string | null,
+	pageUrl?: string | null,
+	size: number | null,
+};
+
+export type ItemView_Serialize = {
+	path: string,
+	name: string,
+	/**  mod | resourcepack | shader */
+	kind: string,
+	version: string | null,
+	enabled: boolean,
+	/**  Added as a dependency of another item. */
+	dependency: boolean,
+	projectId: string | null,
+	iconUrl: string | null,
+	pageUrl: string | null,
+	size: number | null,
 };
 
 export type JobProgress = {
@@ -424,6 +529,84 @@ export type LauncherSettings_Serialize = {
 	lastPack: string | null,
 };
 
+export type LocalDetails = LocalDetails_Serialize | LocalDetails_Deserialize;
+
+export type LocalDetails_Deserialize = {
+	pack: LocalSummary_Deserialize,
+	/**  Copied from this server pack (the UI shows its catalog name) … */
+	originPackId?: string | null,
+	/**  … or duplicated from this local pack. */
+	originName?: string | null,
+	serverHost?: string | null,
+	serverPort?: number | null,
+	autoConnect: boolean,
+	settings: PackSettings_Deserialize,
+	items: ItemView_Deserialize[],
+	/**  Mod that loads shaders for this loader (Iris / Oculus); None = vanilla. */
+	shaderMod?: string | null,
+	fingerprint: string,
+};
+
+export type LocalDetails_Serialize = {
+	pack: LocalSummary_Serialize,
+	/**  Copied from this server pack (the UI shows its catalog name) … */
+	originPackId: string | null,
+	/**  … or duplicated from this local pack. */
+	originName: string | null,
+	serverHost: string | null,
+	serverPort: number | null,
+	autoConnect: boolean,
+	settings: PackSettings_Serialize,
+	items: ItemView_Serialize[],
+	/**  Mod that loads shaders for this loader (Iris / Oculus); None = vanilla. */
+	shaderMod: string | null,
+	fingerprint: string,
+};
+
+export type LocalStarted = {
+	id: string,
+	repaired: number,
+};
+
+export type LocalStats = {
+	worlds: string[],
+	size: number | null,
+};
+
+export type LocalSummary = LocalSummary_Serialize | LocalSummary_Deserialize;
+
+export type LocalSummary_Deserialize = {
+	id: string,
+	name: string,
+	/**  Seed of a generated item icon (F-44) … */
+	iconSeed?: string | null,
+	/**  … or the pack's own PNG as a data URL. */
+	iconImage?: string | null,
+	minecraft: string,
+	/**  fabric | neoforge | forge | None = vanilla */
+	loader?: string | null,
+	loaderVersion?: string | null,
+	lastPlayed?: string | null,
+	created: string,
+	modCount: number,
+};
+
+export type LocalSummary_Serialize = {
+	id: string,
+	name: string,
+	/**  Seed of a generated item icon (F-44) … */
+	iconSeed: string | null,
+	/**  … or the pack's own PNG as a data URL. */
+	iconImage: string | null,
+	minecraft: string,
+	/**  fabric | neoforge | forge | None = vanilla */
+	loader: string | null,
+	loaderVersion: string | null,
+	lastPlayed: string | null,
+	created: string,
+	modCount: number,
+};
+
 /**  One file of the pack for the Mods tab. */
 export type ModView = ModView_Serialize | ModView_Deserialize;
 
@@ -465,6 +648,7 @@ export type OnlineView_Deserialize = {
 	status: string,
 	friend: boolean,
 	packName?: string | null,
+	local: boolean,
 };
 
 export type OnlineView_Serialize = {
@@ -473,6 +657,7 @@ export type OnlineView_Serialize = {
 	status: string,
 	friend: boolean,
 	packName: string | null,
+	local: boolean,
 };
 
 export type OptionalFile = OptionalFile_Serialize | OptionalFile_Deserialize;
@@ -636,9 +821,61 @@ export type PlayStarted_Serialize = {
 	offline: boolean,
 };
 
+export type ProjectView = ProjectView_Serialize | ProjectView_Deserialize;
+
+export type ProjectView_Deserialize = {
+	id: string,
+	slug: string,
+	title: string,
+	description: string,
+	kind: string,
+	iconUrl?: string | null,
+	categories: string[],
+	gallery: string[],
+	pageUrl: string,
+	/**  client | server | both | unknown */
+	side: string,
+	/**  The version that "Add" installs; None = nothing for this Minecraft/loader. */
+	version?: string | null,
+	/**  Required dependencies that "Add" brings along (names). */
+	dependencies: string[],
+	inPack: boolean,
+};
+
+export type ProjectView_Serialize = {
+	id: string,
+	slug: string,
+	title: string,
+	description: string,
+	kind: string,
+	iconUrl: string | null,
+	categories: string[],
+	gallery: string[],
+	pageUrl: string,
+	/**  client | server | both | unknown */
+	side: string,
+	/**  The version that "Add" installs; None = nothing for this Minecraft/loader. */
+	version: string | null,
+	/**  Required dependencies that "Add" brings along (names). */
+	dependencies: string[],
+	inPack: boolean,
+};
+
 export type RequestView = {
 	id: string,
 	name: string,
+};
+
+export type SearchView = SearchView_Serialize | SearchView_Deserialize;
+
+export type SearchView_Deserialize = {
+	hits: HitView_Deserialize[],
+	total: number,
+};
+
+export type SearchView_Serialize = {
+	hits: HitView_Serialize[],
+	total: number,
 };
 
 export type ServerStatusView = {
@@ -754,6 +991,22 @@ export type UpdateInfo_Serialize = {
 	/**  A self-updating install is downloading `available` in the background. */
 	downloading: boolean,
 	releasesUrl: string,
+};
+
+export type UpdateView = UpdateView_Serialize | UpdateView_Deserialize;
+
+export type UpdateView_Deserialize = {
+	path: string,
+	name: string,
+	from?: string | null,
+	to: string,
+};
+
+export type UpdateView_Serialize = {
+	path: string,
+	name: string,
+	from: string | null,
+	to: string,
 };
 
 /* Tauri Specta runtime */

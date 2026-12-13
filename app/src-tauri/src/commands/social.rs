@@ -27,8 +27,10 @@ use crate::state::AppState;
 /// Presence and skin caches (managed next to `AppState`).
 #[derive(Default)]
 pub struct SocialState {
-    /// Pack being played (id, name); None = in the launcher.
-    pub playing: Mutex<Option<(String, String)>>,
+    /// What the hub sees while a game runs; None = in the launcher.
+    pub playing: Mutex<Option<Presence>>,
+    /// Id of the local pack being played (its presence carries no id).
+    pub local_id: Mutex<Option<String>>,
     /// Wakes the presence loop (game started/ended, signed in).
     pub kick: Notify,
     /// Player id → skin PNG as a data URL (None = default look), with fetch time.
@@ -118,6 +120,11 @@ pub struct FriendView {
     pub join: Option<String>,
     /// Unix seconds of the last heartbeat.
     pub last_seen: Option<u32>,
+    /// Playing a local pack (ADR-0015): `packName` is its name, `server` its address (may be None).
+    pub local: bool,
+    pub server: Option<String>,
+    /// Id of my local pack with the same mods, Minecraft and loader ("Join" works only then).
+    pub matching_local: Option<String>,
 }
 
 /// "Play with me" from a friend (ADR-0013).
@@ -147,6 +154,7 @@ pub struct OnlineView {
     pub status: String,
     pub friend: bool,
     pub pack_name: Option<String>,
+    pub local: bool,
 }
 
 /// Game server state from the hub (ADR-0012): restart notice and failed start.
@@ -195,6 +203,17 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
         Ok((f?, o?, m?, s.unwrap_or_default()))
     })
     .await?;
+    // "Join" a friend's local pack: only with my own pack of the same fingerprint (ADR-0015 §6).
+    let mine: HashMap<String, String> = state
+        .paths
+        .as_ref()
+        .map(|p| {
+            blop_core::local::list(p)
+                .into_iter()
+                .map(|l| (l.fingerprint(), l.id))
+                .collect()
+        })
+        .unwrap_or_default();
     Ok(Some(Social {
         friends: f
             .friends
@@ -207,6 +226,13 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
                 pack_name: x.pack_name,
                 join: x.join,
                 last_seen: x.last_seen.map(|ms| (ms / 1000.0) as u32),
+                matching_local: x
+                    .fingerprint
+                    .as_ref()
+                    .filter(|_| x.local)
+                    .and_then(|f| mine.get(f).cloned()),
+                local: x.local,
+                server: x.server,
             })
             .collect(),
         play_invites: f
@@ -230,6 +256,7 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
                 status: p.status,
                 friend: p.friend,
                 pack_name: p.pack_name,
+                local: p.local,
             })
             .collect(),
         visible_to_all: me.visibility == "everyone",
@@ -352,14 +379,28 @@ pub async fn crash_report_send(
     hint: Option<String>,
     crash_report: Option<String>,
 ) -> Result<String, AppError> {
-    blop_core::packs::check_pack_id(&pack_id)?;
     let (paths, _) = deps(&state)?;
-    let log_file = paths.logs().join(format!("game-{pack_id}.log"));
-    let report_file = crash_report.filter(|n| crash_report_name_ok(n)).map(|n| {
-        blop_core::instance::game_dir(&paths, &pack_id)
-            .join("crash-reports")
-            .join(n)
-    });
+    // `local:<id>` = a local pack (ADR-0015): its own log and folder; the report carries its name.
+    let local = match pack_id.strip_prefix("local:") {
+        Some(id) => Some(blop_core::local::load(&paths, id)?),
+        None => {
+            blop_core::packs::check_pack_id(&pack_id)?;
+            None
+        }
+    };
+    let (log_file, game_dir) = match &local {
+        Some(p) => (
+            paths.logs().join(format!("game-local-{}.log", p.id)),
+            blop_core::local::game_dir(&paths, &p.id),
+        ),
+        None => (
+            paths.logs().join(format!("game-{pack_id}.log")),
+            blop_core::instance::game_dir(&paths, &pack_id),
+        ),
+    };
+    let report_file = crash_report
+        .filter(|n| crash_report_name_ok(n))
+        .map(|n| game_dir.join("crash-reports").join(n));
     let (log, crash) = tauri::async_runtime::spawn_blocking(move || {
         let log = blop_core::crash::read_tail(&log_file, 900 * 1024);
         let crash = report_file
@@ -373,9 +414,13 @@ pub async fn crash_report_send(
         return Err(AppError::new("hub.no_log", "no game log to send"));
     }
     let report = hub::CrashReport {
-        pack_id,
-        local: false,
-        pack_name: None,
+        pack_id: if local.is_some() {
+            String::new()
+        } else {
+            pack_id
+        },
+        local: local.is_some(),
+        pack_name: local.map(|p| p.name),
         launcher_version: env!("CARGO_PKG_VERSION").into(),
         os: std::env::consts::OS.into(),
         exit_code,
@@ -623,10 +668,7 @@ async fn beat(app: &AppHandle) -> bool {
         return false;
     };
     let playing = social.playing.lock().unwrap().clone();
-    let presence = match playing.clone() {
-        Some((pack_id, pack_name)) => Presence::Playing { pack_id, pack_name },
-        None => Presence::Online,
-    };
+    let presence = playing.clone().unwrap_or(Presence::Online);
     // No refresh here: a refresh could invalidate the token of a running game; the next user action refreshes.
     let client = HubClient::new(http, &url, s.access_token);
     if let Err(e) = client.presence(&presence).await {
@@ -635,7 +677,8 @@ async fn beat(app: &AppHandle) -> bool {
     // ADR-0013: invites reach the player even with the window hidden; the tray menu lists whom to invite.
     if let Ok(f) = client.friends().await {
         let invitable: Vec<(String, String)> = match &playing {
-            Some((pack_id, _)) => f
+            // Invites exist only for server packs (ADR-0013); a local pack has no catalog id.
+            Some(Presence::Playing { pack_id, .. }) => f
                 .friends
                 .iter()
                 .filter(|x| x.status != "offline")
@@ -644,9 +687,10 @@ async fn beat(app: &AppHandle) -> bool {
                 })
                 .map(|x| (x.id.clone(), x.name.clone()))
                 .collect(),
-            None => vec![],
+            _ => vec![],
         };
-        crate::tray::set_invitable(app, playing.is_some().then_some(invitable));
+        let server_pack = matches!(playing, Some(Presence::Playing { .. }));
+        crate::tray::set_invitable(app, server_pack.then_some(invitable));
         crate::notify::friends(app, &f);
     }
     true

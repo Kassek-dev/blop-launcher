@@ -308,3 +308,23 @@ export function packIcon(id: string): PackIconArt {
   cache.set(id, art);
   return art;
 }
+
+/** New seed for a local pack's generated icon (F-44): `[a-z0-9]`, stored in pack.json as `icon.item`. */
+export function randomIconSeed(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes, (b) => (b % 36).toString(36)).join("");
+}
+
+/** A player's image scaled to a 64×64 PNG (data URL) for a local pack icon; rejects non-images. */
+export async function iconFromFile(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const side = Math.min(bmp.width, bmp.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  // Pixel art stays crisp when scaled down by whole steps; photos get smoothing.
+  ctx.imageSmoothingEnabled = side > 256;
+  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 64, 64);
+  bmp.close();
+  return canvas.toDataURL("image/png");
+}

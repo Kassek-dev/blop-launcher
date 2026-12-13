@@ -27,6 +27,8 @@ import {
   onUpdateChanged,
   updates,
   windowControls,
+  local,
+  type LocalSummary,
 } from "../api/client";
 import { errorMessage, setLang, t } from "../i18n";
 
@@ -36,11 +38,15 @@ export type Route =
   | { name: "register"; invite?: string }
   | { name: "start" }
   | { name: "server"; id: string; tab: "overview" | "mods" | "changes" | "settings" }
+  | { name: "local"; id: string; tab: LocalTab }
   | { name: "settings" }
   | { name: "friends" }
   | { name: "account" };
 
 export type Status = ServerStatusView | null | "loading";
+export type LocalTab = "overview" | "mods" | "settings";
+/** "New pack" wizard (V-12): from scratch, or a copy of an installed server pack. */
+export type CreateAsk = { mode: "zero" | "copy"; packId?: string };
 
 const DISMISSED_KEY = "blop.dismissedAnnouncements";
 
@@ -82,6 +88,12 @@ class AppState {
   /** A system tray exists: invites are sent from its menu; without it, from the friends list (ADR-0013). */
   tray = $state(true);
   socialError = $state("");
+  /** The player's own packs (ADR-0015), newest first. */
+  locals = $state<LocalSummary[]>([]);
+  /** Bumped after a local pack changes outside its view (play, job): the view reloads. */
+  localTick = $state(0);
+  /** "New pack" wizard open. */
+  creating = $state<CreateAsk | null>(null);
   /** Skin images by player id (data URL, null = default look). */
   skins = $state<Record<string, string | null>>({});
 
@@ -138,7 +150,63 @@ class AppState {
     this.route = { name: "welcome" };
   }
 
+  async loadLocals() {
+    try {
+      const list = await local.list();
+      this.locals = list.sort((a, b) => b.created.localeCompare(a.created));
+    } catch {
+      /* no data folder: no local packs */
+    }
+  }
+
+  localPack(id: string) {
+    return this.locals.find((p) => p.id === id) ?? null;
+  }
+
+  /** Display name for a job/event id: catalog pack, or `local:<id>`. */
+  packName(id: string): string {
+    if (id.startsWith("local:")) return this.localPack(id.slice(6))?.name ?? id.slice(6);
+    return this.pack(id)?.name ?? id;
+  }
+
+  /** Play a local pack (`join` = connect to its server whatever auto-connect says). */
+  async playLocal(id: string, repair = false, join = false) {
+    const key = `local:${id}`;
+    if (this.job || this.running) return;
+    this.job = { packId: key, progress: null };
+    this.notice = null;
+    this.crash = null;
+    try {
+      const r = await (repair ? local.repair(id) : local.play(id, false, join));
+      if (repair) {
+        this.notice = {
+          packId: key,
+          kind: "info",
+          text: r.repaired ? t("packs.repaired", { count: r.repaired }) : t("packs.repairedClean"),
+        };
+      } else {
+        this.running = key;
+        const after = this.settings?.afterLaunch ?? "minimize";
+        if (after === "minimize") void windowControls.minimize();
+        else if (after === "hide") void windowControls.hide();
+        else if (after === "close") void windowControls.close();
+      }
+    } catch (e) {
+      if (!(e instanceof CoreError && e.code === "cancelled")) this.notice = { packId: key, text: describeLocal(e), kind: "error" };
+    } finally {
+      this.job = null;
+      this.localTick++;
+      void this.loadLocals();
+    }
+  }
+
+  /** "Join" a friend in a local pack: only with my pack of the same mods (ADR-0015 §6). */
+  async joinLocal(f: FriendView) {
+    if (f.matchingLocal) await this.playLocal(f.matchingLocal, false, true);
+  }
+
   async loadCatalog() {
+    void this.loadLocals();
     try {
       this.catalog = await packs.catalog();
       this.catalogError = "";
@@ -288,6 +356,7 @@ class AppState {
 
   /** F-09 "Napraw pliki": verify every file and fix what differs; the game is not started. */
   async repair(packId: string) {
+    if (packId.startsWith("local:")) return this.playLocal(packId.slice(6), true);
     if (this.job || this.running) return;
     this.job = { packId, progress: null };
     this.notice = null;
@@ -332,6 +401,10 @@ class AppState {
 
   private gameExited(e: GameExited) {
     if (this.running === e.packId) this.running = null;
+    if (e.packId.startsWith("local:")) {
+      this.localTick++;
+      void this.loadLocals();
+    }
     // Normal exit: stay in the background like the game left it; a crash brings the launcher back with the dialog.
     if (e.crash) {
       this.crash = e;
@@ -343,8 +416,21 @@ class AppState {
   }
 }
 
+/** What a playing friend's pack looks like in lists: "Name (własna) · address" for a local pack (ADR-0015). */
+export function friendPack(f: { packName?: string | null; local?: boolean; server?: string | null }): string | null {
+  if (!f.packName) return null;
+  if (!f.local) return f.packName;
+  return `${f.packName} ${t("local.ownTag")} · ${f.server ? f.server.replace(/:25565$/, "") : t("status.singleplayer")}`;
+}
+
 export function describe(e: unknown): string {
   return e instanceof CoreError ? errorMessage(e.code) : String(e);
+}
+
+/** Local pack actions: core's "data" errors are about the player's input or Modrinth, so show their details. */
+export function describeLocal(e: unknown): string {
+  if (e instanceof CoreError && e.code === "data") return t("local.failed", { details: e.message });
+  return describe(e);
 }
 
 export const app = new AppState();

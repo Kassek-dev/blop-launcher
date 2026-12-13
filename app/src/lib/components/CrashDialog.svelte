@@ -1,7 +1,7 @@
 <!-- V-09 crash dialog (mockup Crash): what happened, likely cause, log tail, next steps; F-26 sends the log to the admin. -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { type GameExited, type PackDetails, packs, social } from "../api/client";
+  import { type GameExited, local, type PackDetails, packs, social } from "../api/client";
   import { t, type Key } from "../i18n";
   import { app, describe } from "../state/app.svelte";
 
@@ -35,7 +35,9 @@
   }
 
   const crash = $derived(exit.crash!);
-  const name = $derived(app.pack(exit.packId)?.name ?? exit.packId);
+  const name = $derived(app.packName(exit.packId));
+  // ADR-0015: `local:<id>` = a local pack (own folder, Play and settings).
+  const localId = $derived(exit.packId.startsWith("local:") ? exit.packId.slice(6) : null);
   const hint = $derived(crash.hint);
   const gb = (mb: number) => `${(mb / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} GB`;
   const memory = $derived(details ? (details.settings.memoryMb ?? details.memoryRecommendedMb) : null);
@@ -45,6 +47,7 @@
 
   onMount(() => {
     dialog?.focus();
+    if (exit.packId.startsWith("local:")) return;
     packs
       .details(exit.packId)
       .then((d) => (details = d))
@@ -57,7 +60,7 @@
 
   function changeRam() {
     close();
-    app.route = { name: "server", id: exit.packId, tab: "settings" };
+    app.route = localId ? { name: "local", id: localId, tab: "settings" } : { name: "server", id: exit.packId, tab: "settings" };
   }
 
   async function copyLog() {
@@ -118,7 +121,7 @@
     <div class="actions">
       <button class="btn" onclick={() => (showLog = !showLog)}>{showLog ? t("crash.hideLog") : t("crash.showLog")}</button>
       {#if showLog}<button class="btn" onclick={copyLog}>{copied ? t("server.copied") : t("crash.copyLog")}</button>{/if}
-      <button class="btn" onclick={() => packs.openCrashReports(exit.packId).catch((e) => (error = describe(e)))}>{t("crash.openFolder")}</button>
+      <button class="btn" onclick={() => (localId ? local.openFolder(localId) : packs.openCrashReports(exit.packId)).catch((e) => (error = describe(e)))}>{t("crash.openFolder")}</button>
       {#if app.social && !reportCode}
         <button class="btn" disabled={sending} onclick={sendLog}>{sending ? t("common.wait") : t("crash.send")}</button>
       {/if}
@@ -131,7 +134,9 @@
           disabled={!!app.job || !!app.running}
           onclick={() => {
             close();
-            void app.play(exit.packId, true);
+            const lid = localId;
+            if (lid) void app.playLocal(lid, true).then(() => app.playLocal(lid));
+            else void app.play(exit.packId, true);
           }}>{t("crash.repairPlay")}</button
         >
       {:else}
@@ -140,7 +145,8 @@
           disabled={!!app.job || !!app.running}
           onclick={() => {
             close();
-            void app.play(exit.packId);
+            if (localId) void app.playLocal(localId);
+            else void app.play(exit.packId);
           }}>{t("crash.playAgain")}</button
         >
       {/if}

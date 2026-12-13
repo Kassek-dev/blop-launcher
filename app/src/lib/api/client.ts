@@ -83,6 +83,14 @@ export type {
   RequestView,
   SkinView_Serialize as SkinView,
   GalleryItemView,
+  LocalSummary_Serialize as LocalSummary,
+  LocalDetails_Serialize as LocalDetails,
+  ItemView_Serialize as ItemView,
+  HitView_Serialize as HitView,
+  ProjectView_Serialize as ProjectView,
+  UpdateView_Serialize as UpdateView,
+  AddResult,
+  LocalStats,
 } from "./bindings";
 
 export const packs = {
@@ -98,6 +106,32 @@ export const packs = {
   status: (packId: string) => call(commands.serverStatus(packId)),
   openFolder: (packId: string) => call(commands.packOpenFolder(packId)),
   openCrashReports: (packId: string) => call(commands.packOpenCrashReports(packId)),
+};
+
+/** Local player packs (ADR-0015). Job and event ids of a local pack are `local:<id>`. */
+export const local = {
+  list: () => (inTauri ? call(commands.localList()) : Promise.resolve([])),
+  get: (id: string) => call(commands.localGet(id)),
+  versions: (loader: string | null) => call(commands.localVersions(loader)),
+  create: (name: string, iconSeed: string, minecraft: string, loader: string | null) => call(commands.localCreate(name, iconSeed, minecraft, loader)),
+  copyServer: (packId: string, name: string, optionsTxt: boolean, rpAndShaders: boolean, worlds: boolean) =>
+    call(commands.localCopyServer(packId, name, optionsTxt, rpAndShaders, worlds)),
+  duplicate: (id: string, name: string, worlds: boolean) => call(commands.localDuplicate(id, name, worlds)),
+  stats: (id: string, server = false) => call(commands.localStats(id, server)),
+  remove: (id: string) => call(commands.localDelete(id)),
+  setAppearance: (id: string, name: string, iconSeed: string | null, iconPng: string | null) => call(commands.localSetAppearance(id, name, iconSeed, iconPng)),
+  setServer: (id: string, address: string | null, autoConnect: boolean) => call(commands.localSetServer(id, address, autoConnect)),
+  setSettings: (id: string, settings: PackSettings_Deserialize) => call(commands.localSetSettings(id, settings)),
+  search: (id: string, kind: string, query: string, sort: string, offset = 0) => call(commands.localSearch(id, kind, query, sort, offset)),
+  project: (id: string, project: string) => call(commands.localProject(id, project)),
+  add: (id: string, project: string) => call(commands.localAdd(id, project)),
+  removeItem: (id: string, path: string) => call(commands.localRemove(id, path)),
+  toggle: (id: string, path: string, enabled: boolean) => call(commands.localToggle(id, path, enabled)),
+  updates: (id: string) => call(commands.localUpdates(id)),
+  applyUpdates: (id: string, only: string[] = []) => call(commands.localUpdateApply(id, only)),
+  play: (id: string, repair = false, join = false) => call(commands.localPlay(id, repair, true, join)),
+  repair: (id: string) => call(commands.localPlay(id, true, false, false)),
+  openFolder: (id: string) => call(commands.localOpenFolder(id)),
 };
 
 export const launcher = {

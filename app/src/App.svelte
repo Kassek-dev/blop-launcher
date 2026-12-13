@@ -4,6 +4,7 @@
   import { inTauri } from "./lib/api/client";
   import CrashDialog from "./lib/components/CrashDialog.svelte";
   import JoinDialog from "./lib/components/JoinDialog.svelte";
+  import LocalCreate from "./lib/components/LocalCreate.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import UpdateBar from "./lib/components/UpdateBar.svelte";
@@ -11,6 +12,7 @@
   import { app } from "./lib/state/app.svelte";
   import Account from "./lib/views/Account.svelte";
   import Friends from "./lib/views/Friends.svelte";
+  import Local from "./lib/views/Local.svelte";
   import Login from "./lib/views/Login.svelte";
   import Register from "./lib/views/Register.svelte";
   import Server from "./lib/views/Server.svelte";
@@ -41,7 +43,7 @@
   const notice = $derived.by(() => {
     const n = app.notice;
     if (!n) return null;
-    const name = n.packId ? (app.pack(n.packId)?.name ?? n.packId) : "";
+    const name = n.packId ? app.packName(n.packId) : "";
     return { ...n, text: name ? `${name}: ${n.text}` : n.text };
   });
 </script>
@@ -75,6 +77,8 @@
         {/if}
         {#if route.name === "server"}
           {#key route.id}<Server id={route.id} tab={route.tab} />{/key}
+        {:else if route.name === "local"}
+          {#key route.id}<Local id={route.id} tab={route.tab} />{/key}
         {:else if route.name === "settings"}
           <Settings />
         {:else if route.name === "friends"}
@@ -95,6 +99,7 @@
   {/if}
   {#if app.crash && signedIn}<CrashDialog exit={app.crash} />{/if}
   {#if app.joinAsk && signedIn}<JoinDialog ask={app.joinAsk} />{/if}
+  {#if app.creating && signedIn}<LocalCreate ask={app.creating} />{/if}
   {#if !inTauri}<p class="preview">{t("m0.browser")}</p>{/if}
 </div>
 

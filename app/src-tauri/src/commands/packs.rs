@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use blop_core::{
     auth::{AuthClient, AuthKind, store},
     download::Downloader,
+    hub::Presence,
     instance::{self, InstanceState},
     launch,
     meta::Env,
@@ -123,7 +124,9 @@ pub struct OptionalFile {
     pub enabled: bool,
 }
 
-fn deps(state: &AppState) -> Result<(blop_core::paths::Paths, blop_core::http::Http), AppError> {
+pub(crate) fn deps(
+    state: &AppState,
+) -> Result<(blop_core::paths::Paths, blop_core::http::Http), AppError> {
     let paths = state
         .paths
         .clone()
@@ -317,58 +320,81 @@ pub async fn pack_play(
         )
         .await?;
 
-        let social = app.state::<super::social::SocialState>();
         let pack_name = catalog
             .packs
             .iter()
             .find(|e| e.id == pack_id)
             .map(|e| e.name.clone())
             .unwrap_or_else(|| pack_id.clone());
-        *social.playing.lock().unwrap() = Some((pack_id.clone(), pack_name));
-        social.kick.notify_one();
-        let (app2, id2) = (app.clone(), pack_id.clone());
-        let (log_file, game_dir) = (
+        watch_game(
+            &app,
+            game,
+            pack_id.clone(),
+            Presence::Playing {
+                pack_id: pack_id.clone(),
+                pack_name,
+            },
             p.prepared.log_file.clone(),
             instance::game_dir(&paths, &pack_id),
+            started,
         );
-        tauri::async_runtime::spawn(async move {
-            let code = game.wait().await.ok().flatten();
-            let seconds = started.elapsed().map(|d| d.as_secs()).unwrap_or(0) as u32;
-            {
-                let social = app2.state::<super::social::SocialState>();
-                *social.playing.lock().unwrap() = None;
-                social.kick.notify_one();
-            }
-            // V-09: only a failed run is analysed (log tail, crash report, likely cause).
-            let crash = if code == Some(0) {
-                None
-            } else {
-                tauri::async_runtime::spawn_blocking(move || {
-                    blop_core::crash::analyze(&log_file, &game_dir, started)
-                })
-                .await
-                .ok()
-                .map(|r| CrashInfo {
-                    hint: r.hint.map(|h| h.code().to_string()),
-                    crash_report: r
-                        .crash_report
-                        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())),
-                    tail: r.tail,
-                })
-            };
-            let _ = GameExited {
-                pack_id: id2,
-                code,
-                seconds,
-                crash,
-            }
-            .emit(&app2);
-        });
         Ok::<_, blop_core::Error>(summary)
     }
     .await;
     *state.job.lock().unwrap() = None;
     result.map_err(AppError::from)
+}
+
+/// A started game: presence while it runs; when it ends, crash analysis (V-09) and [`GameExited`] with `event_id`
+/// (the pack id, or `local:<id>` for a local pack).
+pub(crate) fn watch_game(
+    app: &AppHandle,
+    game: launch::GameProcess,
+    event_id: String,
+    presence: Presence,
+    log_file: std::path::PathBuf,
+    game_dir: std::path::PathBuf,
+    started: std::time::SystemTime,
+) {
+    {
+        let social = app.state::<super::social::SocialState>();
+        *social.playing.lock().unwrap() = Some(presence);
+        social.kick.notify_one();
+    }
+    let app2 = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let code = game.wait().await.ok().flatten();
+        let seconds = started.elapsed().map(|d| d.as_secs()).unwrap_or(0) as u32;
+        {
+            let social = app2.state::<super::social::SocialState>();
+            *social.playing.lock().unwrap() = None;
+            social.kick.notify_one();
+        }
+        // V-09: only a failed run is analysed (log tail, crash report, likely cause).
+        let crash = if code == Some(0) {
+            None
+        } else {
+            tauri::async_runtime::spawn_blocking(move || {
+                blop_core::crash::analyze(&log_file, &game_dir, started)
+            })
+            .await
+            .ok()
+            .map(|r| CrashInfo {
+                hint: r.hint.map(|h| h.code().to_string()),
+                crash_report: r
+                    .crash_report
+                    .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())),
+                tail: r.tail,
+            })
+        };
+        let _ = GameExited {
+            pack_id: event_id,
+            code,
+            seconds,
+            crash,
+        }
+        .emit(&app2);
+    });
 }
 
 fn installed_manifest(

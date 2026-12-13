@@ -548,8 +548,15 @@ pub struct PackStats {
 
 pub fn stats(paths: &Paths, id: &str) -> Result<PackStats> {
     check_id(id)?;
-    let saves = game_dir(paths, id).join("saves");
-    let mut worlds: Vec<String> = std::fs::read_dir(&saves)
+    Ok(PackStats {
+        size: dir_size(&pack_dir(paths, id)),
+        ..dir_stats(&game_dir(paths, id))
+    })
+}
+
+/// Worlds in `<game_dir>/saves` and the folder's size (also for a server pack, in the copy wizard).
+pub fn dir_stats(game_dir: &Path) -> PackStats {
+    let mut worlds: Vec<String> = std::fs::read_dir(game_dir.join("saves"))
         .map(|d| {
             d.flatten()
                 .filter(|e| e.path().join("level.dat").is_file())
@@ -558,10 +565,10 @@ pub fn stats(paths: &Paths, id: &str) -> Result<PackStats> {
         })
         .unwrap_or_default();
     worlds.sort();
-    Ok(PackStats {
+    PackStats {
         worlds,
-        size: dir_size(&pack_dir(paths, id)),
-    })
+        size: dir_size(game_dir),
+    }
 }
 
 fn dir_size(p: &Path) -> u64 {

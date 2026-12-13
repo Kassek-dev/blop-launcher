@@ -8,6 +8,12 @@
 
   const reason = $derived.by((): string | null => {
     if (app.running || app.job) return t("join.closeGame");
+    // Local pack (ADR-0015 §6): needs its server address and my own pack with the same mods.
+    if (friend.local) {
+      if (!friend.server) return t("join.localNoServer");
+      if (!friend.matchingLocal) return t("join.localNoMatch");
+      return null;
+    }
     if (!friend.packId || !app.pack(friend.packId)) return t("join.notInCatalog");
     if (friend.join && friend.join !== "ok") return t(`join.state.${friend.join}` as Key);
     if (!friend.join) return t("join.state.unknown");
@@ -23,7 +29,7 @@
     disabled={!!reason}
     title={reason ?? t("join.title", { name: friend.name })}
     aria-label={t("join.title", { name: friend.name })}
-    onclick={() => app.join(friend.packId!)}>{t("join.button")}</button
+    onclick={() => (friend.local ? app.joinLocal(friend) : app.join(friend.packId!))}>{t("join.button")}</button
   >
 {/if}
 

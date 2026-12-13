@@ -6,7 +6,7 @@
   import InviteButton from "../components/InviteButton.svelte";
   import JoinButton from "../components/JoinButton.svelte";
   import { formatAgo, t } from "../i18n";
-  import { app, describe } from "../state/app.svelte";
+  import { app, describe, friendPack } from "../state/app.svelte";
 
   let name = $state("");
   let busy = $state(false);
@@ -54,7 +54,7 @@
   }
 
   function status(f: FriendView) {
-    if (f.status === "playing") return f.packName ? t("friends.playing", { pack: f.packName }) : t("friends.inGame");
+    if (f.status === "playing") return f.packName ? t("friends.playing", { pack: friendPack(f)! }) : t("friends.inGame");
     if (f.status === "online") return t("friends.inLauncher");
     return f.lastSeen ? t("friends.lastSeen", { ago: formatAgo(new Date(f.lastSeen * 1000).toISOString()) }) : t("friends.offline");
   }

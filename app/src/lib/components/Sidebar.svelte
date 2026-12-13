@@ -3,9 +3,12 @@
   import { t } from "../i18n";
   import { app } from "../state/app.svelte";
   import Avatar from "./Avatar.svelte";
+  import LocalIcon from "./LocalIcon.svelte";
   import PackIcon from "./PackIcon.svelte";
 
-  const active = $derived(app.route.name === "server" ? app.route.id : app.route.name);
+  const active = $derived(
+    app.creating ? "new" : app.route.name === "server" ? app.route.id : app.route.name === "local" ? `local:${app.route.id}` : app.route.name,
+  );
 </script>
 
 <nav class="sidebar" aria-label={t("nav.label")}>
@@ -32,6 +35,34 @@
         {#if app.running === p.id || app.job?.packId === p.id}<span class="busy"></span>{/if}
       </button>
     {/each}
+    <!-- V-12: the player's own packs below the server packs, then "New pack". -->
+    <div class="sep" role="separator"></div>
+    {#each app.locals as p (p.id)}
+      {@const key = `local:${p.id}`}
+      <button
+        class="item"
+        class:active={active === key}
+        aria-current={active === key ? "page" : undefined}
+        title={t("local.sidebarTitle", { name: p.name })}
+        aria-label={t("local.sidebarTitle", { name: p.name })}
+        onclick={() => (app.route = { name: "local", id: p.id, tab: "overview" })}
+      >
+        <LocalIcon pack={p} />
+        <span class="own" aria-hidden="true"
+          ><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"
+            ><circle cx="12" cy="8" r="4" /><path d="M4 22c0-4 4-7 8-7s8 3 8 7" /></svg
+          ></span
+        >
+        {#if app.running === key || app.job?.packId === key}<span class="busy"></span>{/if}
+      </button>
+    {/each}
+    <button class="item" class:active={active === "new"} title={t("local.new")} aria-label={t("local.new")} onclick={() => (app.creating = { mode: "zero" })}>
+      <span class="tile new">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+          ><path d="M12 5v14M5 12h14" /></svg
+        >
+      </span>
+    </button>
   </div>
   <div class="bottom">
     {#if app.social}
@@ -224,5 +255,38 @@
     justify-content: center;
     padding: 0;
     overflow: hidden;
+  }
+  .packs .sep {
+    flex-shrink: 0;
+  }
+  .own {
+    position: absolute;
+    right: 10px;
+    bottom: -2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-bg-sidebar);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-accent-400);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tile.new {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-lg);
+    border: 1px dashed var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .item:hover .tile.new,
+  .item.active .tile.new {
+    border-color: var(--color-accent-500);
+    color: var(--color-accent-500);
   }
 </style>

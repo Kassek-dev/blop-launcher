@@ -4,6 +4,22 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.6.0 (e): interfejs paczek lokalnych
+- Tauri `commands/local.rs` (20 komend): lista/szczegóły, wersje MC dla loadera, tworzenie, kopia paczki serwera,
+  duplikat, statystyki, usuwanie, nazwa i ikona (ziarno albo własny PNG 64×64 przeskalowany w UI), adres serwera,
+  ustawienia, wyszukiwanie i karta projektu Modrinth, dodawanie (z zależnościami i kontrolą jarów), usuwanie (proponuje
+  usunięcie osieroconych zależności), włącz/wyłącz, aktualizacje, Graj/Napraw, folder.
+- Wspólne `watch_game` (obecność, analiza awarii, `GameExited`) dla paczek serwera i lokalnych; obecność w huba jako
+  `Presence`; zgłoszenie awarii z paczki lokalnej (`local:<id>`) czyta jej log i folder.
+- Znajomi: `local`, `server`, `matchingLocal` (moja paczka o tym samym odcisku) → „Dołącz” tylko z adresem i pasującą
+  paczką; na listach „Nazwa (własna) · adres/singiel”.
+- UI (wg makiet v3): sekcja paczek w pasku bocznym + „Nowa paczka”, kreator (Od zera / Kopia paczki serwera), baner,
+  Przegląd (zawartość, aktualizacje, gra wieloosobowa), Zawartość (filtry, aktualizacje, przełączniki, panel Modrinth
+  z kartą moda i galerią), Ustawienia (RAM, JVM, rozdzielczość), menu ⋯ i okna dialogowe; vanilla: wyjaśnienia w Modach
+  i Shaderach. Zakładka nazywa się „Zawartość” (mody, resourcepacki i shadery razem).
+- Sprawdzone: `svelte-check` bez uwag, testy, clippy; zrzuty ekranów w przeglądarce z atrapą komend Tauri (wszystkie
+  ekrany, przewijanie z panelem, menu, okna). Pełny test w prawdziwym oknie — krok (f).
+
 ## 2026-12-13 · 0.6.0 (d): hub — obecność i zgłoszenia z paczek lokalnych
 - blop-hub:
   - `presence` przyjmuje `local: true` + `packName` + `server` (host[:port], walidowany) + `fingerprint` (sha256),
