@@ -2,6 +2,7 @@
 
 pub mod fabric;
 pub mod forge;
+pub mod versions;
 
 use crate::{
     Result,

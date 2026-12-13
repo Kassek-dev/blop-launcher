@@ -936,6 +936,100 @@ pub async fn apply_updates(
     Ok(pack)
 }
 
+/// A mod id that enabled mods require (per their own metadata) and no enabled mod provides.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Missing {
+    pub mod_id: String,
+    /// Paths of the items that require it.
+    pub required_by: Vec<String>,
+}
+
+/// Reads the metadata of every enabled mod jar (Modrinth's dependency lists can miss e.g. Fabric API).
+pub fn missing_dependencies(paths: &Paths, pack: &LocalPack) -> Vec<Missing> {
+    let gd = game_dir(paths, &pack.id);
+    let metas: Vec<(&Item, crate::modmeta::ModMeta)> = pack
+        .content
+        .iter()
+        .filter(|i| i.enabled && i.kind == ContentType::Mod)
+        .map(|i| (i, crate::modmeta::read_jar(&join_rel(&gd, &i.path))))
+        .collect();
+    let provided: BTreeSet<&String> = metas.iter().flat_map(|(_, m)| &m.provides).collect();
+    let mut missing: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (item, m) in &metas {
+        for r in m.requires.iter().filter(|r| !provided.contains(r)) {
+            missing
+                .entry(r.clone())
+                .or_default()
+                .push(item.path.clone());
+        }
+    }
+    missing
+        .into_iter()
+        .map(|(mod_id, required_by)| Missing {
+            mod_id,
+            required_by,
+        })
+        .collect()
+}
+
+/// Adds Modrinth projects for missing dependencies (a few rounds, since they can need more).
+/// Returns the pack and what is still missing (shown to the player).
+pub async fn add_missing(
+    dl: &Downloader<'_>,
+    api: &impl Api,
+    paths: &Paths,
+    id: &str,
+) -> Result<(LocalPack, Vec<Missing>)> {
+    let mut tried: BTreeSet<String> = BTreeSet::new();
+    for _ in 0..3 {
+        let pack = load(paths, id)?;
+        let missing = missing_dependencies(paths, &pack);
+        let mut plan: Vec<Resolved> = vec![];
+        for m in &missing {
+            let candidate = crate::modmeta::modrinth_candidate(&m.mod_id);
+            if !tried.insert(candidate.clone()) {
+                continue;
+            }
+            let mut installed = pack.installed();
+            for r in &plan {
+                installed
+                    .projects
+                    .insert(r.project.id.clone(), r.project.title.clone());
+            }
+            match modrinth::resolve(
+                api,
+                &candidate,
+                &pack.minecraft,
+                pack.loader_type(),
+                &installed,
+            )
+            .await
+            {
+                Ok(mut found) if found.first().is_some_and(|r| r.kind == ContentType::Mod) => {
+                    let by = m
+                        .required_by
+                        .first()
+                        .and_then(|p| pack.item(p).ok())
+                        .and_then(|i| i.project_id().map(String::from))
+                        .unwrap_or_else(|| "metadata".into());
+                    found[0].required_by.get_or_insert(by);
+                    plan.extend(found);
+                }
+                Ok(_) => {}
+                Err(e) => tracing::info!("missing {} ({candidate}): {e}", m.mod_id),
+            }
+        }
+        if plan.is_empty() {
+            return Ok((pack, missing));
+        }
+        add(dl, paths, id, &plan).await?;
+    }
+    let pack = load(paths, id)?;
+    let missing = missing_dependencies(paths, &pack);
+    Ok((pack, missing))
+}
+
 /// Before Play: downloads for enabled items whose file is missing or wrong. `full` hashes every file ("Repair"),
 /// otherwise the size is enough.
 pub fn check_files(paths: &Paths, pack: &LocalPack, full: bool) -> Result<Vec<Item>> {

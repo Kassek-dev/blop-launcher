@@ -4,6 +4,22 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.6.0 (c): uruchamianie paczek lokalnych, wersje loaderów, kontrola zależności z jarów
+- `play::prepare_local`: MC + loader (albo vanilla), sprawdzenie i naprawa plików, Quick Play z adresem paczki,
+  RAM z ustawień paczki lub domyślny.
+- `loaders::versions`: wersje MC obsługiwane przez Fabric, NeoForge i Forge oraz najnowszy stabilny build; obsługuje
+  numerację NeoForge `YY.B.C.D` dla MC 26.x. Lista wersji: tylko pełne wydania.
+- `blop-core::modmeta` + `local::missing_dependencies`/`add_missing`: zależności czytane z metadanych jarów (też
+  osadzonych). Powód: Moonlight i Supplementaries na Fabric nie deklarują w Modrinth Fabric API. Braki są dociągane
+  z Modrinth automatycznie.
+- `--example local`: narzędzie deweloperskie (create/search/add/toggle/updates/copy/duplicate/delete/play).
+- Sprawdzone end-to-end na prawdziwych danych:
+  - Fabric 1.21.1: Supplementaries+Moonlight, Complementary→Iris→Sodium, Jade → automatycznie Fabric API;
+  - usunięty mod pobrany ponownie przy „Graj”; instalacja Java + MC + Fabric; komenda startu zbudowana;
+  - NeoForge 1.21.1: Supplementaries+Moonlight.
+
+  Okna gry nie uruchamiałem (test ręczny).
+
 ## 2026-12-13 · 0.6.0 (b): moduł paczek lokalnych w blop-core
 - Shadery także na Forge (decyzja właściciela): Oculus zamiast Irisa (na 1.20.1 dociąga Embeddium); zakładki Mody/
   Resourcepacki/Shadery zawsze widoczne, w vanilli z wyjaśnieniem (ADR-0015 §4).

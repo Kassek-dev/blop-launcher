@@ -11,7 +11,7 @@ use crate::{
     install,
     instance::{self, InstanceState},
     launch::{self, Account, CommandLine, LaunchSpec},
-    loaders,
+    loaders, local,
     meta::Env,
     packs::{self, Catalog, ChangelogEntry, Manifest},
     paths::Paths,
@@ -310,5 +310,91 @@ pub async fn prepare_pack(
         sync: report,
         offline,
         manifest,
+    })
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Local packs (ADR-0015): Minecraft + loader (or vanilla) → check and repair content → command line.
+// Nothing is updated here: content only changes when the player acts.
+
+pub struct PreparedLocal {
+    pub prepared: Prepared,
+    pub pack: local::LocalPack,
+    /// Files downloaded again because they were missing or broken.
+    pub repaired: usize,
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn prepare_local(
+    dl: &Downloader<'_>,
+    paths: &Paths,
+    env: &Env,
+    id: &str,
+    player: &Player,
+    verify: Verify,
+    // "Join a friend" or the pack's auto-connect: Quick Play to the pack's server address.
+    connect: bool,
+    default_memory_mb: u32,
+    launcher_version: &str,
+) -> Result<PreparedLocal> {
+    let mut pack = local::load(paths, id)?;
+    let installed = match &pack.loader {
+        Some(l) => loaders::install(dl, paths, &pack.minecraft, l, env).await?,
+        None => install::install_vanilla(dl, paths, &pack.minecraft, env).await?,
+    };
+    let broken = local::check_files(paths, &pack, verify == Verify::Full)?;
+    local::repair(dl, paths, &pack, &broken).await?;
+    pack.last_played = Some(instance::now_rfc3339());
+    local::save(paths, &pack)?;
+
+    let s = &pack.settings;
+    let memory = s.memory_mb.unwrap_or(default_memory_mb).max(1024);
+    let mut jvm_args = s.jvm_args.clone().unwrap_or_default();
+    jvm_args.extend(dev_trust_args());
+    let server = pack
+        .server
+        .as_ref()
+        .filter(|x| connect || x.auto_connect.unwrap_or(false))
+        .map(local::LocalServer::address);
+
+    let jar = authlib::ensure_jar(dl, paths).await?;
+    let metadata = dl
+        .http
+        .get_bytes(&format!(
+            "{}/authlib-injector",
+            player.auth_server.trim_end_matches('/')
+        ))
+        .await
+        .ok();
+    let dir = local::pack_dir(paths, id);
+    let spec = LaunchSpec {
+        version: installed.version,
+        java: s
+            .java_path
+            .as_ref()
+            .map(PathBuf::from)
+            .unwrap_or(installed.java),
+        game_dir: local::game_dir(paths, id),
+        natives_dir: dir.join("natives"),
+        account: player.account.clone(),
+        memory_max_mb: memory,
+        memory_min_mb: Some(1024.min(memory)),
+        extra_jvm_args: jvm_args,
+        agents: authlib::jvm_args(&jar, &player.auth_server, metadata.as_deref()),
+        resolution: s.resolution.map(|r| (r.width, r.height)),
+        quick_play_server: server,
+        launcher_version: launcher_version.into(),
+    };
+    launch::extract_natives(&spec.version, paths, env, &spec.natives_dir)?;
+    let command = launch::build_command(&spec, paths, env)?;
+    let log_file = paths.logs().join(format!("game-local-{id}.log"));
+    Ok(PreparedLocal {
+        prepared: Prepared {
+            spec,
+            command,
+            log_file,
+        },
+        pack,
+        repaired: broken.len(),
     })
 }

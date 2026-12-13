@@ -18,6 +18,7 @@ pub mod launch;
 pub mod loaders;
 pub mod local;
 pub mod meta;
+pub mod modmeta;
 pub mod modrinth;
 pub mod packs;
 pub mod paths;
