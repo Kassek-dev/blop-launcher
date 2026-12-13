@@ -16,10 +16,16 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 2. [ ] 🧑 Kopia kluczy `~/.tauri` (podpis aktualizacji launchera + `blopctl-release.key`) poza komputer.
 3. [ ] 🧑 Test na dwóch kontach: „Dołącz”, zaproszenie z zasobnika, powiadomienia przy schowanym oknie (F-35/F-36).
 4. [ ] 🧑 Testy ręczne z 0.3.0: F-40 przeniesienie folderu danych na inny dysk (Windows), okno awarii gry, limit pobierania.
-5. [ ] Następna funkcja (rekomendacja): **lokalne paczki gracza** F-30…F-33, F-37 — zacząć od `/discovery-loop features`
+5. [ ] **0.5.0** (plan właściciela 2026-12-13), w tej kolejności:
+   - [ ] F-41 ikony paczek: generowany pikselowy blok w `PackIcon.svelte` (wariant A) + `blopctl pack icon|banner <paczka> <plik>`;
+   - [ ] F-22 peleryny (Drasl: wgrywanie/usuwanie peleryny, podgląd w widoku skina);
+   - [ ] loader **Forge** (nowoczesny z processorami jak NeoForge; 1.12.2 legacy z launchwrapper + Java 8 — zakres do ustalenia na starcie);
+   - [ ] pakiet **AUR** `blop-launcher-bin` (z `.deb` z GitHub Releases, ADR-0008) — 🧑 konto AUR + klucz SSH;
+   - [ ] `blopctl pack`/`announce` natywnie w Rust (bez obrazu pack-buildera).
+6. [ ] Potem (rekomendacja): **lokalne paczki gracza** F-30…F-33, F-37 — zacząć od `/discovery-loop features`
    (tworzenie od zera, import `.mrpack`, łączenie z serwerem Blop, wygląd obok paczek z serwera), potem architektura (ADR-0010) + makieta V-12.
-6. [ ] Przegląd PR-ów Dependabota (ocena, bez scalania).
-7. [ ] Później: natywne `pack`/`announce` w Rust, panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
+7. [ ] Przegląd PR-ów Dependabota (ocena, bez scalania).
+8. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
 

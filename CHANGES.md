@@ -4,6 +4,11 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Plan 0.5.0
+- Właściciel ustalił zakres 0.5.0: F-41 ikony paczek (nowe: generowany blok MC w launcherze — wariant A, + `blopctl pack
+  icon|banner`), F-22 peleryny, loader Forge, pakiet AUR, natywne `pack`/`announce` w `blopctl`. Wpis F-41 w `features.md`,
+  plan w `TODO.md` „Teraz” pkt 5. Lokalne paczki gracza przesunięte za 0.5.0.
+
 ## 2026-12-13 · Wydanie 0.4.1 + zamknięcie sesji
 - `bump_version.py 0.4.1`, tag `v0.4.1` (F-36 powiadomienia, „Zaproś” bez zasobnika); `release.yml` zielone, sprawdzone `SHA256SUMS` + podpis, `install.sh`, `latest.json`, obrazy GHCR 0.4.1; opublikowane jako „latest”. Serwer bez zmian.
 - Stan na koniec sesji: produkcja `bloppo.pl` na `blopctl` (hub 0.4.0, serwer gry `initial-pack` z `auto_connect`),
