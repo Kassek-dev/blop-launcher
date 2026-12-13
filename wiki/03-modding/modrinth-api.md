@@ -3,7 +3,7 @@ id: modrinth-api
 title: Modrinth API
 category: modding
 status: draft
-updated: 2026-12-11
+updated: 2026-12-13
 depends_on: [mod-loaders]
 related: [curseforge-api, modpack-formats, modpack-manifest, mod-sync]
 sources: [https://docs.modrinth.com/api/]
@@ -36,7 +36,7 @@ Realizuje część [R-06](../01-project/requirements.md). Modrinth pozwala na be
 | `GET /version_file/{hash}?algorithm=sha1` | identyfikacja pliku po hashu |
 | `POST /version_files` | batch identyfikacja po hashach |
 | `POST /version_files/update` | najnowsze wersje dla listy hashy (z filtrami loader/game_versions) |
-| `GET /search?query=&facets=` | wyszukiwanie (dla narzędzia admina) |
+| `GET /search?query=&facets=` | wyszukiwanie (narzędzie admina; od 0.6.0 panel „Dodaj zawartość” w launcherze — ADR-0015) |
 
 ### Pola istotne dla nas
 - `version.dependencies[].dependency_type`: `required` | `optional` | `incompatible` | `embedded`.

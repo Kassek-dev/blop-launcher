@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blop.invalid/schemas/local-pack.schema.json",
+  "title": "Blop — paczka lokalna gracza (local-packs/<id>/pack.json)",
+  "description": "Opis paczki lokalnej i lista jej zawartości (ADR-0010, ADR-0015). Zapisywany atomowo przez launcher po każdej zmianie; configi, światy i options.txt nie są tu opisane.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9]{8}$", "description": "Losowe, równe nazwie folderu; nie zmienia się przy zmianie nazwy." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "icon": {
+      "oneOf": [
+        { "type": "object", "properties": { "item": { "type": "string", "pattern": "^[a-z0-9_]{1,32}$", "description": "Wbudowana ikona-przedmiot (F-41, F-44)." } }, "required": ["item"], "additionalProperties": false },
+        { "type": "object", "properties": { "file": { "const": "icon.png" } }, "required": ["file"], "additionalProperties": false }
+      ]
+    },
+    "created": { "type": "string", "format": "date-time" },
+    "lastPlayed": { "type": "string", "format": "date-time" },
+    "minecraft": { "type": "string", "minLength": 1 },
+    "loader": {
+      "description": "null = vanilla. Stały od utworzenia (ADR-0010 pkt 15).",
+      "oneOf": [{ "type": "null" }, { "$ref": "common.schema.json#/$defs/loader" }]
+    },
+    "origin": {
+      "description": "Skąd pochodzi paczka: kopia paczki serwera (F-33) albo duplikat innej paczki lokalnej (F-42).",
+      "oneOf": [
+        { "type": "object", "properties": { "packId": { "$ref": "common.schema.json#/$defs/packId" }, "version": { "$ref": "common.schema.json#/$defs/semver" } }, "required": ["packId", "version"], "additionalProperties": false },
+        { "type": "object", "properties": { "localId": { "type": "string", "pattern": "^[a-z0-9]{8}$" } }, "required": ["localId"], "additionalProperties": false }
+      ]
+    },
+    "server": {
+      "type": "object",
+      "description": "Adres do gry wieloosobowej (Quick Play); bez auto-połączenia, launcher łączy przy „Graj” tylko gdy autoConnect.",
+      "properties": {
+        "host": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "autoConnect": { "type": "boolean" }
+      },
+      "required": ["host"],
+      "additionalProperties": false
+    },
+    "settings": { "$ref": "instance.schema.json#/$defs/overrides" },
+    "content": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/item" }
+    }
+  },
+  "required": ["schemaVersion", "id", "name", "icon", "created", "minecraft", "loader", "content"],
+  "additionalProperties": false,
+  "$defs": {
+    "item": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["mod", "resourcepack", "shader"] },
+        "path": { "$ref": "common.schema.json#/$defs/relPath", "description": "Względem .minecraft, bez sufiksu .disabled (np. mods/sodium-0.6.5.jar)." },
+        "name": { "type": "string" },
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": { "const": "modrinth" },
+                "projectId": { "type": "string", "minLength": 1 },
+                "versionId": { "type": "string", "minLength": 1 },
+                "versionNumber": { "type": "string" },
+                "slug": { "type": "string" },
+                "iconUrl": { "$ref": "common.schema.json#/$defs/httpsUrl" }
+              },
+              "required": ["type", "projectId", "versionId"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "description": "Plik skopiowany z paczki serwera spoza Modrinth (CurseForge, VPS); bez aktualizacji.",
+              "properties": { "type": { "const": "file" } },
+              "required": ["type"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "url": { "$ref": "common.schema.json#/$defs/httpsUrl", "description": "Skąd pobrać ponownie przy naprawie." },
+        "hashes": { "$ref": "common.schema.json#/$defs/hashes" },
+        "size": { "type": "integer", "minimum": 0 },
+        "enabled": { "type": "boolean", "description": "false = plik ma sufiks .disabled (F-43)." },
+        "requiredBy": {
+          "type": "array",
+          "description": "projectId pozycji, które dociągnęły tę jako zależność; puste/brak = dodana przez gracza.",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        }
+      },
+      "required": ["type", "path", "name", "source", "hashes", "size", "enabled"],
+      "additionalProperties": false
+    }
+  }
+}

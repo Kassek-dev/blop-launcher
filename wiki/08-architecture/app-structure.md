@@ -32,7 +32,7 @@ app/
     blop-core/               # cała logika, bez zależności od Tauri
       src/
         lib.rs               # Core { paths, http, settings, events }
-        paths.rs             # <data>, shared/, instances/ (ADR-0008)
+        paths.rs             # <data>, shared/, instances/, local-packs/ (ADR-0008, ADR-0015)
         http.rs              # reqwest: retry, limit prędkości, User-Agent
         events.rs            # trait EventSink (postęp, logi) — implementuje src-tauri
         auth/                # mod.rs (Drasl v3 register + Yggdrasil login/validate/refresh/invalidate), store.rs (keyring / plik 0600), authlib.rs (agent jar + argumenty)
@@ -44,6 +44,9 @@ app/
         packs/               # catalog.rs, manifest.rs, signature.rs (ed25519, keyId → klucz), types.rs (serde, zgodne ze schemas/)
         sync.rs              # plan() (czysta funkcja: stan + manifest → plan), scan(), apply() (staging → przeniesienie)
         instance.rs          # instance.json (stan + ustawienia gracza), zapis atomowy
+        modrinth.rs          # 0.6.0 (ADR-0015): wyszukiwanie, projekt, wybór wersji, zależności required, /version_files/update
+        local/               # 0.6.0 (ADR-0015): paczki lokalne local-packs/<id>/pack.json — create, copy_server_pack, duplicate,
+                             #   add/remove/set_enabled/update, stats/delete, odcisk zestawu modów; play::prepare_local
         settings.rs          # settings.json (język, afterLaunch, download.parallel, domyślny RAM, lastPack, seenCatalogSerial; nieznane pola zachowane)
         launch/              # command.rs (argumenty gry/JVM, authlib-injector), process.rs (spawn, logi, wyjście)
         crash.rs             # V-09: analiza logu i najnowszego crash-reportu → podpowiedź (memory/mods/java/graphics) + końcówka logu
@@ -55,7 +58,7 @@ app/
     tauri.conf.json  capabilities/  icons/
     src/
       main.rs  lib.rs        # builder: pluginy (updater, deep-link, single-instance, shell, os)
-      commands/              # #[tauri::command] — cienkie wywołania blop-core: auth.rs, packs.rs (katalog, szczegóły, assety, status, Graj, ustawienia serwera), settings.rs (ustawienia launchera, RAM systemu), social.rs (znajomi, obecność, skiny, zgłoszenia — ADR-0009)
+      commands/              # #[tauri::command] — cienkie wywołania blop-core: auth.rs, packs.rs (katalog, szczegóły, assety, status, Graj, ustawienia serwera), settings.rs (ustawienia launchera, RAM systemu), social.rs (znajomi, obecność, skiny, zgłoszenia — ADR-0009), local.rs (paczki lokalne i Modrinth — ADR-0015)
       events.rs              # EventSink → app.emit("progress", …)
       state.rs               # AppState { core, current job, cancellation token }
       (lib.rs)               # blop://invite/<kod>: deep-link + single-instance → zdarzenie InviteLink / invite_pending (zimny start)

@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · Architektura paczek lokalnych (ADR-0015)
+- **ADR-0015**:
+  - folder `local-packs/<id>/` z `pack.json` (nowy schemat `local-pack.schema.json` + przykład, sprawdzane w
+    `tools/schemas.py`); zawartość zmieniana od razu przy akcji gracza, „Graj” tylko sprawdza i naprawia;
+  - wyłączanie modów przez sufiks `.disabled`; nowy klient `blop-core::modrinth` (wyszukiwanie, szczegóły, wybór wersji
+    release→beta, zależności `required`, aktualizacje jednym `POST /version_files/update`, Iris dla shaderów);
+  - listy wersji MC/loaderów w kreatorze;
+  - hub: obecność `local` + `server` + odcisk zestawu modów, „Dołącz” tylko przy pasującej paczce u znajomego;
+    zgłoszenia awarii z oznaczeniem paczki lokalnej.
+- `app-structure.md`, `modrinth-api.md` uzupełnione; plan implementacji (a)–(f) w TODO.
+
 ## 2026-12-13 · Makiety V-12: ikony modów i podgląd moda
 - Na prośbę właściciela: w zakładce Mody i w panelu „Dodaj zawartość” ikony projektów (w makiecie własne pikselowe
   zastępniki; w aplikacji `icon_url` z Modrinth) zamiast liter; karta szczegółów moda w panelu (ikona, autor, kategorie,

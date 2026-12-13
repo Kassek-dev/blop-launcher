@@ -50,11 +50,12 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [Monorepo i wdrożenie serwera (Proxmox, WireGuard, Caddy)](01-project/decisions/ADR-0007.md) | 🟢 accepted | [architecture-overview](08-architecture/architecture-overview.md) | [ADR-0009](01-project/decisions/ADR-0009.md), [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0012](01-project/decisions/ADR-0012.md), [ci-release](08-architecture/ci-release.md), [deployment](08-architecture/deployment.md), [server-setup-guide](08-architecture/server-setup-guide.md), [vps-server](08-architecture/vps-server.md) |
 | [Dystrybucja i środowisko uruchomieniowe launchera](01-project/decisions/ADR-0008.md) | 🟢 accepted | [self-update](04-launcher/self-update.md), [mc-java-runtime](02-minecraft/mc-java-runtime.md) | [app-structure](08-architecture/app-structure.md), [ci-release](08-architecture/ci-release.md), [data-flows](08-architecture/data-flows.md) |
 | [Usługa blop-hub: znajomi, obecność online, zgłoszenia awarii](01-project/decisions/ADR-0009.md) | 🟢 accepted | [ADR-0003](01-project/decisions/ADR-0003.md), [ADR-0006](01-project/decisions/ADR-0006.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [ADR-0013](01-project/decisions/ADR-0013.md), [ADR-0014](01-project/decisions/ADR-0014.md), [deployment](08-architecture/deployment.md) |
-| [Lokalne paczki gracza](01-project/decisions/ADR-0010.md) | 🟢 accepted | [requirements](01-project/requirements.md), [features](07-product/features.md) | — |
+| [Lokalne paczki gracza](01-project/decisions/ADR-0010.md) | 🟢 accepted | [requirements](01-project/requirements.md), [features](07-product/features.md) | [ADR-0015](01-project/decisions/ADR-0015.md) |
 | [Instalator i program zarządzania serwerem (blopctl)](01-project/decisions/ADR-0011.md) | 🟢 accepted | [ADR-0007](01-project/decisions/ADR-0007.md), [deployment](08-architecture/deployment.md) | [ADR-0012](01-project/decisions/ADR-0012.md), [blopctl](08-architecture/blopctl.md) |
 | [Serwer gry w blopctl](01-project/decisions/ADR-0012.md) | 🟢 accepted | [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0007](01-project/decisions/ADR-0007.md) | [ADR-0013](01-project/decisions/ADR-0013.md), [game-server](08-architecture/game-server.md) |
 | [Dołącz do znajomego (F-35)](01-project/decisions/ADR-0013.md) | 🟢 accepted | [ADR-0009](01-project/decisions/ADR-0009.md), [ADR-0012](01-project/decisions/ADR-0012.md) | — |
 | [Peleryny: hasło przy zmianie i galeria admina](01-project/decisions/ADR-0014.md) | 🟢 accepted | [ADR-0003](01-project/decisions/ADR-0003.md), [ADR-0009](01-project/decisions/ADR-0009.md) | — |
+| [Architektura paczek lokalnych (0.6.0)](01-project/decisions/ADR-0015.md) | 🟢 accepted | [ADR-0010](01-project/decisions/ADR-0010.md), [modrinth-api](03-modding/modrinth-api.md), [mod-sync](04-launcher/mod-sync.md) | — |
 
 ### `02-minecraft/` — minecraft
 
@@ -76,7 +77,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [Loadery modów (Fabric, Quilt, Forge, NeoForge)](03-modding/mod-loaders.md) | 🟡 draft | [mc-version-manifest](02-minecraft/mc-version-manifest.md) | [curseforge-api](03-modding/curseforge-api.md), [modpack-manifest](03-modding/modpack-manifest.md), [modrinth-api](03-modding/modrinth-api.md) |
 | [Istniejące formaty paczek (.mrpack, CurseForge)](03-modding/modpack-formats.md) | 🟡 draft | [modrinth-api](03-modding/modrinth-api.md), [curseforge-api](03-modding/curseforge-api.md) | [modpack-manifest](03-modding/modpack-manifest.md) |
 | [Manifest paczki Blop Launcher (format serwera)](03-modding/modpack-manifest.md) | 🟡 draft | [modpack-formats](03-modding/modpack-formats.md), [mod-loaders](03-modding/mod-loaders.md) | [ADR-0006](01-project/decisions/ADR-0006.md), [architecture-overview](08-architecture/architecture-overview.md), [game-server](08-architecture/game-server.md), [instance-settings](04-launcher/instance-settings.md), [mod-sync](04-launcher/mod-sync.md), [pack-builder](08-architecture/pack-builder.md), [vps-server](08-architecture/vps-server.md) |
-| [Modrinth API](03-modding/modrinth-api.md) | 🟡 draft | [mod-loaders](03-modding/mod-loaders.md) | [modpack-formats](03-modding/modpack-formats.md) |
+| [Modrinth API](03-modding/modrinth-api.md) | 🟡 draft | [mod-loaders](03-modding/mod-loaders.md) | [ADR-0015](01-project/decisions/ADR-0015.md), [modpack-formats](03-modding/modpack-formats.md) |
 
 ### `04-launcher/` — launcher
 
@@ -84,7 +85,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 |--------|--------|-----------|---------------|
 | [Ustawienia instancji (per paczka)](04-launcher/instance-settings.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md) | — |
 | [Istniejące launchery — referencje](04-launcher/launcher-references.md) | 🟡 draft | — | — |
-| [Synchronizacja paczki z manifestem](04-launcher/mod-sync.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [mc-game-files](02-minecraft/mc-game-files.md) | — |
+| [Synchronizacja paczki z manifestem](04-launcher/mod-sync.md) | 🟡 draft | [modpack-manifest](03-modding/modpack-manifest.md), [mc-game-files](02-minecraft/mc-game-files.md) | [ADR-0015](01-project/decisions/ADR-0015.md) |
 | [Samoaktualizacja launchera](04-launcher/self-update.md) | 🟡 draft | — | [ADR-0008](01-project/decisions/ADR-0008.md) |
 
 ### `05-design/` — design

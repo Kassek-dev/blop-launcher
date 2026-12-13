@@ -27,8 +27,11 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    mody + resourcepacki + shadery z Modrinth, singiel + dowolny serwer, aktualizacje ręczne, wersja stała), F-33 (kopia, światy
    opcjonalnie), F-32 („własna”), F-42 Duplikuj, F-43 wyłączanie modów, F-44 nazwa/ikona; F-31, F-37 → 0.7.0. Dalej:
    - [x] makieta V-12 (kreator, Przegląd z menu, zakładka Mody z panelem „Dodaj zawartość”, okna, pasek boczny) → strona „v3” kanwy + `wiki/05-design/mockups/v3-local-packs/` (2026-12-13);
-   - [ ] architektura: zapis paczki lokalnej (`instances/` + plik paczki), klient Modrinth w `blop-core` (wyszukiwanie, zależności), obecność w hubie, zgłoszenia awarii;
-   - [ ] implementacja.
+   - [x] architektura → **ADR-0015** + `schemas/local-pack.schema.json` (2026-12-13);
+   - [ ] implementacja, kolejno: (a) `blop-core::modrinth` + testy na zapisanych odpowiedziach; (b) `local` (pack.json, create,
+     add/remove/enable, zależności, update, copy/duplicate/delete) + `Paths`/`relocate`; (c) `play::prepare_local` (vanilla
+     i loadery, Quick Play); (d) hub: obecność `local`/`server`/`fingerprint` + zgłoszenia; (e) UI: pasek boczny, kreator,
+     Przegląd, Mody z panelem i kartą moda, ustawienia, okna; (f) testy ręczne, wiki GitHuba (Pierwsze kroki), wydanie 0.6.0.
 7. [x] Przegląd PR-ów Dependabota (2026-12-13): #1–#5 do scalenia przez właściciela; #4 (tauri-action 1.0) poprawiony (`uploadUpdaterJson`) i zaktualizowany z `main`; 🧑 scalić, potem próbne wydanie sprawdzi `latest.json`.
 8. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
 

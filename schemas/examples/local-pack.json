@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "k3v9x2qa",
+  "name": "Test Create",
+  "icon": { "item": "pickaxe" },
+  "created": "2026-12-13T18:00:00Z",
+  "lastPlayed": "2026-12-13T19:30:00Z",
+  "minecraft": "1.21.1",
+  "loader": { "type": "fabric", "version": "0.16.9" },
+  "origin": { "packId": "survival", "version": "1.4.0" },
+  "server": { "host": "mc.example.com", "port": 25565 },
+  "settings": { "memoryMb": 6144 },
+  "content": [
+    {
+      "type": "mod",
+      "path": "mods/sodium-fabric-0.6.3+mc1.21.1.jar",
+      "name": "Sodium",
+      "source": { "type": "modrinth", "projectId": "AANobbMI", "versionId": "Xk0rWjN4", "versionNumber": "0.6.3", "slug": "sodium", "iconUrl": "https://cdn.modrinth.com/data/AANobbMI/icon.png" },
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Xk0rWjN4/sodium-fabric-0.6.3+mc1.21.1.jar",
+      "hashes": { "sha1": "0123456789abcdef0123456789abcdef01234567" },
+      "size": 1048576,
+      "enabled": true
+    },
+    {
+      "type": "mod",
+      "path": "mods/moonlight-1.21-2.17.0-fabric.jar",
+      "name": "Moonlight Lib",
+      "source": { "type": "modrinth", "projectId": "twkfQtEc", "versionId": "Q2wE3rT4" },
+      "url": "https://cdn.modrinth.com/data/twkfQtEc/versions/Q2wE3rT4/moonlight-1.21-2.17.0-fabric.jar",
+      "hashes": { "sha1": "89abcdef0123456789abcdef0123456789abcdef" },
+      "size": 2097152,
+      "enabled": true,
+      "requiredBy": ["fFEIiSDQ"]
+    },
+    {
+      "type": "mod",
+      "path": "mods/xaeros-minimap.jar",
+      "name": "Xaero's Minimap",
+      "source": { "type": "file" },
+      "url": "https://packs.example.com/files/xaeros-minimap.jar",
+      "hashes": { "sha1": "fedcba9876543210fedcba9876543210fedcba98" },
+      "size": 524288,
+      "enabled": false
+    }
+  ]
+}
