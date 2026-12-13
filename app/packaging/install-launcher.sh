@@ -54,7 +54,7 @@ uninstall() {
   local answer=""
   read -r -p 'Wpisz "usuń", aby potwierdzić: ' answer </dev/tty || true
   [[ "$answer" == "usuń" ]] || { say "Dane zostają."; return; }
-  rm -rf "$data" "$data_home/$id" "${XDG_CACHE_HOME:-$HOME/.cache}/$id"
+  rm -rf "${data:?}" "${data_home:?}/$id" "${XDG_CACHE_HOME:-$HOME/.cache}/$id"
   [[ -n "$moved" && "$moved" == /* && "$moved" != "$HOME" ]] && rm -rf "$moved"
   say "Dane usunięte."
 }
