@@ -1,0 +1,215 @@
+//! `blopctl pack icon|banner <pack> <file> | --remove` (F-41): puts the image into the pack source and its name into
+//! `[pack]` of pack.toml; published with the next `pack release`. Without an icon launchers draw one from the pack id.
+
+use anyhow::{Context, Result, bail};
+use std::path::Path;
+
+use crate::paths::{APP_UID, Paths};
+use crate::{fsx, ui};
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kind {
+    Icon,
+    Banner,
+}
+
+impl Kind {
+    fn key(self) -> &'static str {
+        match self {
+            Kind::Icon => "icon",
+            Kind::Banner => "banner",
+        }
+    }
+    fn max_bytes(self) -> usize {
+        match self {
+            Kind::Icon => 1024 * 1024,
+            Kind::Banner => 4 * 1024 * 1024,
+        }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Format {
+    Png { width: u32, height: u32 },
+    Webp,
+}
+
+fn sniff(b: &[u8]) -> Option<Format> {
+    if b.len() >= 24 && b.starts_with(b"\x89PNG\r\n\x1a\n") && &b[12..16] == b"IHDR" {
+        let width = u32::from_be_bytes(b[16..20].try_into().ok()?);
+        let height = u32::from_be_bytes(b[20..24].try_into().ok()?);
+        return Some(Format::Png { width, height });
+    }
+    if b.len() >= 12 && b.starts_with(b"RIFF") && &b[8..12] == b"WEBP" {
+        return Some(Format::Webp);
+    }
+    None
+}
+
+/// Checks the image; returns the file name to store it under.
+fn check(kind: Kind, bytes: &[u8]) -> Result<&'static str> {
+    if bytes.len() > kind.max_bytes() {
+        bail!(
+            "plik ma {} KB — najwyżej {} KB",
+            bytes.len() / 1024,
+            kind.max_bytes() / 1024
+        );
+    }
+    match (kind, sniff(bytes)) {
+        (Kind::Icon, Some(Format::Png { width, height })) => {
+            if width != height {
+                bail!("ikona musi być kwadratowa (ma {width}×{height})");
+            }
+            if !(16..=1024).contains(&width) {
+                bail!(
+                    "ikona: od 16×16 do 1024×1024 (ma {width}×{height}); najlepiej 32×32 lub 64×64 w stylu pikselowym"
+                );
+            }
+            Ok("icon.png")
+        }
+        (Kind::Icon, _) => bail!("ikona musi być plikiem PNG"),
+        (Kind::Banner, Some(Format::Png { width, height })) => {
+            if width <= height {
+                bail!(
+                    "baner musi być szerszy niż wyższy (ma {width}×{height}); zalecane ok. 2256×640"
+                );
+            }
+            Ok("banner.png")
+        }
+        (Kind::Banner, Some(Format::Webp)) => Ok("banner.webp"),
+        (Kind::Banner, None) => bail!("baner musi być plikiem PNG albo WebP"),
+    }
+}
+
+/// Sets (`Some`) or comments out (`None`) `key = "…"` in the `[pack]` table, keeping everything else.
+pub fn set_pack_key(toml: &str, key: &str, value: Option<&str>) -> Result<String> {
+    let lines: Vec<&str> = toml.lines().collect();
+    let start = lines
+        .iter()
+        .position(|l| l.trim() == "[pack]")
+        .context("w pack.toml brak tabeli [pack]")?;
+    let end = lines[start + 1..]
+        .iter()
+        .position(|l| l.trim_start().starts_with('['))
+        .map_or(lines.len(), |i| start + 1 + i);
+    let is_key = |l: &str| {
+        let t = l.trim_start().trim_start_matches('#').trim_start();
+        t.strip_prefix(key)
+            .is_some_and(|r| r.trim_start().starts_with('='))
+    };
+    let line = value.map(|v| format!("{key} = \"{v}\""));
+    let mut out: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+    match (lines[start + 1..end].iter().position(|l| is_key(l)), line) {
+        (Some(i), Some(new)) => out[start + 1 + i] = new,
+        (Some(i), None) => {
+            let old = &lines[start + 1 + i];
+            if !old.trim_start().starts_with('#') {
+                out[start + 1 + i] = format!("# {old}");
+            }
+        }
+        (None, Some(new)) => {
+            // After the last non-empty line of the table.
+            let at = (start + 1..end)
+                .rev()
+                .find(|&i| !lines[i].trim().is_empty())
+                .map_or(start + 1, |i| i + 1);
+            out.insert(at, new);
+        }
+        (None, None) => {}
+    }
+    let mut s = out.join("\n");
+    if toml.ends_with('\n') {
+        s.push('\n');
+    }
+    Ok(s)
+}
+
+pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
+    let usage = format!(
+        "użycie: blopctl pack {k} <paczka> <plik> | blopctl pack {k} <paczka> --remove",
+        k = kind.key()
+    );
+    let (pack, what) = match args {
+        [p, w] => (p, w),
+        _ => bail!(usage),
+    };
+    let dir = paths.lib().join("packs-src").join(pack);
+    let toml_path = dir.join("pack.toml");
+    let toml = std::fs::read_to_string(&toml_path)
+        .with_context(|| format!("nie ma paczki {pack} ({})", toml_path.display()))?;
+    let save_toml = |text: &str| -> Result<()> {
+        fsx::write_file(&toml_path, text.as_bytes(), 0o644)?;
+        chown(&toml_path)
+    };
+    if what == "--remove" {
+        save_toml(&set_pack_key(&toml, kind.key(), None)?)?;
+        ui::ok(&match kind {
+            Kind::Icon => format!("{pack}: bez własnej ikony — launchery narysują ją z id paczki"),
+            Kind::Banner => format!("{pack}: bez własnego banera"),
+        });
+    } else {
+        let src = Path::new(what);
+        let bytes =
+            std::fs::read(src).with_context(|| format!("nie mogę odczytać {}", src.display()))?;
+        let name = check(kind, &bytes)?;
+        let dest = dir.join(name);
+        fsx::write_file(&dest, &bytes, 0o644)?;
+        chown(&dest)?;
+        save_toml(&set_pack_key(&toml, kind.key(), Some(name))?)?;
+        ui::ok(&format!("{pack}: {} → {}", src.display(), dest.display()));
+    }
+    ui::hint(&format!(
+        "launchery zobaczą zmianę po wydaniu: blopctl pack release {pack}"
+    ));
+    Ok(())
+}
+
+fn chown(p: &Path) -> Result<()> {
+    if fsx::is_root() {
+        std::os::unix::fs::chown(p, Some(APP_UID), Some(APP_UID))
+            .with_context(|| format!("chown {}", p.display()))?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TOML: &str = "[pack]\nid = \"a\"\nloader = { type = \"fabric\" }\n# icon = \"icon.png\"\n\n[memory]\nmin_mb = 1\n";
+
+    #[test]
+    fn sets_and_removes_keys_in_the_pack_table() {
+        let t = set_pack_key(TOML, "icon", Some("icon.png")).unwrap();
+        assert!(t.contains("\nicon = \"icon.png\"\n"));
+        assert!(!t.contains("# icon"));
+        let t = set_pack_key(&t, "banner", Some("banner.webp")).unwrap();
+        assert!(t.contains("icon = \"icon.png\"\nbanner = \"banner.webp\"\n\n[memory]"));
+        let t = set_pack_key(&t, "icon", None).unwrap();
+        assert!(t.contains("# icon = \"icon.png\""));
+        assert_eq!(set_pack_key(&t, "icon", None).unwrap(), t);
+        assert!(t.ends_with("min_mb = 1\n"));
+        assert!(set_pack_key("[memory]\n", "icon", Some("x")).is_err());
+    }
+
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let mut b = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+        b.extend(w.to_be_bytes());
+        b.extend(h.to_be_bytes());
+        b
+    }
+
+    #[test]
+    fn checks_images() {
+        assert_eq!(check(Kind::Icon, &png(32, 32)).unwrap(), "icon.png");
+        assert!(check(Kind::Icon, &png(32, 16)).is_err());
+        assert!(check(Kind::Icon, &png(8, 8)).is_err());
+        assert!(check(Kind::Icon, b"GIF89a").is_err());
+        assert_eq!(check(Kind::Banner, &png(2256, 640)).unwrap(), "banner.png");
+        assert!(check(Kind::Banner, &png(640, 640)).is_err());
+        assert_eq!(
+            check(Kind::Banner, b"RIFF\0\0\0\0WEBPVP8 ").unwrap(),
+            "banner.webp"
+        );
+    }
+}

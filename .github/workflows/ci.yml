@@ -221,6 +221,12 @@ jobs:
           sudo blopctl user list | grep -q CiPlayer
           ! sudo blopctl user ban blopadmin
           sudo blopctl pack init demo
+          # F-41: no default icon; own icon checked (square PNG) and put into [pack]
+          ! sudo grep -q '^icon' /var/lib/blop/packs-src/demo/pack.toml
+          python3 -c "import zlib,struct;c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d));open('/tmp/icon.png','wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',32,32,8,2,0,0,0))+c(b'IDAT',zlib.compress((b'\0'+b'\x30\x60\x90'*32)*32))+c(b'IEND',b''))"
+          ! sudo blopctl pack icon demo /etc/hostname
+          sudo blopctl pack icon demo /tmp/icon.png
+          sudo grep -q '^icon = "icon.png"' /var/lib/blop/packs-src/demo/pack.toml
           sudo blopctl config set backup.keep 5
           test "$(sudo blopctl config get backup.keep)" = 5
           curl -sk --resolve auth.ci.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code}\n' https://auth.ci.localhost/ | grep -q 200
@@ -230,6 +236,7 @@ jobs:
           set -x
           sudo blopctl status | grep -q 'klucz katalogu'
           sudo blopctl pack release demo --no-announce
+          sudo grep -q '"icon"' /var/lib/blop/public/catalog.json
           sudo blopctl game add demo --accept-eula --memory 1G --yes
           sudo blopctl game list | grep -q 'demo.*działa'
           # Healthy = authlib-injector reached auth.ci.localhost through Caddy (it stops the server otherwise).

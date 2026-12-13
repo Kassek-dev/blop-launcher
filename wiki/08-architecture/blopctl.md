@@ -125,7 +125,8 @@ check = true                   # status pokazuje nową wersję; bez automatyczny
 | `user list` / `user ban <nick>` / `user unban <nick>` / `user password <nick>` / `user delete <nick>` | konta (API Drasla; konto admina chronione przed ban/delete) |
 | `admin login` | nowy token admina (zgubiony token, po przywróceniu cudzej kopii) |
 | `backup` / `backup list` / `restore <plik>` | kopie (spójne: zatrzymanie Drasla i huba na czas kopii, jak `prod.sh backup`; `backup.remote` → rsync/rclone); przywraca też kopie z `prod.sh` |
-| `pack …`, `announce …` | 0.2.0: przekazywane do obecnego pack-buildera (obraz `blop-pack-builder`, też `pack keygen`); 0.3.0: natywnie w Rust |
+| `pack …`, `announce …` | 0.2.0: przekazywane do obecnego pack-buildera (obraz `blop-pack-builder`, też `pack keygen`); natywnie w Rust — plan 0.5.0 |
+| `pack icon <paczka> <plik.png>` / `pack banner <paczka> <plik>` / `… --remove` | (0.5.0, F-41) natywnie: sprawdza obraz (ikona: kwadratowy PNG 16–1024 px, ≤ 1 MB; baner: PNG szerszy niż wyższy albo WebP, ≤ 4 MB), kopiuje do `packs-src/<id>/` i ustawia `icon`/`banner` w `[pack]` pack.toml (`--remove` zakomentowuje); publikacja przy `pack release`. Bez ikony launcher rysuje ją z id paczki |
 | `reports [N]` / `report <KOD>` | zgłoszenia awarii (hub) |
 | `config show\|get\|set\|apply [--pull]` | `set` dla `network.*`, `backup.*`, `updates.check`, `images.*`; `domain`/`admin` tylko przez przeprowadzkę |
 | `uninstall [--purge]`, `completions <shell>`, `--version` | |

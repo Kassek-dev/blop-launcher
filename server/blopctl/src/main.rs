@@ -8,6 +8,7 @@ mod drasl;
 mod fsx;
 mod game;
 mod net;
+mod packimg;
 mod paths;
 mod release;
 mod render;
@@ -78,7 +79,7 @@ enum Cmd {
     /// Konto admina w blopctl
     #[command(subcommand)]
     Admin(AdminCmd),
-    /// Paczki modów (pack-builder): init, add, remove, update, release, verify, list, keygen… — blopctl pack --help
+    /// Paczki modów: init, add, remove, update, release, verify, list, icon, banner… — blopctl pack --help
     #[command(disable_help_flag = true)]
     Pack {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -466,8 +467,19 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
                     cfg.domain
                 );
             }
-            if args.is_empty() || args.iter().any(|a| a == "-h") {
+            let image = match args.first().map(String::as_str) {
+                Some("icon") => Some(packimg::Kind::Icon),
+                Some("banner") => Some(packimg::Kind::Banner),
+                _ => None,
+            };
+            if let Some(kind) = image {
+                need_root(paths)?;
+                packimg::run(paths, kind, &args[1..])?;
+            } else if args.is_empty() || args.iter().any(|a| a == "-h") {
                 docker::run_pack_builder(paths, &["--help".to_string()])?;
+                println!(
+                    "\nblopctl dodaje:\n  icon <id> <plik.png> | --remove     własna ikona (kwadratowy PNG); bez niej launcher rysuje ją z id\n  banner <id> <plik> | --remove      baner (PNG/WebP, ok. 2256×640)"
+                );
             } else {
                 docker::run_pack_builder(paths, &args)?;
                 // A release on this machine updates its game server right away instead of at the next watch.

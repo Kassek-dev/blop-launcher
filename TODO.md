@@ -17,7 +17,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 3. [ ] 🧑 Test na dwóch kontach: „Dołącz”, zaproszenie z zasobnika, powiadomienia przy schowanym oknie (F-35/F-36).
 4. [ ] 🧑 Testy ręczne z 0.3.0: F-40 przeniesienie folderu danych na inny dysk (Windows), okno awarii gry, limit pobierania.
 5. [ ] **0.5.0** (plan właściciela 2026-12-13), w tej kolejności:
-   - [ ] F-41 ikony paczek: generowany pikselowy blok w `PackIcon.svelte` (wariant A) + `blopctl pack icon|banner <paczka> <plik>`;
+   - [x] F-41 ikony paczek (2026-12-13): generowany pikselowy blok „ruda” (`packIcon.ts`) + `blopctl pack icon|banner <paczka> <plik>|--remove`; stara zielona ikona pomijana;
    - [ ] F-22 peleryny (Drasl: wgrywanie/usuwanie peleryny, podgląd w widoku skina);
    - [ ] loader **Forge** (nowoczesny z processorami jak NeoForge; 1.12.2 legacy z launchwrapper + Java 8 — zakres do ustalenia na starcie);
    - [ ] pakiet **AUR** `blop-launcher-bin` (z `.deb` z GitHub Releases, ADR-0008) — 🧑 konto AUR + klucz SSH;

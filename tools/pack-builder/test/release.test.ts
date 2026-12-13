@@ -111,6 +111,9 @@ describe("release flow", () => {
     expect(m.files.map((f: { name: string }) => f.name)).not.toContain("Server Only");
     expect(m.serverFiles.map((f: { name: string }) => f.name)).toEqual(["Server Only", "Server Lib", "Lithium"]);
     expect(m.serverOverrides).toEqual([expect.objectContaining({ path: "config/srv.toml", policy: "always", url: "https://packs.test/packs/demo/1.0.0/server-overrides/config/srv.toml" })]);
+    // F-41: no placeholder icon from init — launchers draw one from the pack id.
+    const cat = JSON.parse(readFileSync(join(cfg.publicDir, "catalog.json"), "utf8"));
+    expect(cat.packs[0].icon).toBeUndefined();
     expect(verifyPublic(cfg, schemas)).toEqual([]);
   });
 

@@ -10,6 +10,7 @@ import type { Schemas } from "./schema.ts";
 import { curseforgeNotYet } from "./sources/curseforge.ts";
 import { Modrinth, modrinthSide } from "./sources/modrinth.ts";
 import {
+
   type Bump,
   bumpVersion,
   type Fetch,
@@ -23,6 +24,9 @@ import {
   writeFileAtomic,
   writeJson,
 } from "./util.ts";
+
+/** sha256 of the 32×32 emerald placeholder `pack-builder init` wrote before 0.5.0. */
+export const LEGACY_PLACEHOLDER_ICON = "8ab27eaedbe82fd6aeebe0274279f0915367efa4d418034b43bde582abff4234";
 
 export interface ResolveOptions {
   fetchFn?: Fetch;
@@ -267,6 +271,8 @@ export async function release(cfg: Config, schemas: Schemas, id: string, opts: R
     const src = join(pack.dir, rel);
     if (!isFile(src)) throw new PbError(`${name} not found: ${src}`);
     const data = readFileSync(src);
+    // The solid emerald square older `init` wrote: launchers draw a generated icon instead (F-41).
+    if (name === "icon" && hashes(data).sha256 === LEGACY_PLACEHOLDER_ICON) return undefined;
     const file = `${name}${extname(rel).toLowerCase()}`;
     writeFileAtomic(join(packPublic, file), data);
     return { url: `packs/${id}/${file}`, sha256: hashes(data).sha256, size: data.length };

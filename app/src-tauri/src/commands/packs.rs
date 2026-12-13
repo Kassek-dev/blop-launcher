@@ -201,7 +201,10 @@ pub async fn catalog_get(
                 .flatten()
                 .and_then(|s| s.last_played),
             install_size: p.install_size.map(|b| b as f64),
-            has_icon: p.icon.is_some(),
+            has_icon: p
+                .icon
+                .as_ref()
+                .is_some_and(|a| a.sha256 != LEGACY_PLACEHOLDER_ICON),
             has_banner: p.banner.is_some(),
         })
         .collect();
@@ -709,6 +712,10 @@ pub fn pack_settings_set(
     Ok(())
 }
 
+/// The solid emerald square `pack-builder init` wrote before 0.5.0: drawn as a generated icon instead (F-41).
+const LEGACY_PLACEHOLDER_ICON: &str =
+    "8ab27eaedbe82fd6aeebe0274279f0915367efa4d418034b43bde582abff4234";
+
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PackAssets {
@@ -753,7 +760,11 @@ pub async fn pack_assets(
             }
         }
     };
-    let (icon, banner) = tokio::join!(get(e.icon.clone()), get(e.banner.clone()));
+    let icon = e
+        .icon
+        .clone()
+        .filter(|a| a.sha256 != LEGACY_PLACEHOLDER_ICON);
+    let (icon, banner) = tokio::join!(get(icon), get(e.banner.clone()));
     Ok(PackAssets { icon, banner })
 }
 

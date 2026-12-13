@@ -180,7 +180,8 @@ summary = { pl = "Opis serwera", en = "Server description" }
 version = "0.0.0"
 minecraft = "${minecraft}"
 loader = { type = "${loader}", version = "latest" }
-icon = "icon.png"
+# Without an icon the launcher draws one from the pack id. Your own (square PNG): blopctl pack icon ${id} <file.png>
+# icon = "icon.png"
 
 # [server]
 # host = "mc.example.com"

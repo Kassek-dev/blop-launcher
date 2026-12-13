@@ -1,7 +1,6 @@
 // keygen / init / add / remove / update — commands that edit sources (release lives in release.ts).
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { deflateSync } from "node:zlib";
 import type { Config } from "./config.ts";
 import { readLock, writeLock } from "./lock.ts";
 import { type ModSpec, modKey, Pack, packTemplate, type Side } from "./pack.ts";
@@ -27,41 +26,6 @@ export function keygen(cfg: Config, force = false) {
   return { keyFile, keyId: id, publicKey: publicRaw.toString("base64") };
 }
 
-/** 32×32 solid emerald PNG as a placeholder icon. */
-function placeholderPng(): Buffer {
-  const size = 32;
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const crc = (buf: Buffer) => {
-    let c = 0xffffffff;
-    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  };
-  const chunk = (type: string, data: Buffer) => {
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const td = Buffer.concat([Buffer.from(type), data]);
-    const c = Buffer.alloc(4);
-    c.writeUInt32BE(crc(td));
-    return Buffer.concat([len, td, c]);
-  };
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
-  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array(size).fill([0x2f, 0xd6, 0x6b]).flat())]);
-  const raw = Buffer.concat(Array(size).fill(row));
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
 export function init(cfg: Config, id: string, minecraft: string, loader: string) {
   if (!/^[a-z0-9][a-z0-9-]{1,47}$/.test(id)) throw new PbError(`invalid id "${id}" (lowercase letters, digits, dashes)`);
   const dir = join(cfg.srcDir, id);
@@ -70,7 +34,6 @@ export function init(cfg: Config, id: string, minecraft: string, loader: string)
   mkdirSync(join(dir, "files"), { recursive: true });
   mkdirSync(join(dir, "server-overrides"), { recursive: true });
   writeFileSync(join(dir, "pack.toml"), packTemplate(id, minecraft, loader));
-  if (!isFile(join(dir, "icon.png"))) writeFileSync(join(dir, "icon.png"), placeholderPng());
   return dir;
 }
 

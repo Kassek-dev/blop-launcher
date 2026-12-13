@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-13 · 0.5.0 F-41 ikony paczek
+- Przyczyna „zielonego boxa”: `pack-builder init` zapisywał zastępczą ikonę 32×32 w kolorze szmaragdu, a launcher pokazywał
+  ją jak prawdziwą. Teraz `init` jej nie tworzy (`icon` w szablonie zakomentowane z podpowiedzią), `pack release` pomija
+  plik o jej sha256, a launcher (`pack_assets`, `has_icon`) traktuje go jak brak ikony — istniejące paczki (np.
+  `initial-pack`) dostaną nową ikonę od razu po aktualizacji launchera, bez ponownego wydania.
+- Launcher: `app/src/lib/design/packIcon.ts` — ikona 16×16 z id paczki (FNV-1a + mulberry32): kamień (stone/deepslate/tuff)
+  w 4 odcieniach, 4–6 bryłek rudy (8 kolorów: szmaragd, diament, złoto, redstone, lapis, ametyst, miedź, kwarc) z jasnym
+  lewym-górnym i ciemnym prawym-dolnym pikselem + cień na kamieniu, krawędź bloku; SVG `data:` z cache. `PackIcon.svelte`
+  bierze `id`. Testy: deterministyczność, różne paczki → różne ikony.
+- `blopctl pack icon|banner <paczka> <plik>|--remove` (nowy `packimg.rs`): sprawdzenie formatu/rozmiaru, kopia do
+  `packs-src/<id>/` (uid 1000), klucz w `[pack]` pack.toml (edycja tekstowa z zachowaniem reszty pliku); `pack --help`
+  dopisuje te komendy. CI (job `blopctl`): brak ikony po `init`, odrzucenie nie-PNG, ustawienie ikony, `icon` w katalogu po wydaniu.
+
 ## 2026-12-13 · Plan 0.5.0
 - Właściciel ustalił zakres 0.5.0: F-41 ikony paczek (nowe: generowany blok MC w launcherze — wariant A, + `blopctl pack
   icon|banner`), F-22 peleryny, loader Forge, pakiet AUR, natywne `pack`/`announce` w `blopctl`. Wpis F-41 w `features.md`,
