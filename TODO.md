@@ -31,7 +31,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    - [ ] implementacja, kolejno: (a) ✅ `blop-core::modrinth` (2026-12-13; testy na atrapie + `live` z `--ignored`); (b) ✅ `local` (pack.json, create,
      add/remove/enable, zależności, update, copy/duplicate/delete) + `Paths`/`relocate`; (c) ✅ `play::prepare_local` (vanilla
      i loadery, Quick Play); (d) ✅ hub: obecność `local`/`server`/`fingerprint` + zgłoszenia; (e) ✅ UI: pasek boczny, kreator,
-     Przegląd, Zawartość z panelem i kartą moda, ustawienia, okna, „Dołącz” do paczki lokalnej; (f) testy ręczne, wiki GitHuba (Pierwsze kroki), wydanie 0.6.0.
+     Przegląd, Zawartość z panelem i kartą moda, ustawienia, okna, „Dołącz” do paczki lokalnej; (f) wiki GitHuba ✅ (strona `Wlasne-paczki`, do publikacji po wydaniu); 🧑 testy ręczne w prawdziwym oknie, wydanie 0.6.0.
 7. [x] Przegląd PR-ów Dependabota (2026-12-13): #1–#5 do scalenia przez właściciela; #4 (tauri-action 1.0) poprawiony (`uploadUpdaterJson`) i zaktualizowany z `main`; 🧑 scalić, potem próbne wydanie sprawdzi `latest.json`.
 8. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
 

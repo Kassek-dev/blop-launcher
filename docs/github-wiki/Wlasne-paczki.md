@@ -1,0 +1,72 @@
+# Własne paczki (od 0.6.0)
+
+Oprócz paczek od admina możesz składać własne: z modami, resourcepackami i shaderami z
+[Modrinth](https://modrinth.com). Są tylko Twoje, na Twoim komputerze. Admin nic nie musi robić.
+
+## Nowa paczka
+
+W pasku bocznym, pod paczkami serwera, kliknij **+** (**Nowa paczka**). Masz dwie drogi.
+
+**Od zera:**
+1. Podaj nazwę i wybierz ikonę: wylosuj albo wczytaj własny obrazek.
+2. Wybierz loader:
+   - **Fabric** — lekkie mody,
+   - **NeoForge** — duże mody,
+   - **Forge** — starsze wersje,
+   - **Vanilla** — bez modów, ale z resourcepackami.
+3. Wybierz wersję Minecrafta. Lista ma tylko pełne wydania, które obsługuje wybrany loader.
+
+**Kopia paczki serwera.** Wybierz zainstalowaną paczkę od admina. Kopia zawsze zawiera mody i configi.
+Dodatkowo, jeśli chcesz, może zawierać:
+- ustawienia gry (`options.txt`, klawisze),
+- resourcepacki i shadery,
+- światy.
+
+Kopia nie aktualizuje się razem z serwerem.
+
+> Loadera i wersji Minecrafta nie da się później zmienić. Inna wersja to nowa paczka.
+
+## Zawartość
+
+Zakładka **Zawartość** pokazuje wszystko, co jest w paczce: mody, resourcepacki i shadery.
+- **Dodaj zawartość** otwiera wyszukiwarkę Modrinth. Pokazuje tylko wersje pasujące do Twojej paczki.
+- Kliknij nazwę albo ikonę, a zobaczysz kartę: opis, galerię, wersję, która się zainstaluje, i zależności. Przycisk
+  **Modrinth** otwiera stronę projektu.
+- **Zależności dodają się same.** Przykład: Supplementaries dociągnie Moonlight Lib.
+  - Launcher sprawdza też same pliki modów, więc dociągnie np. Fabric API, którego brakuje na liście zależności w Modrinth.
+  - Jeśli czegoś nie znajdzie, pokaże komunikat **Brakuje: …**.
+- **Shadery** potrzebują moda, który je ładuje: Iris (Fabric, NeoForge) albo Oculus (Forge). Launcher doda go sam.
+- **Przełącznik** wyłącza mod bez usuwania go. Po kliknięciu **Usuń** launcher zapyta, czy usunąć też zależności,
+  których nic już nie potrzebuje.
+- Zmiany działają od razu. **Graj** tylko sprawdza pliki i pobiera brakujące.
+- Paczka **vanilla** nie może mieć modów ani shaderów, tylko resourcepacki.
+
+## Aktualizacje
+
+Nic nie aktualizuje się samo. Przegląd i zakładka Zawartość pokazują **Dostępne aktualizacje (N)**. Możesz
+zaktualizować wszystko naraz (**Aktualizuj wszystkie**) albo pojedynczy mod (kliknij nową wersję przy nim).
+
+## Gra ze znajomymi
+
+W **Przeglądzie**, w części **Gra wieloosobowa**, możesz wpisać adres serwera, np. `mc.example.com` albo
+`mc.example.com:25566`.
+- Launcher połączy się z nim po starcie. Możesz to wyłączyć.
+- Znajomi widzą **Twoja nazwa · Paczka (własna) · adres**.
+- Znajomy dostanie przycisk **Dołącz**, jeśli ma własną paczkę z tymi samymi modami, tą samą wersją Minecrafta i tym
+  samym loaderem. Na razie każdy składa taką paczkę sam, z tej samej listy modów. Wysyłanie paczki znajomemu
+  planujemy w kolejnej wersji.
+
+## Menu ⋯
+
+Przycisk ⋯ obok **Graj** daje dostęp do tych opcji:
+- **Duplikuj paczkę** — kopia z tymi samymi modami i ustawieniami. Światy kopiują się tylko, jeśli to zaznaczysz.
+- **Zmień nazwę i ikonę**.
+- **Otwórz folder**.
+- **Napraw pliki**.
+- **Usuń paczkę** — przed usunięciem launcher pokaże, ile światów i miejsca stracisz. Wspólne pliki (Minecraft, Java)
+  zostają.
+
+## Gdy coś nie działa
+
+Okno **Gra się zamknęła** działa tak samo jak dla paczek serwera. Zgłoszenie wysłane adminowi jest oznaczone
+jako „lokalna” i ma nazwę Twojej paczki. Często pomaga wyłączenie ostatnio dodanego moda przełącznikiem.

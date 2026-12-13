@@ -3,6 +3,7 @@
 **Gracze**
 - [Instalacja launchera](Instalacja-launchera)
 - [Pierwsze kroki](Pierwsze-kroki)
+- [Własne paczki](Wlasne-paczki)
 
 **Admin**
 - [Instalacja serwera](Instalacja-serwera)

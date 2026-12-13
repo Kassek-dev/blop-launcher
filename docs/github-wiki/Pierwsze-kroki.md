@@ -29,6 +29,8 @@ Zakładki paczki: **Przegląd**, **Mody**, **Zmiany**, **Ustawienia**. W ustawie
 
 Pliki w folderze `mods/`, których nie ma w paczce, launcher usuwa — paczka zawsze jest taka, jak ustawił admin.
 
+Chcesz własny zestaw modów? Zobacz [Własne paczki](Wlasne-paczki) (od 0.6.0).
+
 ## 3. Znajomi
 
 W **Znajomi** dodajesz graczy po nicku. Widzisz, kto jest online i w co gra. Gdy znajomy gra na serwerze paczki,

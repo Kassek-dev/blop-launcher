@@ -10,6 +10,7 @@ galerie skinów i peleryn, serwery gry Minecraft, kopie zapasowe i aktualizacje.
 ## Dla graczy
 - [Instalacja launchera](Instalacja-launchera) — Windows i Linux
 - [Pierwsze kroki](Pierwsze-kroki) — konto, gra, znajomi, skin, co zrobić po awarii
+- [Własne paczki](Wlasne-paczki) — własne zestawy modów z Modrinth, kopie paczek serwera, gra ze znajomymi (od 0.6.0)
 
 ## Dla admina serwera
 - [Instalacja serwera](Instalacja-serwera) — jedno polecenie, kreator, DNS i porty
