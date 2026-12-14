@@ -87,7 +87,7 @@ bez GPU) — sprawdzenie spike'ów S-4/S-5/S-6 ([implementation-readiness](imple
 ### Wersjonowanie
 SemVer; `0.x` do bety, `1.0.0` po kryteriach z [mvp](../07-product/mvp.md). Jedna wersja dla launchera, `blopctl` i obrazu huba
 (ADR-0011). Procedura: `python3 tools/bump_version.py X.Y.Z` → commit → tag `vX.Y.Z` → push. Changelog w treści GitHub Release
-(Nowe, Poprawki). Ostatnie wydanie: **0.8.0** (2026-12-14).
+(Nowe, Poprawki). Ostatnie wydanie: **0.9.0** (2026-12-14).
 
 ## Wpływ na launcher
 
