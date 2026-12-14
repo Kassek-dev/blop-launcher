@@ -25,7 +25,7 @@ opisany w treści wydania).
 ## Szczegóły
 
 ### `ci.yml` (push do `main`, pull_request)
-Job `changes` (`dorny/paths-filter@v3`) wystawia wyjścia `'true'`/`'false'` dla filtrów; reszta jobów ma `if:` na swoim filtrze.
+Job `changes` (`dorny/paths-filter@v3`) wystawia wyjścia `'true'`/`'false'` dla filtrów; reszta jobów ma `if:` na swoim filtrze. Przebiegi na push do `main` nie anulują się nawzajem (grupa `concurrency` z `sha`): filtr porównuje tylko z poprzednim pushem, więc anulowany przebieg zostawiłby kod bez testów; anulowane są tylko starsze przebiegi PR. Ręczne uruchomienie (`gh workflow run ci.yml`) puszcza wszystkie joby bez filtra.
 `concurrency` przerywa starsze przebiegi tej samej gałęzi.
 
 | Job | Filtr (zmiany w) | Kroki |

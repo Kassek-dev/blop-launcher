@@ -5,9 +5,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manual run: every job, no path filter.
+  workflow_dispatch:
 
+# Only PR runs are cancelled by newer ones: a push run filters paths against its own push, so cancelling it on main
+# would leave that push's code untested.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'pr' }}
   cancel-in-progress: true
 
 permissions:
@@ -39,7 +43,7 @@ jobs:
   installer:
     # Linux install script for players (ADR-0008): shellcheck + install/update/uninstall with a fake AppImage.
     needs: changes
-    if: needs.changes.outputs.installer == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.installer == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -49,7 +53,7 @@ jobs:
 
   docs:
     needs: changes
-    if: needs.changes.outputs.docs == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -64,7 +68,7 @@ jobs:
 
   core:
     needs: changes
-    if: needs.changes.outputs.core == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.core == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -84,7 +88,7 @@ jobs:
 
   app:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.app == 'true'
     runs-on: ubuntu-22.04
     defaults:
       run: { working-directory: app }
@@ -111,7 +115,7 @@ jobs:
 
   server:
     needs: changes
-    if: needs.changes.outputs.server == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     defaults:
       run: { working-directory: server }
@@ -178,7 +182,7 @@ jobs:
   # Docker → invites, accounts, backup, restore — using a throwaway release key and locally built images.
   blopctl:
     needs: changes
-    if: needs.changes.outputs.blopctl == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.blopctl == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
