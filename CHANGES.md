@@ -4,6 +4,16 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Pętla ustaleń 0.7.0 (paczki ze znajomymi)
+- **ADR-0016** (accepted): F-37 udostępnianie paczki lokalnej przez hub — włączone projekty Modrinth + spakowany
+  `config/` (5 MB), bez wyłączonych modów, `options.txt` i jarów spoza Modrinth (ostrzeżenie); kilku znajomym naraz, ważne
+  7 dni; F-45 Dodaj/Odrzuć z podglądem; kopia niezależna (ponowne udostępnienie = propozycja aktualizacji); F-46
+  „Od Kuby · data”; F-31 „Zaproponuj adminowi” przez hub + `blopctl pack proposals|import`.
+- Bez zmian: „Dołącz” bez pasującej paczki nieaktywne. Poza 0.7.0: „Zagraj ze mną” z paczki lokalnej, import
+  `.mrpack`/jarów, kopia na nowszą wersję MC; odrzucone: status udostępnienia u wysyłającego.
+- `features.md` (F-31, F-37, nowe F-45, F-46, zamknięte pytania), ADR-0010 (link), TODO (kolejne kroki: makieta,
+  architektura).
+
 ## 2026-12-13 · Wydanie 0.6.0
 - `bump_version.py 0.6.0`, tag `v0.6.0`: paczki lokalne graczy (V-12, ADR-0010, ADR-0015) — tworzenie od zera
   i z paczki serwera, Modrinth (wyszukiwarka, karta moda, zależności, kontrola jarów), włącz/wyłącz, aktualizacje,

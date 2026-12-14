@@ -33,9 +33,12 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
      i loadery, Quick Play); (d) ✅ hub: obecność `local`/`server`/`fingerprint` + zgłoszenia; (e) ✅ UI: pasek boczny, kreator,
      Przegląd, Zawartość z panelem i kartą moda, ustawienia, okna, „Dołącz” do paczki lokalnej; (f) wiki GitHuba ✅ (strona `Wlasne-paczki`, do publikacji po wydaniu); testy ręczne właściciela ✅; wydanie 0.6.0 ✅ (2026-12-13); 🧑 `sudo blopctl update` na serwerze.
 7. [x] Przegląd PR-ów Dependabota (2026-12-13): #1–#5 do scalenia przez właściciela; #4 (tauri-action 1.0) poprawiony (`uploadUpdaterJson`) i zaktualizowany z `main`; 🧑 scalić, potem próbne wydanie sprawdzi `latest.json`.
-8. [ ] **0.7.0 — paczki ze znajomymi** (propozycja, do ustalenia z właścicielem): F-37 wysyłanie paczki lokalnej znajomemu
-   (i „Dołącz” bez pasującej paczki → propozycja kopii), „Zagraj ze mną” z paczki lokalnej (zaproszenia w hubie bez `packId`),
-   F-31 (z ADR-0010), import `.mrpack` / własne pliki jar, „kopia na nowszą wersję MC”.
+8. [~] **0.7.0 — paczki ze znajomymi** — ustalenia ✅ (pętla 2026-12-14, **ADR-0016**): F-37 udostępnianie przez hub
+   (Modrinth + `config/`, kilku znajomym, 7 dni), F-45 Dodaj/Odrzuć z podglądem, kopia niezależna, F-46 pochodzenie,
+   F-31 propozycja dla admina przez hub + `blopctl pack proposals|import`; „Dołącz” bez zmian. Dalej:
+   - [ ] makieta (okno Udostępnij, wpis w Znajomych z podglądem, Zaproponuj adminowi, „Od …”) → strona „v4” kanwy + `wiki/05-design/mockups/`;
+   - [ ] architektura: schemat opisu paczki (`schemas/`), tabele huba, bezpieczne rozpakowanie `config/`, `blopctl pack proposals|import`;
+   - [ ] implementacja, testy, wydanie 0.7.0.
 9. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
