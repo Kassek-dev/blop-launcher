@@ -81,7 +81,58 @@ pub fn record(
 }
 
 /// An action from the terminal (root CLI): actor = the user behind sudo.
+/// A `blopctl` command typed in a terminal that changes something → (kind, text for the log). Reads stay out;
+/// `config set` keeps its value out (it may be a secret).
+pub fn describe_cli(args: &[String]) -> Option<(&'static str, String)> {
+    let a: Vec<&str> = args.iter().map(String::as_str).collect();
+    let flags_only = |from: usize| a.iter().skip(from).all(|x| x.starts_with('-'));
+    let kind = match a.as_slice() {
+        [] => return None,
+        [
+            "status" | "doctor" | "logs" | "reports" | "report" | "completions" | "man"
+            | "self-verify" | "agent",
+            ..,
+        ] => {
+            return None;
+        }
+        ["panel", "serve", ..] | ["admin", ..] | ["config", "show" | "get", ..] => return None,
+        [_, "list", ..] => return None,
+        ["game", "status" | "logs" | "console" | "token", ..] => return None,
+        ["pack", "verify" | "keygen", ..] => return None,
+        ["pack", "proposals", ..] if !a.contains(&"--remove") => return None,
+        ["pack", "release", ..] if a.contains(&"--dry-run") => return None,
+        ["update", ..] if a.contains(&"--check") => return None,
+        ["pack" | "announce", ..] => "packs",
+        ["cape" | "skin", ..] => "content",
+        ["invite" | "user", ..] => "players",
+        ["game", ..] => "games",
+        ["panel", ..] => "login",
+        [_] if flags_only(1) => "server",
+        _ => "server",
+    };
+    let shown: Vec<&str> = match a.as_slice() {
+        ["config", "set", key, ..] => vec!["config", "set", key],
+        _ => a.clone(),
+    };
+    let text: String = format!("blopctl {}", shown.join(" "))
+        .chars()
+        .take(200)
+        .collect();
+    Some((kind, text))
+}
+
+/// Records a command typed in a terminal (see `describe_cli`), with its result.
+pub fn cli(paths: &Paths, args: &[String], ok: bool) {
+    if let Some((kind, text)) = describe_cli(args) {
+        terminal_result(paths, kind, &text, ok);
+    }
+}
+
 pub fn terminal(paths: &Paths, kind: &str, text: &str) {
+    terminal_result(paths, kind, text, true);
+}
+
+fn terminal_result(paths: &Paths, kind: &str, text: &str, ok: bool) {
     let actor = std::env::var("SUDO_USER")
         .or_else(|_| std::env::var("USER"))
         .unwrap_or_else(|_| "root".into());
@@ -90,7 +141,7 @@ pub fn terminal(paths: &Paths, kind: &str, text: &str) {
     } else {
         ""
     };
-    record(paths, "terminal", &actor, ip, kind, text, true);
+    record(paths, "terminal", &actor, ip, kind, text, ok);
 }
 
 fn append(paths: &Paths, e: &Entry) -> Result<()> {
@@ -325,5 +376,49 @@ mod hardlink_tests {
         };
         assert!(append(&paths, &e).is_err());
         assert_eq!(fs::read_to_string(&target).unwrap(), "");
+    }
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::describe_cli;
+
+    fn d(s: &str) -> Option<(&'static str, String)> {
+        describe_cli(&s.split_whitespace().map(String::from).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn only_changes_are_logged_and_secrets_stay_out() {
+        for read in [
+            "status",
+            "doctor",
+            "pack list",
+            "game logs survival",
+            "pack release survival --dry-run",
+            "config get domain",
+            "update --check",
+            "pack proposals",
+            "panel serve",
+        ] {
+            assert_eq!(d(read), None, "{read}");
+        }
+        assert_eq!(
+            d("pack release survival --minor"),
+            Some(("packs", "blopctl pack release survival --minor".into()))
+        );
+        assert_eq!(
+            d("game restart survival"),
+            Some(("games", "blopctl game restart survival".into()))
+        );
+        assert_eq!(
+            d("user ban Bartek"),
+            Some(("players", "blopctl user ban Bartek".into()))
+        );
+        assert_eq!(
+            d("config set backup.remote s3://key:secret@x"),
+            Some(("server", "blopctl config set backup.remote".into()))
+        );
+        assert_eq!(d("backup"), Some(("server", "blopctl backup".into())));
+        assert_eq!(d("pack proposals --remove 3").unwrap().0, "packs");
     }
 }

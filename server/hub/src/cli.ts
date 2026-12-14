@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { open } from "./db.ts";
-import { gameReport, gameServers, HubError, PACK_ID, pruneReports, removeGameServer, stats } from "./hub.ts";
+import { gameReport, gameServers, HubError, PACK_ID, playersOverview, pruneReports, removeGameServer, removeReport, reportsList, stats } from "./hub.ts";
 import { proposal, proposals, removeProposal } from "./shares.ts";
 
 /** Reports are player-supplied text: strip terminal control characters (keeps \n and \t). */
@@ -48,6 +48,15 @@ if (cmd === "reports") {
     console.error(`no report ${code}`);
     process.exitCode = 1;
   }
+} else if (cmd === "reports-json") {
+  console.log(JSON.stringify({ reports: reportsList(db, Math.min(Number(arg ?? 100) || 100, 500)) }));
+} else if (cmd === "report-remove" && arg && /^BLOP-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(arg.toUpperCase())) {
+  if (!removeReport(db, reportsDir, arg.toUpperCase())) {
+    console.error(`no report ${arg}`);
+    process.exitCode = 1;
+  }
+} else if (cmd === "players") {
+  console.log(JSON.stringify({ players: playersOverview(db, Date.now()) }));
 } else if (cmd === "prune") {
   console.log(`pruned ${pruneReports(db, reportsDir, Date.now())}`);
 } else if (cmd === "game-servers") {
@@ -92,7 +101,7 @@ if (cmd === "reports") {
     }
   }
 } else {
-  console.error("usage: cli.ts reports [limit] | report <CODE> | prune | game-servers | game-report <pack> | game-remove <pack> | proposals | proposal <nr> | proposal-remove <nr> | stats");
+  console.error("usage: cli.ts reports [limit] | reports-json [limit] | report <CODE> | report-remove <CODE> | players | prune | game-servers | game-report <pack> | game-remove <pack> | proposals | proposal <nr> | proposal-remove <nr> | stats");
   process.exitCode = 2;
 }
 db.close();

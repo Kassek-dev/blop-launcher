@@ -101,12 +101,29 @@ pub fn add(
     name: Option<String>,
     slim: bool,
 ) -> Result<()> {
+    let bytes =
+        std::fs::read(file).with_context(|| format!("nie mogę odczytać {}", file.display()))?;
+    add_bytes(paths, kind, id, &bytes, name, slim)?;
+    ui::ok(&format!(
+        "{} {id} w galerii — gracze zobaczą ją w launcherze (Konto)",
+        kind.what()
+    ));
+    Ok(())
+}
+
+/// Adds or replaces an image (the panel's upload and `cape|skin add`).
+pub fn add_bytes(
+    paths: &Paths,
+    kind: Kind,
+    id: &str,
+    bytes: &[u8],
+    name: Option<String>,
+    slim: bool,
+) -> Result<()> {
     if !valid_pack_id(id) {
         bail!("nieprawidłowy identyfikator: {id} (małe litery, cyfry, myślniki; 2–48 znaków)");
     }
-    let bytes =
-        std::fs::read(file).with_context(|| format!("nie mogę odczytać {}", file.display()))?;
-    check(kind, &bytes)?;
+    check(kind, bytes)?;
     let d = dir(paths, kind);
     if !app_cmd("mkdir")
         .arg("-p")
@@ -119,24 +136,24 @@ pub fn add(
     }
     let mut items = load(paths, kind)?;
     let file_name = format!("{id}.png");
-    write_as_app(&d.join(&file_name), &bytes)?;
+    write_as_app(&d.join(&file_name), bytes)?;
     let item = Item {
         id: id.to_string(),
         name: name.unwrap_or_else(|| id.to_string()),
         url: file_name,
-        sha256: hex::encode(Sha256::digest(&bytes)),
+        sha256: hex::encode(Sha256::digest(bytes)),
         slim: kind == Kind::Skin && slim,
     };
     match items.iter_mut().find(|c| c.id == id) {
         Some(c) => *c = item,
         None => items.push(item),
     }
-    save(paths, kind, &items)?;
-    ui::ok(&format!(
-        "{} {id} w galerii — gracze zobaczą ją w launcherze (Konto)",
-        kind.what()
-    ));
-    Ok(())
+    save(paths, kind, &items)
+}
+
+/// The gallery as data (panel).
+pub fn items(paths: &Paths, kind: Kind) -> Result<serde_json::Value> {
+    Ok(serde_json::to_value(load(paths, kind)?)?)
 }
 
 pub fn list(paths: &Paths, kind: Kind) -> Result<()> {
@@ -158,7 +175,7 @@ pub fn list(paths: &Paths, kind: Kind) -> Result<()> {
     Ok(())
 }
 
-pub fn remove(paths: &Paths, kind: Kind, id: &str) -> Result<()> {
+pub fn remove_item(paths: &Paths, kind: Kind, id: &str) -> Result<()> {
     if !valid_pack_id(id) {
         bail!("nieprawidłowy identyfikator: {id}");
     }
@@ -174,6 +191,11 @@ pub fn remove(paths: &Paths, kind: Kind, id: &str) -> Result<()> {
         .arg("--")
         .arg(dir(paths, kind).join(format!("{id}.png")))
         .status();
+    Ok(())
+}
+
+pub fn remove(paths: &Paths, kind: Kind, id: &str) -> Result<()> {
+    remove_item(paths, kind, id)?;
     ui::ok(&format!(
         "{id} usunięte z galerii (gracze, którzy go używają, zachowują go)"
     ));

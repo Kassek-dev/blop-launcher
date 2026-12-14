@@ -9,6 +9,7 @@ mod lock;
 mod minecraft;
 mod modrinth;
 mod mrpack;
+pub mod panel;
 mod proposal;
 mod release;
 mod schema;
@@ -25,6 +26,7 @@ use std::process::Command;
 use crate::config::Config;
 use crate::paths::{APP_UID, Paths};
 use crate::{fsx, ui};
+pub use schema::Schemas;
 pub use util::Env;
 
 /// Set for the unprivileged child: the folders and URLs as JSON.

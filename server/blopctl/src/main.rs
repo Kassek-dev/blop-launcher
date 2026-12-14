@@ -510,7 +510,19 @@ fn main() -> ExitCode {
         };
     }
     let paths = Paths::detect();
-    match run(cli.cmd, &paths) {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // Changes from a terminal go to the log the panel shows (ADR-0020); the agent and the panel log their own.
+    // SAFETY: geteuid has no preconditions.
+    let may_write = paths.sandbox
+        || unsafe { libc::geteuid() } == 0
+        || unsafe { libc::geteuid() } == paths::APP_UID;
+    let logged =
+        may_write && !matches!(cli.cmd, Cmd::Agent | Cmd::Setup(_) | Cmd::Uninstall { .. });
+    let r = run(cli.cmd, &paths);
+    if logged && paths.audit().parent().is_some_and(|p| p.exists()) {
+        audit::cli(&paths, &args, matches!(r, Ok(ExitCode::SUCCESS)));
+    }
+    match r {
         Ok(code) => code,
         Err(e) => {
             eprintln!("{} {e:#}", ui::red("błąd:"));

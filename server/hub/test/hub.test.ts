@@ -8,7 +8,7 @@ import { after, before, describe, it } from "node:test";
 import { gunzipSync } from "node:zlib";
 import type { Drasl, Player } from "../src/auth.ts";
 import { open } from "../src/db.ts";
-import { GAME_STALE_MS, INVITE_MS, newCode, ONLINE_MS, pruneReports, stats } from "../src/hub.ts";
+import { GAME_STALE_MS, INVITE_MS, newCode, ONLINE_MS, playersOverview, pruneReports, removeReport, reportsList, stats } from "../src/hub.ts";
 import { createHandler } from "../src/server.ts";
 
 const players: Record<string, Player> = {
@@ -108,6 +108,10 @@ describe("blop-hub", () => {
       { name: "Carol", playing: true, pack: "Survival 2027" },
     ]);
     assert.equal(st.players >= 3, true);
+    // Admin panel: everyone, with state.
+    const ov = playersOverview(db, clock);
+    assert.deepEqual(ov.find((p) => p.name === "Bob"), { name: "Bob", state: "playing", lastSeen: clock, pack: "Survival 2027" });
+    assert.equal(ov.find((p) => p.name === "Alice")?.pack, null);
     // Carol hides from non-friends.
     await call(C, "PUT", "/v1/me", { visibility: "friends" });
     assert.deepEqual((await call(A, "GET", "/v1/online")).json.players.map((p: Player) => p.name), ["Bob"]);
@@ -161,8 +165,15 @@ describe("blop-hub", () => {
     assert.equal((await call(A, "POST", "/v1/reports", { log: "x" })).status, 429);
     const big = await fetch(`${base}/v1/reports`, { method: "POST", headers: { authorization: `Bearer ${B}`, "content-type": "application/json" }, body: JSON.stringify({ log: "x".repeat(3 * 1024 * 1024) }) }).catch(() => null);
     assert.ok(!big || big.status === 413);
+    // Admin panel: list as data, remove one (row and file).
+    const list = reportsList(db, 100);
+    assert.equal(list.length, 5);
+    assert.deepEqual([list.find((x) => x.code === r.json.code)?.player, list.find((x) => x.code === loc.json.code)?.local], ["Alice", true]);
+    assert.equal(removeReport(db, join(dir, "reports"), odd.json.code), true);
+    assert.equal(removeReport(db, join(dir, "reports"), odd.json.code), false);
+    assert.equal(readdirSync(join(dir, "reports")).length, 4);
     clock += 31 * 86_400_000;
-    assert.equal(pruneReports(db, join(dir, "reports"), clock), 5);
+    assert.equal(pruneReports(db, join(dir, "reports"), clock), 4);
     assert.equal(readdirSync(join(dir, "reports")).length, 0);
     assert.notEqual(newCode(), newCode());
   });

@@ -5,6 +5,7 @@
 mod api;
 mod auth;
 pub mod db;
+mod manage;
 mod totp;
 
 use anyhow::{Context, Result};
@@ -113,7 +114,10 @@ pub fn serve(cfg: &Config, paths: &Paths) -> Result<()> {
 
 pub fn router(app: Shared) -> Router {
     Router::new()
-        .nest("/api", auth::routes().merge(api::routes()))
+        .nest(
+            "/api",
+            auth::routes().merge(api::routes()).merge(manage::routes()),
+        )
         .fallback(assets)
         .layer(middleware::from_fn(guard))
         .layer(axum::extract::DefaultBodyLimit::max(api::MAX_UPLOAD))

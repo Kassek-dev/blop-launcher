@@ -176,6 +176,31 @@ pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// The panel's upload (`Some`) or removal (`None`) of a pack's icon or banner; runs as the app user already.
+pub fn set_image(paths: &Paths, kind: Kind, pack: &str, bytes: Option<&[u8]>) -> Result<()> {
+    if !valid_pack_id(pack) {
+        bail!("nieprawidłowa nazwa paczki: {pack}");
+    }
+    let dir = paths.lib().join("packs-src").join(pack);
+    let toml_path = dir.join("pack.toml");
+    let toml = String::from_utf8(
+        read_as_app(&toml_path).with_context(|| format!("nie ma paczki {pack}"))?,
+    )
+    .context("pack.toml nie jest tekstem UTF-8")?;
+    let value = match bytes {
+        Some(b) => {
+            let name = check(kind, b)?;
+            write_as_app(&dir.join(name), b)?;
+            Some(name)
+        }
+        None => None,
+    };
+    write_as_app(
+        &toml_path,
+        set_pack_key(&toml, kind.key(), value)?.as_bytes(),
+    )
+}
+
 /// Same rule as `pack init`.
 pub(crate) fn valid_pack_id(id: &str) -> bool {
     let b = id.as_bytes();

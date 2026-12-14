@@ -401,6 +401,49 @@ export function stats(db: Db, now: number) {
   };
 }
 
+/** Admin panel (ADR-0020): every player the hub knows, with presence and last activity. */
+export function playersOverview(db: Db, now: number) {
+  const rows = db.prepare(`SELECT name, state, last_seen, pack_id, pack_name FROM players ORDER BY name COLLATE NOCASE`).all() as Row[];
+  return rows.map((r) => {
+    const live = Number(r.last_seen) >= now - ONLINE_MS;
+    const state = live && (r.state === "online" || r.state === "playing") ? String(r.state) : "offline";
+    return {
+      name: String(r.name),
+      state,
+      lastSeen: Number(r.last_seen) || null,
+      pack: state === "playing" ? ((r.pack_name ?? r.pack_id ?? null) as string | null) : null,
+    };
+  });
+}
+
+/** Admin panel: crash reports as data (newest first). */
+export function reportsList(db: Db, limit: number) {
+  return (
+    db
+      .prepare(`SELECT code, player_name, created, pack_id, local, pack_name, launcher_version, os, exit_code, hint, size FROM reports ORDER BY created DESC LIMIT ?`)
+      .all(limit) as Record<string, unknown>[]
+  ).map((r) => ({
+    code: String(r.code),
+    player: String(r.player_name),
+    created: Number(r.created),
+    pack: (r.pack_id as string | null) ?? null,
+    local: Number(r.local) === 1,
+    packName: (r.pack_name as string | null) ?? null,
+    launcherVersion: (r.launcher_version as string | null) ?? null,
+    os: (r.os as string | null) ?? null,
+    exitCode: r.exit_code === null ? null : Number(r.exit_code),
+    hint: (r.hint as string | null) ?? null,
+    size: Number(r.size),
+  }));
+}
+
+/** Admin panel: deletes one crash report (row and file). */
+export function removeReport(db: Db, dir: string, code: string): boolean {
+  const n = Number(db.prepare(`DELETE FROM reports WHERE code = ?`).run(code).changes);
+  rmSync(join(dir, `${code}.txt.gz`), { force: true });
+  return n > 0;
+}
+
 export function gameServers(db: Db, now: number): GameServerView[] {
   const rows = db.prepare(`SELECT * FROM game_servers ORDER BY pack_id`).all() as Record<string, unknown>[];
   return rows.map((r) => {

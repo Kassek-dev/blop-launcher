@@ -672,8 +672,10 @@ fn hub(paths: &Paths, req: &Request) -> Result<Value> {
         a.filter(|a| f(a)).context("nieprawidłowy argument")
     }
     let args: Vec<String> = match cmd {
-        "stats" | "reports" | "game-servers" | "proposals" => vec![cmd.into()],
-        "report" => {
+        "stats" | "reports" | "reports-json" | "players" | "game-servers" | "proposals" => {
+            vec![cmd.into()]
+        }
+        "report" | "report-remove" => {
             let code = ok_arg(a, |c| {
                 c.len() == 14
                     && c.starts_with("BLOP-")
@@ -691,14 +693,22 @@ fn hub(paths: &Paths, req: &Request) -> Result<Value> {
     };
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let out = docker::hub_cli_output(paths, &refs);
-    if cmd == "proposal-remove" {
-        audit(
+    match cmd {
+        "proposal-remove" => audit(
             paths,
             req,
             "packs",
             &format!("Usunięto propozycję paczki nr {}", a.unwrap_or("")),
             out.is_ok(),
-        );
+        ),
+        "report-remove" => audit(
+            paths,
+            req,
+            "server",
+            &format!("Usunięto zgłoszenie awarii {}", a.unwrap_or("")),
+            out.is_ok(),
+        ),
+        _ => {}
     }
     let out = out?;
     Ok(serde_json::from_str(out.trim()).unwrap_or(Value::String(out)))

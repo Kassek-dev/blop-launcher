@@ -1,0 +1,772 @@
+//! Packs for the admin panel (ADR-0020): the same functions as `blopctl pack`, returning data instead of printing.
+//! The panel runs as the app user, the owner of packs-src and public, so it calls them directly.
+
+use anyhow::{Context, Result, bail};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
+use std::io::{Cursor, Read};
+use std::path::{Component, Path, PathBuf};
+use std::sync::Mutex;
+
+use super::lock::{self, Lock, Source};
+use super::release::{self, Refresh, ResolveOptions};
+use super::schema::Schemas;
+use super::source::Pack;
+use super::util::{
+    self, Bump, Env, Fetch, Net, encode_component, read_json, valid_pack_id, write_atomic,
+};
+use super::{announce, commands, mrpack, proposal, verify};
+
+/// One change of pack files at a time (the panel's own requests; `blopctl pack` in a terminal is not blocked).
+static WRITE: Mutex<()> = Mutex::new(());
+
+fn locked<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
+    let _g = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    f()
+}
+
+fn quiet(_: &str) {}
+
+/// Folders whose files the panel shows and edits.
+const FOLDERS: [&str; 2] = ["overrides", "server-overrides"];
+const MAX_TEXT: usize = 1 << 20;
+const MAX_ZIP_TOTAL: u64 = 64 << 20;
+const MAX_ZIP_ENTRIES: usize = 2000;
+
+fn text_of(v: &Option<Value>) -> Option<String> {
+    match v {
+        Some(Value::String(s)) => Some(s.clone()),
+        Some(v) => v["pl"].as_str().map(String::from),
+        None => None,
+    }
+}
+
+fn prev_lock(pack: &Pack) -> Option<Lock> {
+    let p = pack
+        .dir
+        .join("releases")
+        .join(format!("{}.lock.json", pack.data.pack.version));
+    read_json(&p).ok()
+}
+
+fn released_at(env: &Env, pack: &Pack) -> Option<i64> {
+    let m = env
+        .public
+        .join("packs")
+        .join(&pack.data.pack.id)
+        .join(&pack.data.pack.version)
+        .join("manifest.json");
+    let t = std::fs::metadata(m).ok()?.modified().ok()?;
+    Some(chrono::DateTime::<chrono::Utc>::from(t).timestamp_millis())
+}
+
+/// Changes since the last release that can be told without the network: pack.toml against the release snapshot.
+fn pending_changes(pack: &Pack, prev: Option<&Lock>, current: Option<&Lock>) -> Vec<Value> {
+    let Some(prev) = prev else {
+        return vec![json!({ "kind": "added", "text": "Pierwsze wydanie" })];
+    };
+    let before: HashMap<&str, &lock::LockedMod> =
+        prev.mods.iter().map(|m| (m.key.as_str(), m)).collect();
+    let now_keys: HashSet<String> = pack.data.mods.iter().map(|m| m.key()).collect();
+    let mut out = vec![];
+    let cur: HashMap<&str, &lock::LockedMod> = current
+        .map(|l| l.mods.iter().map(|m| (m.key.as_str(), m)).collect())
+        .unwrap_or_default();
+    for m in &pack.data.mods {
+        let k = m.key();
+        let name = cur
+            .get(k.as_str())
+            .map(|l| l.name.clone())
+            .or(m.name.clone())
+            .unwrap_or(m.id_str());
+        match (before.get(k.as_str()), cur.get(k.as_str())) {
+            (None, _) => out.push(json!({ "kind": "added", "key": k, "text": name })),
+            (Some(o), Some(c)) if o.hashes.sha1 != c.hashes.sha1 => out.push(
+                json!({ "kind": "updated", "key": k, "text": format!("{} {} → {}", c.name, o.version_number, c.version_number) }),
+            ),
+            _ => {}
+        }
+    }
+    for m in &prev.mods {
+        if !now_keys.contains(&m.key) {
+            out.push(json!({ "kind": "removed", "key": m.key, "text": m.name }));
+        }
+    }
+    out
+}
+
+/// Packs: list for the left column.
+pub fn list(env: &Env, schemas: &Schemas) -> Value {
+    let catalog = announce::read_catalog(env).ok().flatten();
+    let order: Vec<String> = catalog
+        .as_ref()
+        .and_then(|c| c["packs"].as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|p| p["id"].as_str().map(String::from))
+        .collect();
+    let items: Vec<Value> = verify::list_packs(env)
+        .iter()
+        .map(|id| match Pack::load(&env.src, id, schemas) {
+            Ok(p) => {
+                let prev = prev_lock(&p);
+                let cur = lock::read(&p.dir).ok().flatten();
+                json!({
+                    "id": id,
+                    "name": p.data.pack.name,
+                    "version": p.data.pack.version,
+                    "minecraft": p.data.pack.minecraft,
+                    "loader": { "type": p.data.pack.loader.kind, "version": p.data.pack.loader.version },
+                    "mods": p.data.mods.len(),
+                    "released": prev.is_some(),
+                    "releasedAt": released_at(env, &p),
+                    "inCatalog": order.contains(id),
+                    "pending": pending_changes(&p, prev.as_ref(), cur.as_ref()).len(),
+                    "icon": p.data.pack.icon,
+                })
+            }
+            Err(e) => json!({ "id": id, "error": format!("{e:#}") }),
+        })
+        .collect();
+    json!(items)
+}
+
+fn source_json(s: &Source) -> Value {
+    match s {
+        Source::Modrinth {
+            project_id, slug, ..
+        } => {
+            json!({ "type": "modrinth", "project": slug.clone().unwrap_or(project_id.clone()) })
+        }
+        Source::Curseforge {
+            project_id, slug, ..
+        } => {
+            json!({ "type": "curseforge", "project": slug.clone().unwrap_or(project_id.to_string()) })
+        }
+        Source::Direct => json!({ "type": "direct" }),
+    }
+}
+
+/// One pack: settings, content (pack.toml joined with the lockfile), pending changes, releases.
+pub fn detail(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
+    let p = Pack::load(&env.src, id, schemas)?;
+    let cur = lock::read(&p.dir)?;
+    let prev = prev_lock(&p);
+    let changes = pending_changes(&p, prev.as_ref(), cur.as_ref());
+    let changed: HashMap<String, String> = changes
+        .iter()
+        .filter_map(|c| {
+            Some((
+                c["key"].as_str()?.to_string(),
+                c["kind"].as_str()?.to_string(),
+            ))
+        })
+        .collect();
+    let locked: HashMap<&str, &lock::LockedMod> = cur
+        .as_ref()
+        .map(|l| l.mods.iter().map(|m| (m.key.as_str(), m)).collect())
+        .unwrap_or_default();
+    let mods: Vec<Value> = p
+        .data
+        .mods
+        .iter()
+        .map(|m| {
+            let k = m.key();
+            let l = locked.get(k.as_str());
+            json!({
+                "key": k,
+                "name": l.map(|l| l.name.clone()).or(m.name.clone()).unwrap_or(m.id_str()),
+                "version": l.map(|l| l.version_number.clone()),
+                "pinned": m.version.clone(),
+                "path": l.map(|l| l.path.clone()).or(m.path.clone()),
+                "side": m.side.clone().or(l.and_then(|l| l.side.clone())),
+                "source": l.map(|l| source_json(&l.source)).unwrap_or(json!({ "type": m.source })),
+                "optional": m.optional.as_ref().map(|o| json!({ "default": o.default, "description": text_of(&o.description) })),
+                "status": changed.get(&k),
+            })
+        })
+        .collect();
+    let mut releases: Vec<(String, i64)> = std::fs::read_dir(p.dir.join("releases"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let n = e
+                .file_name()
+                .to_str()?
+                .strip_suffix(".lock.json")?
+                .to_string();
+            let t = e.metadata().ok()?.modified().ok()?;
+            Some((
+                n,
+                chrono::DateTime::<chrono::Utc>::from(t).timestamp_millis(),
+            ))
+        })
+        .collect();
+    releases.sort_by_key(|r| std::cmp::Reverse(r.1));
+    let d = &p.data;
+    Ok(json!({
+        "id": id,
+        "name": d.pack.name,
+        "summary": text_of(&d.pack.summary),
+        "version": d.pack.version,
+        "minecraft": d.pack.minecraft,
+        "loader": { "type": d.pack.loader.kind, "version": d.pack.loader.version },
+        "server": d.server.as_ref().map(|s| json!({ "host": s.host, "port": s.port })),
+        "memory": { "minMb": d.memory.min_mb, "recommendedMb": d.memory.recommended_mb },
+        "icon": d.pack.icon,
+        "banner": d.pack.banner,
+        "resolved": cur.as_ref().map(|l| json!({ "loader": l.loader.version, "java": l.java_major })),
+        "mods": mods,
+        "changes": changes,
+        "releases": releases.iter().map(|(v, t)| json!({ "version": v, "at": t })).collect::<Vec<_>>(),
+        "toml": p.text,
+    }))
+}
+
+/// Settings: the whole pack.toml, checked against the schema before it is written.
+pub fn save_toml(env: &Env, schemas: &Schemas, id: &str, text: &str) -> Result<()> {
+    locked(|| {
+        let mut p = Pack::load(&env.src, id, schemas)?;
+        let old_id = p.data.pack.id.clone();
+        p.text = text.to_string();
+        // Parse before saving: save() validates, then writes.
+        let probe: toml::Table = toml::from_str(text).context("pack.toml")?;
+        if probe
+            .get("pack")
+            .and_then(|t| t.get("id"))
+            .and_then(|v| v.as_str())
+            != Some(old_id.as_str())
+        {
+            bail!("id paczki w [pack] musi zostać \"{old_id}\"");
+        }
+        p.save(schemas)
+    })
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AddRequest {
+    pub reference: String,
+    pub optional: bool,
+    pub off: bool,
+    pub description: Option<String>,
+    pub side: Option<String>,
+    pub allow_beta: bool,
+}
+
+pub fn add(env: &Env, schemas: &Schemas, id: &str, r: AddRequest) -> Result<Vec<String>> {
+    if let Some(s) = &r.side
+        && s != "client"
+        && s != "server"
+    {
+        bail!("strona: client albo server");
+    }
+    let net = Net::new()?;
+    locked(|| {
+        let o = commands::AddOptions {
+            optional: r.optional,
+            optional_default: !r.off,
+            description: r.description.filter(|d| !d.trim().is_empty()),
+            path: None,
+            name: None,
+            allow_beta: r.allow_beta,
+            side: r.side,
+            skip_present: false,
+            no_deps: false,
+        };
+        commands::add(env, schemas, &net, id, &r.reference, o, &quiet)
+    })
+}
+
+pub fn remove(env: &Env, schemas: &Schemas, id: &str, key: &str) -> Result<String> {
+    locked(|| commands::remove(env, schemas, id, key))
+}
+
+/// "Sprawdź aktualizacje": resolves everything again without writing; what would change.
+pub fn check_updates(env: &Env, schemas: &Schemas, id: &str, allow_beta: bool) -> Result<Value> {
+    let p = Pack::load(&env.src, id, schemas)?;
+    let cur = lock::read(&p.dir)?;
+    let net = Net::new()?;
+    let next = release::resolve_lock(
+        env,
+        &p,
+        &net,
+        &ResolveOptions {
+            allow_beta,
+            refresh: Refresh::All,
+        },
+        &quiet,
+    )?;
+    let before: HashMap<&str, &lock::LockedMod> = cur
+        .as_ref()
+        .map(|l| l.mods.iter().map(|m| (m.key.as_str(), m)).collect())
+        .unwrap_or_default();
+    let updates: Vec<Value> = next
+        .mods
+        .iter()
+        .filter_map(|m| {
+            let o = before.get(m.key.as_str())?;
+            (o.hashes.sha1 != m.hashes.sha1).then(|| {
+                json!({ "key": m.key, "name": m.name, "from": o.version_number, "to": m.version_number })
+            })
+        })
+        .collect();
+    let loader = cur
+        .as_ref()
+        .filter(|c| c.loader.version != next.loader.version)
+        .map(|c| json!({ "from": c.loader.version, "to": next.loader.version }));
+    Ok(json!({ "updates": updates, "loader": loader }))
+}
+
+pub fn update(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    keys: &[String],
+    allow_beta: bool,
+) -> Result<usize> {
+    let net = Net::new()?;
+    locked(|| {
+        commands::update(env, schemas, &net, id, keys, allow_beta, &quiet).map(|l| l.mods.len())
+    })
+}
+
+fn bump_of(s: &str) -> Result<Bump> {
+    Ok(match s {
+        "major" => Bump::Major,
+        "minor" => Bump::Minor,
+        "patch" | "" => Bump::Patch,
+        _ => bail!("rodzaj wydania: patch, minor albo major"),
+    })
+}
+
+/// The release dialog: version, changelog, file changes; nothing written.
+pub fn preview(env: &Env, schemas: &Schemas, id: &str, bump: &str) -> Result<Value> {
+    let net = Net::new()?;
+    let p = release::preview(
+        env,
+        schemas,
+        id,
+        &net,
+        bump_of(bump)?,
+        &ResolveOptions {
+            allow_beta: false,
+            refresh: Refresh::None,
+        },
+        &quiet,
+    )?;
+    Ok(json!({
+        "version": p.version,
+        "changes": p.changes,
+        "files": p.files.iter().map(|(k, f)| json!({ "kind": k, "path": f })).collect::<Vec<_>>(),
+        "note": p.note,
+    }))
+}
+
+pub fn release(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    bump: &str,
+    note: Option<String>,
+    announce: bool,
+) -> Result<Value> {
+    let net = Net::new()?;
+    locked(|| {
+        let o = release::ReleaseOptions {
+            bump: bump_of(bump)?,
+            announce,
+            note: note.filter(|n| !n.trim().is_empty()),
+            resolve: ResolveOptions {
+                allow_beta: false,
+                refresh: Refresh::None,
+            },
+            now: chrono::Utc::now(),
+        };
+        let r = release::release(env, schemas, id, &net, o, &quiet)?;
+        let problems = verify::verify_public(env, schemas, None)?;
+        if !problems.is_empty() {
+            bail!(
+                "opublikowane pliki nie przeszły sprawdzenia: {}",
+                problems.join("; ")
+            );
+        }
+        Ok(json!({ "version": r.version, "serial": r.serial, "changes": r.changes }))
+    })
+}
+
+pub fn init(env: &Env, id: &str, minecraft: &str, loader: &str) -> Result<()> {
+    if !["fabric", "neoforge", "forge"].contains(&loader) {
+        bail!("loader: fabric, neoforge albo forge");
+    }
+    locked(|| commands::init(env, id, minecraft, loader).map(|_| ()))
+}
+
+/// "Z modpacka…": a `.mrpack` file or a Modrinth slug[@version].
+pub fn import_mrpack(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    bytes: Option<&[u8]>,
+    slug: Option<&str>,
+) -> Result<Value> {
+    let net = Net::new()?;
+    let (data, origin) = match (bytes, slug) {
+        (Some(b), _) => (b.to_vec(), "plik .mrpack".to_string()),
+        (None, Some(s)) => (mrpack::download(&net, s)?, s.to_string()),
+        _ => bail!("podaj plik .mrpack albo projekt z Modrinth"),
+    };
+    locked(|| {
+        let r = mrpack::import(env, schemas, &net, id, &data, &origin, &quiet)?;
+        Ok(json!({
+            "name": proposal::clean(&r.name, 64),
+            "added": r.added.len(),
+            "failed": r.failed.iter().map(|(n, w)| json!({ "name": n, "why": w })).collect::<Vec<_>>(),
+            "skipped": r.skipped.len(),
+            "overrides": r.overrides,
+        }))
+    })
+}
+
+/// A player's proposal (JSON from the hub, read through the agent) → packs-src/<id>.
+pub fn import_proposal(env: &Env, schemas: &Schemas, id: &str, json: &[u8]) -> Result<Value> {
+    let net = Net::new()?;
+    locked(|| {
+        let r = proposal::import(env, schemas, &net, id, json, &quiet)?;
+        Ok(json!({
+            "added": r.added.len(),
+            "failed": r.failed.iter().map(|(n, w)| json!({ "name": n, "why": w })).collect::<Vec<_>>(),
+            "configs": r.configs,
+        }))
+    })
+}
+
+/// Modrinth search for "Dodaj mod", filtered to the pack's Minecraft and loader.
+pub fn search(env: &Env, schemas: &Schemas, id: &str, query: &str) -> Result<Value> {
+    let p = Pack::load(&env.src, id, schemas)?;
+    let q = query.trim();
+    if q.is_empty() || q.len() > 100 {
+        bail!("wpisz od 1 do 100 znaków");
+    }
+    let facets = json!([
+        [format!("categories:{}", p.data.pack.loader.kind)],
+        [format!("versions:{}", p.data.pack.minecraft)],
+        [
+            "project_type:mod",
+            "project_type:resourcepack",
+            "project_type:shader",
+            "project_type:datapack"
+        ]
+    ]);
+    let url = format!(
+        "https://api.modrinth.com/v2/search?limit=20&query={}&facets={}",
+        encode_component(q),
+        encode_component(&facets.to_string())
+    );
+    let r = Net::new()?.json(&url)?;
+    let present: HashSet<String> = p.data.mods.iter().map(|m| m.key()).collect();
+    let hits: Vec<Value> = r["hits"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .map(|h| {
+            let slug = h["slug"].as_str().unwrap_or_default();
+            json!({
+                "slug": slug,
+                "title": h["title"],
+                "description": h["description"],
+                "downloads": h["downloads"],
+                "type": h["project_type"],
+                "clientSide": h["client_side"],
+                "serverSide": h["server_side"],
+                "icon": h["icon_url"],
+                "present": present.contains(&format!("modrinth:{slug}")) || present.contains(&format!("modrinth:{}", h["project_id"].as_str().unwrap_or_default())),
+            })
+        })
+        .collect();
+    Ok(json!(hits))
+}
+
+// ---- Configs: overrides/ and server-overrides/ ----
+
+/// `<folder>/<relative path>` from the page → an absolute path inside the pack; no `..`, no absolute paths.
+fn file_path(env: &Env, id: &str, rel: &str) -> Result<PathBuf> {
+    if !valid_pack_id(id) {
+        bail!("zła nazwa paczki");
+    }
+    let (folder, rest) = rel
+        .split_once('/')
+        .context("ścieżka: overrides/… albo server-overrides/…")?;
+    if !FOLDERS.contains(&folder) {
+        bail!("pliki tylko w overrides/ i server-overrides/");
+    }
+    let p = Path::new(rest);
+    if rest.is_empty()
+        || rest.len() > 240
+        || rest.contains('\\')
+        || rest.contains('\0')
+        || !p.components().all(|c| matches!(c, Component::Normal(_)))
+    {
+        bail!("zła ścieżka: {rel}");
+    }
+    let base = env.src.join(id).join(folder);
+    // No links on the way (the folder is ours, but a link from an imported zip could point anywhere).
+    let mut cur = base.clone();
+    for c in p.components() {
+        cur.push(c);
+        if std::fs::symlink_metadata(&cur).is_ok_and(|m| m.file_type().is_symlink()) {
+            bail!("{rel}: dowiązanie symboliczne");
+        }
+    }
+    Ok(base.join(p))
+}
+
+/// Every file of both folders with size and state against the published release.
+pub fn files(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
+    let p = Pack::load(&env.src, id, schemas)?;
+    let manifest: Option<Value> = read_json(
+        &env.public
+            .join("packs")
+            .join(id)
+            .join(&p.data.pack.version)
+            .join("manifest.json"),
+    )
+    .ok();
+    let mut out = vec![];
+    for (folder, key) in [
+        ("overrides", "overrides"),
+        ("server-overrides", "serverOverrides"),
+    ] {
+        let published: HashMap<String, String> = manifest
+            .as_ref()
+            .and_then(|m| m[key].as_array().cloned())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|e| {
+                Some((
+                    e["path"].as_str()?.to_string(),
+                    e["hashes"]["sha1"].as_str()?.to_string(),
+                ))
+            })
+            .collect();
+        let dir = p.dir.join(folder);
+        let present: Vec<String> = util::list_files(&dir);
+        for f in &present {
+            let full = dir.join(f);
+            let size = std::fs::metadata(&full).map(|m| m.len()).unwrap_or(0);
+            let state = match published.get(f) {
+                None if manifest.is_some() => Some("added"),
+                Some(h)
+                    if blop_core::hash::sha1_file(&full).ok().as_deref() != Some(h.as_str()) =>
+                {
+                    Some("changed")
+                }
+                _ => None,
+            };
+            out.push(json!({ "path": format!("{folder}/{f}"), "size": size, "state": state }));
+        }
+        for f in published.keys().filter(|f| !present.contains(f)) {
+            out.push(json!({ "path": format!("{folder}/{f}"), "size": 0, "state": "removed" }));
+        }
+    }
+    Ok(json!(out))
+}
+
+pub fn read_file(env: &Env, id: &str, rel: &str) -> Result<Value> {
+    let p = file_path(env, id, rel)?;
+    let meta = std::fs::metadata(&p).with_context(|| format!("nie ma {rel}"))?;
+    if meta.len() as usize > MAX_TEXT {
+        return Ok(json!({ "path": rel, "binary": true, "size": meta.len() }));
+    }
+    let b = std::fs::read(&p)?;
+    Ok(match String::from_utf8(b) {
+        Ok(t) if !t.contains('\0') => json!({ "path": rel, "text": t, "size": meta.len() }),
+        _ => json!({ "path": rel, "binary": true, "size": meta.len() }),
+    })
+}
+
+pub fn write_file(env: &Env, id: &str, rel: &str, data: &[u8]) -> Result<()> {
+    if data.len() > 16 << 20 {
+        bail!("plik większy niż 16 MB");
+    }
+    if rel.to_ascii_lowercase().ends_with(".jar") {
+        bail!("mody dodaje się z Modrinth albo do files/, nie do overrides/");
+    }
+    let p = file_path(env, id, rel)?;
+    locked(|| {
+        std::fs::create_dir_all(p.parent().context("ścieżka")?)?;
+        write_atomic(&p, data)
+    })
+}
+
+pub fn delete_file(env: &Env, id: &str, rel: &str) -> Result<()> {
+    let p = file_path(env, id, rel)?;
+    locked(|| std::fs::remove_file(&p).with_context(|| format!("nie ma {rel}")))
+}
+
+/// "Wgraj plik / zip": a zip unpacked into a folder (e.g. `overrides/config`); returns the number of files.
+pub fn upload_zip(env: &Env, id: &str, into: &str, zip_bytes: &[u8]) -> Result<usize> {
+    let into = into.trim_end_matches('/');
+    let mut z = zip::ZipArchive::new(Cursor::new(zip_bytes)).context("to nie jest plik zip")?;
+    if z.len() > MAX_ZIP_ENTRIES {
+        bail!("zip ma więcej niż {MAX_ZIP_ENTRIES} plików");
+    }
+    let mut files: Vec<(String, Vec<u8>)> = vec![];
+    let mut total = 0u64;
+    for i in 0..z.len() {
+        let mut f = z.by_index(i)?;
+        if f.is_dir() {
+            continue;
+        }
+        let name = f
+            .enclosed_name()
+            .context("zła ścieżka w zipie")?
+            .to_string_lossy()
+            .replace('\\', "/");
+        if f.is_symlink() {
+            bail!("{name}: dowiązanie w zipie");
+        }
+        total += f.size();
+        if total > MAX_ZIP_TOTAL {
+            bail!("rozpakowany zip większy niż {} MB", MAX_ZIP_TOTAL >> 20);
+        }
+        let mut b = vec![];
+        (&mut f).take(MAX_ZIP_TOTAL + 1).read_to_end(&mut b)?;
+        files.push((format!("{into}/{name}"), b));
+    }
+    // Check every path first: all or nothing.
+    for (rel, _) in &files {
+        file_path(env, id, rel)?;
+        if rel.to_ascii_lowercase().ends_with(".jar") {
+            bail!("{rel}: pliki .jar nie trafiają do overrides/");
+        }
+    }
+    for (rel, b) in &files {
+        write_file(env, id, rel, b)?;
+    }
+    Ok(files.len())
+}
+
+// ---- Announcements ----
+
+pub fn announcements(env: &Env) -> Result<Value> {
+    Ok(serde_json::to_value(announce::read(env)?)?)
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AnnounceRequest {
+    pub text: String,
+    pub en: Option<String>,
+    pub pack: Option<String>,
+    pub important: bool,
+    pub url: Option<String>,
+    pub days: Option<u32>,
+}
+
+pub fn announce_add(env: &Env, schemas: &Schemas, r: AnnounceRequest) -> Result<Value> {
+    locked(|| {
+        let now = chrono::Utc::now();
+        let o = announce::AddOptions {
+            en: r.en.filter(|e| !e.trim().is_empty()),
+            pack_id: r.pack.filter(|p| !p.is_empty()),
+            important: r.important,
+            url: r.url.filter(|u| !u.trim().is_empty()),
+            until: None,
+            days: r.days,
+            id: None,
+        };
+        let a = announce::add(env, &r.text, o, now)?;
+        let serial = announce::republish(env, schemas, now)?;
+        Ok(json!({ "id": a.id, "published": serial.is_some() }))
+    })
+}
+
+pub fn announce_remove(env: &Env, schemas: &Schemas, id: &str) -> Result<()> {
+    locked(|| {
+        announce::remove(env, id)?;
+        announce::republish(env, schemas, chrono::Utc::now()).map(|_| ())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn env(dir: &Path) -> Env {
+        Env {
+            src: dir.join("packs-src"),
+            public: dir.join("public"),
+            secrets: dir.join("secrets"),
+            public_url: "https://packs.example.org".into(),
+            auth_url: "https://auth.example.org".into(),
+            hub_url: None,
+        }
+    }
+
+    #[test]
+    fn config_paths_stay_inside_the_pack() {
+        let d = tempfile::tempdir().unwrap();
+        let e = env(d.path());
+        std::fs::create_dir_all(e.src.join("p1/overrides")).unwrap();
+        assert!(file_path(&e, "p1", "overrides/config/a.toml").is_ok());
+        for bad in [
+            "overrides/../pack.toml",
+            "files/x",
+            "/etc/passwd",
+            "overrides/",
+            "overrides//x",
+            "overrides/a\\b",
+            "x",
+        ] {
+            let r = file_path(&e, "p1", bad);
+            assert!(
+                r.is_err() || !r.unwrap().starts_with(e.src.join("p1/overrides/..")),
+                "{bad}"
+            );
+        }
+        assert!(file_path(&e, "../x", "overrides/a").is_err());
+        std::os::unix::fs::symlink("/etc", e.src.join("p1/overrides/etc")).unwrap();
+        assert!(file_path(&e, "p1", "overrides/etc/passwd").is_err());
+        write_file(&e, "p1", "overrides/config/a.toml", b"x = 1").unwrap();
+        assert_eq!(
+            read_file(&e, "p1", "overrides/config/a.toml").unwrap()["text"],
+            "x = 1"
+        );
+        assert!(write_file(&e, "p1", "overrides/mods/x.jar", b"PK").is_err());
+    }
+
+    #[test]
+    fn zip_upload_is_all_or_nothing() {
+        use std::io::Write;
+        let d = tempfile::tempdir().unwrap();
+        let e = env(d.path());
+        std::fs::create_dir_all(e.src.join("p1/overrides")).unwrap();
+        let zip = |names: &[&str]| {
+            let mut w = zip::ZipWriter::new(Cursor::new(vec![]));
+            for n in names {
+                w.start_file(*n, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                w.write_all(b"v").unwrap();
+            }
+            w.finish().unwrap().into_inner()
+        };
+        assert_eq!(
+            upload_zip(
+                &e,
+                "p1",
+                "overrides/config",
+                &zip(&["a.json", "sub/b.json"])
+            )
+            .unwrap(),
+            2
+        );
+        assert!(e.src.join("p1/overrides/config/sub/b.json").is_file());
+        assert!(upload_zip(&e, "p1", "overrides/config", &zip(&["c.json", "evil.jar"])).is_err());
+        assert!(!e.src.join("p1/overrides/config/c.json").exists());
+        assert!(upload_zip(&e, "p1", "pack", &zip(&["c.json"])).is_err());
+    }
+}
