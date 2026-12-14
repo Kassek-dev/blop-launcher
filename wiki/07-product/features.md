@@ -110,6 +110,7 @@ Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 - [x] F-37 przyjęcie → **powiadomienie + Dodaj/Odrzuć**, ważne 7 dni (F-45) (2026-12-14).
 - [x] F-37/F-31 szczegóły → wyłączone mody pomijane, tylko `config/` (limit 5 MB, bez `options.txt`), kilku znajomych naraz — [ADR-0016](../01-project/decisions/ADR-0016.md) (2026-12-14).
 - [x] Propozycje → przyjęte: podgląd przed dodaniem (F-45), pochodzenie paczki (F-46); odrzucone: status udostępnienia u wysyłającego (2026-12-14).
+- [x] Makieta v4, pytania → aktualizacja kopii zostawia dodatki odbiorcy, configi od nadawcy (stare do kopii zapasowej); propozycja dla admina bez informacji zwrotnej (2026-12-14).
 
 ## Powiązane
 

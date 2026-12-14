@@ -333,8 +333,8 @@
       "y": 820,
       "w": 560,
       "page": "v4",
-      "fill": "orange",
-      "text": "Do ustalenia (makieta v4):\n1. Aktualizacja kopii od znajomego: zostawiać mody, które odbiorca dodał sam?\n2. Configi przy aktualizacji: brać od nadawcy (z kopią zapasową) czy zostawić swoje?\n3. Czy gracz ma dostać informację, że admin przyjął propozycję?"
+      "fill": "green",
+      "text": "Ustalone 2026-12-14 (ADR-0016 pkt 6a, 9a):\n1. Aktualizacja kopii od znajomego: mody dodane przez odbiorcę zostają.\n2. Configi przy aktualizacji: od nadawcy, obecne do kopii zapasowej.\n3. Propozycja dla admina: bez informacji zwrotnej, tylko „Wysłano”."
     }
   },
   "order": [

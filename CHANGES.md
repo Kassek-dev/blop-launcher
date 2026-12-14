@@ -15,7 +15,8 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
     wersji (dodane / usunięte / aktualizacje, „Zostaw moje dodatki”, „Weź configi od …”);
   - `ProposeAdmin`: okno propozycji z komentarzem i terminal z `blopctl pack proposals`, `pack import`, `--remove`.
 - `LocalBanner`: prop `subtitle` (domyślny tekst jak w v3).
-- Otwarte (notatka na kanwie): dodatki odbiorcy i configi przy aktualizacji kopii, informacja zwrotna o propozycji.
+- Pytania z notatki zamknięte przez właściciela (ADR-0016 pkt 6a, 9a): dodatki odbiorcy zostają, configi od nadawcy
+  (stare do kopii zapasowej), propozycja dla admina bez informacji zwrotnej.
 
 ## 2026-12-14 · Pętla ustaleń 0.7.0 (paczki ze znajomymi)
 - **ADR-0016** (accepted): F-37 udostępnianie paczki lokalnej przez hub — włączone projekty Modrinth + spakowany
