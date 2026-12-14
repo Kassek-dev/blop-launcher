@@ -109,7 +109,7 @@ pub async fn head(
     Path(name): Path<String>,
 ) -> ApiResult<Response> {
     if !valid_name(&name) {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+        return Ok(StatusCode::NO_CONTENT.into_response());
     }
     let key = name.to_lowercase();
     let hit = CACHE
@@ -145,8 +145,9 @@ pub async fn head(
             b,
         )
             .into_response(),
+        // No skin: 204, not 404 — the page draws the default head and the console stays clean.
         None => (
-            StatusCode::NOT_FOUND,
+            StatusCode::NO_CONTENT,
             [(header::CACHE_CONTROL, "private, max-age=600")],
         )
             .into_response(),

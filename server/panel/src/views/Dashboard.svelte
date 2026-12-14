@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Head from "../lib/Head.svelte";
   import { onMount } from "svelte";
   import { get, post } from "../lib/api";
   import Bars from "../lib/Bars.svelte";
@@ -111,7 +112,7 @@
       <div class="card stat">
         <div class="label">Online teraz</div>
         <div class="value">{online.length}</div>
-        <div class="note">{online.map((p: any) => p.name).join(", ") || "nikt"}</div>
+        <div class="note heads">{#each online.slice(0, 8) as pl (pl.name)}<span class="row" style="gap: 6px; flex-wrap: nowrap"><Head name={pl.name} size={18} />{pl.name}</span>{:else}nikt{/each}</div>
       </div>
       <a class="card stat plain" href="#/gracze">
         <div class="label">Konta</div>
@@ -203,6 +204,11 @@
 </Dialog>
 
 <style>
+  .heads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
   .plain {
     color: inherit;
     text-decoration: none;

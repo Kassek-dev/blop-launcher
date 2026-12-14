@@ -1,8 +1,9 @@
 <script lang="ts">
+  import Head from "../lib/Head.svelte";
   import { onMount } from "svelte";
   import { del, enc, get, post } from "../lib/api";
   import Dialog from "../lib/Dialog.svelte";
-  import { ago, nickColor, when } from "../lib/format";
+  import { ago, when } from "../lib/format";
   import { act, toast } from "../lib/ui.svelte";
 
   let users: any[] = $state([]);
@@ -98,7 +99,7 @@
         <tbody>
           {#each users as u (u.uuid)}
             <tr>
-              <th scope="row"><span class="row" style="flex-wrap: nowrap"><span class="sq" style="background: {nickColor(u.username)}"></span><b>{u.username}</b></span></th>
+              <th scope="row"><span class="row" style="flex-wrap: nowrap"><Head name={u.username} /><b>{u.username}</b></span></th>
               <td>
                 {#if u.presence?.state === "playing" || u.presence?.state === "online"}<span class="dotc ok"></span>{/if}
                 {now(u)}

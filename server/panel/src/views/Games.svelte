@@ -1,7 +1,8 @@
 <script lang="ts">
+  import Head from "../lib/Head.svelte";
   import { onMount, tick } from "svelte";
   import { enc, get, post, waitJob } from "../lib/api";
-  import { duration, nickColor } from "../lib/format";
+  import { duration } from "../lib/format";
   import { act, go, toast } from "../lib/ui.svelte";
 
   let { pack }: { pack?: string } = $props();
@@ -157,7 +158,7 @@
         <h2>Online</h2>
         {#each g.players ?? [] as name}
           <div class="row pl">
-            <span class="sq" style="background: {nickColor(name)}"></span>
+            <Head {name} />
             <b class="grow">{name}</b>
             <select class="input sm" style="width: auto" aria-label="Akcja: {name}" onchange={(e) => { const s = e.target as HTMLSelectElement; if (s.value) playerCmd(name, s.value as any); s.value = ""; }}>
               <option value="">⋯</option><option value="op">Daj opa</option><option value="deop">Zabierz opa</option><option value="kick">Wyrzuć</option>

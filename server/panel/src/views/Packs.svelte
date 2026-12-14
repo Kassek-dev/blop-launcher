@@ -1,29 +1,18 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import PackIcon from "../../../../app/src/lib/components/PackIcon.svelte";
+  import { ITEM_NAMES, MATERIAL_NAMES, packIcon } from "../../../../app/src/lib/design/packIcon";
   import { del, enc, get, post, put, upload } from "../lib/api";
-  import Dialog from "../lib/Dialog.svelte";
-  import { ago, date, plural, size } from "../lib/format";
+  import { date, plural } from "../lib/format";
   import { act, go, toast } from "../lib/ui.svelte";
   import Configs from "./Configs.svelte";
+  import ModBrowser from "./ModBrowser.svelte";
 
   let { id, tab }: { id?: string; tab?: string } = $props();
 
-  let packs: any[] = $state([]);
-  let proposals: any[] = $state([]);
   let p: any = $state(null);
   let error = $state("");
   const current = $derived(tab ?? "zawartosc");
 
-  async function loadList() {
-    try {
-      packs = await get("/packs");
-      const pr = await get("/proposals").catch(() => ({ proposals: [] }));
-      proposals = pr.proposals ?? [];
-      if (!id && packs.length) go(`/paczki/${enc(packs[0].id)}`);
-    } catch (e) {
-      error = (e as Error).message;
-    }
-  }
   async function loadPack() {
     if (!id) return;
     try {
@@ -34,64 +23,14 @@
       error = (e as Error).message;
     }
   }
-  onMount(loadList);
   $effect(() => {
     void id;
     updates = null;
     loadPack();
   });
-  const reload = () => Promise.all([loadPack(), loadList()]);
+  const reload = loadPack;
   const setTab = (t: string) => go(`/paczki/${enc(id ?? "")}/${t}`);
 
-  // ---- Content: search + add ----
-  let q = $state("");
-  let hits: any[] = $state([]);
-  let searching = $state(false);
-  let searchTimer: ReturnType<typeof setTimeout> | undefined;
-  function onSearch() {
-    clearTimeout(searchTimer);
-    if (q.trim().length < 2) {
-      hits = [];
-      return;
-    }
-    searchTimer = setTimeout(async () => {
-      searching = true;
-      hits = (await act(() => get(`/packs/${enc(id!)}/search?q=${enc(q)}`))) ?? [];
-      searching = false;
-    }, 350);
-  }
-  let addOpen = $state(false);
-  let addRef = $state("");
-  let addTitle = $state("");
-  let addSide = $state("");
-  let addOptional = $state(false);
-  let addOff = $state(false);
-  let addDesc = $state("");
-  let addBusy = $state(false);
-  function openAdd(h: any) {
-    addRef = `modrinth:${h.slug}`;
-    addTitle = h.title;
-    addSide = h.serverSide === "unsupported" ? "client" : h.clientSide === "unsupported" ? "server" : "";
-    addOptional = false;
-    addOff = false;
-    addDesc = "";
-    addOpen = true;
-  }
-  async function add(e: SubmitEvent) {
-    e.preventDefault();
-    addBusy = true;
-    const r = await act(() =>
-      post(`/packs/${enc(id!)}/mods`, { reference: addRef, side: addSide || null, optional: addOptional, off: addOff, description: addDesc || null }),
-    );
-    addBusy = false;
-    if (r) {
-      toast(`Dodano: ${r.join(", ")}`);
-      addOpen = false;
-      hits = [];
-      q = "";
-      reload();
-    }
-  }
   async function remove(m: any) {
     if (!confirm(`Usunąć ${m.name} z paczki? Gracze stracą go po następnym wydaniu.`)) return;
     if (await act(() => del(`/packs/${enc(id!)}/mods?key=${enc(m.key)}`), `Usunięto ${m.name}`)) reload();
@@ -121,67 +60,6 @@
   }
   const updateOf = $derived(Object.fromEntries((updates?.updates ?? []).map((u: any) => [u.key, u])));
 
-  // ---- New pack / import ----
-  let newOpen = $state(false);
-  let newMode: "empty" | "mrpack" = $state("empty");
-  let newId = $state("");
-  let newMc = $state("1.21.1");
-  let newLoader = $state("fabric");
-  let newSlug = $state("");
-  let newFile: FileList | undefined = $state();
-  let newBusy = $state(false);
-  let newError = $state("");
-  async function createPack(e: SubmitEvent) {
-    e.preventDefault();
-    newBusy = true;
-    newError = "";
-    try {
-      if (newMode === "empty") {
-        await post("/packs", { id: newId, minecraft: newMc, loader: newLoader });
-      } else {
-        const f = newFile?.[0];
-        const path = `/packs/import?id=${enc(newId)}${f ? "" : `&slug=${enc(newSlug)}`}`;
-        const r = f ? await upload("POST", path, f) : await post(path);
-        toast(`Zaimportowano „${r.name}”: ${r.added} pozycji${r.failed.length ? `, pominięto ${r.failed.length}` : ""}`);
-      }
-      newOpen = false;
-      await loadList();
-      go(`/paczki/${enc(newId)}`);
-    } catch (err) {
-      newError = (err as Error).message;
-    }
-    newBusy = false;
-  }
-
-  // ---- Proposals ----
-  let propOpen = $state(false);
-  let prop: any = $state(null);
-  let propId = $state("");
-  let propBusy = $state(false);
-  async function showProposal(nr: number) {
-    prop = await act(() => get(`/proposals/${nr}`));
-    if (prop) {
-      propId = (prop.pack?.name ?? "paczka").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "paczka";
-      propOpen = true;
-    }
-  }
-  async function importProposal(e: SubmitEvent) {
-    e.preventDefault();
-    propBusy = true;
-    const r = await act(() => post(`/proposals/${prop.nr}/import`, { id: propId }));
-    propBusy = false;
-    if (r) {
-      toast(`Utworzono ${propId}: ${r.added} pozycji${r.configs ? `, ${r.configs} plików configu` : ""}`);
-      propOpen = false;
-      await loadList();
-      go(`/paczki/${enc(propId)}`);
-    }
-  }
-  async function removeProposal(nr: number) {
-    if (!confirm(`Usunąć propozycję nr ${nr}?`)) return;
-    if (await act(() => del(`/proposals/${nr}`), "Propozycja usunięta")) loadList();
-  }
-
   // ---- Settings ----
   let toml = $state("");
   let tomlBusy = $state(false);
@@ -196,7 +74,10 @@
   async function setImage(kind: "icon" | "banner", files: FileList | null) {
     const f = files?.[0];
     if (!f) return;
-    if (await act(() => upload("PUT", `/packs/${enc(id!)}/image/${kind}`, f), kind === "icon" ? "Ikona ustawiona" : "Baner ustawiony")) reload();
+    if (await act(() => upload("PUT", `/packs/${enc(id!)}/image/${kind}`, f), kind === "icon" ? "Ikona ustawiona" : "Baner ustawiony")) {
+      iconStamp++;
+      reload();
+    }
   }
   async function removeImage(kind: "icon" | "banner") {
     if (await act(() => del(`/packs/${enc(id!)}/image/${kind}`), "Usunięto")) reload();
@@ -204,72 +85,58 @@
 
   const loaderName = (t: string) => ({ fabric: "Fabric", neoforge: "NeoForge", forge: "Forge" })[t] ?? t;
   const sideText = (s: string | null) => (s === "client" ? "tylko klient" : s === "server" ? "tylko serwer" : "klient i serwer");
-  const typeText: Record<string, string> = { mod: "mod", resourcepack: "resourcepack", shader: "shader", datapack: "datapack" };
+
+  // ---- Icon (F-49): built-in animated item, own PNG, or the one picked from the id ----
+  let iconStamp = $state(0);
+  const iconSrc = $derived(p?.icon ? `/api/packs/${enc(p.id)}/image/icon?v=${enc(p.version)}&t=${iconStamp}` : null);
+  let pickItem = $state("sword");
+  let pickColour = $state("emerald");
+  $effect(() => {
+    const [i, c] = (p?.iconItem ?? "").split("-");
+    if (ITEM_NAMES.includes(i)) pickItem = i;
+    if (MATERIAL_NAMES.includes(c)) pickColour = c;
+  });
+  const chosen = $derived(`${pickItem}-${pickColour}`);
+  async function setIconItem(item: string | null) {
+    if (await act(() => put(`/packs/${enc(id!)}/icon-item`, { item }), item ? "Ikona ustawiona — widać ją po wydaniu" : "Ikona z id paczki")) reload();
+  }
 </script>
 
 <div class="page">
-  {#each proposals as pr (pr.nr)}
-    <div class="box-warn row" style="margin-bottom: 16px">
-      <div class="grow"><b>Propozycja od {pr.from}:</b> „{pr.name}” · {pr.minecraft} · {plural(pr.items, "pozycja", "pozycje", "pozycji")} · {ago(pr.created)}{#if pr.comment}<div class="small muted">„{pr.comment}”</div>{/if}</div>
-      <button class="btn sm" onclick={() => showProposal(pr.nr)}>Utwórz paczkę…</button>
-      <button class="btn sm" onclick={() => removeProposal(pr.nr)}>Usuń</button>
-    </div>
-  {/each}
-
+  <a class="back" href="#/paczki">← Paczki</a>
   {#if error}<p class="err">{error}</p>{/if}
 
-  <div class="head">
-    <div class="row" style="gap: 16px; flex-wrap: nowrap; align-items: flex-start">
-      {#if p}
-        <div class="icon">
-          {#if p.icon}<img src="/api/packs/{enc(p.id)}/image/icon?v={enc(p.version)}" alt="" width="56" height="56" style="image-rendering: pixelated" />{:else}<span class="faint">{p.id.slice(0, 2)}</span>{/if}
-        </div>
-      {/if}
-      <div>
-        <div class="row">
-          <h1 style="margin: 0">{p?.name ?? id ?? "Paczki"}</h1>
-          <select class="input sm" style="width: auto" aria-label="Paczka" value={id} onchange={(e) => go(`/paczki/${enc((e.target as HTMLSelectElement).value)}`)}>
-            {#each packs as x}<option value={x.id}>{x.id}{x.pending ? ` · ${x.pending} zmian` : ""}</option>{/each}
-          </select>
-          <button class="btn sm" onclick={() => ((newOpen = true), (newError = ""))}>+ Nowa paczka…</button>
-        </div>
-        {#if p}
-          <div class="row" style="margin-top: 8px">
+  {#if p}
+    <div class="head">
+      <div class="row" style="gap: 16px; flex-wrap: nowrap; align-items: center">
+        <button class="iconbtn" title="Zmień ikonę" aria-label="Zmień ikonę" onclick={() => setTab("ustawienia")}>
+          <PackIcon id={p.iconItem ?? p.id} src={iconSrc} size={64} />
+        </button>
+        <div>
+          <h1 style="margin: 0">{p.name}</h1>
+          <div class="row" style="margin-top: 8px; gap: 6px">
             <span class="tag">{loaderName(p.loader.type)} {p.resolved?.loader ?? p.loader.version}</span>
             <span class="tag">Minecraft {p.minecraft}</span>
             {#if p.releases.length}<span class="tag">wydana v{p.releases[0].version} · {date(p.releases[0].at)}</span>{:else}<span class="tag">niewydana</span>{/if}
             {#if p.changes.length && p.releases.length}<span class="tag warn">{plural(p.changes.length, "niewydana zmiana", "niewydane zmiany", "niewydanych zmian")}</span>{/if}
           </div>
-        {/if}
+        </div>
       </div>
+      <div class="actions"><a class="btn primary lg" href="#/paczki/{enc(p.id)}/wydanie">Wydaj…</a></div>
     </div>
-    {#if p}<div class="actions"><a class="btn primary lg" href="#/paczki/{enc(p.id)}/wydanie">Wydaj…</a></div>{/if}
-  </div>
 
-  {#if p}
     <div class="tabs" role="tablist">
-      {#each [["zawartosc", `Zawartość · ${p.mods.length}`], ["configi", "Configi"], ["wydania", "Wydania"], ["ustawienia", "Ustawienia"]] as [k, l]}
+      {#each [["zawartosc", `Zawartość · ${p.mods.length}`], ["dodaj", "+ Dodaj mody"], ["configi", "Configi"], ["wydania", "Wydania"], ["ustawienia", "Ustawienia"]] as [k, l]}
         <button role="tab" aria-selected={current === k} onclick={() => setTab(k)}>{l}</button>
       {/each}
     </div>
 
     {#if current === "zawartosc"}
-      <div class="row" style="margin-bottom: 16px; flex-wrap: nowrap">
-        <input class="input grow" placeholder="Dodaj z Modrinth: mod, resourcepack, shader…" bind:value={q} oninput={onSearch} aria-label="Szukaj na Modrinth" />
+      <div class="row" style="margin-bottom: 16px">
+        <button class="btn primary" onclick={() => setTab("dodaj")}>+ Dodaj mody, resourcepacki, shadery…</button>
+        <span class="grow"></span>
         <button class="btn" onclick={checkUpdates} disabled={checking}>{checking ? "Sprawdzam…" : "Sprawdź aktualizacje"}</button>
       </div>
-      {#if hits.length || searching}
-        <div class="card" style="margin-bottom: 16px; padding: 8px">
-          {#if searching}<p class="empty" style="padding: 8px">Szukam…</p>{/if}
-          {#each hits as h (h.slug)}
-            <div class="row hit">
-              {#if h.icon}<img src={h.icon} alt="" width="32" height="32" referrerpolicy="no-referrer" />{:else}<span class="sq" style="background: var(--color-bg-elevated)"></span>{/if}
-              <div class="grow"><b>{h.title}</b> <span class="small muted">{typeText[h.type] ?? h.type} · {h.downloads?.toLocaleString("pl")} pobrań</span><div class="small muted ell">{h.description}</div></div>
-              {#if h.present}<span class="tag">już jest</span>{:else}<button class="btn sm" onclick={() => openAdd(h)}>Dodaj…</button>{/if}
-            </div>
-          {/each}
-        </div>
-      {/if}
       {#if updates && (updates.updates.length || updates.loader)}
         <div class="box-ok" style="margin-bottom: 16px">
           <div class="row" style="margin-bottom: 10px">
@@ -302,7 +169,7 @@
                 <td class="r"><button class="btn sm" onclick={() => remove(m)} aria-label="Usuń {m.name}">Usuń</button></td>
               </tr>
             {:else}
-              <tr><td colspan="5" class="empty">Paczka jest pusta — wyszukaj mod powyżej.</td></tr>
+              <tr><td colspan="5" class="empty">Paczka jest pusta — <button class="link" onclick={() => setTab("dodaj")}>dodaj mody</button>.</td></tr>
             {/each}
             {#each p.changes.filter((c: any) => c.kind === "removed") as c}
               <tr><th scope="row" class="faint"><s>{c.text}</s></th><td></td><td class="hide-m"></td><td><span class="tag bad">usunięty, niewydany</span></td><td></td></tr>
@@ -310,6 +177,8 @@
           </tbody>
         </table>
       </div>
+    {:else if current === "dodaj"}
+      <ModBrowser id={p.id} minecraft={p.minecraft} loader={p.loader.type} onadded={reload} />
     {:else if current === "configi"}
       <Configs id={p.id} />
     {:else if current === "wydania"}
@@ -332,12 +201,32 @@
         </div>
         <div class="stack">
           <div class="card">
-            <h2>Obrazki</h2>
-            <p class="small muted">Ikona: kwadratowy PNG (najlepiej 32×32 lub 64×64, pikselowy). Baner: szeroki PNG lub WebP, ok. 2256×640. Widać je po wydaniu.</p>
-            <div class="row" style="margin-bottom: 8px">
-              <label class="btn sm">Ikona…<input type="file" accept="image/png" hidden onchange={(e) => setImage("icon", (e.target as HTMLInputElement).files)} /></label>
-              {#if p.icon}<button class="btn sm" onclick={() => removeImage("icon")}>Usuń ikonę</button>{/if}
+            <h2>Ikona</h2>
+            <div class="row" style="gap: 14px; flex-wrap: nowrap; margin-bottom: 12px">
+              <div class="preview"><PackIcon id={chosen} size={72} /></div>
+              <p class="small muted" style="margin: 0">Wybierz przedmiot i kolor — w launcherze ikona podskakuje i błyszczy po najechaniu. Własny PNG ma pierwszeństwo. Zmiana widoczna po wydaniu (launcher 0.10.0+).</p>
             </div>
+            <div class="items" role="group" aria-label="Przedmiot">
+              {#each ITEM_NAMES as it}
+                <button class="pick" aria-pressed={pickItem === it} title={it} onclick={() => (pickItem = it)}><PackIcon id="{it}-{pickColour}" size={40} /></button>
+              {/each}
+            </div>
+            <div class="colours" role="group" aria-label="Kolor">
+              {#each MATERIAL_NAMES as c}
+                <button class="sw" aria-pressed={pickColour === c} title={c} aria-label={c} style:background={packIcon(`sword-${c}`).tint} onclick={() => (pickColour = c)}></button>
+              {/each}
+            </div>
+            <div class="row" style="margin-top: 12px">
+              <button class="btn primary sm" disabled={p.iconItem === chosen && !p.icon} onclick={() => setIconItem(chosen)}>Ustaw tę ikonę</button>
+              <label class="btn sm">Własny PNG…<input type="file" accept="image/png" hidden onchange={(e) => setImage("icon", (e.target as HTMLInputElement).files)} /></label>
+              {#if p.icon}<button class="btn sm" onclick={() => removeImage("icon")}>Usuń PNG</button>{/if}
+              {#if p.iconItem && !p.icon}<button class="btn sm" onclick={() => setIconItem(null)}>Z id paczki</button>{/if}
+            </div>
+            <p class="small faint" style="margin: 8px 0 0">Teraz: {p.icon ? "własny PNG" : p.iconItem ? p.iconItem : "wybrana z id paczki"}.</p>
+          </div>
+          <div class="card">
+            <h2>Baner</h2>
+            <p class="small muted">Szeroki PNG lub WebP, ok. 2256×640. Widać go po wydaniu.</p>
             <div class="row">
               <label class="btn sm">Baner…<input type="file" accept="image/png,image/webp" hidden onchange={(e) => setImage("banner", (e.target as HTMLInputElement).files)} /></label>
               {#if p.banner}<button class="btn sm" onclick={() => removeImage("banner")}>Usuń baner</button>{/if}
@@ -350,102 +239,64 @@
         </div>
       </div>
     {/if}
-  {:else if !error && !packs.length}
-    <div class="card"><p class="empty">Nie ma jeszcze paczek. Utwórz pierwszą przyciskiem „Nowa paczka”.</p></div>
+  {:else if !error}
+    <p class="muted">Wczytuję…</p>
   {/if}
 </div>
 
-<Dialog bind:open={addOpen} title="Dodaj {addTitle}">
-  <form class="stack" onsubmit={add}>
-    <div class="field">
-      <label for="side">Gdzie</label>
-      <select id="side" class="input" bind:value={addSide}>
-        <option value="">wg Modrinth (klient i/lub serwer)</option>
-        <option value="client">tylko gracze</option>
-        <option value="server">tylko serwer gry</option>
-      </select>
-    </div>
-    <label class="row"><input type="checkbox" bind:checked={addOptional} /> Gracz może go wyłączyć</label>
-    {#if addOptional}
-      <label class="row"><input type="checkbox" bind:checked={addOff} /> Domyślnie wyłączony</label>
-      <input class="input" placeholder="Opis dla graczy (opcjonalnie)" bind:value={addDesc} maxlength="200" />
-    {/if}
-    <p class="small muted" style="margin: 0">Wymagane zależności dodadzą się same. Mod pojawi się u graczy po wydaniu.</p>
-    <div class="row"><button class="btn primary" disabled={addBusy}>{addBusy ? "Dodaję…" : "Dodaj"}</button><button type="button" class="btn" onclick={() => (addOpen = false)}>Anuluj</button></div>
-  </form>
-</Dialog>
-
-<Dialog bind:open={newOpen} title="Nowa paczka">
-  <form class="stack" onsubmit={createPack}>
-    <div class="seg" role="group" aria-label="Skąd">
-      <button type="button" aria-pressed={newMode === "empty"} onclick={() => (newMode = "empty")}>Pusta</button>
-      <button type="button" aria-pressed={newMode === "mrpack"} onclick={() => (newMode = "mrpack")}>Z modpacka</button>
-    </div>
-    <div class="field">
-      <label for="nid">Identyfikator (nazwa folderu)</label>
-      <input id="nid" class="input" bind:value={newId} required pattern="[a-z0-9][a-z0-9\-]{'{'}1,47{'}'}" placeholder="np. survival-2027" />
-      <span class="hint">Małe litery, cyfry i myślniki. Nazwę dla graczy ustawisz potem.</span>
-    </div>
-    {#if newMode === "empty"}
-      <div class="row">
-        <div class="field grow"><label for="nmc">Minecraft</label><input id="nmc" class="input" bind:value={newMc} required /></div>
-        <div class="field grow">
-          <label for="nl">Loader</label>
-          <select id="nl" class="input" bind:value={newLoader}><option value="fabric">Fabric</option><option value="neoforge">NeoForge</option><option value="forge">Forge</option></select>
-        </div>
-      </div>
-    {:else}
-      <div class="field"><label for="nf">Plik .mrpack</label><input id="nf" type="file" accept=".mrpack" bind:files={newFile} /></div>
-      <div class="field"><label for="ns">…albo projekt z Modrinth (slug[@wersja])</label><input id="ns" class="input" bind:value={newSlug} placeholder="np. fabulously-optimized" /></div>
-    {/if}
-    {#if newError}<div class="err">{newError}</div>{/if}
-    <div class="row"><button class="btn primary" disabled={newBusy}>{newBusy ? "Tworzę… (to może potrwać)" : "Utwórz"}</button><button type="button" class="btn" onclick={() => (newOpen = false)}>Anuluj</button></div>
-  </form>
-</Dialog>
-
-<Dialog bind:open={propOpen} title="Propozycja nr {prop?.nr}">
-  {#if prop}
-    <form class="stack" onsubmit={importProposal}>
-      <p style="margin: 0"><b>{prop.from}</b>: „{prop.pack?.name}” · {prop.pack?.minecraft}{#if prop.comment}<br /><span class="muted">„{prop.comment}”</span>{/if}</p>
-      <div class="console" style="max-height: 200px">{(prop.pack?.content ?? []).map((i: any) => `${i.name}${i.versionNumber ? " " + i.versionNumber : ""}`).join("\n")}</div>
-      {#if prop.configs}<p class="small muted" style="margin: 0">Z folderem config ({size(Math.floor((prop.configs.length * 3) / 4))}).</p>{/if}
-      <div class="field">
-        <label for="pid">Identyfikator nowej paczki</label>
-        <input id="pid" class="input" bind:value={propId} required pattern="[a-z0-9][a-z0-9\-]{'{'}1,47{'}'}" />
-      </div>
-      <div class="row"><button class="btn primary" disabled={propBusy}>{propBusy ? "Tworzę…" : "Utwórz paczkę"}</button><button type="button" class="btn" onclick={() => (propOpen = false)}>Anuluj</button></div>
-    </form>
-  {/if}
-</Dialog>
-
 <style>
-  .icon {
-    width: 72px;
-    height: 72px;
-    border-radius: 10px;
-    background: var(--color-bg-elevated);
+  .back {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+  .back:hover {
+    color: var(--color-text-primary);
+  }
+  .iconbtn,
+  .pick {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    border-radius: var(--radius-lg);
+  }
+  .items {
+    display: grid;
+    grid-template-columns: repeat(6, 44px);
+    gap: 6px;
+  }
+  .pick {
+    padding: 2px;
+    border: 2px solid transparent;
+  }
+  .pick[aria-pressed="true"] {
+    border-color: var(--color-accent-500);
+  }
+  .colours {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-family-display);
-    font-size: 24px;
-    flex-shrink: 0;
+    gap: 8px;
+    margin-top: 10px;
   }
-  .hit {
-    padding: 8px;
-    flex-wrap: nowrap;
-    border-radius: 6px;
+  .sw {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--color-bg-surface);
+    box-shadow: 0 0 0 1px var(--color-border-default);
+    cursor: pointer;
   }
-  .hit:hover {
-    background: var(--color-bg-elevated);
+  .sw[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px var(--color-text-primary);
   }
-  .hit img {
-    border-radius: 6px;
-  }
-  .ell {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .link {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--color-accent-500);
+    cursor: pointer;
+    font: inherit;
   }
   label.btn {
     cursor: pointer;

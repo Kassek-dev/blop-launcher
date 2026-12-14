@@ -1,7 +1,7 @@
 <script lang="ts">
+  import Head from "../lib/Head.svelte";
   import Logo from "../lib/Logo.svelte";
   import { ui } from "../lib/ui.svelte";
-  import { nickColor } from "../lib/format";
 
   let { section, onlogout }: { section: string; onlogout: () => void } = $props();
 
@@ -36,7 +36,7 @@
   {/each}
   <div class="me">
     <div class="row">
-      <span class="sq" style="background: {nickColor(ui.user?.user ?? '')}"></span>
+      <Head name={ui.user?.user ?? ''} />
       <div>
         <div class="u">{ui.user?.user}</div>
         <div class="small muted">sesja jeszcze {left} h</div>

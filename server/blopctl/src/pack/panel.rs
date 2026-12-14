@@ -210,7 +210,13 @@ pub fn detail(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
             ))
         })
         .collect();
-    releases.sort_by_key(|r| std::cmp::Reverse(r.1));
+    // Newest first; the same time (folders copied together) falls back to the version number.
+    let num = |v: &str| -> Vec<u64> {
+        v.split(['.', '-'])
+            .map(|x| x.parse().unwrap_or(0))
+            .collect()
+    };
+    releases.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| num(&b.0).cmp(&num(&a.0))));
     let d = &p.data;
     Ok(json!({
         "id": id,

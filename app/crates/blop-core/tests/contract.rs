@@ -138,3 +138,14 @@ fn catalog_with_announcements_parses() {
     .unwrap();
     assert!(old.announcements.is_empty());
 }
+
+/// F-49: the built-in icon `iconItem` is read (0.10.0) and survives a round trip; old catalogs have none.
+#[test]
+fn catalog_icon_item() {
+    let mut v: serde_json::Value = serde_json::from_slice(&example("catalog.json")).unwrap();
+    assert!(serde_json::from_value::<Catalog>(v.clone()).unwrap().packs[0].icon_item.is_none());
+    v["packs"][0]["iconItem"] = "sword-gold".into();
+    let c: Catalog = serde_json::from_value(v).unwrap();
+    assert_eq!(c.packs[0].icon_item.as_deref(), Some("sword-gold"));
+    assert_roundtrip::<Catalog>(&serde_json::to_vec(&c).unwrap());
+}

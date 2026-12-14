@@ -6,6 +6,7 @@
   import Login from "./views/Login.svelte";
   import Dashboard from "./views/Dashboard.svelte";
   import Players from "./views/Players.svelte";
+  import PackList from "./views/PackList.svelte";
   import Packs from "./views/Packs.svelte";
   import Release from "./views/Release.svelte";
   import Content from "./views/Content.svelte";
@@ -65,8 +66,10 @@
         <Players />
       {:else if section === "paczki" && parts[2] === "wydanie"}
         <Release id={decodeURIComponent(parts[1])} />
+      {:else if section === "paczki" && parts[1]}
+        <Packs id={decodeURIComponent(parts[1])} tab={parts[2]} />
       {:else if section === "paczki"}
-        <Packs id={parts[1] ? decodeURIComponent(parts[1]) : undefined} tab={parts[2]} />
+        <PackList />
       {:else if section === "tresci"}
         <Content />
       {:else if section === "serwery"}

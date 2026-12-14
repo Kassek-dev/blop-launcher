@@ -236,6 +236,10 @@ code,
   border-bottom: 1px solid var(--color-border-subtle);
   margin-bottom: 20px;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 .tabs button {
   background: none;
