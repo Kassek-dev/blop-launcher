@@ -7,10 +7,10 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-14):** wydane **0.6.0** (paczki lokalne graczy), wiki na GitHubie opublikowana (strona „Własne paczki”). Produkcja `bloppo.pl` działa na `blopctl` (przeprowadzka z
-`prod.sh` przez `setup --restore`, VPS aarch64 za systemowym Caddy, tryb proxy `127.0.0.1:8480`) — hub 0.4.0, serwer gry
-`initial-pack` (NeoForge 1.21.1, port 25565, `auto_connect = true`). Stary `~/blop-launcher` na VPS zostaje jako plan awaryjny
-(do usunięcia po tygodniu bez problemów).
+**Stan (2026-12-14):** wydane **0.8.0** (latest; import modpacków, logo, `launcher.log`), wiki GitHuba opublikowana.
+Produkcja `bloppo.pl` na `blopctl` 0.8.0 (właściciel zaktualizował 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
+`127.0.0.1:8480`), serwer gry `initial-pack` (NeoForge 1.21.1, port 25565). Stary `~/blop-launcher` na VPS — plan awaryjny,
+do usunięcia.
 
 1. [ ] 🧑 Kopia poza VPS: `sudo blopctl config set backup.remote …` + `sudo blopctl backup` (konta, paczki i świat na jednej maszynie).
 2. [ ] 🧑 Kopia kluczy `~/.tauri` (podpis aktualizacji launchera + `blopctl-release.key`) poza komputer.
@@ -45,7 +45,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    - [x] launcher: kreator „Z pliku .mrpack” / „Modpack z Modrinth”, podsumowanie pominiętych, postęp (sprawdzony w przeglądarce na atrapie);
    - [x] `blopctl`: `pack import-mrpack <plik|slug[@wersja]> <id>`, `pack proposal <nr>`, `pack release --dry-run`, gracze w `status` (`stats` huba);
    - [x] logo „Kropla” (`brand/`, `tools/brand.py`, ikony aplikacji), logo z napisem, grafika GitHuba, licencje w „O launcherze” (`licenses/`); 🧑 wgrać `brand/png/social-preview.png` w Settings → Social preview repo;
-   - [x] wiki GitHuba, wydanie 0.8.0 (2026-12-14); 🧑 `sudo blopctl update` na serwerze;
+   - [x] wiki GitHuba, wydanie 0.8.0 (2026-12-14); `sudo blopctl update` na serwerze ✅;
    - [x] drobne błędy z weryfikacji wiki: wzorzec awarii Mixina, czytelny log gry (XML Log4j → linie), `launcher.log`, NeoForge 1.20.1 ukryty; auto-łączenie MC < 1.20 — bez zmian (właściciel: 1.12.2 działa).
 10. [ ] Przed 1.0.0: panel www admina (F-48, zakres do ustalenia). Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
