@@ -20,6 +20,7 @@ use crate::{
     modrinth::{self, Api, ContentType, Modrinth, Resolved, Version},
     packs::{self, Hashes, Loader, LoaderType, Manifest, Source},
     paths::{Paths, join_rel},
+    share::{self, SharedPack},
     sync,
 };
 
@@ -43,6 +44,14 @@ pub enum Origin {
     Server { pack_id: String, version: String },
     #[serde(rename_all = "camelCase")]
     Local { local_id: String },
+    /// From a friend (F-37, F-46; ADR-0017): who, which of their packs, date of the last accepted version.
+    #[serde(rename_all = "camelCase")]
+    Shared {
+        shared_by: String,
+        shared_by_name: String,
+        source_id: String,
+        at: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -96,6 +105,9 @@ pub struct Item {
     pub enabled: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub required_by: Vec<String>,
+    /// In a pack from a friend: added by this player, kept when the copy is updated (ADR-0016 point 6a).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub own: bool,
 }
 
 impl Item {
@@ -135,6 +147,7 @@ impl Item {
             size: r.file.size,
             enabled: true,
             required_by: r.required_by.iter().cloned().collect(),
+            own: false,
         }
     }
 }
@@ -166,6 +179,11 @@ fn is_default(s: &InstanceSettings) -> bool {
 }
 
 impl LocalPack {
+    /// From a friend (ADR-0017): items the player adds are marked `own`.
+    pub fn is_shared(&self) -> bool {
+        matches!(self.origin, Some(Origin::Shared { .. }))
+    }
+
     pub fn loader_type(&self) -> Option<LoaderType> {
         self.loader.as_ref().map(|l| l.kind)
     }
@@ -426,6 +444,7 @@ pub fn copy_server_pack(
             size: f.size,
             enabled,
             required_by: vec![],
+            own: false,
         });
     }
     let mut settings = state.settings.clone();
@@ -729,7 +748,10 @@ pub async fn add(
         {
             return Err(Error::local("local.alreadyIn", item.name.clone()));
         }
-        new.push(item);
+        new.push(Item {
+            own: pack.is_shared(),
+            ..item
+        });
     }
     fetch_into_place(dl, paths, id, &new).await?;
     pack.content.extend(new);
@@ -932,7 +954,11 @@ pub async fn apply_updates(
             *slot = item;
         }
     }
-    pack.content.extend(deps.iter().map(Item::from_resolved));
+    let own = pack.is_shared();
+    pack.content.extend(deps.iter().map(|r| Item {
+        own,
+        ..Item::from_resolved(r)
+    }));
     save(paths, &pack)?;
     Ok(pack)
 }
@@ -1064,6 +1090,387 @@ pub async fn repair(
         return Ok(());
     }
     fetch_into_place(dl, paths, &pack.id, broken).await
+}
+
+// --- Packs from friends (F-37, F-45; ADR-0017) ------------------------------------------------------------------
+
+/// Who shared a pack and when (from the hub's share).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SharedFrom {
+    pub player_id: String,
+    pub player_name: String,
+    /// RFC 3339 date of the share.
+    pub at: String,
+}
+
+/// Differences between a pack from a friend and a newer share of it (items the player added are not compared).
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SharedDiff {
+    pub added: Vec<DiffItem>,
+    pub removed: Vec<DiffItem>,
+    pub updated: Vec<DiffItem>,
+    /// Names of the items the player added (kept when "keep my additions" is on).
+    pub own: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiffItem {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: ContentType,
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
+/// Options of [`apply_shared`] (ADR-0016 point 6a).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ApplyShared {
+    pub keep_own: bool,
+    pub take_configs: bool,
+}
+
+/// Existing copy of a friend's pack: same sender, same source pack.
+pub fn find_shared<'a>(
+    packs: &'a [LocalPack],
+    from_id: &str,
+    source_id: &str,
+) -> Option<&'a LocalPack> {
+    packs.iter().find(|p| {
+        matches!(&p.origin, Some(Origin::Shared { shared_by, source_id: s, .. }) if shared_by == from_id && s == source_id)
+    })
+}
+
+/// A new, empty pack for a friend's share (content comes with [`apply_shared`]).
+pub fn new_shared(
+    paths: &Paths,
+    from: &SharedFrom,
+    desc: &SharedPack,
+    name: &str,
+) -> Result<LocalPack> {
+    share::check(desc)?;
+    let mut pack = create(
+        paths,
+        name,
+        Icon::Item {
+            item: desc.icon.item.clone(),
+        },
+        &desc.minecraft,
+        desc.loader.clone(),
+    )?;
+    pack.origin = Some(Origin::Shared {
+        shared_by: from.player_id.clone(),
+        shared_by_name: from.player_name.chars().take(32).collect(),
+        source_id: desc.source_id.clone(),
+        at: from.at.clone(),
+    });
+    pack.server = desc.server.as_ref().map(|s| LocalServer {
+        host: s.host.clone(),
+        port: s.port,
+        auto_connect: None,
+    });
+    save(paths, &pack)?;
+    Ok(pack)
+}
+
+pub fn shared_diff(pack: &LocalPack, desc: &SharedPack) -> SharedDiff {
+    let theirs: BTreeMap<&str, &share::SharedItem> = desc
+        .content
+        .iter()
+        .map(|i| (i.project_id.as_str(), i))
+        .collect();
+    let mine: BTreeMap<&str, &Item> = pack
+        .content
+        .iter()
+        .filter(|i| !i.own)
+        .filter_map(|i| i.project_id().map(|p| (p, i)))
+        .collect();
+    let version = |i: &Item| match &i.source {
+        ItemSource::Modrinth {
+            version_number,
+            version_id,
+            ..
+        } => Some(version_number.clone().unwrap_or_else(|| version_id.clone())),
+        ItemSource::File => None,
+    };
+    let their_version = |i: &share::SharedItem| {
+        Some(
+            i.version_number
+                .clone()
+                .unwrap_or_else(|| i.version_id.clone()),
+        )
+    };
+    let mut d = SharedDiff::default();
+    for (pid, t) in &theirs {
+        match mine.get(pid) {
+            None => d.added.push(DiffItem {
+                name: t.name.clone(),
+                kind: t.kind,
+                from: None,
+                to: their_version(t),
+            }),
+            Some(m) => {
+                if let ItemSource::Modrinth { version_id, .. } = &m.source
+                    && *version_id != t.version_id
+                {
+                    d.updated.push(DiffItem {
+                        name: m.name.clone(),
+                        kind: m.kind,
+                        from: version(m),
+                        to: their_version(t),
+                    });
+                }
+            }
+        }
+    }
+    for (pid, m) in &mine {
+        if !theirs.contains_key(pid) {
+            d.removed.push(DiffItem {
+                name: m.name.clone(),
+                kind: m.kind,
+                from: version(m),
+                to: None,
+            });
+        }
+    }
+    d.own = pack
+        .content
+        .iter()
+        .filter(|i| i.own)
+        .map(|i| i.name.clone())
+        .collect();
+    d
+}
+
+/// Brings a pack from a friend to `desc` (also its first install, from an empty pack): adds and updates
+/// items from Modrinth, removes the ones the friend removed (unless something the player added needs them),
+/// optionally drops the player's own additions and swaps `config/` (the old one goes to `config-backups/`).
+/// Returns the pack and the names of items Modrinth no longer has (skipped).
+#[allow(clippy::too_many_arguments)]
+pub async fn apply_shared(
+    dl: &Downloader<'_>,
+    api: &impl Api,
+    paths: &Paths,
+    id: &str,
+    from: &SharedFrom,
+    desc: &SharedPack,
+    configs: Option<&[u8]>,
+    opts: ApplyShared,
+) -> Result<(LocalPack, Vec<String>)> {
+    share::check(desc)?;
+    let mut pack = load(paths, id)?;
+    match &pack.origin {
+        Some(Origin::Shared {
+            shared_by,
+            source_id,
+            ..
+        }) if *shared_by == from.player_id && *source_id == desc.source_id => {}
+        _ => return Err(Error::Invalid(format!("{id} is not a copy of this pack"))),
+    }
+    if desc.minecraft != pack.minecraft
+        || desc.loader.as_ref().map(|l| l.kind) != pack.loader_type()
+    {
+        return Err(Error::local(
+            "local.shareVersion",
+            format!("{} {}", desc.minecraft, pack.minecraft),
+        ));
+    }
+
+    // Versions to fetch: new projects and changed versions.
+    let current: BTreeMap<String, Item> = pack
+        .content
+        .iter()
+        .filter(|i| !i.own)
+        .filter_map(|i| i.project_id().map(|p| (p.to_string(), i.clone())))
+        .collect();
+    let wanted: Vec<&share::SharedItem> = desc
+        .content
+        .iter()
+        .filter(|t| match current.get(&t.project_id).map(|i| &i.source) {
+            Some(ItemSource::Modrinth { version_id, .. }) => *version_id != t.version_id,
+            _ => true,
+        })
+        .collect();
+    let ids: Vec<String> = wanted.iter().map(|t| t.version_id.clone()).collect();
+    let found: BTreeMap<String, Version> = if ids.is_empty() {
+        BTreeMap::new()
+    } else {
+        api.versions_by_id(&ids)
+            .await?
+            .into_iter()
+            .map(|v| (v.id.clone(), v))
+            .collect()
+    };
+    let mut missing = vec![];
+    let mut fresh: Vec<Item> = vec![];
+    for t in &wanted {
+        let Some(v) = found
+            .get(&t.version_id)
+            .filter(|v| v.project_id == t.project_id)
+        else {
+            missing.push(t.name.clone());
+            continue;
+        };
+        let Some(file) = v.primary_file() else {
+            missing.push(t.name.clone());
+            continue;
+        };
+        let path = format!("{}{}", t.kind.folder(), file.filename);
+        packs::check_rel_path(&path)?;
+        let old = current.get(&t.project_id);
+        fresh.push(Item {
+            kind: t.kind,
+            path,
+            name: t.name.clone(),
+            source: ItemSource::Modrinth {
+                project_id: t.project_id.clone(),
+                version_id: v.id.clone(),
+                version_number: Some(v.version_number.clone()),
+                slug: None,
+                icon_url: t.icon_url.clone(),
+            },
+            url: Some(file.url.clone()),
+            hashes: Hashes {
+                sha1: file.hashes.sha1.clone(),
+                sha512: file.hashes.sha512.clone(),
+            },
+            size: file.size,
+            enabled: old.is_none_or(|o| o.enabled),
+            required_by: t.required_by.clone(),
+            own: false,
+        });
+    }
+
+    // What goes: items the friend removed (unless an own item needs them), replaced versions, own items if asked.
+    let theirs: BTreeSet<&str> = desc.content.iter().map(|t| t.project_id.as_str()).collect();
+    let own_ids: BTreeSet<String> = if opts.keep_own {
+        pack.content
+            .iter()
+            .filter(|i| i.own)
+            .filter_map(|i| i.project_id().map(String::from))
+            .collect()
+    } else {
+        BTreeSet::new()
+    };
+    let replaced: BTreeSet<String> = fresh
+        .iter()
+        .filter_map(|i| i.project_id())
+        .filter(|p| current.contains_key(*p))
+        .map(String::from)
+        .collect();
+    let taken: BTreeSet<&str> = fresh.iter().map(|i| i.path.as_str()).collect();
+    let mut keep: Vec<Item> = vec![];
+    let mut drop: Vec<Item> = vec![];
+    for i in pack.content.drain(..) {
+        let pid = i.project_id().map(String::from);
+        let goes = if i.own {
+            !opts.keep_own
+        } else {
+            match &pid {
+                Some(p) if replaced.contains(p) => true,
+                Some(p) if !theirs.contains(p.as_str()) => {
+                    // Kept as the player's own when something they added needs it.
+                    !i.required_by.iter().any(|r| own_ids.contains(r))
+                }
+                Some(_) => false,
+                None => false,
+            }
+        };
+        if goes {
+            drop.push(i);
+        } else {
+            let still_theirs = pid.as_ref().is_some_and(|p| theirs.contains(p.as_str()));
+            let own = i.own || (!still_theirs && pid.is_some());
+            if taken.contains(i.path.as_str()) {
+                // A new file with the same name replaces it.
+                drop.push(i);
+            } else {
+                keep.push(Item { own, ..i });
+            }
+        }
+    }
+
+    fetch_into_place(dl, paths, id, &fresh).await?;
+    let gd = game_dir(paths, id);
+    for i in &drop {
+        if taken.contains(i.path.as_str()) {
+            continue;
+        }
+        for p in [i.path.clone(), format!("{}{DISABLED}", i.path)] {
+            let _ = std::fs::remove_file(join_rel(&gd, &p));
+        }
+    }
+    keep.extend(fresh);
+    pack.content = keep;
+
+    if opts.take_configs
+        && let (Some(info), Some(bytes)) = (&desc.configs, configs)
+    {
+        replace_configs(paths, id, info, bytes)?;
+    }
+    if let Some(Origin::Shared { at, .. }) = &mut pack.origin {
+        *at = from.at.clone();
+    }
+    if pack.server.is_none() {
+        pack.server = desc.server.as_ref().map(|s| LocalServer {
+            host: s.host.clone(),
+            port: s.port,
+            auto_connect: None,
+        });
+    }
+    save(paths, &pack)?;
+    Ok((pack, missing))
+}
+
+/// How many `config/` backups to keep in `<pack>/config-backups/`.
+pub const CONFIG_BACKUPS: usize = 3;
+
+/// Unpacks the friend's `config/` next to the current one, moves the current one to `config-backups/<time>/`
+/// and puts the new one in place.
+fn replace_configs(paths: &Paths, id: &str, info: &share::ConfigsInfo, bytes: &[u8]) -> Result<()> {
+    let gd = game_dir(paths, id);
+    let fresh = gd.join(".config-new");
+    let _ = std::fs::remove_dir_all(&fresh);
+    share::unpack_configs(bytes, info, &fresh)?;
+    let cfg = gd.join("config");
+    if cfg.exists() {
+        let has_files = std::fs::read_dir(&cfg)
+            .map(|mut d| d.next().is_some())
+            .unwrap_or(false);
+        if has_files {
+            let backups = pack_dir(paths, id).join("config-backups");
+            std::fs::create_dir_all(&backups).map_err(|e| Error::io_at(&backups, e))?;
+            let stamp: String = instance::now_rfc3339()
+                .chars()
+                .filter(|c| c.is_ascii_digit())
+                .take(14)
+                .collect();
+            let mut to = backups.join(&stamp);
+            let mut n = 1;
+            while to.exists() {
+                n += 1;
+                to = backups.join(format!("{stamp}-{n}"));
+            }
+            std::fs::rename(&cfg, &to).map_err(|e| Error::io_at(&cfg, e))?;
+            let mut old: Vec<PathBuf> = std::fs::read_dir(&backups)
+                .map(|d| {
+                    d.flatten()
+                        .map(|e| e.path())
+                        .filter(|p| p.is_dir())
+                        .collect()
+                })
+                .unwrap_or_default();
+            old.sort();
+            while old.len() > CONFIG_BACKUPS {
+                let _ = std::fs::remove_dir_all(old.remove(0));
+            }
+        } else {
+            let _ = std::fs::remove_dir_all(&cfg);
+        }
+    }
+    std::fs::rename(&fresh, &cfg).map_err(|e| Error::io_at(&fresh, e))?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1386,6 +1793,7 @@ mod tests {
             size: 1,
             enabled: true,
             required_by: vec![],
+            own: false,
         };
         let mk = |id: &str, t: &str, sha: &str| Version {
             id: id.into(),
@@ -1477,5 +1885,316 @@ mod tests {
                 .all(|i| to.join(i.disk_path()).exists() || !i.enabled)
         );
         assert!(copy_server_pack(&paths, "missing", "x", opts).is_err());
+    }
+    // --- Packs from friends ---------------------------------------------------------------------------------
+
+    /// Modrinth with versions only (what `apply_shared` asks for).
+    struct Versions(BTreeMap<String, Version>);
+
+    impl Api for Versions {
+        async fn project(&self, id: &str) -> Result<Project> {
+            Err(Error::Network(format!("404 {id}")))
+        }
+        async fn versions(&self, _: &str, _: &[String], _: &str) -> Result<Vec<Version>> {
+            Ok(vec![])
+        }
+        async fn version(&self, id: &str) -> Result<Version> {
+            self.0
+                .get(id)
+                .cloned()
+                .ok_or_else(|| Error::Network(format!("404 {id}")))
+        }
+    }
+
+    fn mr_version(project: &str, vid: &str, data: &[u8]) -> Version {
+        Version {
+            id: vid.into(),
+            project_id: project.into(),
+            version_number: format!("{vid}-num"),
+            version_type: "release".into(),
+            date_published: "2026-01-01".into(),
+            files: vec![VersionFile {
+                url: format!("https://cdn.invalid/{project}/{vid}.jar"),
+                filename: format!("{project}-{vid}.jar"),
+                primary: true,
+                size: data.len() as u64,
+                hashes: FileHashes {
+                    sha1: hash::sha1_hex(data),
+                    sha512: None,
+                },
+            }],
+            dependencies: vec![],
+            game_versions: vec!["1.21.1".into()],
+            loaders: vec!["fabric".into()],
+        }
+    }
+
+    fn shared_item(project: &str, vid: &str, by: &[&str]) -> share::SharedItem {
+        share::SharedItem {
+            kind: ContentType::Mod,
+            project_id: project.into(),
+            version_id: vid.into(),
+            name: project.to_uppercase(),
+            version_number: Some(format!("{vid}-num")),
+            icon_url: None,
+            size: Some(8),
+            required_by: by.iter().map(|s| s.to_string()).collect(),
+        }
+    }
+
+    fn stage(paths: &Paths, id: &str, project: &str, vid: &str, data: &[u8]) {
+        let f = join_rel(
+            &pack_dir(paths, id).join(".staging"),
+            &format!("mods/{project}-{vid}.jar"),
+        );
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        std::fs::write(f, data).unwrap();
+    }
+
+    fn config_zip(files: &[(&str, &str)]) -> (Vec<u8>, share::ConfigsInfo) {
+        use std::io::Write;
+        let mut buf = std::io::Cursor::new(Vec::new());
+        {
+            let mut z = zip::ZipWriter::new(&mut buf);
+            for (n, d) in files {
+                z.start_file(*n, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                z.write_all(d.as_bytes()).unwrap();
+            }
+            z.finish().unwrap();
+        }
+        let b = buf.into_inner();
+        let info = share::ConfigsInfo {
+            sha256: Sha256::digest(&b)
+                .iter()
+                .map(|x| format!("{x:02x}"))
+                .collect(),
+            size: b.len() as u64,
+            files: files.len() as u32,
+        };
+        (b, info)
+    }
+
+    #[test]
+    fn pack_from_a_friend_install_own_additions_and_update() {
+        let (_t, paths) = paths();
+        let http = Http::new(None).unwrap();
+        let dl = Downloader {
+            http: &http,
+            sink: &NullSink,
+            cancel: CancellationToken::new(),
+            job_id: 1,
+            concurrency: 2,
+            limit: None,
+        };
+        let api = Versions(
+            [
+                mr_version("aaaaaaaa", "aaaaaav1", b"a-v1"),
+                mr_version("aaaaaaaa", "aaaaaav2", b"a-v2"),
+                mr_version("bbbbbbbb", "bbbbbbv1", b"b-v1"),
+                mr_version("eeeeeeee", "eeeeeev1", b"e-v1"),
+                mr_version("dddddddd", "ddddddv1", b"d-v1"),
+            ]
+            .into_iter()
+            .map(|v| (v.id.clone(), v))
+            .collect(),
+        );
+        let (zip1, info1) = config_zip(&[("a.toml", "x = 1"), ("sodium/options.json", "{}")]);
+        let mut v1 = SharedPack {
+            schema_version: 1,
+            source_id: "k3x9q2ma".into(),
+            name: "Test Create".into(),
+            icon: share::SharedIcon {
+                item: "pickaxe".into(),
+            },
+            minecraft: "1.21.1".into(),
+            loader: fabric(),
+            server: Some(share::SharedServer {
+                host: "mc.kumpel.pl".into(),
+                port: None,
+            }),
+            content: vec![
+                shared_item("aaaaaaaa", "aaaaaav1", &[]),
+                shared_item("bbbbbbbb", "bbbbbbv1", &["aaaaaaaa"]),
+                shared_item("eeeeeeee", "eeeeeev1", &[]),
+                // Gone from Modrinth: skipped and reported.
+                shared_item("gggggggg", "ggggggv1", &[]),
+            ],
+            skipped: 1,
+            configs: Some(info1.clone()),
+        };
+        let from = SharedFrom {
+            player_id: "a".repeat(32),
+            player_name: "Kassek".into(),
+            at: "2026-12-14T10:00:00Z".into(),
+        };
+        let opts = ApplyShared {
+            keep_own: true,
+            take_configs: true,
+        };
+
+        // First install: an empty pack brought to the description.
+        let pack = new_shared(&paths, &from, &v1, "Od Kasska").unwrap();
+        assert!(pack.is_shared());
+        assert_eq!(pack.server.as_ref().unwrap().host, "mc.kumpel.pl");
+        for (p, v, d) in [
+            ("aaaaaaaa", "aaaaaav1", &b"a-v1"[..]),
+            ("bbbbbbbb", "bbbbbbv1", b"b-v1"),
+            ("eeeeeeee", "eeeeeev1", b"e-v1"),
+        ] {
+            stage(&paths, &pack.id, p, v, d);
+        }
+        let (pack, missing) = run(apply_shared(
+            &dl,
+            &api,
+            &paths,
+            &pack.id,
+            &from,
+            &v1,
+            Some(&zip1),
+            opts,
+        ))
+        .unwrap();
+        assert_eq!(missing, vec!["GGGGGGGG".to_string()]);
+        assert_eq!(pack.content.len(), 3);
+        assert!(pack.content.iter().all(|i| !i.own));
+        let gd = game_dir(&paths, &pack.id);
+        assert_eq!(
+            std::fs::read(gd.join("mods/aaaaaaaa-aaaaaav1.jar")).unwrap(),
+            b"a-v1"
+        );
+        assert_eq!(
+            std::fs::read_to_string(gd.join("config/a.toml")).unwrap(),
+            "x = 1"
+        );
+        // Same mods as the friend → same fingerprint as a pack described the same way.
+        assert_eq!(
+            find_shared(&list(&paths), &from.player_id, "k3x9q2ma")
+                .unwrap()
+                .id,
+            pack.id
+        );
+        assert!(find_shared(&list(&paths), &from.player_id, "zzzzzzzz").is_none());
+
+        // The player adds C (own), disables B and C needs E.
+        let c = resolved("cccccccc", ContentType::Mod, b"c-jar", None);
+        prestage(&paths, &pack.id, &c, b"c-jar");
+        let pack = run(add(&dl, &paths, &pack.id, &[c])).unwrap();
+        assert!(
+            pack.content
+                .iter()
+                .find(|i| i.name == "CCCCCCCC")
+                .unwrap()
+                .own
+        );
+        let mut pack = set_enabled(&paths, &pack.id, "mods/bbbbbbbb-bbbbbbv1.jar", false).unwrap();
+        pack.content
+            .iter_mut()
+            .find(|i| i.name == "EEEEEEEE")
+            .unwrap()
+            .required_by = vec!["cccccccc".into()];
+        save(&paths, &pack).unwrap();
+        std::fs::write(gd.join("config/a.toml"), "x = 2 # mine").unwrap();
+
+        // v2: A updated, B and E removed, D added, new configs.
+        let (zip2, info2) = config_zip(&[("a.toml", "x = 3")]);
+        v1.content = vec![
+            shared_item("aaaaaaaa", "aaaaaav2", &[]),
+            shared_item("dddddddd", "ddddddv1", &[]),
+        ];
+        v1.configs = Some(info2);
+        let v2 = v1;
+        let d = shared_diff(&pack, &v2);
+        assert_eq!(
+            d.added.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(),
+            ["DDDDDDDD"]
+        );
+        assert_eq!(d.updated.len(), 1);
+        assert_eq!(d.updated[0].from.as_deref(), Some("aaaaaav1-num"));
+        assert_eq!(d.updated[0].to.as_deref(), Some("aaaaaav2-num"));
+        assert_eq!(d.removed.len(), 2);
+        assert_eq!(d.own, vec!["CCCCCCCC".to_string()]);
+
+        let from2 = SharedFrom {
+            at: "2026-12-15T10:00:00Z".into(),
+            ..from.clone()
+        };
+        stage(&paths, &pack.id, "aaaaaaaa", "aaaaaav2", b"a-v2");
+        stage(&paths, &pack.id, "dddddddd", "ddddddv1", b"d-v1");
+        let (pack, missing) = run(apply_shared(
+            &dl,
+            &api,
+            &paths,
+            &pack.id,
+            &from2,
+            &v2,
+            Some(&zip2),
+            opts,
+        ))
+        .unwrap();
+        assert!(missing.is_empty());
+        let names: BTreeSet<&str> = pack.content.iter().map(|i| i.name.as_str()).collect();
+        // B went with the friend's version; E stays because C (own) needs it, now as the player's own.
+        assert_eq!(
+            names,
+            BTreeSet::from(["AAAAAAAA", "CCCCCCCC", "DDDDDDDD", "EEEEEEEE"])
+        );
+        assert!(
+            pack.content
+                .iter()
+                .find(|i| i.name == "EEEEEEEE")
+                .unwrap()
+                .own
+        );
+        assert!(!gd.join("mods/aaaaaaaa-aaaaaav1.jar").exists());
+        assert!(!gd.join("mods/bbbbbbbb-bbbbbbv1.jar.disabled").exists());
+        assert!(gd.join("mods/aaaaaaaa-aaaaaav2.jar").is_file());
+        assert_eq!(
+            std::fs::read_to_string(gd.join("config/a.toml")).unwrap(),
+            "x = 3"
+        );
+        let backups: Vec<_> = std::fs::read_dir(pack_dir(&paths, &pack.id).join("config-backups"))
+            .unwrap()
+            .flatten()
+            .collect();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(
+            std::fs::read_to_string(backups[0].path().join("a.toml")).unwrap(),
+            "x = 2 # mine"
+        );
+        assert!(
+            matches!(&pack.origin, Some(Origin::Shared { at, .. }) if at == "2026-12-15T10:00:00Z")
+        );
+
+        // Without "keep my additions": C and E go too; without configs the current ones stay.
+        let (pack, _) = run(apply_shared(
+            &dl,
+            &api,
+            &paths,
+            &pack.id,
+            &from2,
+            &v2,
+            None,
+            ApplyShared {
+                keep_own: false,
+                take_configs: false,
+            },
+        ))
+        .unwrap();
+        let names: BTreeSet<&str> = pack.content.iter().map(|i| i.name.as_str()).collect();
+        assert_eq!(names, BTreeSet::from(["AAAAAAAA", "DDDDDDDD"]));
+        assert!(!gd.join("mods/cccccccc.jar").exists());
+
+        // Another sender's share does not apply to this copy.
+        let stranger = SharedFrom {
+            player_id: "b".repeat(32),
+            ..from2
+        };
+        assert!(
+            run(apply_shared(
+                &dl, &api, &paths, &pack.id, &stranger, &v2, None, opts
+            ))
+            .is_err()
+        );
     }
 }

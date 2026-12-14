@@ -307,6 +307,18 @@ pub trait Api {
         minecraft: &str,
     ) -> Result<Vec<Version>>;
     async fn version(&self, version_id: &str) -> Result<Version>;
+    /// Several versions by id; ids Modrinth does not know are left out.
+    async fn versions_by_id(&self, ids: &[String]) -> Result<Vec<Version>> {
+        let mut out = vec![];
+        for id in ids {
+            match self.version(id).await {
+                Ok(v) => out.push(v),
+                Err(Error::Network(_)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(out)
+    }
 }
 
 /// Real client over [`Http`].
@@ -385,6 +397,20 @@ impl Api for Modrinth {
         self.http
             .get_json(&format!("{}/version/{}", self.api, encode(version_id)))
             .await
+    }
+
+    /// `GET /versions?ids=[…]`, 100 ids per request.
+    async fn versions_by_id(&self, ids: &[String]) -> Result<Vec<Version>> {
+        let mut out = vec![];
+        for chunk in ids.chunks(100) {
+            let ids = serde_json::to_string(chunk)?;
+            let mut part: Vec<Version> = self
+                .http
+                .get_json(&format!("{}/versions?ids={}", self.api, encode(&ids)))
+                .await?;
+            out.append(&mut part);
+        }
+        Ok(out)
     }
 }
 

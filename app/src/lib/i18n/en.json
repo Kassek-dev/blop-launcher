@@ -289,7 +289,7 @@
   "error.hub.self": "You cannot invite yourself.",
   "error.hub.bad_name": "Names have 1–16 characters: letters, digits and _.",
   "error.hub.rate_limited": "Too many attempts — try again in a moment.",
-  "error.hub.too_large": "The log is too large to send.",
+  "error.hub.too_large": "Too much data to send (log or pack).",
   "error.hub.no_request": "That request is no longer valid.",
   "error.hub.no_log": "There is no game log to send.",
   "error.hub.disabled": "This Blop server does not support this feature.",
@@ -508,5 +508,13 @@
   "local.cat.potato": "Potato PC",
   "local.cat.low": "Light",
   "local.cat.high": "Demanding",
-  "local.categories": "Categories"
+  "local.categories": "Categories",
+  "error.hub.no_share": "This share has expired or was withdrawn.",
+  "error.hub.too_many_shares": "You have too many active shares. Wait for them to expire or share with fewer friends.",
+  "error.hub.too_many_proposals": "Too many proposals are waiting for the admin. Try again later.",
+  "error.hub.storage_full": "The server has no room for more configs. Try again later.",
+  "error.hub.vanilla": "A pack without a mod loader can't be proposed to the admin.",
+  "error.local.badShare": "The shared pack has an invalid description ({name}).",
+  "error.local.badConfigs": "The configs of the shared pack are damaged or unsafe ({name}). Nothing was changed.",
+  "error.local.shareVersion": "The new version uses a different Minecraft version or loader ({name}). Add it as a separate pack."
 }

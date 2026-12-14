@@ -537,6 +537,9 @@ export type LocalDetails_Deserialize = {
 	originPackId?: string | null,
 	/**  … or duplicated from this local pack. */
 	originName?: string | null,
+	/**  From a friend (F-46): their name and the date of the accepted version. */
+	sharedBy?: string | null,
+	sharedAt?: string | null,
 	serverHost?: string | null,
 	serverPort?: number | null,
 	autoConnect: boolean,
@@ -553,6 +556,9 @@ export type LocalDetails_Serialize = {
 	originPackId: string | null,
 	/**  … or duplicated from this local pack. */
 	originName: string | null,
+	/**  From a friend (F-46): their name and the date of the accepted version. */
+	sharedBy: string | null,
+	sharedAt: string | null,
 	serverHost: string | null,
 	serverPort: number | null,
 	autoConnect: boolean,

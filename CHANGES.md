@@ -4,6 +4,22 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · 0.7.0 (b): rdzeń launchera — paczki od znajomych
+- `blop-core::share`: opis paczki (`describe`: włączone pozycje z Modrinth, pominięte pliki spoza Modrinth, ikona-przedmiot
+  zamiast własnego obrazka, adres serwera), `export` z deterministycznym zipem `config/` (tylko zwykłe pliki, bez dowiązań;
+  5 MB / 20 MB / 2000 plików / 5 MB na plik; przekroczenie → bez configów), `check` (te same reguły co hub),
+  `unpack_configs` (sha256, tylko ścieżki względne bez `..`/`\\`, bez dowiązań i duplikatów, limity liczone na prawdziwych
+  bajtach, przy błędzie nic nie zostaje).
+- `local`: `Origin::Shared`, pole `own` (ustawiane przy dodawaniu w paczce od znajomego), `new_shared`, `apply_shared`
+  (pierwsza instalacja = aktualizacja pustej paczki; usunięte przez nadawcę zostają, gdy potrzebuje ich dodatek odbiorcy —
+  wtedy jako `own`; stan wyłączenia zachowany; configi przez `config-backups/<czas>/`, 3 ostatnie), `shared_diff`,
+  `find_shared`; `Api::versions_by_id` (`GET /versions?ids=`, po 100).
+- `hub.rs`: `shares` w `Friends`, `IncomingShare`, `Share`, `share`, `propose`, `get_share`, `share_configs` (limit 5 MB),
+  `drop_share`, dłuższy limit czasu dla wysyłki; nowe kody `error.hub.*` i `error.local.{badShare,badConfigs,shareVersion}`.
+- Tauri: `LocalDetails.sharedBy/sharedAt` (F-46).
+- Testy: 5 nowych (opis, walidacja, zip w obie strony, złośliwe zipy, pełny cykl paczki od znajomego), rdzeń 67 + 8;
+  clippy czysto.
+
 ## 2026-12-14 · 0.7.0 (a): hub — udostępnienia i propozycje
 - ADR-0017 zaakceptowany przez właściciela.
 - `server/hub/src/shares.ts`: walidacja i przebudowa opisu paczki (`checkPack`), zipy configów w `/data/shares/<sha256>.zip`

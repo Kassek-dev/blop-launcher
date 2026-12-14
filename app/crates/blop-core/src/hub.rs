@@ -1,6 +1,7 @@
 //! Client of blop-hub (ADR-0009): presence, friends, online players, crash reports. Authenticated with the player's
 //! Drasl access token; the hub address comes from the signed catalog (`hubServer`).
 
+use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 
@@ -75,6 +76,42 @@ pub struct Friends {
     /// Older hubs do not send it.
     #[serde(default)]
     pub play_invites: Vec<PlayInvite>,
+    /// Local packs friends shared with this player (ADR-0017); hubs before 0.7.0 do not send it.
+    #[serde(default)]
+    pub shares: Vec<IncomingShare>,
+}
+
+/// A friend's shared local pack waiting for "Add" / "Decline" (short form from `GET /v1/friends`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IncomingShare {
+    pub id: String,
+    pub from: PlayerRef,
+    pub source_id: String,
+    pub name: String,
+    pub icon: crate::share::SharedIcon,
+    pub minecraft: String,
+    pub loader: Option<crate::packs::Loader>,
+    pub mods: u32,
+    pub resourcepacks: u32,
+    pub shaders: u32,
+    /// Sum of the item sizes the sender reported (estimate for the preview).
+    pub size: f64,
+    pub configs_size: Option<f64>,
+    /// unix ms
+    pub created: f64,
+    pub expires: f64,
+}
+
+/// `GET /v1/shares/<id>`: the full description.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Share {
+    pub id: String,
+    pub from: PlayerRef,
+    pub created: f64,
+    pub expires: f64,
+    pub pack: crate::share::SharedPack,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -156,7 +193,12 @@ fn hub_code(code: &str, status: u16) -> &'static str {
         "too_large" => "hub.too_large",
         "no_request" => "hub.no_request",
         "not_found" => "hub.not_found",
-        "not_friend" => "hub.not_friend",
+        "not_friend" | "not_friends" => "hub.not_friend",
+        "no_share" | "no_configs" => "hub.no_share",
+        "too_many_shares" => "hub.too_many_shares",
+        "too_many_proposals" => "hub.too_many_proposals",
+        "storage_full" => "hub.storage_full",
+        "vanilla" => "hub.vanilla",
         "not_on_server" => "hub.not_on_server",
         "unauthorized" => "auth.expired",
         _ if status >= 500 => "network",
@@ -179,20 +221,43 @@ impl HubClient {
         path: &str,
         body: Option<&Value>,
     ) -> Result<Option<T>> {
+        self.call_for(method, path, body, 20).await
+    }
+
+    /// Like [`call`](Self::call) with a longer limit (uploads of shared packs, up to ~7 MB).
+    async fn call_for<T: DeserializeOwned>(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<&Value>,
+        seconds: u64,
+    ) -> Result<Option<T>> {
+        let resp = self.send(method, path, body, seconds).await?;
+        if resp.status() == reqwest::StatusCode::NO_CONTENT {
+            return Ok(None);
+        }
+        Ok(Some(resp.json::<T>().await?))
+    }
+
+    /// The request with auth; a non-2xx status becomes an error (`error.hub.*` code).
+    async fn send(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<&Value>,
+        seconds: u64,
+    ) -> Result<reqwest::Response> {
         let mut req = self
             .http
             .client()
             .request(method, format!("{}/v1/{path}", self.base))
             .bearer_auth(&self.token)
-            .timeout(std::time::Duration::from_secs(20));
+            .timeout(std::time::Duration::from_secs(seconds));
         if let Some(b) = body {
             req = req.json(b);
         }
         let resp = req.send().await?;
         let status = resp.status();
-        if status == reqwest::StatusCode::NO_CONTENT {
-            return Ok(None);
-        }
         if !status.is_success() {
             let code = resp
                 .json::<Value>()
@@ -208,7 +273,7 @@ impl HubClient {
             }
             return Err(Error::Hub(hub_code(&code, status.as_u16())));
         }
-        Ok(Some(resp.json::<T>().await?))
+        Ok(resp)
     }
 
     pub async fn me(&self) -> Result<Me> {
@@ -366,6 +431,71 @@ impl HubClient {
     }
 }
 
+impl HubClient {
+    /// Shares a local pack with friends (F-37); returns how many got it.
+    pub async fn share(&self, to: &[String], e: &crate::share::Export) -> Result<u32> {
+        for id in to {
+            check_id(id)?;
+        }
+        let body = json!({ "to": to, "pack": e.pack, "configs": e.configs.as_ref().map(|b| B64.encode(b)) });
+        let v: Value = self
+            .call_for(reqwest::Method::POST, "shares", Some(&body), 180)
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))?;
+        Ok(v["sent"].as_u64().unwrap_or(0) as u32)
+    }
+
+    /// Proposes a local pack to the admin (F-31); returns its number.
+    pub async fn propose(&self, e: &crate::share::Export, comment: &str) -> Result<u64> {
+        let body = json!({
+            "pack": e.pack,
+            "configs": e.configs.as_ref().map(|b| B64.encode(b)),
+            "comment": comment.chars().take(500).collect::<String>(),
+        });
+        let v: Value = self
+            .call_for(reqwest::Method::POST, "proposals", Some(&body), 180)
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))?;
+        Ok(v["nr"].as_u64().unwrap_or(0))
+    }
+
+    pub async fn get_share(&self, share_id: &str) -> Result<Share> {
+        let id = check_id(share_id)?;
+        self.call(reqwest::Method::GET, &format!("shares/{id}"), None)
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))
+    }
+
+    /// The `config/` zip of a share (at most [`crate::share::MAX_ZIP`] bytes).
+    pub async fn share_configs(&self, share_id: &str) -> Result<Vec<u8>> {
+        let id = check_id(share_id)?;
+        let mut resp = self
+            .send(
+                reqwest::Method::GET,
+                &format!("shares/{id}/configs"),
+                None,
+                180,
+            )
+            .await?;
+        let mut out = vec![];
+        while let Some(chunk) = resp.chunk().await? {
+            out.extend_from_slice(&chunk);
+            if out.len() as u64 > crate::share::MAX_ZIP {
+                return Err(Error::Hub("hub.too_large"));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Declined, or added (the launcher clears it after a successful add).
+    pub async fn drop_share(&self, share_id: &str) -> Result<()> {
+        let id = check_id(share_id)?;
+        self.call::<Value>(reqwest::Method::DELETE, &format!("shares/{id}"), None)
+            .await
+            .map(|_| ())
+    }
+}
+
 /// Player ids go into URL paths: only 32 lowercase hex.
 fn check_id(id: &str) -> Result<&str> {
     (id.len() == 32
@@ -402,6 +532,13 @@ mod tests {
         // A hub before 0.4.0: no join state, no invites.
         let old = r#"{"friends":[{"id":"bb","name":"Bob","status":"online","packId":null,"packName":null,"lastSeen":1}],"incoming":[],"outgoing":[]}"#;
         let f: Friends = serde_json::from_str(old).unwrap();
-        assert!(f.friends[0].join.is_none() && f.play_invites.is_empty());
+        assert!(f.friends[0].join.is_none() && f.play_invites.is_empty() && f.shares.is_empty());
+        // A hub from 0.7.0 with a shared pack.
+        let shared = r#"{"friends":[],"incoming":[],"outgoing":[],"playInvites":[],"shares":[{"id":"cc","from":{"id":"aa","name":"Kassek"},
+            "sourceId":"k3x9q2ma","name":"Test Create","icon":{"item":"pickaxe"},"minecraft":"1.21.1","loader":{"type":"fabric","version":"0.16.14"},
+            "mods":21,"resourcepacks":1,"shaders":2,"size":640000,"configsSize":1200,"created":1,"expires":2}]}"#;
+        let f: Friends = serde_json::from_str(shared).unwrap();
+        assert_eq!(f.shares[0].from.name, "Kassek");
+        assert_eq!(f.shares[0].loader.as_ref().unwrap().version, "0.16.14");
     }
 }

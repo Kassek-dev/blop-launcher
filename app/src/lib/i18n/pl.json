@@ -289,7 +289,7 @@
   "error.hub.self": "Nie możesz zaprosić samego siebie.",
   "error.hub.bad_name": "Nick może mieć 1–16 znaków: litery, cyfry i _.",
   "error.hub.rate_limited": "Za dużo prób — spróbuj ponownie za chwilę.",
-  "error.hub.too_large": "Log jest za duży do wysłania.",
+  "error.hub.too_large": "Dane są za duże do wysłania (log albo paczka).",
   "error.hub.no_request": "To zaproszenie jest już nieaktualne.",
   "error.hub.no_log": "Nie ma logu gry do wysłania.",
   "error.hub.disabled": "Ten serwer Blop nie obsługuje tej funkcji.",
@@ -508,5 +508,13 @@
   "local.cat.potato": "Słaby komputer",
   "local.cat.low": "Lekkie",
   "local.cat.high": "Wymagające",
-  "local.categories": "Kategorie"
+  "local.categories": "Kategorie",
+  "error.hub.no_share": "To udostępnienie już wygasło albo zostało wycofane.",
+  "error.hub.too_many_shares": "Masz za dużo aktywnych udostępnień. Poczekaj, aż wygasną, albo udostępnij mniejszej liczbie znajomych.",
+  "error.hub.too_many_proposals": "Za dużo propozycji czeka na admina. Spróbuj później.",
+  "error.hub.storage_full": "Serwer nie ma miejsca na więcej configów. Spróbuj później.",
+  "error.hub.vanilla": "Paczki bez loadera nie można zaproponować adminowi.",
+  "error.local.badShare": "Udostępniona paczka ma błędny opis ({name}).",
+  "error.local.badConfigs": "Configi z udostępnionej paczki są uszkodzone albo niebezpieczne ({name}). Nic nie zostało zmienione.",
+  "error.local.shareVersion": "Nowa wersja ma inną wersję Minecrafta lub loader ({name}). Dodaj ją jako osobną paczkę."
 }

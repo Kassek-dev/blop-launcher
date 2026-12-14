@@ -75,6 +75,9 @@ pub struct LocalDetails {
     pub origin_pack_id: Option<String>,
     /// … or duplicated from this local pack.
     pub origin_name: Option<String>,
+    /// From a friend (F-46): their name and the date of the accepted version.
+    pub shared_by: Option<String>,
+    pub shared_at: Option<String>,
     pub server_host: Option<String>,
     pub server_port: Option<u16>,
     pub auto_connect: bool,
@@ -255,12 +258,20 @@ fn details(paths: &Paths, p: &LocalPack) -> LocalDetails {
             (None, local::load(paths, local_id).ok().map(|o| o.name))
         }
         Some(Origin::Server { pack_id, .. }) => (Some(pack_id.clone()), None),
-        None => (None, None),
+        Some(Origin::Shared { .. }) | None => (None, None),
+    };
+    let (shared_by, shared_at) = match &p.origin {
+        Some(Origin::Shared {
+            shared_by_name, at, ..
+        }) => (Some(shared_by_name.clone()), Some(at.clone())),
+        _ => (None, None),
     };
     LocalDetails {
         pack: summary(paths, p),
         origin_pack_id,
         origin_name,
+        shared_by,
+        shared_at,
         server_host: p.server.as_ref().map(|s| s.host.clone()),
         server_port: p.server.as_ref().and_then(|s| s.port),
         auto_connect: p
