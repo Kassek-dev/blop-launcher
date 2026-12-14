@@ -34,23 +34,59 @@ body{margin:0}
       <p role="alert" style="margin: 0; padding: 10px 14px; border-radius: 6px; background: #2a1517; border: 1px solid #5a2a2a; color: #ffb4b2; font-size: 14px; line-height: 20px">{{errText}}</p>
     </sc-if>
 
-    <div>
-      <label class="lb" for="user">Nick</label>
-      <input id="user" class="in" value="Kassek" autocomplete="username">
-    </div>
-    <div>
-      <label class="lb" for="pass">Hasło</label>
-      <input id="pass" class="in" type="password" value="password1" autocomplete="current-password">
-    </div>
+    <sc-if value="{{stepPass}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 18px">
+        <div>
+          <label class="lb" for="user">Nick</label>
+          <input id="user" class="in" value="Kassek" autocomplete="username">
+        </div>
+        <div>
+          <label class="lb" for="pass">Hasło</label>
+          <input id="pass" class="in" type="password" value="password1" autocomplete="current-password">
+        </div>
+        <button onClick="{{toCode}}" style="height: 44px; border: 0; border-radius: 6px; background: #2fd66b; color: #06210f; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Dalej</button>
+      </div>
+    </sc-if>
 
-    <a href="AdminDashboard.dc.html" style="height: 44px; border-radius: 6px; background: #2fd66b; color: #06210f; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Zaloguj</a>
+    <sc-if value="{{stepCode}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 18px">
+        <div>
+          <label class="lb" for="otp">Kod z aplikacji uwierzytelniającej</label>
+          <input id="otp" class="in" value="482 913" inputmode="numeric" autocomplete="one-time-code" style="font-size: 22px; letter-spacing: 6px; text-align: center">
+        </div>
+        <a href="AdminDashboard.dc.html" style="height: 44px; border-radius: 6px; background: #2fd66b; color: #06210f; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Zaloguj</a>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; line-height: 18px">
+          <button onClick="{{back}}" style="border: 0; padding: 0; background: transparent; color: #a8b1be; font: inherit; cursor: pointer; text-decoration: underline">Wstecz</button>
+          <span style="color: #a8b1be">Nie masz telefonu? Wpisz kod zapasowy.</span>
+        </div>
+      </div>
+    </sc-if>
 
-    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #a8b1be">Tylko konto admina z serwera kont Blop. Sesja trwa 12 godzin albo do godziny bez aktywności. Po 5 błędnych próbach logowanie jest zablokowane na 15 minut.</p>
+    <sc-if value="{{stepSetup}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <p style="margin: 0; font-size: 14px; line-height: 20px">Pierwsze logowanie: zeskanuj kod w aplikacji uwierzytelniającej (np. Google Authenticator, Aegis) i wpisz 6 cyfr.</p>
+        <div style="display: flex; gap: 16px; align-items: center">
+          <div role="img" aria-label="Kod QR do aplikacji uwierzytelniającej" style="flex-shrink: 0; width: 132px; height: 132px; padding: 8px; box-sizing: border-box; border-radius: 6px; background: #ffffff; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr))">
+            <sc-for list="{{qr}}" as="q" hint-placeholder-count="169"><div style="background: {{q}}"></div></sc-for>
+          </div>
+          <div style="font-size: 13px; line-height: 18px; color: #a8b1be; min-width: 0">Albo wpisz klucz ręcznie:<br><span style="font-family: monospace; font-size: 13px; color: #e9edf2; overflow-wrap: anywhere">JBSW Y3DP EHPK 3PXP</span></div>
+        </div>
+        <div>
+          <label class="lb" for="otp2">Kod z aplikacji</label>
+          <input id="otp2" class="in" inputmode="numeric" autocomplete="one-time-code" placeholder="000 000" style="font-size: 22px; letter-spacing: 6px; text-align: center">
+        </div>
+        <a href="AdminDashboard.dc.html" style="height: 44px; border-radius: 6px; background: #2fd66b; color: #06210f; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Włącz i zaloguj</a>
+        <p style="margin: 0; font-size: 13px; line-height: 18px; color: #a8b1be">Po włączeniu panel pokaże 8 kodów zapasowych do zapisania.</p>
+      </div>
+    </sc-if>
+
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #a8b1be">Tylko konto admina z serwera kont Blop. Sesja trwa 12 godzin albo do godziny bez aktywności. Wymagany kod z aplikacji. Po 5 błędnych próbach logowanie jest zablokowane na 15 minut.</p>
   </section>
 
   <div style="position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; align-items: center">
     <span style="font-size: 12px; color: #a8b1be">Podgląd stanu:</span>
     <button class="tg" onClick="{{ok}}">Zwykły</button>
+    <button class="tg" onClick="{{firstLogin}}">Pierwsze logowanie</button>
     <button class="tg" onClick="{{bad}}">Złe hasło</button>
     <button class="tg" onClick="{{notAdmin}}">Nie admin</button>
     <button class="tg" onClick="{{locked}}">Blokada</button>
@@ -59,21 +95,40 @@ body{margin:0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
 class Component extends DCLogic {
-  state = { e: '' };
+  state = { e: '', step: 'pass' };
   renderVals() {
     const texts = {
-      bad: 'Zły nick albo hasło. Zostały 3 próby.',
+      bad: 'Zły nick, hasło albo kod. Zostały 3 próby.',
       notAdmin: 'To konto nie ma uprawnień admina.',
       locked: 'Za dużo prób. Spróbuj ponownie za 14 minut.'
     };
     const e = this.state.e;
+    const st = this.state.step;
+    let seed = 7;
+    const qr = [];
+    for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
+      const fx = x < 6 ? x : x > 6 ? x - 8 : -1;
+      const fy = y < 6 ? y : y > 6 ? y - 8 : -1;
+      const inFinder = fx >= 0 && fy >= 0 && fx < 5 && fy < 5 && !(x > 6 && y > 6);
+      seed = (seed * 37 + 11) % 101;
+      let on;
+      if (inFinder) on = fx === 0 || fx === 4 || fy === 0 || fy === 4 || (fx === 2 && fy === 2);
+      else if ((x <= 5 && y <= 5) || (x >= 7 && y <= 5) || (x <= 5 && y >= 7)) on = false;
+      else on = seed % 2 === 0;
+      qr.push(on ? '#0c0e11' : '#ffffff');
+    }
     return {
+      stepPass: st === 'pass', stepCode: st === 'code', stepSetup: st === 'setup',
+      qr,
+      toCode: () => this.setState({ step: 'code', e: '' }),
+      back: () => this.setState({ step: 'pass' }),
+      firstLogin: () => this.setState({ step: 'setup', e: '' }),
       err: !!e,
       errText: texts[e] || '',
-      ok: () => this.setState({ e: '' }),
-      bad: () => this.setState({ e: 'bad' }),
-      notAdmin: () => this.setState({ e: 'notAdmin' }),
-      locked: () => this.setState({ e: 'locked' })
+      ok: () => this.setState({ e: '', step: 'pass' }),
+      bad: () => this.setState({ e: 'bad', step: 'pass' }),
+      notAdmin: () => this.setState({ e: 'notAdmin', step: 'pass' }),
+      locked: () => this.setState({ e: 'locked', step: 'pass' })
     };
   }
 }

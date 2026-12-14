@@ -50,8 +50,9 @@ do usunięcia.
 10. [~] **0.9.0 — panel www admina (F-48)** — ustalenia ✅ (pętla 2026-12-14, **ADR-0019** accepted 2026-12-14):
    - [x] makieta: pulpit, gracze i zaproszenia, paczki (zawartość, configi, aktualizacje, podgląd wydania), ogłoszenia
      i galeria, serwery gry z konsolą, dziennik, logowanie — komputer + telefon → strona „v5” kanwy +
-     `wiki/05-design/mockups/v5-admin-panel/` (2026-12-14); 🧑 przegląd makiety przez właściciela;
-   - [ ] ADR architektury: uprawnienia procesu panelu, API, sesje, próbki wykresów, dziennik, budowa frontendu w CI;
+     `wiki/05-design/mockups/v5-admin-panel/` (2026-12-14); 🧑 przegląd makiety ✅ (właściciel 2026-12-14);
+   - [x] ADR architektury → **ADR-0020** accepted 2026-12-14 (dwa procesy `blop-panel` + `blop-agent`, TOTP wymagany,
+     `panel enable`, zdalne serwery gry tylko w podglądzie, SQLite, axum + SSE, `server/panel/` budowany w CI);
    - [ ] implementacja (`blopctl panel`, Caddy `admin.`, `setup`/`doctor`), testy, wiki GitHuba „Panel www”, wydanie 0.9.0;
    - [ ] po panelu: decyzja o F-25 (wyjaśnić właścicielowi, czym miała być zakładka „Serwer”).
 11. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).

@@ -5,7 +5,7 @@ category: architecture
 status: verified
 updated: 2026-12-14
 depends_on: [ADR-0011, vps-server, deployment]
-related: [pack-builder, server-setup-guide, game-server, ci-release, drasl-auth-server, ADR-0009, ADR-0010, ADR-0017, app-structure]
+related: [ADR-0020, pack-builder, server-setup-guide, game-server, ci-release, drasl-auth-server, ADR-0009, ADR-0010, ADR-0017, app-structure]
 sources: [server/blopctl/src/main.rs, server/blopctl/src/config.rs, server/blopctl/src/render.rs, server/blopctl/src/setup.rs, server/blopctl/src/paths.rs, server/blopctl/src/service.rs, server/install.sh, docs/github-wiki/Komendy-blopctl.md, https://github.com/unmojang/drasl/blob/v4.0.2/main.go, https://github.com/unmojang/drasl/blob/v4.0.2/api.go, https://github.com/unmojang/drasl/blob/v4.0.2/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/usage.md, https://caddyserver.com/docs/automatic-https]
 ---
 
@@ -176,7 +176,8 @@ Od 0.8.0 ([ADR-0018](../01-project/decisions/ADR-0018.md)):
 - `status` — sekcja „Gracze” z `stats` CLI huba (konta, aktywni, propozycje, udostępnienia, miejsce); starszy hub
   bez `stats` jest pomijany.
 
-Panel www — przed 1.0.0 (F-48).
+Panel www — 0.9.0 (F-48): zakres [ADR-0019](../01-project/decisions/ADR-0019.md), architektura
+[ADR-0020](../01-project/decisions/ADR-0020.md) (`blop-panel` bez roota + `blop-agent`, `panel enable`, TOTP).
 
 ### Budowa programu
 

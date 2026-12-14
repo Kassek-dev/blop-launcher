@@ -4,6 +4,18 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · ADR-0020: architektura panelu www
+- [ADR-0020](wiki/01-project/decisions/ADR-0020.md) **accepted**. Właściciel wybrał rekomendacje we wszystkich punktach:
+  - dwa procesy: `blop-panel` (HTTP, uid 1000) + `blop-agent` (root, gniazdo unixowe, zamknięta lista operacji);
+  - logowanie: hasło sprawdzane w Draslu + **wymagany kod TOTP** (kody zapasowe, `panel reset-2fa`);
+  - włączanie komendą `sudo blopctl panel enable` (nie przy `update`);
+  - zdalne serwery gry w 0.9.0 tylko w podglądzie.
+- Rekomendacje techniczne: SQLite `/var/lib/blop/panel/` (sesje, próbki co 5 min przez 90 dni, dziennik przez rok),
+  axum + tokio tylko w `panel`, SSE dla konsoli i postępu, strona `server/panel/` (Svelte 5) budowana w CI
+  i wbudowana w binarkę, PWA bez push.
+- Makieta: plansza logowania ma kroki „Dalej → kod z aplikacji” i „Pierwsze logowanie” z kodem QR.
+- Dalej: implementacja 0.9.0 (najpierw spike logowania Drasl + agent, potem API i strona).
+
 ## 2026-12-14 · Makieta panelu www admina (0.9.0)
 - [ADR-0019](wiki/01-project/decisions/ADR-0019.md) **accepted** (właściciel: „Akceptuje, zaczynaj”).
 - Kanwa Design, strona „v5 — panel www admina (0.9.0)”: 10 plansz + komponent `AdminNav` — logowanie, pulpit,
