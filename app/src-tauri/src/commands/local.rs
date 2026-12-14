@@ -164,14 +164,14 @@ pub struct LocalStarted {
 
 // --- helpers -----------------------------------------------------------------------------------------------------
 
-fn paths_of(state: &AppState) -> Result<Paths, AppError> {
+pub(super) fn paths_of(state: &AppState) -> Result<Paths, AppError> {
     state
         .paths
         .clone()
         .ok_or_else(|| AppError::new("io", "no data folder"))
 }
 
-fn loader_name(l: LoaderType) -> &'static str {
+pub(super) fn loader_name(l: LoaderType) -> &'static str {
     modrinth::loader_name(l)
 }
 
@@ -204,7 +204,7 @@ fn icon_image(paths: &Paths, p: &LocalPack) -> Option<String> {
     }
 }
 
-fn summary(paths: &Paths, p: &LocalPack) -> LocalSummary {
+pub(super) fn summary(paths: &Paths, p: &LocalPack) -> LocalSummary {
     LocalSummary {
         id: p.id.clone(),
         name: p.name.clone(),
@@ -312,7 +312,7 @@ fn details(paths: &Paths, p: &LocalPack) -> LocalDetails {
 }
 
 /// One job at a time (shared with server packs): returns its id and cancel token.
-fn start_job(state: &AppState) -> Result<(u64, CancellationToken), AppError> {
+pub(super) fn start_job(state: &AppState) -> Result<(u64, CancellationToken), AppError> {
     let id = NEXT_JOB.fetch_add(1, Ordering::Relaxed);
     let cancel = CancellationToken::new();
     let mut job = state.job.lock().unwrap();
@@ -323,11 +323,11 @@ fn start_job(state: &AppState) -> Result<(u64, CancellationToken), AppError> {
     Ok((id, cancel))
 }
 
-fn end_job(state: &AppState) {
+pub(super) fn end_job(state: &AppState) {
     *state.job.lock().unwrap() = None;
 }
 
-fn downloader<'a>(
+pub(super) fn downloader<'a>(
     http: &'a blop_core::http::Http,
     sink: &'a TauriSink,
     paths: &Paths,

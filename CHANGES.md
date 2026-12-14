@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · 0.7.0 (d): launcher — udostępnianie w UI
+- Tauri (`commands/shares.rs`): `local_share_info` (co pójdzie: mody, resourcepacki/shadery, rozmiar configów, pominięte
+  pliki spoza Modrinth), `local_share`, `local_propose`, `share_preview` (lista pozycji, przy nowej wersji mojej kopii —
+  różnice), `share_accept` (nowa paczka; przy błędzie usuwana), `share_update` (opcje: zostaw moje dodatki, weź configi),
+  `share_decline`; `Social.shares` z `copyId` (moja kopia od tego nadawcy). Zip configów liczony poza wątkiem async.
+- Powiadomienie systemowe o udostępnionej paczce (F-36, raz na uruchomienie, stare bez powiadomienia).
+- UI wg makiety v4: menu paczki „Udostępnij znajomym…” / „Zaproponuj adminowi…” (`ShareDialog`), sekcja „Udostępnione
+  Tobie” w Znajomych z „Podgląd i dodaj” (`ShareAccept`, postęp pobierania) i „Pokaż zmiany”, panel nowej wersji w
+  Przeglądzie kopii (`ShareUpdate`, „Później” do końca uruchomienia), baner „Od znajomego” + „Od: <nick> · data” (F-46),
+  plakietka Znajomych liczy też udostępnienia; tłumaczenia pl/en.
+- `instance::rfc3339(secs)` wydzielone z `now_rfc3339`.
+- Sprawdzone: svelte-check 0/0, vitest 6/6, rdzeń 68+8, Tauri 4, clippy czysto; ekrany obejrzane na atrapie Tauri.
+
 ## 2026-12-14 · 0.7.0 (c): `blopctl pack proposals|import`
 - `blopctl pack proposals` — lista propozycji od graczy (numer, gracz, nazwa, MC, loader, liczba pozycji, configi,
   komentarz; tekst gracza oczyszczony ze znaków sterujących); `--remove <nr>` usuwa propozycję.

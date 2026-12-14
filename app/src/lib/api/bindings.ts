@@ -68,6 +68,18 @@ export const commands = {
 	localUpdates: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<UpdateView_Serialize[]>("local_updates", { id }, options),
 	/** Installs the updates for the items in `only` (all available when empty). */
 	localUpdateApply: (id: string, only: string[], options?: InvokeOptions) => __TAURI_INVOKE<AddResult>("local_update_apply", { id, only }, options),
+	localShareInfo: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<ShareInfo_Serialize>("local_share_info", { id }, options),
+	/** F-37: sends the pack to the chosen friends; returns how many got it. */
+	localShare: (id: string, to: string[], options?: InvokeOptions) => __TAURI_INVOKE<number>("local_share", { id, to }, options),
+	/** F-31: proposes the pack to the admin; returns the proposal number. */
+	localPropose: (id: string, comment: string, options?: InvokeOptions) => __TAURI_INVOKE<number>("local_propose", { id, comment }, options),
+	sharePreview: (shareId: string, options?: InvokeOptions) => __TAURI_INVOKE<SharePreview_Serialize>("share_preview", { shareId }, options),
+	/** F-45 "Dodaj": a new local pack from a friend's share (their mods from Modrinth, their configs). */
+	shareAccept: (shareId: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<ShareResult_Serialize>("share_accept", { shareId, name }, options),
+	/** "Zaktualizuj kopię" (ADR-0016 point 6a). */
+	shareUpdate: (shareId: string, keepOwn: boolean, takeConfigs: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ShareResult_Serialize>("share_update", { shareId, keepOwn, takeConfigs }, options),
+	/** "Odrzuć". */
+	shareDecline: (shareId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("share_decline", { shareId }, options),
 	localPlay: (id: string, repair: boolean, launch: boolean, join: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LocalStarted>("local_play", { id, repair, launch, join }, options),
 	localOpenFolder: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_open_folder", { id }, options),
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<LauncherSettings_Serialize>("settings_get", undefined, options),
@@ -294,6 +306,40 @@ export type DataDirInfo = {
 export type DataMoveProgress = {
 	doneMb: number,
 	totalMb: number,
+};
+
+export type DiffItemView = DiffItemView_Serialize | DiffItemView_Deserialize;
+
+export type DiffItemView_Deserialize = {
+	name: string,
+	kind: string,
+	from?: string | null,
+	to?: string | null,
+};
+
+export type DiffItemView_Serialize = {
+	name: string,
+	kind: string,
+	from: string | null,
+	to: string | null,
+};
+
+export type DiffView = DiffView_Serialize | DiffView_Deserialize;
+
+export type DiffView_Deserialize = {
+	added: DiffItemView_Deserialize[],
+	removed: DiffItemView_Deserialize[],
+	updated: DiffItemView_Deserialize[],
+	/**  Names of what I added to my copy. */
+	own: string[],
+};
+
+export type DiffView_Serialize = {
+	added: DiffItemView_Serialize[],
+	removed: DiffItemView_Serialize[],
+	updated: DiffItemView_Serialize[],
+	/**  Names of what I added to my copy. */
+	own: string[],
 };
 
 export type FriendView = FriendView_Serialize | FriendView_Deserialize;
@@ -902,6 +948,132 @@ export type SessionInfo = {
 	offline: boolean,
 };
 
+/**  What friends (or the admin) get from a local pack: shown before sending. */
+export type ShareInfo = ShareInfo_Serialize | ShareInfo_Deserialize;
+
+/**  What friends (or the admin) get from a local pack: shown before sending. */
+export type ShareInfo_Deserialize = {
+	mods: number,
+	/**  Resource packs and shaders. */
+	others: number,
+	/**  Size of the `config/` zip; None = no configs. */
+	configsSize?: number | null,
+	/**  `config/` over the limits: sent without it. */
+	configsTooBig: boolean,
+	/**  Enabled files from outside Modrinth (not sent). */
+	skipped: string[],
+	vanilla: boolean,
+};
+
+/**  What friends (or the admin) get from a local pack: shown before sending. */
+export type ShareInfo_Serialize = {
+	mods: number,
+	/**  Resource packs and shaders. */
+	others: number,
+	/**  Size of the `config/` zip; None = no configs. */
+	configsSize: number | null,
+	/**  `config/` over the limits: sent without it. */
+	configsTooBig: boolean,
+	/**  Enabled files from outside Modrinth (not sent). */
+	skipped: string[],
+	vanilla: boolean,
+};
+
+export type SharePreview = SharePreview_Serialize | SharePreview_Deserialize;
+
+export type SharePreview_Deserialize = {
+	share: ShareView_Deserialize,
+	items: SharedItemView_Deserialize[],
+	configsFiles?: number | null,
+	server?: string | null,
+	/**  Only for a new version of my copy. */
+	diff?: DiffView_Deserialize | null,
+};
+
+export type SharePreview_Serialize = {
+	share: ShareView_Serialize,
+	items: SharedItemView_Serialize[],
+	configsFiles: number | null,
+	server: string | null,
+	/**  Only for a new version of my copy. */
+	diff: DiffView_Serialize | null,
+};
+
+export type ShareResult = ShareResult_Serialize | ShareResult_Deserialize;
+
+export type ShareResult_Deserialize = {
+	pack: LocalSummary_Deserialize,
+	/**  Items Modrinth no longer has (not installed). */
+	missing: string[],
+};
+
+export type ShareResult_Serialize = {
+	pack: LocalSummary_Serialize,
+	/**  Items Modrinth no longer has (not installed). */
+	missing: string[],
+};
+
+/**  A share waiting in "Udostępnione Tobie". */
+export type ShareView = ShareView_Serialize | ShareView_Deserialize;
+
+/**  A share waiting in "Udostępnione Tobie". */
+export type ShareView_Deserialize = {
+	id: string,
+	fromId: string,
+	fromName: string,
+	name: string,
+	iconSeed: string,
+	minecraft: string,
+	loader?: string | null,
+	mods: number,
+	others: number,
+	size: number | null,
+	configsSize?: number | null,
+	/**  Unix seconds. */
+	created: number,
+	expires: number,
+	/**  My copy of this pack from this friend: the share is a new version of it. */
+	copyId?: string | null,
+};
+
+/**  A share waiting in "Udostępnione Tobie". */
+export type ShareView_Serialize = {
+	id: string,
+	fromId: string,
+	fromName: string,
+	name: string,
+	iconSeed: string,
+	minecraft: string,
+	loader: string | null,
+	mods: number,
+	others: number,
+	size: number | null,
+	configsSize: number | null,
+	/**  Unix seconds. */
+	created: number,
+	expires: number,
+	/**  My copy of this pack from this friend: the share is a new version of it. */
+	copyId: string | null,
+};
+
+export type SharedItemView = SharedItemView_Serialize | SharedItemView_Deserialize;
+
+export type SharedItemView_Deserialize = {
+	name: string,
+	/**  mod | resourcepack | shader */
+	kind: string,
+	version?: string | null,
+	iconUrl?: string | null,
+};
+
+export type SharedItemView_Serialize = {
+	name: string,
+	/**  mod | resourcepack | shader */
+	kind: string,
+	version: string | null,
+	iconUrl: string | null,
+};
+
 export type SkinView = SkinView_Serialize | SkinView_Deserialize;
 
 export type SkinView_Deserialize = {
@@ -931,6 +1103,8 @@ export type Social_Deserialize = {
 	visibleToAll: boolean,
 	servers: GameServerView_Deserialize[],
 	playInvites: InviteView_Deserialize[],
+	/**  Local packs friends shared with me (F-45). */
+	shares: ShareView_Deserialize[],
 };
 
 export type Social_Serialize = {
@@ -942,6 +1116,8 @@ export type Social_Serialize = {
 	visibleToAll: boolean,
 	servers: GameServerView_Serialize[],
 	playInvites: InviteView_Serialize[],
+	/**  Local packs friends shared with me (F-45). */
+	shares: ShareView_Serialize[],
 };
 
 export type SystemInfo = {

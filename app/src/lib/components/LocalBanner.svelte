@@ -3,7 +3,7 @@
 <script lang="ts">
   import type { LocalDetails } from "../api/client";
   import { loaderName } from "../api/loader";
-  import { formatAgo, t, type Key } from "../i18n";
+  import { formatAgo, formatDate, t, type Key } from "../i18n";
   import { app, type LocalTab } from "../state/app.svelte";
   import LocalIcon from "./LocalIcon.svelte";
 
@@ -43,14 +43,17 @@
         <span class="chip own"
           ><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"
             ><circle cx="12" cy="8" r="4" /><path d="M4 22c0-4 4-7 8-7s8 3 8 7" /></svg
-          >{t("local.ownPack")}</span
+          >{details.sharedBy ? t("local.fromFriend") : t("local.ownPack")}</span
         >
         <span class="chip">{details.pack.loader ? loaderName(details.pack.loader) : "Vanilla"}</span>
         <span class="chip">Minecraft {details.pack.minecraft}</span>
       </div>
       <h1 class="t-display-xl">{details.pack.name}</h1>
       <p class="sub">
-        {#if origin}{t("local.copyOf", { name: origin })}{:else}{t("local.ownPackLong")}{/if}
+        {#if details.sharedBy}{t("local.sharedFrom", { name: details.sharedBy, date: details.sharedAt ? formatDate(details.sharedAt) : "" })}{:else if origin}{t(
+            "local.copyOf",
+            { name: origin },
+          )}{:else}{t("local.ownPackLong")}{/if}
         {#if details.pack.lastPlayed}· {t("server.lastPlayed", { when: formatAgo(details.pack.lastPlayed) })}{/if}
       </p>
     </div>

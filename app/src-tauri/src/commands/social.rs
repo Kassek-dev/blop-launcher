@@ -53,7 +53,7 @@ fn deps(state: &AppState) -> Result<(Paths, Http), AppError> {
 }
 
 /// `hubServer` of the verified catalog in memory; None = the server has no hub (features hidden).
-fn hub_url(state: &AppState) -> Option<String> {
+pub(super) fn hub_url(state: &AppState) -> Option<String> {
     state
         .catalog
         .lock()
@@ -91,7 +91,7 @@ where
     }
 }
 
-async fn with_hub<T, F, Fut>(state: &AppState, f: F) -> Result<T, AppError>
+pub(super) async fn with_hub<T, F, Fut>(state: &AppState, f: F) -> Result<T, AppError>
 where
     F: Fn(HubClient) -> Fut,
     Fut: Future<Output = Result<T, Error>>,
@@ -182,6 +182,8 @@ pub struct Social {
     pub visible_to_all: bool,
     pub servers: Vec<GameServerView>,
     pub play_invites: Vec<InviteView>,
+    /// Local packs friends shared with me (F-45).
+    pub shares: Vec<super::shares::ShareView>,
 }
 
 fn request_view(r: hub::Request) -> RequestView {
@@ -245,6 +247,11 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
                 pack_name: i.pack_name,
                 expires: (i.expires / 1000.0) as u32,
             })
+            .collect(),
+        shares: f
+            .shares
+            .into_iter()
+            .map(|s| super::shares::share_view(&state, s))
             .collect(),
         incoming: f.incoming.into_iter().map(request_view).collect(),
         outgoing: f.outgoing.into_iter().map(request_view).collect(),

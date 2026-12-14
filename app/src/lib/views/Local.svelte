@@ -6,6 +6,8 @@
   import LocalBanner from "../components/LocalBanner.svelte";
   import LocalDialogs from "../components/LocalDialogs.svelte";
   import ModrinthPanel from "../components/ModrinthPanel.svelte";
+  import ShareDialog from "../components/ShareDialog.svelte";
+  import ShareUpdate from "../components/ShareUpdate.svelte";
   import { formatBytes, t, type Key } from "../i18n";
   import { app, describeLocal, type LocalTab } from "../state/app.svelte";
 
@@ -18,6 +20,7 @@
   let info = $state("");
   let menu = $state(false);
   let dialog = $state<"appearance" | "duplicate" | "delete" | null>(null);
+  let sharing = $state<"share" | "propose" | null>(null);
   let panel = $state(false);
   let panelKind = $state<Kind>("mod");
   let panelShow = $state<string | null>(null);
@@ -178,9 +181,10 @@
     setTimeout(() => (saved = false), 1500);
   }
 
-  function menuAction(a: "duplicate" | "appearance" | "folder" | "repair" | "delete") {
+  function menuAction(a: "duplicate" | "appearance" | "folder" | "repair" | "delete" | "share" | "propose") {
     menu = false;
-    if (a === "folder") void local.openFolder(id).catch((e) => (error = describeLocal(e)));
+    if (a === "share" || a === "propose") sharing = a;
+    else if (a === "folder") void local.openFolder(id).catch((e) => (error = describeLocal(e)));
     else if (a === "repair") void app.repair(`local:${id}`);
     else dialog = a;
   }
@@ -190,6 +194,7 @@
   const gb = (mb: number) => `${(mb / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} GB`;
   const kindKey: Record<string, Key> = { mod: "local.kindMod", resourcepack: "local.kindResourcepack", shader: "local.kindShader" };
   const me = $derived(app.session?.playerName ?? "");
+  const pendingShare = $derived(app.shareFor(id));
 </script>
 
 <div class="local scroll">
@@ -201,6 +206,11 @@
 
   {#if menu && details}
     <div class="menu" role="menu" aria-label={t("local.menu")}>
+      {#if app.social}
+        <button role="menuitem" onclick={() => menuAction("share")}>{t("share.menu")}</button>
+        <button role="menuitem" disabled={vanilla} onclick={() => menuAction("propose")}>{t("share.menuPropose")}</button>
+        <div class="msep"></div>
+      {/if}
       <button role="menuitem" onclick={() => menuAction("duplicate")}>{t("local.menuDuplicate")}</button>
       <button role="menuitem" onclick={() => menuAction("appearance")}>{t("local.menuAppearance")}</button>
       <button role="menuitem" onclick={() => menuAction("folder")}>{t("server.openFolder")}</button>
@@ -216,6 +226,9 @@
     {#if !details}
       {#if !error}<p class="muted">{t("common.loading")}</p>{/if}
     {:else if tab === "overview"}
+      {#if pendingShare}
+        <ShareUpdate share={pendingShare} onDone={(msg) => (msg ? changed(msg) : null)} />
+      {/if}
       <div class="grid3">
         <section class="panel">
           <h2 class="overline">{t("local.contents")}</h2>
@@ -352,6 +365,10 @@
     <ModrinthPanel {details} bind:kind={panelKind} bind:show={panelShow} onChanged={changed} onClose={() => (panel = false)} />
   {/if}
 </div>
+
+{#if sharing && details}
+  <ShareDialog mode={sharing} {details} onClose={() => (sharing = null)} />
+{/if}
 
 {#if dialog && details}
   <LocalDialogs

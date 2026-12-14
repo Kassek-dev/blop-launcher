@@ -1,6 +1,6 @@
 //! System notifications (F-36): shown only while the launcher window is hidden or minimized — in view, the
 //! launcher itself shows the same thing (invite bar, sidebar badges, Start announcements).
-//! Each thing notifies once per run. Friend requests, announcements and pack versions are "primed" silently on
+//! Each thing notifies once per run. Friend requests, shared packs, announcements and pack versions are "primed" silently on
 //! the first check, so a start of the launcher does not repeat old news; play invites are not (they expire soon).
 
 use std::collections::{HashMap, HashSet};
@@ -90,6 +90,30 @@ pub fn friends(app: &AppHandle, f: &Friends) {
             Note {
                 title: format!("{} invites you to play", i.from.name),
                 body: format!("{pack} — open Blop Launcher to join"),
+            }
+        });
+    }
+
+    // Shared packs (F-45): primed like requests; a share lives up to 7 days.
+    let shares = fresh(
+        app,
+        "share",
+        true,
+        f.shares.iter().map(|s| (s.id.clone(), s)).collect(),
+    );
+    if !shares.is_empty() {
+        let _ = crate::events::FriendsChanged {}.emit(app);
+    }
+    for s in shares {
+        notes.push(if pl {
+            Note {
+                title: format!("{} udostępnia Ci paczkę", s.from.name),
+                body: format!("„{}” — otwórz Blop Launcher, żeby ją dodać", s.name),
+            }
+        } else {
+            Note {
+                title: format!("{} shared a pack with you", s.from.name),
+                body: format!("\"{}\" — open Blop Launcher to add it", s.name),
             }
         });
     }

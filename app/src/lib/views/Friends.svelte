@@ -1,16 +1,20 @@
 <!-- F-21 Friends (ADR-0009): add by name, requests, friends with what they play, everyone online now. -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { type FriendView, social } from "../api/client";
+  import { type FriendView, type ShareView, shares, social } from "../api/client";
+  import { loaderName } from "../api/loader";
   import Avatar from "../components/Avatar.svelte";
   import InviteButton from "../components/InviteButton.svelte";
   import JoinButton from "../components/JoinButton.svelte";
+  import LocalIcon from "../components/LocalIcon.svelte";
+  import ShareAccept from "../components/ShareAccept.svelte";
   import { formatAgo, t } from "../i18n";
   import { app, describe, friendPack } from "../state/app.svelte";
 
   let name = $state("");
   let busy = $state(false);
   let message = $state<{ text: string; ok: boolean } | null>(null);
+  let accepting = $state<ShareView | null>(null);
 
   const s = $derived(app.social);
   const friends = $derived(s?.friends ?? []);
@@ -53,6 +57,18 @@
     if (confirm(t("friends.removeConfirm", { name: f.name }))) void act(() => social.remove(f.id));
   }
 
+  function declineShare(sh: ShareView) {
+    void act(() => shares.decline(sh.id));
+  }
+
+  function openCopy(sh: ShareView) {
+    if (!sh.copyId) return;
+    app.sharesLater.delete(sh.id);
+    app.route = { name: "local", id: sh.copyId, tab: "overview" };
+  }
+
+  const daysLeft = (sh: ShareView) => Math.max(1, Math.ceil((sh.expires * 1000 - app.clock) / 86_400_000));
+
   function status(f: FriendView) {
     if (f.status === "playing") return f.packName ? t("friends.playing", { pack: friendPack(f)! }) : t("friends.inGame");
     if (f.status === "online") return t("friends.inLauncher");
@@ -81,6 +97,31 @@
           </div>
           {#if message}<p class="msg" class:ok={message.ok} role="status">{message.text}</p>{/if}
         </form>
+
+        {#if app.shares.length}
+          <section class="panel" aria-labelledby="shares-title">
+            <h2 class="overline" id="shares-title">{t("shares.title")}</h2>
+            {#each app.shares as sh (sh.id)}
+              <div class="person share">
+                <LocalIcon pack={{ id: sh.id, iconSeed: sh.iconSeed, iconImage: null }} size={40} />
+                <div class="who">
+                  <div class="nm">{t(sh.copyId ? "shares.rowUpdate" : "shares.row", { from: sh.fromName, name: sh.name })}</div>
+                  <div class="st">
+                    {#if sh.copyId}{t("shares.haveCopy")}{:else}{sh.loader ? loaderName(sh.loader) : "Vanilla"}
+                      {sh.minecraft} · {t("share.items", { mods: sh.mods, others: sh.others })}{/if}
+                    · {formatAgo(new Date(sh.created * 1000).toISOString())} · {t("shares.validDays", { n: daysLeft(sh) })}
+                  </div>
+                </div>
+                <button class="btn sm" disabled={busy} onclick={() => declineShare(sh)}>{t("shares.decline")}</button>
+                {#if sh.copyId}
+                  <button class="btn sm primary" onclick={() => openCopy(sh)}>{t("shares.showChanges")}</button>
+                {:else}
+                  <button class="btn sm primary" disabled={!!app.job} onclick={() => (accepting = sh)}>{t("shares.previewAdd")}</button>
+                {/if}
+              </div>
+            {/each}
+          </section>
+        {/if}
 
         {#if s.incoming.length}
           <section class="panel">
@@ -165,7 +206,14 @@
   {/if}
 </div>
 
+{#if accepting}
+  <ShareAccept share={accepting} onClose={() => (accepting = null)} />
+{/if}
+
 <style>
+  .person.share {
+    min-height: 48px;
+  }
   .friends {
     flex: 1;
     padding: 28px 40px;

@@ -4,6 +4,7 @@ pub mod auth;
 pub mod local;
 pub mod packs;
 pub mod settings;
+pub mod shares;
 pub mod social;
 
 use serde::Serialize;

@@ -91,6 +91,10 @@ export type {
   UpdateView_Serialize as UpdateView,
   AddResult,
   LocalStats,
+  ShareInfo_Serialize as ShareInfo,
+  ShareView_Serialize as ShareView,
+  SharePreview_Serialize as SharePreview,
+  DiffView_Serialize as DiffView,
 } from "./bindings";
 
 export const packs = {
@@ -133,6 +137,18 @@ export const local = {
   play: (id: string, repair = false, join = false) => call(commands.localPlay(id, repair, true, join)),
   repair: (id: string) => call(commands.localPlay(id, true, false, false)),
   openFolder: (id: string) => call(commands.localOpenFolder(id)),
+  /** F-37 / F-31: what friends or the admin get, then send. */
+  shareInfo: (id: string) => call(commands.localShareInfo(id)),
+  share: (id: string, to: string[]) => call(commands.localShare(id, to)),
+  propose: (id: string, comment: string) => call(commands.localPropose(id, comment)),
+};
+
+/** Packs friends shared with me (F-45). */
+export const shares = {
+  preview: (shareId: string) => call(commands.sharePreview(shareId)),
+  accept: (shareId: string, name: string) => call(commands.shareAccept(shareId, name)),
+  update: (shareId: string, keepOwn: boolean, takeConfigs: boolean) => call(commands.shareUpdate(shareId, keepOwn, takeConfigs)),
+  decline: (shareId: string) => call(commands.shareDecline(shareId)),
 };
 
 export const launcher = {

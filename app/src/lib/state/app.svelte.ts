@@ -1,4 +1,5 @@
 // Application state shared by the views (runes): session, catalog, navigation, the running job, game process.
+import { SvelteSet } from "svelte/reactivity";
 import {
   account,
   type AnnouncementView,
@@ -15,6 +16,7 @@ import {
   onFriendsChanged,
   type FriendView,
   type InviteView,
+  type ShareView,
   type PackAssets,
   packs,
   type PlayStarted,
@@ -89,6 +91,8 @@ class AppState {
   /** A system tray exists: invites are sent from its menu; without it, from the friends list (ADR-0013). */
   tray = $state(true);
   socialError = $state("");
+  /** Shared packs set aside with "Później" in this run (F-45). */
+  sharesLater = new SvelteSet<string>();
   /** The player's own packs (ADR-0015), newest first. */
   locals = $state<LocalSummary[]>([]);
   /** Bumped after a local pack changes outside its view (play, job): the view reloads. */
@@ -282,6 +286,16 @@ class AppState {
 
   /** ADR-0013: pack not installed yet → ask first, showing the download size. */
   joinAsk = $state<{ packId: string; name: string; bytes: number | null } | null>(null);
+
+  /** Packs friends shared with me that are still valid (F-45). */
+  get shares(): ShareView[] {
+    return (this.social?.shares ?? []).filter((s) => s.expires * 1000 > this.clock);
+  }
+
+  /** A pending new version of my copy `localId` (not set aside with "Później"). */
+  shareFor(localId: string): ShareView | null {
+    return this.shares.find((s) => s.copyId === localId && !this.sharesLater.has(s.id)) ?? null;
+  }
 
   /** Valid "Play with me" invites, newest first (they also vanish on the hub when the sender stops playing). */
   get invites(): InviteView[] {

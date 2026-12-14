@@ -79,7 +79,7 @@
             ><path fill="currentColor" d="M2 1h2v2H2zM1 4h4v1H1zM0 5h6v3H0zM6 1h2v2H6zM6 4h3v1H6zM7 5h3v3H7z" /></svg
           >
         </span>
-        {#if app.social.incoming.length}<span class="badge count">{app.social.incoming.length}</span>
+        {#if app.social.incoming.length + app.shares.length}<span class="badge count">{app.social.incoming.length + app.shares.length}</span>
         {:else if app.friendsOnline.length}<span class="online">{app.friendsOnline.length}</span>{/if}
       </button>
     {/if}
