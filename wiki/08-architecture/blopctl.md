@@ -165,8 +165,18 @@ Pełna pomoc każdej komendy: `docs/github-wiki/Komendy-blopctl.md` (generowana 
 | `uninstall [--purge] [-y]`, `completions <bash\|zsh\|fish>`, `--version` | |
 | ukryte: `self-verify`, `man`, `game watch`, `game report` | dla `install.sh`, `setup` i timerów systemd |
 
-Plan na przyszłość (ADR-0018, 0.8.0): `pack import-mrpack`, `pack proposal <nr>`, podgląd przed wydaniem, rozszerzony `status`;
-panel www — przed 1.0.0 (F-48).
+Od 0.8.0 ([ADR-0018](../01-project/decisions/ADR-0018.md)):
+- `pack import-mrpack <plik.mrpack|slug[@wersja]> <id>` — paczka serwera z modpacka Modrinth (`src/pack/mrpack.rs`):
+  pliki z Modrinth (sha1 → projekt) trafiają do `pack.toml` przypięte do wersji, `env` modpacka → `side`/`optional`,
+  `overrides/` i `server-overrides/` bez jarów → `overrides/`; pliki spoza Modrinth pominięte z listą. Plik czyta root
+  i podaje procesowi użytkownika aplikacji na stdin (limit 512 MiB).
+- `pack proposal <nr>` — szczegóły propozycji gracza (mody, „wymagane przez”, lista plików configów).
+- `pack release <id> --dry-run` — podgląd: rozwiązanie wersji, różnice względem opublikowanego manifestu (mody i
+  overrides), NOTES; nic nie zapisuje.
+- `status` — sekcja „Gracze” z `stats` CLI huba (konta, aktywni, propozycje, udostępnienia, miejsce); starszy hub
+  bez `stats` jest pomijany.
+
+Panel www — przed 1.0.0 (F-48).
 
 ### Budowa programu
 

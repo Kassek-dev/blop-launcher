@@ -4,6 +4,25 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · 0.8.0: import modpacków, blopctl, logo, licencje, weryfikacja wiki
+- **Import `.mrpack` w launcherze (F-47)**: `blop-core::mrpack` (parser, limity rozmiaru, bezpieczne ścieżki — także
+  końcowa kropka/spacja i `:` na Windowsie), `local::import_mrpack` (sha1 → Modrinth, overrides bez jarów, sprzątanie
+  przy błędzie), wyszukiwarka modpacków; kreator „Nowa paczka” → zakładka **Modpack** (wyszukiwarka, wersja, plik,
+  podgląd, pominięte pliki), w paczce „Z modpacka …”. Test na Fabulously Optimized: 40/40 modów z Modrinth, 51 plików
+  overrides; UI sprawdzony w przeglądarce na atrapie Tauri.
+- **`blopctl`**: `pack import-mrpack <plik|slug[@wersja]> <id>` (paczka serwera z modpacka, mody przypięte do wersji),
+  `pack proposal <nr>` (szczegóły propozycji), `pack release --dry-run` (podgląd zmian i NOTES bez zapisu), sekcja
+  „Gracze” w `status` (nowe `stats` w CLI huba; starszy hub pomijany). Wiki GitHuba: `Paczki-modow.md`, komendy.
+- **Logo i licencje**: `tools/brand.py` rysuje z jednej mapy pikseli logo (SVG/PNG/ICO), logo z napisem „Blop”
+  (kontury Pixelify Sans), grafikę podglądu repo 1280×640 i ikony Tauri (`brand/`, wynik powtarzalny); nagłówki README i
+  wiki GitHuba. Ustawienia → O launcherze → **Licencje** (biblioteki z `cargo metadata`/`package.json`, tekst OFL fontów);
+  `licenses/README.md` (w tym authlib-injector AGPL-3.0, pobierany w czasie działania).
+- **Wiki**: 8 agentów `wiki-researcher` zweryfikowało strony `draft` (37 `verified`); nowe `secrets-storage`,
+  `mc-logs-crashes` (`draft`). Poprawka z weryfikacji: rozpoznawanie awarii Mixina (`FAILED during APPLY`,
+  `MixinApplyError`, `MixinTransformerError`).
+- Otwarte (z weryfikacji): auto-łączenie dla MC < 1.20 (`--server/--port`), ogon logu XML w oknie awarii (1.21.2+),
+  plik logu launchera, NeoForge 1.20.1. 🧑 Wgrać `brand/png/social-preview.png` jako podgląd repo; `sudo blopctl update`.
+
 ## 2026-12-14 · Pętla ustaleń 0.8.0
 - Zakres 0.8.0 ([ADR-0018](wiki/01-project/decisions/ADR-0018.md), accepted): import `.mrpack` (F-47) z pliku i z Modrinth
   w launcherze oraz `blopctl pack import-mrpack` — tylko pliki z Modrinth, reszta pomijana z ostrzeżeniem, `overrides/`

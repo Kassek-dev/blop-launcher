@@ -200,7 +200,7 @@ zostaje tylko `data-location.json`.
 - [x] Biblioteka i18n → własny lekki moduł (decyzja M5, komentarz w `i18n/index.ts`).
 - [ ] Czy dodać plik logu launchera (subskrybent `tracing` → `<data>/logs/launcher.log` z rotacją)? Dziś diagnostyka po stronie
       launchera to tylko stderr — przydałoby się przy zgłoszeniach awarii.
-- [ ] Czy podzielić `local.rs` na podmoduły (`local/{pack,content,shared}.rs`) przed importem `.mrpack` (ADR-0018)?
+- [ ] Czy podzielić `local.rs` na podmoduły (`local/{pack,content,shared}.rs`)? Import `.mrpack` (0.8.0) dostał osobny `mrpack.rs` (parser, overrides) i `commands/modpacks.rs`; w `local.rs` zostało tylko tworzenie paczki z modpacka.
 
 ## Powiązane
 
