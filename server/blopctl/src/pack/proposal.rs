@@ -143,6 +143,30 @@ pub fn import(
     };
 
     let dir = commands::init(env, id, &p.pack.minecraft, loader_name(loader.kind))?;
+    match fill(env, schemas, f, id, &dir, &p, configs, log) {
+        Ok(r) => Ok(r),
+        Err(e) => {
+            // Nothing half-made stays in packs-src.
+            let _ = std::fs::remove_dir_all(&dir);
+            Err(e)
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn fill(
+    env: &Env,
+    schemas: &Schemas,
+    f: &dyn Fetch,
+    id: &str,
+    dir: &std::path::Path,
+    p: &Proposal,
+    configs: Option<(share::ConfigsInfo, Vec<u8>)>,
+    log: &dyn Fn(&str),
+) -> Result<Imported> {
+    let Some(loader) = &p.pack.loader else {
+        bail!("vanilla");
+    };
     let toml_path = dir.join("pack.toml");
     let text = std::fs::read_to_string(&toml_path)?;
     let text = text
@@ -360,7 +384,7 @@ mod tests {
         info["sha256"] = json!("0".repeat(64));
         let data = proposal(Some((bytes, info)));
         assert!(import(&env, &s, &Fake, "zla", &data, &|_| {}).is_err());
-        assert!(!env.src.join("zla/overrides/config").exists());
+        assert!(!env.src.join("zla").exists());
         assert!(import(&env, &s, &Fake, "../x", &proposal(None), &|_| {}).is_err());
     }
 
