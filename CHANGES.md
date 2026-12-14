@@ -4,6 +4,12 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Wydanie 0.7.0
+- `bump_version.py 0.7.0`, tag `v0.7.0`: paczki ze znajomymi — udostępnianie paczek lokalnych przez hub (F-37, F-45,
+  F-46), aktualizacja kopii, propozycje dla admina i `blopctl pack proposals|import` (F-31), „Zagraj ze mną” z paczki
+  lokalnej, poprawiony tekst paska zaproszenia.
+- 🧑 Na serwerze: `sudo blopctl update` (nowy hub: tabele udostępnień i propozycji, zaproszenia z paczek lokalnych).
+
 ## 2026-12-14 · 0.7.0: „Zagraj ze mną” z paczki lokalnej
 - Na prośbę właściciela dołączone do 0.7.0 (ADR-0016 pkt 10, F-35):
   - hub: zaproszenie z paczki lokalnej z adresem serwera (bez adresu: `local_no_server`), ważne dopóki nadawca gra
