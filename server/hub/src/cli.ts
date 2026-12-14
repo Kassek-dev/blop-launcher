@@ -5,11 +5,16 @@
 //   node src/cli.ts game-servers         game server states as JSON
 //   node src/cli.ts game-report <pack>   store a state report read from stdin (JSON)
 //   node src/cli.ts game-remove <pack>   forget a game server
+// Pack proposals (F-31, ADR-0017; used by `blopctl pack proposals|import`):
+//   node src/cli.ts proposals            proposals as JSON
+//   node src/cli.ts proposal <nr>        one proposal as JSON, configs zip in base64
+//   node src/cli.ts proposal-remove <nr> delete a proposal
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { open } from "./db.ts";
 import { gameReport, gameServers, HubError, PACK_ID, pruneReports, removeGameServer } from "./hub.ts";
+import { proposal, proposals, removeProposal } from "./shares.ts";
 
 /** Reports are player-supplied text: strip terminal control characters (keeps \n and \t). */
 const clean = (s: unknown) => String(s).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "?");
@@ -17,6 +22,7 @@ const clean = (s: unknown) => String(s).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g
 const data = process.env.HUB_DATA ?? "/data";
 const db = open(join(data, "hub.sqlite"));
 const reportsDir = join(data, "reports");
+const sharesDir = join(data, "shares");
 const [cmd, arg] = process.argv.slice(2);
 
 if (cmd === "reports") {
@@ -53,8 +59,24 @@ if (cmd === "reports") {
   }
 } else if (cmd === "game-remove" && arg && PACK_ID.test(arg)) {
   removeGameServer(db, arg);
+} else if (cmd === "proposals") {
+  console.log(JSON.stringify({ proposals: proposals(db) }));
+} else if ((cmd === "proposal" || cmd === "proposal-remove") && arg && /^[1-9]\d{0,8}$/.test(arg)) {
+  if (cmd === "proposal-remove") {
+    if (!removeProposal(db, Number(arg))) {
+      console.error(`no proposal ${arg}`);
+      process.exitCode = 1;
+    }
+  } else {
+    try {
+      console.log(JSON.stringify(proposal(db, sharesDir, Number(arg))));
+    } catch {
+      console.error(`no proposal ${arg}`);
+      process.exitCode = 1;
+    }
+  }
 } else {
-  console.error("usage: cli.ts reports [limit] | report <CODE> | prune | game-servers | game-report <pack> | game-remove <pack>");
+  console.error("usage: cli.ts reports [limit] | report <CODE> | prune | game-servers | game-report <pack> | game-remove <pack> | proposals | proposal <nr> | proposal-remove <nr>");
   process.exitCode = 2;
 }
 db.close();

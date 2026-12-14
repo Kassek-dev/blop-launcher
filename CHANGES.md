@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · 0.7.0 (a): hub — udostępnienia i propozycje
+- ADR-0017 zaakceptowany przez właściciela.
+- `server/hub/src/shares.ts`: walidacja i przebudowa opisu paczki (`checkPack`), zipy configów w `/data/shares/<sha256>.zip`
+  (sygnatura zip, rozmiar, sha256, limity 50 MB na gracza i 1 GB łącznie), `POST /v1/shares` (tylko znajomi, ≤20, zastępowanie
+  po `(from, to, sourceId)`, 7 dni), `GET /v1/shares/<id>`, `GET /v1/shares/<id>/configs`, `DELETE /v1/shares/<id>`,
+  `POST /v1/proposals` (bez vanilli, 3 na gracza, 100 łącznie), limit 10 wysyłek na godzinę; `shares` w `GET /v1/friends`;
+  sprzątanie co godzinę (wygasłe, zipy bez odwołań, pliki tymczasowe).
+- Tabele `pack_shares`, `pack_proposals`, `share_sends` (nowe, `CREATE TABLE IF NOT EXISTS` — bez migracji).
+- CLI huba: `proposals`, `proposal <nr>` (zip w base64), `proposal-remove <nr>`.
+- Testy: `test/shares.test.ts` (7), razem 14/14; `tsc --noEmit` czysto.
+
 ## 2026-12-14 · Architektura 0.7.0 (ADR-0017, proposed)
 - **ADR-0017**: opis paczki `schemas/shared-pack.schema.json` (+ przykład, `tools/schemas.py`); zip `config/` osobno
   (5 MB / 20 MB / 2000 plików), w hubie jako `/data/shares/<sha256>.zip`; tabele `pack_shares` (zastępowanie po

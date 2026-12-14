@@ -1,4 +1,5 @@
-// SQLite storage (node:sqlite): players, presence, friendships, play invites, crash reports, game server state.
+// SQLite storage (node:sqlite): players, presence, friendships, play invites, crash reports, game server state,
+// shared local packs and proposals (ADR-0017).
 import { DatabaseSync } from "node:sqlite";
 
 export type Db = DatabaseSync;
@@ -64,6 +65,38 @@ export function open(path: string): Db {
       restart_at INTEGER,                 -- unix ms of an announced restart
       restart_version TEXT,
       updated INTEGER NOT NULL            -- unix ms of the report
+    );
+    -- Local packs shared with friends (ADR-0017): one row per recipient, a newer share of the same pack replaces it.
+    CREATE TABLE IF NOT EXISTS pack_shares (
+      id TEXT PRIMARY KEY,                -- 32 hex, random
+      from_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      to_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      source_id TEXT NOT NULL,            -- sender's local pack id
+      name TEXT NOT NULL,
+      created INTEGER NOT NULL,
+      expires INTEGER NOT NULL,
+      pack TEXT NOT NULL,                 -- shared-pack.schema.json, checked and rebuilt
+      configs TEXT,                       -- sha256 of <data>/shares/<sha256>.zip
+      configs_size INTEGER,
+      UNIQUE (from_id, to_id, source_id)
+    );
+    CREATE INDEX IF NOT EXISTS pack_shares_to ON pack_shares (to_id);
+    -- Local packs proposed to the admin (F-31): kept until removed with blopctl.
+    CREATE TABLE IF NOT EXISTS pack_proposals (
+      nr INTEGER PRIMARY KEY AUTOINCREMENT,
+      from_id TEXT NOT NULL,
+      from_name TEXT NOT NULL,
+      source_id TEXT NOT NULL,
+      created INTEGER NOT NULL,
+      comment TEXT NOT NULL DEFAULT '',
+      pack TEXT NOT NULL,
+      configs TEXT,
+      configs_size INTEGER
+    );
+    -- Share and proposal requests in the last hour (rate limit).
+    CREATE TABLE IF NOT EXISTS share_sends (
+      player_id TEXT NOT NULL,
+      created INTEGER NOT NULL
     );
   `);
   // Additive migrations: columns added after the first release (CREATE TABLE IF NOT EXISTS keeps old tables).

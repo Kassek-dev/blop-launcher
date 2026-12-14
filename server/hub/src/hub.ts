@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { NAME, type Player } from "./auth.ts";
 import type { Db } from "./db.ts";
+import { incomingShares } from "./shares.ts";
 
 /** No heartbeat for this long = offline (launcher sends one every 60 s). */
 export const ONLINE_MS = 150_000;
@@ -207,6 +208,7 @@ export function friends(db: Db, p: Player, now: number) {
     incoming: reqs(`SELECT pl.id, pl.name, r.created FROM friend_requests r JOIN players pl ON pl.id = r.from_id WHERE r.to_id = ? ORDER BY r.created DESC`),
     outgoing: reqs(`SELECT pl.id, pl.name, r.created FROM friend_requests r JOIN players pl ON pl.id = r.to_id WHERE r.from_id = ? ORDER BY r.created DESC`),
     playInvites: invites(db, p, now),
+    shares: incomingShares(db, p, now),
   };
 }
 

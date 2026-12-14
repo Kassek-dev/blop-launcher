@@ -35,7 +35,7 @@ let server: Server;
 let base = "";
 
 before(async () => {
-  server = createServer(createHandler({ db, drasl, reportsDir: join(dir, "reports"), gameToken: () => gameToken, now: () => clock }));
+  server = createServer(createHandler({ db, drasl, reportsDir: join(dir, "reports"), sharesDir: join(dir, "shares"), gameToken: () => gameToken, now: () => clock }));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });

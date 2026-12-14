@@ -5,11 +5,14 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { type Drasl, NAME, type Player, TokenCache } from "./auth.ts";
 import type { Db } from "./db.ts";
 import * as hub from "./hub.ts";
+import * as shares from "./shares.ts";
 
 export interface Deps {
   db: Db;
   drasl: Drasl;
   reportsDir: string;
+  /** Config zips of shared packs and proposals (ADR-0017). */
+  sharesDir: string;
   /** Shared secret of game server machines (`<data>/game-token`, written by blopctl); null = reports refused. */
   gameToken?: () => string | null;
   now?: () => number;
@@ -29,6 +32,16 @@ function send(res: ServerResponse, status: number, body?: unknown) {
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
     "content-length": Buffer.byteLength(data),
+  });
+  res.end(data);
+}
+
+function sendZip(res: ServerResponse, data: Buffer) {
+  res.writeHead(200, {
+    "content-type": "application/zip",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "content-length": data.length,
   });
   res.end(data);
 }
@@ -163,6 +176,20 @@ export function createHandler(deps: Deps) {
         // Players get only the count: names would bypass "visible to friends only" (the admin CLI has the full list).
         const servers = hub.gameServers(db, t).map(({ players, ...s }) => ({ ...s, playerCount: players.length }));
         return send(res, 200, { servers });
+      }
+      if (m === "POST" && path === "/v1/shares") {
+        return send(res, 201, shares.share(db, deps.sharesDir, p, await readJson(req, shares.SHARE_BODY), t));
+      }
+      if (seg[0] === "shares" && seg[1] && ID.test(seg[1])) {
+        if (m === "GET" && seg.length === 2) return send(res, 200, shares.getShare(db, p, seg[1], t));
+        if (m === "GET" && seg.length === 3 && seg[2] === "configs") return sendZip(res, shares.shareConfigs(db, deps.sharesDir, p, seg[1], t));
+        if (m === "DELETE" && seg.length === 2) {
+          shares.dropShare(db, p, seg[1]);
+          return send(res, 204);
+        }
+      }
+      if (m === "POST" && path === "/v1/proposals") {
+        return send(res, 201, shares.propose(db, deps.sharesDir, p, await readJson(req, shares.SHARE_BODY), t));
       }
       if (m === "POST" && path === "/v1/reports") {
         return send(res, 201, hub.report(db, deps.reportsDir, p, await readJson(req, REPORT_BODY), t));
