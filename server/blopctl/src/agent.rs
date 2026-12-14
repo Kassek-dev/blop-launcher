@@ -632,6 +632,13 @@ fn user_op(cfg: &Config, paths: &Paths, req: &Request) -> Result<Value> {
             )
         }
         _ => {
+            // An admin changes their own password in the launcher; the panel never resets one.
+            if protected || u.is_admin {
+                bail!(
+                    "{} to konto admina — hasło zmienia sam w launcherze",
+                    u.username
+                );
+            }
             let pw = temp_password()?;
             (
                 format!("Nowe hasło tymczasowe dla {}", u.username),

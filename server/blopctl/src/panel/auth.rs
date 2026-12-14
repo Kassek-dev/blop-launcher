@@ -22,6 +22,8 @@ pub const COOKIE: &str = "__Host-blop_panel";
 const PENDING_MS: i64 = 5 * 60 * 1000;
 /// How often an open session asks Drasl whether the account is still an unlocked admin.
 const RECHECK_MS: i64 = 10 * 60 * 1000;
+/// Longest time a session works when that check cannot be made.
+const GRACE_MS: i64 = 60 * 60 * 1000;
 
 pub struct Pending {
     user: String,
@@ -329,8 +331,15 @@ impl FromRequestParts<Shared> for Admin {
                     db::delete_session(&app.db.lock().unwrap(), &token)?;
                     return Err(unauth());
                 }
-                // Agent or Drasl down: keep the session (the admin may be here to fix exactly that).
-                Err(_) => {}
+                // Agent or Drasl down: keep the session for a while (the admin may be here to fix exactly that),
+                // but not past GRACE_MS without a confirmation.
+                Err(_) if t - session.checked <= GRACE_MS => {}
+                Err(_) => {
+                    return Err(ApiError(
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        "Nie mogę potwierdzić konta admina (serwer kont albo agent nie odpowiada) — napraw w terminalu: blopctl doctor".into(),
+                    ));
+                }
             }
         }
         Ok(Admin {

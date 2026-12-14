@@ -6,7 +6,7 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::PathBuf;
 
 use crate::fsx;
@@ -100,13 +100,20 @@ fn append(paths: &Paths, e: &Entry) -> Result<()> {
     }
     let file = file_for(paths, e.at);
     let new = !file.exists();
+    // The folder belongs to the app user: never follow a link planted there (root would write or chown its target).
     let mut f = OpenOptions::new()
         .create(true)
         .append(true)
         .mode(0o640)
+        .custom_flags(libc::O_NOFOLLOW)
         .open(&file)?;
-    if new && fsx::is_root() {
-        std::os::unix::fs::chown(&file, Some(APP_UID), Some(APP_UID))?;
+    let meta = f.metadata()?;
+    if !meta.is_file() {
+        anyhow::bail!("{} nie jest zwykłym plikiem", file.display());
+    }
+    if fsx::is_root() && meta.uid() != APP_UID {
+        // fchown on the open descriptor, not the path.
+        std::os::unix::fs::fchown(&f, Some(APP_UID), Some(APP_UID))?;
     }
     let mut line = serde_json::to_vec(e)?;
     line.push(b'\n');
@@ -258,5 +265,32 @@ mod tests {
         let left = months(&paths);
         assert_eq!(left.len(), KEEP_MONTHS);
         assert!(!left.iter().any(|p| p.ends_with("2024-12.jsonl")));
+    }
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+
+    #[test]
+    fn refuses_a_planted_symlink() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::at(dir.path());
+        fs::create_dir_all(paths.audit()).unwrap();
+        let target = dir.path().join("shadow");
+        fs::write(&target, "secret").unwrap();
+        let at = chrono::Utc::now().timestamp_millis();
+        std::os::unix::fs::symlink(&target, file_for(&paths, at)).unwrap();
+        let e = Entry {
+            at,
+            source: "terminal".into(),
+            actor: "root".into(),
+            ip: String::new(),
+            kind: "server".into(),
+            text: "x".into(),
+            ok: true,
+        };
+        assert!(append(&paths, &e).is_err());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "secret");
     }
 }

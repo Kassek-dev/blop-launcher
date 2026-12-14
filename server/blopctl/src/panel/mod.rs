@@ -152,13 +152,17 @@ fn same_origin(h: &HeaderMap) -> bool {
     }
 }
 
-/// Client address: Caddy (the only thing on loopback) puts it in X-Forwarded-For.
+/// Client address: our Caddy (the only thing on loopback) sets `X-Real-IP` to the client it saw, replacing any
+/// such header from outside (`header_up X-Real-IP {client_ip}` in the Caddyfile). X-Forwarded-For is not read:
+/// its left part comes from the client.
 pub fn client_ip(peer: &SocketAddr, h: &HeaderMap) -> String {
     if peer.ip().is_loopback()
-        && let Some(f) = h.get("x-forwarded-for").and_then(|v| v.to_str().ok())
-        && let Some(first) = f.split(',').next()
+        && let Some(ip) = h
+            .get("x-real-ip")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.trim().parse::<std::net::IpAddr>().ok())
     {
-        return first.trim().chars().take(64).collect();
+        return ip.to_string();
     }
     peer.ip().to_string()
 }
