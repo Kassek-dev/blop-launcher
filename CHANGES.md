@@ -4,9 +4,14 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-14 · Wersja 0.9.1 (przed tagiem)
+## 2026-12-15 · Wersja 0.9.1 wydana
 - `bump_version.py 0.9.1`: poprawki panelu www (uwagi właściciela), F-49 ikona paczki (launcher), usuwanie paczek
-  z archiwum 30 dni. Właściciel zgodził się na push i publikację. Tag `v0.9.1` po zielonym CI.
+  z archiwum 30 dni. Właściciel zgodził się na push i publikację.
+- CI: dwa poprawione błędy — panel nie może importować `.svelte` launchera (svelte-check ładuje `app/svelte.config.js`;
+  panel ma kopię `PackIcon.svelte`, test pilnuje zgodności) ani używać jego tsconfig (`vite.config.ts`: `tsconfig`);
+  `cargo fmt` w teście kontraktu. Trzecie CI zielone → tag `v0.9.1` → release zielony → opublikowane jako latest
+  (`latest.json` = 0.9.1), wiki GitHuba opublikowana.
+- 🧑 Na serwerze: `sudo blopctl update`; gracze dostaną launcher 0.9.1 automatycznie.
 
 ## 2026-12-14 · Panel www: uwagi właściciela (0.9.1, lokalnie)
 - Właściciel (5 uwag): wybór paczki nieintuicyjny, brak przeglądarki modów, brak wyboru animowanej ikony, wersja MC
