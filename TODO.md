@@ -59,7 +59,7 @@ do usunięcia.
    - [ ] wysłać commity → jeden przebieg CI (job `blopctl` z testem panelu) → podbicie wersji → wydanie 0.9.0 →
      `tools/gh_wiki.py publish`; 🧑 DNS `admin.bloppo.pl`, `sudo blopctl update`, `sudo blopctl panel enable`,
      w systemowym Caddy dopisać `admin.bloppo.pl` do bloku Blopa;
-   - [ ] po panelu: decyzja o F-25 (wyjaśnić właścicielowi, czym miała być zakładka „Serwer”).
+   - [x] F-25: zakładka „Serwer” zamknięta — dane serwera zostają w Przeglądzie (właściciel, 2026-12-14).
 11. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

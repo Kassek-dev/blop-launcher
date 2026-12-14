@@ -47,7 +47,7 @@ Zachowanie podczas gry w MVP: wg planu launcher się minimalizuje (bez zasobnika
 | Loadery: **Forge 1.13+**, potem **Forge 1.12.2** (Java 8, format legacy) | ✅ 0.5.0 — Forge od 1.12.2 jednym instalatorem z NeoForge |
 | F-15 połączenie z Microsoft (OIDC Drasl) + F-16 import nicku premium | ⏳ po 1.0.0 ([ADR-0018](../01-project/decisions/ADR-0018.md)) |
 | F-23 zasobnik podczas gry + okno crasha, F-26 logi na VPS | ✅ 0.1.0 |
-| F-25 zakładki **Mody** i **Serwer**; F-21 znajomi online; F-22 zmiana skina (V-11) | ✅ 0.1.0 (Mody, znajomi, skin); zakładka „Serwer” nie powstała — dane serwera w Przeglądzie; peleryny 0.5.0 |
+| F-25 zakładki **Mody** i **Serwer**; F-21 znajomi online; F-22 zmiana skina (V-11) | ✅ 0.1.0 (Mody, znajomi, skin); zakładka „Serwer” odrzucona (2026-12-14) — dane serwera w Przeglądzie; peleryny 0.5.0 |
 | F-09 naprawa instancji, F-11 auto-połączenie z serwerem, F-12 wiele kont | ✅ F-09 i F-11 już w MVP; F-12 po 1.0.0 |
 
 Poza pierwotnym planem doszły m.in.: ogłoszenia (0.1.2), `blopctl` (0.2.0), serwer gry i folder danych (0.3.0),

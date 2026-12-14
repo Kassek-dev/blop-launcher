@@ -51,7 +51,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ MVP; „start z systemem” odrzucony (2026-12-14) |
 | F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | ✅ 0.1.0 (blop-hub; admin: `blopctl reports` / `report <kod>`, lokalnie `dev.sh reports`) |
 | F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ MVP (od 0.6.0 także „Twoje paczki”) |
-| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ MVP: Przegląd, Zmiany, Ustawienia; 0.1.0: Mody; zakładki „Serwer” brak — dane serwera w Przeglądzie |
+| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ MVP: Przegląd, Zmiany, Ustawienia; 0.1.0: Mody; zakładka „Serwer” — **odrzucona** (2026-12-14), dane serwera w Przeglądzie |
 | F-29 | „Otwórz folder paczki” — otwiera `instances/<pack-id>/.minecraft` w menedżerze plików (zrzuty, światy, własne resourcepacki) | Should | V-04 | R-08 | ✅ MVP |
 | F-30 | Lokalna paczka gracza: wersja MC + loader (Fabric / NeoForge / Forge albo **vanilla bez loadera**) + mody, **resourcepacki i shadery** z Modrinth (wyszukiwarka, wersje i zależności automatycznie, aktualizacje); gra w singlu i na **dowolnym serwerze** (adres wpisany przez gracza, Quick Play) | Should | V-12 | R-20 | ✅ 0.6.0 ([ADR-0010](../01-project/decisions/ADR-0010.md), [ADR-0015](../01-project/decisions/ADR-0015.md)) |
 | F-31 | „Zaproponuj adminowi” — **przez hub**: gracz wysyła propozycję z komentarzem (opis paczki + configi jak w F-37); na serwerze `blopctl pack proposals` listuje, `blopctl pack import <nr> <nazwa>` tworzy źródło paczki (`pack.toml` + configi) do zwykłego `pack release` (pętla 2026-12-14) | Could | V-12 | R-20 | ✅ 0.7.0 ([ADR-0017](../01-project/decisions/ADR-0017.md)) |
@@ -132,7 +132,7 @@ spoza MVP zrobione 2026-12-11 i wydane razem z 0.1.0. Daty wydań: [GitHub Relea
 - [x] 0.8.0, logo i licencje → **pliki logo w repo, logo z napisem, grafika GitHuba, licencje w „O programie”** (2026-12-14).
 - [x] 0.8.0, wiki → **weryfikacja wszystkich stron `draft`** równolegle (2026-12-14). Zakres 0.8.0: [ADR-0018](../01-project/decisions/ADR-0018.md).
 - [x] F-28 / V-07: „start z systemem” był w ustaleniach widoku V-07, ale nie ma go w kodzie 0.7.0 — zostaje w planie czy odpada? → **odpada** (właściciel, 2026-12-14).
-- [ ] F-25: zakładka „Serwer” nie powstała (dane serwera w Przeglądzie) — uznać za zamknięte? (właściciel prosi o dokładniejsze wyjaśnienie; decyzja po pracach nad panelem www, 2026-12-14)
+- [x] F-25: zakładka „Serwer” nie powstała (dane serwera w Przeglądzie) — uznać za zamknięte? → **zamknięte**: adres, stan i liczba graczy są w Przeglądzie, osobna zakładka niepotrzebna (właściciel, 2026-12-14)
 
 ## Powiązane
 

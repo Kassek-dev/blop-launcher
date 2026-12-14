@@ -7,6 +7,9 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 ## 2026-12-14 · Wersja 0.9.0 (przed tagiem)
 - `bump_version.py 0.9.0`: panel www admina `admin.<domena>` (F-48, ADR-0019/0020). Launcher bez zmian funkcji.
 - Tag `v0.9.0` dopiero po zielonym CI tej paczki commitów.
+- Poprawki po CI: dziennik akceptuje plik należący do samego procesu (testy jako uid ≠ 1000); `reset-2fa` i `restore`
+  oddają pliki bazy panelu użytkownikowi aplikacji (`O_NOFOLLOW`, jeden link, `fchown` — po przeglądzie bezpieczeństwa).
+- **F-25 zamknięte** (właściciel): zakładka „Serwer” niepotrzebna, adres, stan i gracze są w Przeglądzie.
 
 ## 2026-12-14 · 0.9.0: panel www admina — implementacja (etapy A–D, lokalnie, bez wydania)
 - **Rdzeń** (`server/blopctl/src/panel/`, `agent.rs`, `audit.rs`): `blopctl panel serve` (axum, uid 1000) +
