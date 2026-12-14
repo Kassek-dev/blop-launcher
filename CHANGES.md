@@ -4,6 +4,20 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · 0.7.0: test end-to-end na dev-stacku
+- Hub w dev-stacku przebudowany (`./dev.sh up`). Dwa konta testowe w Drasl (znajomi na hubie); kod `blop-core` (jak w
+  launcherze) na prawdziwym hubie i Modrinth — 18/18 sprawdzeń:
+  - A: paczka Fabric 1.21.1 (Sodium, Lithium, Fresh Animations, configi), eksport, udostępnienie B, propozycja dla admina;
+  - B: udostępnienie w `/v1/friends`, opis, pobranie configów, `new_shared` + `apply_shared` — 3 pozycje na dysku,
+    configi rozpakowane, bez `options.txt`, ten sam fingerprint co u A (działa „Dołącz”), pochodzenie z nickiem A,
+    udostępnienie zdjęte po dodaniu;
+  - B dodaje Iris (`own`), A usuwa Lithium, dodaje FerriteCore, zmienia configi i udostępnia ponownie → B rozpoznaje
+    aktualizację kopii, różnice +FerriteCore −Lithium, po aktualizacji Iris zostaje, nowe configi, stare w `config-backups/`.
+- Admin: `hub cli proposals` → `blopctl pack import 1 e2e-import` (przez `dev.sh pack`, propozycja na stdin): `pack.toml`
+  z nazwą, loaderem 0.16.14, modami przypiętymi do wersji gracza, configi w `overrides/config/`; `pack update` rozwiązuje
+  lock (Java 21).
+- Posprzątane: propozycja, paczka testowa, konta testowe; program testowy nie trafił do repo.
+
 ## 2026-12-14 · 0.7.0 (d): launcher — udostępnianie w UI
 - Tauri (`commands/shares.rs`): `local_share_info` (co pójdzie: mody, resourcepacki/shadery, rozmiar configów, pominięte
   pliki spoza Modrinth), `local_share`, `local_propose`, `share_preview` (lista pozycji, przy nowej wersji mojej kopii —
