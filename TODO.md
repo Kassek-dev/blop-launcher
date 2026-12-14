@@ -45,7 +45,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    - [x] launcher: kreator „Z pliku .mrpack” / „Modpack z Modrinth”, podsumowanie pominiętych, postęp (sprawdzony w przeglądarce na atrapie);
    - [x] `blopctl`: `pack import-mrpack <plik|slug[@wersja]> <id>`, `pack proposal <nr>`, `pack release --dry-run`, gracze w `status` (`stats` huba);
    - [x] logo „Kropla” (`brand/`, `tools/brand.py`, ikony aplikacji), logo z napisem, grafika GitHuba, licencje w „O launcherze” (`licenses/`); 🧑 wgrać `brand/png/social-preview.png` w Settings → Social preview repo;
-   - [ ] wiki GitHuba ✅ (strony gotowe, publikacja po wydaniu), wydanie 0.8.0;
+   - [~] wiki GitHuba ✅ (publikacja po wydaniu), wydanie 0.8.0 (tag 2026-12-14);
    - [x] drobne błędy z weryfikacji wiki: wzorzec awarii Mixina, czytelny log gry (XML Log4j → linie), `launcher.log`, NeoForge 1.20.1 ukryty; auto-łączenie MC < 1.20 — bez zmian (właściciel: 1.12.2 działa).
 10. [ ] Przed 1.0.0: panel www admina (F-48, zakres do ustalenia). Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
