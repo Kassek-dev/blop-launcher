@@ -100,6 +100,18 @@ impl Paths {
     pub fn public(&self) -> PathBuf {
         self.lib().join("public")
     }
+    /// Admin web panel data (ADR-0020): `panel.sqlite` (sessions, 2FA, samples); owned by the app user.
+    pub fn panel(&self) -> PathBuf {
+        self.lib().join("panel")
+    }
+    /// Audit log, one JSON line per action, a file per month (ADR-0020); written by root and the panel.
+    pub fn audit(&self) -> PathBuf {
+        self.lib().join("audit")
+    }
+    /// The root agent's socket (ADR-0020); /run is a tmpfs, systemd recreates the folder.
+    pub fn agent_socket(&self) -> PathBuf {
+        self.under("run/blop/agent.sock")
+    }
     pub fn update_cache(&self) -> PathBuf {
         self.lib().join(".update-check.json")
     }

@@ -1,0 +1,262 @@
+//! Audit log (ADR-0019 pt 12, ADR-0020): every change from the panel and from blopctl, one JSON line per action,
+//! a file per month in /var/lib/blop/audit/YYYY-MM.jsonl. Root (CLI, agent) and the panel (app user) both append, so
+//! a file root creates is handed to the app user. Kept for a year.
+
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+use std::fs::{self, OpenOptions};
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::PathBuf;
+
+use crate::fsx;
+use crate::paths::{APP_UID, Paths};
+
+/// Months of audit files kept.
+const KEEP_MONTHS: usize = 13;
+/// Longest text stored per field (a console command, a note).
+const MAX_FIELD: usize = 300;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Entry {
+    /// Unix ms.
+    pub at: i64,
+    /// panel | terminal | system
+    pub source: String,
+    /// Who: the admin's nick in the panel, the Unix user in the terminal, "" for timers.
+    pub actor: String,
+    /// Client address (panel) or "SSH"/"" (terminal).
+    #[serde(default)]
+    pub ip: String,
+    /// packs | players | game | content | server | login
+    pub kind: String,
+    /// Polish, one line, shown as is in the panel.
+    pub text: String,
+    #[serde(default = "yes")]
+    pub ok: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn clip(s: &str) -> String {
+    let s: String = s.chars().filter(|c| !c.is_control()).collect();
+    if s.chars().count() <= MAX_FIELD {
+        s
+    } else {
+        s.chars().take(MAX_FIELD).collect::<String>() + "…"
+    }
+}
+
+fn file_for(paths: &Paths, at: i64) -> PathBuf {
+    let month = chrono::DateTime::from_timestamp_millis(at)
+        .unwrap_or_default()
+        .format("%Y-%m");
+    paths.audit().join(format!("{month}.jsonl"))
+}
+
+/// Appends one entry. Never fails the action it records: problems go to stderr.
+pub fn record(
+    paths: &Paths,
+    source: &str,
+    actor: &str,
+    ip: &str,
+    kind: &str,
+    text: &str,
+    ok: bool,
+) {
+    let e = Entry {
+        at: chrono::Utc::now().timestamp_millis(),
+        source: source.into(),
+        actor: clip(actor),
+        ip: clip(ip),
+        kind: kind.into(),
+        text: clip(text),
+        ok,
+    };
+    if let Err(err) = append(paths, &e) {
+        eprintln!("dziennik działań: {err:#}");
+    }
+}
+
+/// An action from the terminal (root CLI): actor = the user behind sudo.
+pub fn terminal(paths: &Paths, kind: &str, text: &str) {
+    let actor = std::env::var("SUDO_USER")
+        .or_else(|_| std::env::var("USER"))
+        .unwrap_or_else(|_| "root".into());
+    let ip = if std::env::var_os("SSH_CONNECTION").is_some() {
+        "SSH"
+    } else {
+        ""
+    };
+    record(paths, "terminal", &actor, ip, kind, text, true);
+}
+
+fn append(paths: &Paths, e: &Entry) -> Result<()> {
+    let dir = paths.audit();
+    if !dir.exists() {
+        fsx::ensure_dir(&dir, 0o750, Some(APP_UID))?;
+    }
+    let file = file_for(paths, e.at);
+    let new = !file.exists();
+    let mut f = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .mode(0o640)
+        .open(&file)?;
+    if new && fsx::is_root() {
+        std::os::unix::fs::chown(&file, Some(APP_UID), Some(APP_UID))?;
+    }
+    let mut line = serde_json::to_vec(e)?;
+    line.push(b'\n');
+    // One write call: O_APPEND keeps concurrent lines whole.
+    f.write_all(&line)?;
+    if new {
+        prune(paths);
+    }
+    Ok(())
+}
+
+fn prune(paths: &Paths) {
+    let mut files = months(paths);
+    while files.len() > KEEP_MONTHS {
+        let _ = fs::remove_file(files.remove(0));
+    }
+}
+
+/// Audit files, oldest first.
+fn months(paths: &Paths) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = fs::read_dir(paths.audit())
+        .map(|d| {
+            d.filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort();
+    v
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct Query {
+    /// Substring of actor/text (case-insensitive).
+    #[serde(default)]
+    pub q: String,
+    /// panel | terminal | system | "" (all)
+    #[serde(default)]
+    pub source: String,
+    /// kind or "" (all)
+    #[serde(default)]
+    pub kind: String,
+    /// Entries older than this (unix ms) — paging; 0 = newest.
+    #[serde(default)]
+    pub before: i64,
+    #[serde(default)]
+    pub limit: usize,
+}
+
+/// Newest first.
+pub fn read(paths: &Paths, q: &Query) -> Vec<Entry> {
+    let limit = if q.limit == 0 { 100 } else { q.limit.min(500) };
+    let needle = q.q.to_lowercase();
+    let mut out = vec![];
+    for file in months(paths).into_iter().rev() {
+        let Ok(f) = fs::File::open(&file) else {
+            continue;
+        };
+        let mut month: Vec<Entry> = BufReader::new(f)
+            .lines()
+            .map_while(Result::ok)
+            .filter_map(|l| serde_json::from_str::<Entry>(&l).ok())
+            .filter(|e| q.before == 0 || e.at < q.before)
+            .filter(|e| q.source.is_empty() || e.source == q.source)
+            .filter(|e| q.kind.is_empty() || e.kind == q.kind)
+            .filter(|e| {
+                needle.is_empty()
+                    || e.text.to_lowercase().contains(&needle)
+                    || e.actor.to_lowercase().contains(&needle)
+            })
+            .collect();
+        month.reverse();
+        for e in month {
+            out.push(e);
+            if out.len() >= limit {
+                return out;
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn appends_reads_newest_first_and_filters() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::at(dir.path());
+        record(
+            &paths,
+            "panel",
+            "Kassek",
+            "83.24.1.2",
+            "packs",
+            "Wydano initial-pack 1.4.0",
+            true,
+        );
+        record(
+            &paths,
+            "terminal",
+            "root",
+            "SSH",
+            "players",
+            "Zablokowano gracza Zosia",
+            true,
+        );
+        record(
+            &paths,
+            "panel",
+            "Kassek",
+            "83.24.1.2",
+            "game",
+            "say\nhej\u{1b}[31m",
+            true,
+        );
+        let all = read(&paths, &Query::default());
+        assert_eq!(all.len(), 3);
+        assert_eq!(all[0].kind, "game");
+        assert!(!all[0].text.contains('\n') && !all[0].text.contains('\u{1b}'));
+        let q = Query {
+            source: "terminal".into(),
+            ..Default::default()
+        };
+        assert_eq!(read(&paths, &q).len(), 1);
+        let q = Query {
+            q: "ZOSIA".into(),
+            ..Default::default()
+        };
+        assert_eq!(read(&paths, &q)[0].actor, "root");
+        let q = Query {
+            limit: 1,
+            ..Default::default()
+        };
+        assert_eq!(read(&paths, &q).len(), 1);
+    }
+
+    #[test]
+    fn keeps_thirteen_months() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::at(dir.path());
+        fs::create_dir_all(paths.audit()).unwrap();
+        for m in 1..=12 {
+            fs::write(paths.audit().join(format!("2025-{m:02}.jsonl")), "").unwrap();
+        }
+        fs::write(paths.audit().join("2024-12.jsonl"), "").unwrap();
+        record(&paths, "system", "", "", "server", "Kopia zapasowa", true);
+        let left = months(&paths);
+        assert_eq!(left.len(), KEEP_MONTHS);
+        assert!(!left.iter().any(|p| p.ends_with("2024-12.jsonl")));
+    }
+}

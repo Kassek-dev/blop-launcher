@@ -1,5 +1,7 @@
 //! blopctl — instalator i program zarządzania serwerem Blop (ADR-0011, wiki/08-architecture/blopctl.md).
 
+mod agent;
+mod audit;
 mod backup;
 mod config;
 mod docker;
@@ -11,6 +13,7 @@ mod game;
 mod net;
 mod pack;
 mod packimg;
+mod panel;
 mod paths;
 mod release;
 mod render;
@@ -189,6 +192,25 @@ enum Cmd {
         sums: PathBuf,
         /// Plik SHA256SUMS.sig
         sig: PathBuf,
+    },
+    /// Agent roota dla panelu www (blop-agent.service, ADR-0020)
+    #[command(hide = true)]
+    Agent,
+    /// Panel www admina pod admin.<domena>
+    #[command(subcommand)]
+    Panel(PanelCmd),
+}
+
+#[derive(Subcommand)]
+enum PanelCmd {
+    /// Serwer panelu (uruchamia go blop-panel.service jako użytkownik aplikacji)
+    #[command(hide = true)]
+    Serve,
+    /// Wyłącz kod z aplikacji dla konta (zgubiony telefon); przy następnym logowaniu ustawisz go od nowa
+    #[command(name = "reset-2fa")]
+    Reset2fa {
+        /// Nick admina
+        nick: String,
     },
 }
 
@@ -518,6 +540,10 @@ fn run(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
             release::self_verify(&sums, &sig)?;
             ui::ok("podpis i suma kontrolna poprawne");
         }
+        Cmd::Agent => {
+            need_root(paths)?;
+            agent::serve(paths)?;
+        }
         other => return with_config(other, paths),
     }
     Ok(ExitCode::SUCCESS)
@@ -527,6 +553,7 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
     let cfg = Config::load(paths)?;
     match cmd {
         Cmd::Status => doctor::status(&cfg, paths)?,
+        Cmd::Panel(c) => panel_cmd(&cfg, paths, c)?,
         Cmd::Doctor => {
             let r = doctor::doctor(&cfg, paths);
             let (fails, warns) = r.0.iter().fold((0, 0), |(f, w), x| match x.level {
@@ -766,7 +793,11 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
             yes,
         } => update(&cfg, paths, check, to, rollback, yes)?,
         Cmd::Uninstall { purge, yes } => uninstall(paths, purge, yes)?,
-        Cmd::Setup(_) | Cmd::Completions { .. } | Cmd::Man | Cmd::SelfVerify { .. } => {
+        Cmd::Setup(_)
+        | Cmd::Completions { .. }
+        | Cmd::Man
+        | Cmd::SelfVerify { .. }
+        | Cmd::Agent => {
             unreachable!()
         }
     }
@@ -1412,6 +1443,27 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
                 ui::hint(&format!(
                     "adres serwera zostaje w paczce, dopóki go nie zmienisz w packs-src/{pack}/pack.toml ([server])"
                 ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn panel_cmd(cfg: &Config, paths: &Paths, c: PanelCmd) -> Result<()> {
+    match c {
+        PanelCmd::Serve => panel::serve(cfg, paths)?,
+        PanelCmd::Reset2fa { nick } => {
+            if panel::reset_totp(paths, &nick)? {
+                audit::terminal(
+                    paths,
+                    "login",
+                    &format!("Wyłączono kod z aplikacji dla {nick}"),
+                );
+                ui::ok(&format!(
+                    "{nick}: kod z aplikacji wyłączony, sesje zakończone — przy logowaniu ustawisz nowy"
+                ));
+            } else {
+                ui::warn(&format!("{nick} nie miał ustawionego kodu z aplikacji"));
             }
         }
     }

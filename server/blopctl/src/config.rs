@@ -31,6 +31,9 @@ pub struct Config {
     pub updates: Updates,
     #[serde(default, skip_serializing_if = "Images::is_default")]
     pub images: Images,
+    /// Admin web panel (ADR-0020), off until `blopctl panel enable`.
+    #[serde(default, skip_serializing_if = "Panel::is_default")]
+    pub panel: Panel,
     /// Game servers, one per pack (`blopctl game add`).
     #[serde(default, rename = "game", skip_serializing_if = "Vec::is_empty")]
     pub games: Vec<GameServer>,
@@ -190,6 +193,35 @@ pub struct Updates {
     pub check: bool,
 }
 
+/// Admin web panel at admin.<domain> (ADR-0019, ADR-0020).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Panel {
+    pub enabled: bool,
+    /// Where blop-panel listens; Caddy forwards admin.<domain> here (loopback only).
+    #[serde(default = "default_panel_listen")]
+    pub listen: String,
+}
+
+impl Panel {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl Default for Panel {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            listen: default_panel_listen(),
+        }
+    }
+}
+
+fn default_panel_listen() -> String {
+    "127.0.0.1:8490".into()
+}
+
 /// Image overrides (tests and trials with locally built images). Empty = the images of this blopctl version.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -252,6 +284,7 @@ impl Config {
             backup: Backup::default(),
             updates: Updates::default(),
             images: Images::default(),
+            panel: Panel::default(),
             catalog_key: None,
             games: vec![],
         }
@@ -392,6 +425,7 @@ impl Config {
             check_loopback(&self.network.listen, "network.listen")?;
         }
         check_loopback(&self.network.api, "network.api")?;
+        check_loopback(&self.panel.listen, "panel.listen")?;
         if self.backup.keep == 0 {
             bail!("backup.keep musi być ≥ 1");
         }

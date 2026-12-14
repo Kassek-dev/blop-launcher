@@ -471,7 +471,7 @@ pub fn players(paths: &Paths, pack: &str) -> Option<(u32, u32, Vec<String>)> {
     parse_list(&rcon(paths, pack, "list").ok()?)
 }
 
-fn memory_usage(paths: &Paths, pack: &str) -> Option<String> {
+pub fn memory_usage(paths: &Paths, pack: &str) -> Option<String> {
     let id = fsx::output(docker::compose(paths).args(["ps", "-q", &service(pack)])).ok()?;
     let id = id.trim();
     if id.is_empty() {

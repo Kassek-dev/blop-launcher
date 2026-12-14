@@ -9,13 +9,15 @@ use crate::config::{Config, Mode};
 use crate::paths::Paths;
 use crate::{backup, docker, fsx, game, net, release, service, ui};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Level {
     Ok,
     Warn,
     Fail,
 }
 
+#[derive(serde::Serialize)]
 pub struct Finding {
     pub level: Level,
     pub what: String,
@@ -440,10 +442,23 @@ fn world_backups(cfg: &Config, paths: &Paths, r: &mut Report) {
 
 pub fn doctor(cfg: &Config, paths: &Paths) -> Report {
     let mut r = Report::default();
-    ui::heading("Usługi");
+    for (_, part) in sections(cfg, paths, true) {
+        r.0.extend(part.0);
+    }
+    r
+}
+
+/// The checks by section; `print` = show each section as it finishes (terminal), else quiet (panel).
+pub fn sections(cfg: &Config, paths: &Paths, print: bool) -> Vec<(&'static str, Report)> {
+    let mut r = Report::default();
+    if print {
+        ui::heading("Usługi");
+    }
     containers(cfg, paths, &mut r);
-    r.print();
-    let mut sections = vec![];
+    if print {
+        r.print();
+    }
+    let mut sections = vec![("Usługi", r)];
     type Check = fn(&Config, &Paths, &mut Report);
     let mut checks: Vec<(&str, Check)> = vec![];
     if cfg.has_services() {
@@ -466,21 +481,22 @@ pub fn doctor(cfg: &Config, paths: &Paths) -> Report {
     }
     checks.push(("Wersja", version));
     for (title, f) in checks {
-        ui::heading(title);
+        if print {
+            ui::heading(title);
+        }
         let mut part = Report::default();
         f(cfg, paths, &mut part);
-        part.print();
-        sections.push(part);
+        if print {
+            part.print();
+        }
+        sections.push((title, part));
     }
-    for s in sections {
-        r.0.extend(s.0);
-    }
-    r
+    sections
 }
 
 /// Short overview: services, addresses, numbers.
 /// `node src/cli.ts stats` (hub from 0.8.0; an older hub has no such command and the section is left out).
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
 pub struct HubStats {
     pub players: u64,
     pub online: Vec<OnlinePlayer>,
@@ -490,14 +506,14 @@ pub struct HubStats {
     pub bytes: HubBytes,
 }
 
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
 pub struct OnlinePlayer {
     pub name: String,
     pub playing: bool,
     pub pack: Option<String>,
 }
 
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
 pub struct HubBytes {
     pub db: u64,
     pub shares: u64,

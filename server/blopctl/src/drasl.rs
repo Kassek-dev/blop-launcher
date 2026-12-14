@@ -138,6 +138,27 @@ impl Drasl {
         Ok(r.json::<TokenResponse>()?.api_token)
     }
 
+    /// Panel login (ADR-0020 pt 2): the account for a nick and password, `None` when Drasl refuses them.
+    /// Drasl also returns the account's API token; it is dropped here.
+    pub fn login_user(&self, username: &str, password: &str) -> Result<Option<User>> {
+        #[derive(Deserialize)]
+        struct LoginResponse {
+            user: User,
+        }
+        let r = self
+            .http
+            .post(format!("{}/login", self.base))
+            .json(&json!({ "username": username, "password": password }))
+            .send()
+            .context("serwer kont (Drasl) nie odpowiada")?;
+        match r.status().as_u16() {
+            200 => Ok(Some(r.json::<LoginResponse>()?.user)),
+            400 | 401 | 403 | 404 => Ok(None),
+            429 => bail!("serwer kont ogranicza liczbę prób — spróbuj za chwilę"),
+            s => bail!("serwer kont: błąd {s}"),
+        }
+    }
+
     pub fn users(&self) -> Result<Vec<User>> {
         Ok(Self::check(
             self.req(self.http.get(format!("{}/users", self.base)))
