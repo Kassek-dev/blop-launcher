@@ -8,6 +8,7 @@ mod commands;
 mod lock;
 mod minecraft;
 mod modrinth;
+mod mrpack;
 mod proposal;
 mod release;
 mod schema;
@@ -120,6 +121,9 @@ pub enum PackCmd {
         /// Bez automatycznego ogłoszenia „nowa wersja” dla graczy
         #[arg(long)]
         no_announce: bool,
+        /// Tylko pokaż, co się zmieni (mody, pliki overrides), bez publikacji
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Sprawdź public/: podpis, schematy, sumy manifestów, zasobów i plików
     Verify {
@@ -142,6 +146,18 @@ pub enum PackCmd {
     Import {
         /// Numer z `pack proposals`
         nr: u32,
+        /// Id nowej paczki (nazwa folderu w packs-src)
+        id: String,
+    },
+    /// Szczegóły propozycji: mody z wersjami, configi, komentarz gracza
+    Proposal {
+        /// Numer z `pack proposals`
+        nr: u32,
+    },
+    /// Nowa paczka w packs-src z modpacka: plik .mrpack albo modpack z Modrinth (<slug>[@wersja])
+    ImportMrpack {
+        /// Plik .mrpack albo <slug>[@wersja] z Modrinth
+        source: String,
         /// Id nowej paczki (nazwa folderu w packs-src)
         id: String,
     },
@@ -287,6 +303,43 @@ fn run_with(env: &Env, cmd: Run, input: Option<Vec<u8>>) -> Result<()> {
     }
 }
 
+/// Player-supplied text for the terminal (no control characters).
+pub fn clean_text(s: &str, max: usize) -> String {
+    proposal::clean(s, max)
+}
+
+/// `import-mrpack` source naming a file (read by the root process and sent on stdin) rather than a Modrinth slug.
+pub fn is_mrpack_file(source: &str) -> bool {
+    source.to_ascii_lowercase().ends_with(".mrpack")
+}
+
+fn read_stdin(max: u64) -> Result<Vec<u8>> {
+    use std::io::Read;
+    let mut d = vec![];
+    std::io::stdin()
+        .take(max + 1)
+        .read_to_end(&mut d)
+        .context("dane na wejściu")?;
+    if d.len() as u64 > max {
+        bail!("dane na wejściu większe niż {} MB", max >> 20);
+    }
+    Ok(d)
+}
+
+/// Reads a `.mrpack` given on the command line (as root: the app user may not see the admin's files).
+pub fn read_mrpack(path: &str) -> Result<Vec<u8>> {
+    let meta = std::fs::metadata(path).with_context(|| path.to_string())?;
+    if meta.len() > mrpack::MAX_MRPACK {
+        bail!("{path}: plik większy niż {} MB", mrpack::MAX_MRPACK >> 20);
+    }
+    std::fs::read(path).with_context(|| path.to_string())
+}
+
+/// `pack proposal <nr>`: one proposal in full.
+pub fn print_proposal(json: &str) -> Result<()> {
+    proposal::print_detail(json.as_bytes())
+}
+
 /// `pack proposals`: the hub's list, printed for the admin.
 pub fn print_proposals(json: &str) -> Result<()> {
     proposal::print_list(&proposal::parse_list(json)?);
@@ -352,6 +405,7 @@ fn pack(
                 allow_beta,
                 side,
                 skip_present: false,
+                no_deps: false,
             };
             let added = commands::add(env, &schemas()?, &net, &id, &reference, o, &log)?;
             ui::ok(&format!("dodano do pack.toml: {}", added.join(", ")));
@@ -392,6 +446,7 @@ fn pack(
             note,
             allow_beta,
             no_announce,
+            dry_run,
         } => {
             let net = util::Net::new()?;
             let s = schemas()?;
@@ -402,6 +457,15 @@ fn pack(
             } else {
                 util::Bump::Patch
             };
+            if dry_run {
+                let resolve = release::ResolveOptions {
+                    allow_beta,
+                    refresh: release::Refresh::None,
+                };
+                let p = release::preview(env, &s, &id, &net, bump, &resolve, &log)?;
+                print_preview(&id, &p, note.as_deref());
+                return Ok(());
+            }
             let o = release::ReleaseOptions {
                 bump,
                 announce: !no_announce,
@@ -457,18 +521,10 @@ fn pack(
             );
         }
         PackCmd::Import { nr, id } => {
+            // The unprivileged child: the root process sends the proposal on stdin.
             let data = match input {
                 Some(d) => d,
-                None => {
-                    // The unprivileged child: the root process sends the proposal on stdin.
-                    let mut d = vec![];
-                    use std::io::Read;
-                    std::io::stdin()
-                        .take(32 << 20)
-                        .read_to_end(&mut d)
-                        .context("propozycja na wejściu")?;
-                    d
-                }
+                None => read_stdin(32 << 20)?,
             };
             let net = util::Net::new()?;
             let r = proposal::import(env, &schemas()?, &net, &id, &data, &log)?;
@@ -491,11 +547,74 @@ fn pack(
                 "usunięcie propozycji: blopctl pack proposals --remove {nr}"
             ));
         }
-        PackCmd::Icon { .. } | PackCmd::Banner { .. } | PackCmd::Proposals { .. } => {
+        PackCmd::ImportMrpack { source, id } => {
+            let net = util::Net::new()?;
+            let bytes = if is_mrpack_file(&source) {
+                match input {
+                    Some(d) => d,
+                    None => read_stdin(mrpack::MAX_MRPACK)?,
+                }
+            } else {
+                println!("pobieranie {source} z Modrinth…");
+                mrpack::download(&net, &source)?
+            };
+            let r = mrpack::import(env, &schemas()?, &net, &id, &bytes, &source, &log)?;
+            for (name, why) in &r.failed {
+                ui::warn(&format!("pominięto {name}: {why}"));
+            }
+            for s in &r.skipped {
+                let why = match s.reason {
+                    blop_core::mrpack::SkipReason::NotModrinth => "spoza Modrinth",
+                    blop_core::mrpack::SkipReason::Jar => "jar w overrides",
+                    blop_core::mrpack::SkipReason::Folder => "nieobsługiwany folder",
+                    blop_core::mrpack::SkipReason::NotAllowed => "nie pasuje do loadera",
+                    blop_core::mrpack::SkipReason::OtherSide => "żadna strona",
+                };
+                ui::warn(&format!("pominięto {} ({why})", s.name));
+            }
+            ui::ok(&format!(
+                "modpack „{}” {} → packs-src/{id}: {} pozycji, {} plików w overrides",
+                proposal::clean(&r.name, 64),
+                proposal::clean(&r.version, 32),
+                r.added.len(),
+                r.overrides
+            ));
+            ui::hint(&format!(
+                "mody są przypięte do wersji z modpacka; sprawdź pack.toml (opis, RAM, serwer), podgląd: blopctl pack release {id} --dry-run"
+            ));
+        }
+        PackCmd::Icon { .. }
+        | PackCmd::Banner { .. }
+        | PackCmd::Proposals { .. }
+        | PackCmd::Proposal { .. } => {
             bail!("icon/banner/proposals działają w procesie głównym")
         }
     }
     Ok(())
+}
+
+fn print_preview(id: &str, p: &release::Preview, note: Option<&str>) {
+    println!(
+        "{id} {} (podgląd — nic nie zostało opublikowane)",
+        p.version
+    );
+    if p.changes.is_empty() && p.files.is_empty() {
+        println!("  bez zmian w modach i plikach");
+    }
+    for c in &p.changes {
+        let text = match &c["text"] {
+            serde_json::Value::String(t) => t.clone(),
+            v => v["pl"].as_str().unwrap_or_default().to_string(),
+        };
+        println!("  {:<7} {text}", c["kind"].as_str().unwrap_or_default());
+    }
+    for (kind, path) in &p.files {
+        println!("  {kind:<7} {path}");
+    }
+    if let Some(n) = note.or(p.note.as_deref()) {
+        println!("notatka:\n  {}", n.replace('\n', "\n  "));
+    }
+    ui::hint(&format!("wydanie: blopctl pack release {id}"));
 }
 
 fn announce_cmd(env: &Env, c: AnnounceCmd, now: chrono::DateTime<chrono::Utc>) -> Result<()> {

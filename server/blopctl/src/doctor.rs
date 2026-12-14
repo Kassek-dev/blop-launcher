@@ -479,6 +479,78 @@ pub fn doctor(cfg: &Config, paths: &Paths) -> Report {
 }
 
 /// Short overview: services, addresses, numbers.
+/// `node src/cli.ts stats` (hub from 0.8.0; an older hub has no such command and the section is left out).
+#[derive(Debug, serde::Deserialize)]
+pub struct HubStats {
+    pub players: u64,
+    pub online: Vec<OnlinePlayer>,
+    pub proposals: u64,
+    pub shares: u64,
+    pub reports: u64,
+    pub bytes: HubBytes,
+}
+
+#[derive(Debug, serde::Deserialize)]
+pub struct OnlinePlayer {
+    pub name: String,
+    pub playing: bool,
+    pub pack: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+pub struct HubBytes {
+    pub db: u64,
+    pub shares: u64,
+    pub reports: u64,
+}
+
+fn mb(b: u64) -> String {
+    format!("{:.1} MB", b as f64 / 1048576.0)
+}
+
+pub fn print_hub_stats(st: &HubStats) {
+    let clean = |s: &str| crate::pack::clean_text(s, 32);
+    ui::heading("Gracze");
+    if st.online.is_empty() {
+        println!(
+            "  nikt nie jest teraz w launcherze  {}",
+            ui::dim(&format!("(kont: {})", st.players))
+        );
+    } else {
+        println!(
+            "  w launcherze: {}  {}",
+            st.online.len(),
+            ui::dim(&format!("(kont: {})", st.players))
+        );
+        for p in &st.online {
+            let what = match (p.playing, &p.pack) {
+                (true, Some(pack)) => ui::green(&format!("gra: {}", clean(pack))),
+                (true, None) => ui::green("gra"),
+                _ => ui::dim("w launcherze"),
+            };
+            println!("    {:<18} {what}", clean(&p.name));
+        }
+    }
+    let proposals = if st.proposals > 0 {
+        ui::yellow(&format!("{} (blopctl pack proposals)", st.proposals))
+    } else {
+        "0".into()
+    };
+    println!(
+        "  propozycje paczek: {proposals}   udostępnienia: {}   zgłoszenia awarii: {}",
+        st.shares, st.reports
+    );
+    println!(
+        "  {}",
+        ui::dim(&format!(
+            "miejsce huba: baza {}, udostępnienia {}, zgłoszenia {}",
+            mb(st.bytes.db),
+            mb(st.bytes.shares),
+            mb(st.bytes.reports)
+        ))
+    );
+}
+
 pub fn status(cfg: &Config, paths: &Paths) -> Result<()> {
     println!(
         "{} {} — {}",
@@ -554,6 +626,11 @@ pub fn status(cfg: &Config, paths: &Paths) -> Result<()> {
         );
         return Ok(());
     }
+    if let Ok(out) = crate::docker::hub_cli_output(paths, &["stats"])
+        && let Ok(st) = serde_json::from_str::<HubStats>(out.trim())
+    {
+        print_hub_stats(&st);
+    }
     ui::heading("Adresy");
     for (sub, what) in [
         ("auth", "konta i logowanie"),
@@ -604,4 +681,17 @@ pub fn status(cfg: &Config, paths: &Paths) -> Result<()> {
     }
     println!("\n{}", ui::dim("Szczegółowa diagnoza: blopctl doctor"));
     Ok(())
+}
+
+#[cfg(test)]
+mod hub_stats_tests {
+    #[test]
+    fn prints_hub_stats() {
+        let st: super::HubStats = serde_json::from_str(
+            r#"{"players":3,"online":[{"name":"Ka\u001bssek","playing":true,"pack":"Survival"},{"name":"Ola","playing":false,"pack":null}],
+                "proposals":1,"shares":2,"reports":0,"bytes":{"db":234656,"shares":0,"reports":10}}"#,
+        )
+        .unwrap();
+        super::print_hub_stats(&st);
+    }
 }

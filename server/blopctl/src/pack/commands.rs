@@ -82,6 +82,9 @@ pub struct AddOptions {
     pub side: Option<String>,
     /// A project already in the pack is not an error (import of a proposal: dependencies come first).
     pub skip_present: bool,
+    /// Do not pull required dependencies (a modpack lists every file it needs; Modrinth's dependency lists
+    /// can name other loaders' libraries for "universal" jars).
+    pub no_deps: bool,
 }
 
 /// `add modrinth:<slug|id>[@version]` (with required dependencies) or `add direct:<files/x.jar>`.
@@ -258,7 +261,7 @@ pub fn add(
         for dep in v
             .dependencies
             .iter()
-            .filter(|d| d.dependency_type == "required")
+            .filter(|d| d.dependency_type == "required" && !o.no_deps)
         {
             if let Some(pid) = &dep.project_id
                 && !present.contains(pid)

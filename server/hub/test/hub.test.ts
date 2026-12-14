@@ -8,7 +8,7 @@ import { after, before, describe, it } from "node:test";
 import { gunzipSync } from "node:zlib";
 import type { Drasl, Player } from "../src/auth.ts";
 import { open } from "../src/db.ts";
-import { GAME_STALE_MS, INVITE_MS, newCode, ONLINE_MS, pruneReports } from "../src/hub.ts";
+import { GAME_STALE_MS, INVITE_MS, newCode, ONLINE_MS, pruneReports, stats } from "../src/hub.ts";
 import { createHandler } from "../src/server.ts";
 
 const players: Record<string, Player> = {
@@ -101,6 +101,13 @@ describe("blop-hub", () => {
       onl.map((p: { name: string; friend: boolean; packName: string | null }) => [p.name, p.friend, p.packName]),
       [["Bob", true, "Survival 2027"], ["Carol", false, null]],
     );
+    // blopctl status sees everyone online, hidden or not.
+    const st = stats(db, clock);
+    assert.deepEqual(st.online, [
+      { name: "Bob", playing: true, pack: "Survival 2027" },
+      { name: "Carol", playing: true, pack: "Survival 2027" },
+    ]);
+    assert.equal(st.players >= 3, true);
     // Carol hides from non-friends.
     await call(C, "PUT", "/v1/me", { visibility: "friends" });
     assert.deepEqual((await call(A, "GET", "/v1/online")).json.players.map((p: Player) => p.name), ["Bob"]);

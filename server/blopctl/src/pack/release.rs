@@ -266,6 +266,100 @@ fn policy_for(path: &str, default: &str, rules: &[super::source::Rule]) -> Strin
     p
 }
 
+/// `pack release --dry-run`: what the next release would change, nothing written.
+pub struct Preview {
+    pub version: String,
+    pub changes: Vec<Value>,
+    /// ("added" | "changed" | "removed", "overrides/<path>" or "server-overrides/<path>").
+    pub files: Vec<(&'static str, String)>,
+    pub note: Option<String>,
+}
+
+pub fn preview(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    f: &dyn Fetch,
+    bump: Bump,
+    resolve: &ResolveOptions,
+    log: &dyn Fn(&str),
+) -> Result<Preview> {
+    let pack = Pack::load(&env.src, id, schemas)?;
+    let prev_version = pack.data.pack.version.clone();
+    let version = bump_version(&prev_version, bump)?;
+    let lock = resolve_lock(env, &pack, f, resolve, log)?;
+    let pack_public = env.public.join("packs").join(id);
+    let prev_manifest_path = pack_public.join(&prev_version).join("manifest.json");
+    let prev_manifest: Option<Value> = if prev_manifest_path.exists() {
+        Some(read_json(&prev_manifest_path)?)
+    } else {
+        None
+    };
+    let prev_snapshot = pack
+        .dir
+        .join("releases")
+        .join(format!("{prev_version}.lock.json"));
+    let prev_lock: Option<Lock> = if prev_snapshot.exists() {
+        Some(read_json(&prev_snapshot)?)
+    } else {
+        None
+    };
+    let changes = diff_releases(
+        prev_lock.as_ref(),
+        &lock,
+        prev_manifest
+            .as_ref()
+            .and_then(|m| m["memory"]["minMb"].as_u64()),
+        pack.data.memory.min_mb,
+    );
+    // Overrides: compare with the published manifest by sha1.
+    let mut files = vec![];
+    for (folder, key) in [
+        ("overrides", "overrides"),
+        ("server-overrides", "serverOverrides"),
+    ] {
+        let before: HashMap<String, String> = prev_manifest
+            .as_ref()
+            .and_then(|m| m[key].as_array().cloned())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|e| {
+                Some((
+                    e["path"].as_str()?.to_string(),
+                    e["hashes"]["sha1"].as_str()?.to_string(),
+                ))
+            })
+            .collect();
+        let now: Vec<String> = list_files(&pack.dir.join(folder));
+        for rel in &now {
+            let h = hashes(&std::fs::read(pack.dir.join(folder).join(rel))?).sha1;
+            match before.get(rel) {
+                None => files.push(("added", format!("{folder}/{rel}"))),
+                Some(old) if *old != h => files.push(("changed", format!("{folder}/{rel}"))),
+                _ => {}
+            }
+        }
+        let now: HashSet<&String> = now.iter().collect();
+        let mut gone: Vec<&String> = before.keys().filter(|k| !now.contains(k)).collect();
+        gone.sort();
+        for rel in gone {
+            files.push(("removed", format!("{folder}/{rel}")));
+        }
+    }
+    let notes_file = pack.dir.join("NOTES.md");
+    let note = if notes_file.exists() {
+        Some(std::fs::read_to_string(&notes_file)?.trim().to_string()).filter(|n| !n.is_empty())
+    } else {
+        None
+    };
+    Ok(Preview {
+        version,
+        changes,
+        files,
+        note,
+    })
+}
+
 pub struct ReleaseOptions {
     pub bump: Bump,
     pub announce: bool,

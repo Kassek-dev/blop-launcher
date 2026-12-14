@@ -198,6 +198,10 @@ pub fn valid_pack_id(id: &str) -> bool {
 /// HTTP GET of JSON; a trait so tests run without the network.
 pub trait Fetch {
     fn json(&self, url: &str) -> Result<Value>;
+    /// A file, at most `max` bytes.
+    fn bytes(&self, url: &str, _max: u64) -> Result<Vec<u8>> {
+        bail!("GET {url}: downloads not available")
+    }
 }
 
 pub struct Net(reqwest::blocking::Client);
@@ -221,6 +225,25 @@ impl Fetch for Net {
             bail!("GET {url} → {}", r.status().as_u16());
         }
         Ok(r.json()?)
+    }
+
+    fn bytes(&self, url: &str, max: u64) -> Result<Vec<u8>> {
+        use std::io::Read;
+        let r = self
+            .0
+            .get(url)
+            .header("user-agent", USER_AGENT)
+            .send()
+            .with_context(|| format!("GET {url}"))?;
+        if !r.status().is_success() {
+            bail!("GET {url} → {}", r.status().as_u16());
+        }
+        let mut out = vec![];
+        r.take(max + 1).read_to_end(&mut out)?;
+        if out.len() as u64 > max {
+            bail!("GET {url}: plik większy niż {} MB", max >> 20);
+        }
+        Ok(out)
     }
 }
 

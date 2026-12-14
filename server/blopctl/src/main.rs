@@ -624,6 +624,21 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
                         }
                     }
                 }
+                pack::PackCmd::Proposal { nr } => {
+                    need_root(paths)?;
+                    let json = docker::hub_cli_output(paths, &["proposal", &nr.to_string()])
+                        .map_err(|_| {
+                            anyhow::anyhow!(
+                                "nie ma propozycji #{nr} (lista: blopctl pack proposals)"
+                            )
+                        })?;
+                    pack::print_proposal(&json)?;
+                }
+                pack::PackCmd::ImportMrpack { ref source, .. } if pack::is_mrpack_file(source) => {
+                    let data = pack::read_mrpack(source)?;
+                    let argv: Vec<String> = std::env::args().skip(1).collect();
+                    pack::exec_with(&cfg, paths, &argv, pack::Run::Pack(c.clone()), Some(data))?;
+                }
                 pack::PackCmd::Import { nr, .. } => {
                     need_root(paths)?;
                     let json = docker::hub_cli_output(paths, &["proposal", &nr.to_string()])
@@ -643,7 +658,9 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
                 }
                 c => {
                     let released = match &c {
-                        pack::PackCmd::Release { id, .. } => Some(id.clone()),
+                        pack::PackCmd::Release {
+                            id, dry_run: false, ..
+                        } => Some(id.clone()),
                         _ => None,
                     };
                     let argv: Vec<String> = std::env::args().skip(1).collect();

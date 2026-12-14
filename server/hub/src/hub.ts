@@ -382,6 +382,25 @@ export interface GameServerView {
 }
 
 /** All game servers (players and blopctl status). */
+/** For `blopctl status` (ADR-0018): who is on now, waiting proposals, live shares, stored reports. */
+export function stats(db: Db, now: number) {
+  const on = db
+    .prepare(`SELECT name, state, pack_id, pack_name FROM players WHERE last_seen >= ? AND state IN ('online', 'playing') ORDER BY name COLLATE NOCASE`)
+    .all(now - ONLINE_MS) as Row[];
+  const count = (sql: string, ...args: number[]) => Number((db.prepare(sql).get(...args) as { n: number }).n);
+  return {
+    players: count(`SELECT COUNT(*) AS n FROM players`),
+    online: on.map((r) => ({
+      name: String(r.name),
+      playing: r.state === "playing",
+      pack: r.state === "playing" ? ((r.pack_name ?? r.pack_id ?? null) as string | null) : null,
+    })),
+    proposals: count(`SELECT COUNT(*) AS n FROM pack_proposals`),
+    shares: count(`SELECT COUNT(*) AS n FROM pack_shares WHERE expires > ?`, now),
+    reports: count(`SELECT COUNT(*) AS n FROM reports`),
+  };
+}
+
 export function gameServers(db: Db, now: number): GameServerView[] {
   const rows = db.prepare(`SELECT * FROM game_servers ORDER BY pack_id`).all() as Record<string, unknown>[];
   return rows.map((r) => {

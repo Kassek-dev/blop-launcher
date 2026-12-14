@@ -99,6 +99,89 @@ pub fn print_list(list: &[Summary]) {
     }
 }
 
+fn kb(n: f64) -> String {
+    format!("{} kB", (n / 1024.0).ceil())
+}
+
+/// `pack proposal <nr>`: everything in one proposal, for the admin to look at before `pack import`.
+pub fn print_detail(json: &[u8]) -> Result<()> {
+    let p: Proposal = serde_json::from_slice(json).context("odpowiedź huba (proposal)")?;
+    let loader = p
+        .pack
+        .loader
+        .as_ref()
+        .map(|l| format!("{} {}", loader_name(l.kind), clean(&l.version, 32)))
+        .unwrap_or_else(|| "vanilla".into());
+    println!(
+        "#{} „{}” od {} — Minecraft {}, {loader}",
+        p.nr,
+        clean(&p.pack.name, 64),
+        clean(&p.from, 32),
+        clean(&p.pack.minecraft, 16)
+    );
+    if !p.comment.trim().is_empty() {
+        println!("komentarz: „{}”", clean(p.comment.trim(), 500));
+    }
+    if let Some(s) = &p.pack.server {
+        let port = s.port.map(|p| format!(":{p}")).unwrap_or_default();
+        println!("serwer: {}{port}", clean(&s.host, 253));
+    }
+    let mut items: Vec<&share::SharedItem> = p.pack.content.iter().collect();
+    items.sort_by_key(|i| (i.kind, i.name.to_lowercase()));
+    println!("zawartość ({}):", items.len());
+    let by_id: std::collections::HashMap<&str, &str> = p
+        .pack
+        .content
+        .iter()
+        .map(|i| (i.project_id.as_str(), i.name.as_str()))
+        .collect();
+    for i in items {
+        let deps = if i.required_by.is_empty() {
+            String::new()
+        } else {
+            let names: Vec<String> = i
+                .required_by
+                .iter()
+                .map(|r| clean(by_id.get(r.as_str()).copied().unwrap_or(r), 32))
+                .collect();
+            format!("  (wymagany przez: {})", names.join(", "))
+        };
+        println!(
+            "  {:<12} {:<32} {:<20} modrinth.com/project/{}{deps}",
+            i.kind.as_str(),
+            clean(&i.name, 32),
+            clean(i.version_number.as_deref().unwrap_or("?"), 20),
+            clean(&i.project_id, 16)
+        );
+    }
+    if p.pack.skipped > 0 {
+        println!("pominięte u gracza (spoza Modrinth): {}", p.pack.skipped);
+    }
+    match (&p.pack.configs, &p.configs) {
+        (Some(info), Some(b64)) => {
+            println!("configi: {} plików, {}", info.files, kb(info.size as f64));
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(b64)
+                .context("configi propozycji")?;
+            if let Ok(mut z) = zip::ZipArchive::new(std::io::Cursor::new(bytes)) {
+                for i in 0..z.len().min(200) {
+                    if let Ok(f) = z.by_index_raw(i)
+                        && !f.is_dir()
+                        && let Ok(name) = f.name()
+                    {
+                        println!("  config/{:<48} {}", clean(&name, 80), kb(f.size() as f64));
+                    }
+                }
+                if z.len() > 200 {
+                    println!("  … i {} więcej", z.len() - 200);
+                }
+            }
+        }
+        _ => println!("configi: brak"),
+    }
+    Ok(())
+}
+
 /// What an import did.
 pub struct Imported {
     pub added: Vec<String>,
@@ -153,6 +236,40 @@ pub fn import(
     }
 }
 
+/// A new pack.toml from `init`: the name, a pinned loader version and a comment line on top.
+pub(super) fn retitle(
+    dir: &std::path::Path,
+    id: &str,
+    name: &str,
+    loader_version: &str,
+    head: &str,
+) -> Result<()> {
+    let toml_path = dir.join("pack.toml");
+    let text = std::fs::read_to_string(&toml_path)?
+        .replacen(
+            &format!("name = \"{id}\""),
+            &format!("name = {}", toml::Value::from(clean(name, 64))),
+            1,
+        )
+        .replacen(
+            "version = \"latest\" }",
+            &format!(
+                "version = {} }}",
+                toml::Value::from(loader_version.to_string())
+            ),
+            1,
+        );
+    write_atomic(
+        &toml_path,
+        format!("{}\n{text}", clean(head, 300)).as_bytes(),
+    )?;
+    Ok(())
+}
+
+pub(super) fn loader_id(l: blop_core::packs::LoaderType) -> &'static str {
+    loader_name(l)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn fill(
     env: &Env,
@@ -167,25 +284,11 @@ fn fill(
     let Some(loader) = &p.pack.loader else {
         bail!("vanilla");
     };
-    let toml_path = dir.join("pack.toml");
-    let text = std::fs::read_to_string(&toml_path)?;
-    let text = text
-        .replacen(
-            &format!("name = \"{id}\""),
-            &format!("name = {}", toml::Value::from(clean(&p.pack.name, 64))),
-            1,
-        )
-        .replacen(
-            "version = \"latest\" }",
-            &format!("version = {} }}", toml::Value::from(loader.version.clone())),
-            1,
-        );
     let mut head = format!("# Proposal #{} from {}", p.nr, clean(&p.from, 32));
     if !p.comment.trim().is_empty() {
         head.push_str(&format!(": {}", clean(p.comment.trim(), 200)));
     }
-    let text = format!("{head}\n{text}");
-    write_atomic(&toml_path, text.as_bytes())?;
+    retitle(dir, id, &p.pack.name, &loader.version, &head)?;
     if let Some(s) = &p.pack.server {
         let addr = match s.port {
             Some(port) => format!("{}:{port}", s.host),
@@ -395,5 +498,11 @@ mod tests {
         assert_eq!(l[0].nr, 2);
         assert_eq!(clean(&l[0].from, 16), "Kas sek");
         print_list(&l);
+    }
+
+    #[test]
+    fn prints_a_proposal() {
+        print_detail(&proposal(Some(zip(&[("create.toml", "a = 1")])))).unwrap();
+        print_detail(&proposal(None)).unwrap();
     }
 }

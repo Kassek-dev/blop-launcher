@@ -46,7 +46,7 @@ Pełna lista flag: [`blopctl setup`](Komendy-blopctl#blopctl-setup).
 ## Po instalacji
 
 ```bash
-sudo blopctl status        # usługi, adresy, liczba kont i paczek, czy jest nowa wersja
+sudo blopctl status        # usługi, gracze w launcherze, propozycje, udostępnienia, miejsce huba, adresy, nowa wersja
 sudo blopctl doctor        # pełna diagnoza z podpowiedziami naprawy
 sudo blopctl invite create # link zaproszenia dla gracza
 ```

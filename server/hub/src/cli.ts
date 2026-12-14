@@ -9,11 +9,13 @@
 //   node src/cli.ts proposals            proposals as JSON
 //   node src/cli.ts proposal <nr>        one proposal as JSON, configs zip in base64
 //   node src/cli.ts proposal-remove <nr> delete a proposal
-import { readFileSync } from "node:fs";
+// Status (ADR-0018, `blopctl status`):
+//   node src/cli.ts stats                players online, proposals, shares, reports, disk use as JSON
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { open } from "./db.ts";
-import { gameReport, gameServers, HubError, PACK_ID, pruneReports, removeGameServer } from "./hub.ts";
+import { gameReport, gameServers, HubError, PACK_ID, pruneReports, removeGameServer, stats } from "./hub.ts";
 import { proposal, proposals, removeProposal } from "./shares.ts";
 
 /** Reports are player-supplied text: strip terminal control characters (keeps \n and \t). */
@@ -59,6 +61,20 @@ if (cmd === "reports") {
   }
 } else if (cmd === "game-remove" && arg && PACK_ID.test(arg)) {
   removeGameServer(db, arg);
+} else if (cmd === "stats") {
+  /** Bytes under a folder (files only, no links followed). */
+  const size = (p: string): number => {
+    try {
+      const st = statSync(p);
+      if (st.isFile()) return st.size;
+      if (!st.isDirectory()) return 0;
+      return readdirSync(p).reduce((n, f) => n + size(join(p, f)), 0);
+    } catch {
+      return 0;
+    }
+  };
+  const db_ = ["hub.sqlite", "hub.sqlite-wal", "hub.sqlite-shm"].reduce((n, f) => n + size(join(data, f)), 0);
+  console.log(JSON.stringify({ ...stats(db, Date.now()), bytes: { db: db_, shares: size(sharesDir), reports: size(reportsDir) } }));
 } else if (cmd === "proposals") {
   console.log(JSON.stringify({ proposals: proposals(db) }));
 } else if ((cmd === "proposal" || cmd === "proposal-remove") && arg && /^[1-9]\d{0,8}$/.test(arg)) {
@@ -76,7 +92,7 @@ if (cmd === "reports") {
     }
   }
 } else {
-  console.error("usage: cli.ts reports [limit] | report <CODE> | prune | game-servers | game-report <pack> | game-remove <pack> | proposals | proposal <nr> | proposal-remove <nr>");
+  console.error("usage: cli.ts reports [limit] | report <CODE> | prune | game-servers | game-report <pack> | game-remove <pack> | proposals | proposal <nr> | proposal-remove <nr> | stats");
   process.exitCode = 2;
 }
 db.close();

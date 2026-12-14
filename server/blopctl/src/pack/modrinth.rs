@@ -42,10 +42,21 @@ pub struct Dependency {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Version {
     pub id: String,
+    #[serde(default)]
+    pub project_id: String,
     pub version_number: String,
     pub version_type: String,
     pub date_published: String,
     pub files: Vec<MrFile>,
+    #[serde(default)]
+    pub dependencies: Vec<Dependency>,
+}
+
+/// What `version_file` gives: enough to pin the file and order dependencies.
+#[derive(Debug, Clone, Deserialize)]
+pub struct VersionDeps {
+    pub id: String,
+    pub project_id: String,
     #[serde(default)]
     pub dependencies: Vec<Dependency>,
 }
@@ -112,6 +123,24 @@ impl Modrinth<'_> {
         );
         let versions: Vec<Version> = serde_json::from_value(self.fetch.json(&url)?)?;
         if pin != "latest" {
+            if let Some(v) = versions
+                .iter()
+                .find(|v| v.id == pin || v.version_number == pin)
+            {
+                return Ok(v.clone());
+            }
+            // A version id pinned from a modpack or a proposal: taken even when not tagged with this exact
+            // Minecraft version (the modpack author vouches for it), as long as it belongs to this project.
+            if pin.len() == 8
+                && pin.bytes().all(|b| b.is_ascii_alphanumeric())
+                && let Ok(v) = self
+                    .fetch
+                    .json(&format!("{API}/version/{pin}"))
+                    .and_then(|j| Ok(serde_json::from_value::<Version>(j)?))
+                && v.project_id == p.id
+            {
+                return Ok(v);
+            }
             return versions
                 .into_iter()
                 .find(|v| v.id == pin || v.version_number == pin)
@@ -140,6 +169,52 @@ impl Modrinth<'_> {
                 }
             ),
         }
+    }
+
+    /// The version a file belongs to (`GET /version_file/<sha1>`); None when Modrinth does not know it.
+    pub fn version_by_sha1(&self, sha1: &str) -> Option<VersionDeps> {
+        let j = self
+            .fetch
+            .json(&format!("{API}/version_file/{sha1}?algorithm=sha1"))
+            .ok()?;
+        serde_json::from_value(j).ok()
+    }
+
+    /// A modpack version's `.mrpack` address: pinned (version id or number) or the newest release.
+    pub fn modpack_file(
+        &self,
+        slug: &str,
+        pin: Option<&str>,
+    ) -> Result<(Project, Version, MrFile)> {
+        let p = self.project(slug)?;
+        if p.project_type != "modpack" {
+            bail!("{slug} nie jest modpackiem (typ: {})", p.project_type);
+        }
+        let mut versions: Vec<Version> = serde_json::from_value(
+            self.fetch
+                .json(&format!("{API}/project/{}/version", p.id))?,
+        )?;
+        versions.sort_by(|a, b| b.date_published.cmp(&a.date_published));
+        let v = match pin {
+            Some(pin) => versions
+                .into_iter()
+                .find(|v| v.id == pin || v.version_number == pin)
+                .ok_or_else(|| anyhow::anyhow!("{slug}: nie ma wersji \"{pin}\""))?,
+            None => versions
+                .into_iter()
+                .find(|v| v.version_type == "release")
+                .ok_or_else(|| {
+                    anyhow::anyhow!("{slug}: brak wydania (podaj wersję: {slug}@<wersja>)")
+                })?,
+        };
+        let f = v
+            .files
+            .iter()
+            .filter(|f| f.filename.ends_with(".mrpack"))
+            .max_by_key(|f| f.primary)
+            .cloned()
+            .ok_or_else(|| anyhow::anyhow!("{slug} {}: brak pliku .mrpack", v.version_number))?;
+        Ok((p, v, f))
     }
 
     #[allow(clippy::too_many_arguments)]

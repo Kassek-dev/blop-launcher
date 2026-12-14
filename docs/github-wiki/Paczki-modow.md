@@ -43,6 +43,7 @@ sudo blopctl pack release <id>            # 1.0.0 → 1.0.1
 sudo blopctl pack release <id> --minor    # 1.0.1 → 1.1.0   (--major → 2.0.0)
 sudo blopctl pack release <id> --note "Nowy mod: Create"
 sudo blopctl pack release <id> --no-announce
+sudo blopctl pack release <id> --dry-run  # tylko podgląd: co się zmieni, nic nie jest publikowane
 ```
 
 Lista zmian powstaje sama (dodane / zaktualizowane / usunięte mody, zmiana wersji MC lub loadera, RAM) plus
@@ -51,6 +52,10 @@ przy paczce na 7 dni. Jeśli na tej maszynie działa serwer gry tej paczki, zakt
 (z odliczaniem, gdy ktoś gra).
 
 Opublikowanej wersji nie da się zmienić — poprawka to kolejne wydanie.
+
+`--dry-run` pokazuje numer kolejnej wersji, zmiany w modach (jak w liście zmian) i pliki w `overrides/`
+oraz `server-overrides/`, które doszły, zmieniły się albo zniknęły względem opublikowanej wersji. Nic nie zapisuje
+(od 0.8.0).
 
 ## Wygląd w launcherze
 
@@ -94,6 +99,7 @@ Gracze mogą zaproponować swoją paczkę z launchera (od 0.7.0). Propozycje wid
 
 ```bash
 sudo blopctl pack proposals              # lista: numer, gracz, nazwa, MC, loader, liczba pozycji, komentarz
+sudo blopctl pack proposal 3             # szczegóły: mody z wersjami, kto czego wymaga, pliki configu
 sudo blopctl pack import 3 create-s2     # nowa paczka packs-src/create-s2 z propozycji nr 3
 sudo blopctl pack proposals --remove 3   # usuń propozycję
 ```
@@ -102,6 +108,26 @@ sudo blopctl pack proposals --remove 3   # usuń propozycję
 `pack add`, **przypięte do wersji gracza** (`version = …`); usuń przypięcie, jeśli chcesz najnowsze. Configi gracza
 lądują w `overrides/config/`. Pozycje, których nie da się już pobrać, są wypisane jako pominięte. Import niczego nie
 publikuje: przejrzyj `pack.toml` (opis, RAM), potem `sudo blopctl pack release create-s2`.
+
+## Paczka z modpacka (`.mrpack`)
+
+Gotowy modpack z Modrinth (np. Fabulously Optimized) albo plik `.mrpack` może być punktem wyjścia paczki serwera
+(od 0.8.0):
+
+```bash
+sudo blopctl pack import-mrpack fabulously-optimized fo        # najnowsze wydanie z Modrinth
+sudo blopctl pack import-mrpack fabulously-optimized@14.1.2 fo # konkretna wersja
+sudo blopctl pack import-mrpack ~/Pobrane/paczka.mrpack moja   # plik
+```
+
+Powstaje `packs-src/<id>` z wersją Minecrafta i loadera z modpacka. Każdy plik jest dodany jak przez `pack add`,
+**przypięty do wersji z modpacka**, ze stroną z oznaczeń modpacka (tylko gracze / tylko serwer); mody opcjonalne
+u graczy są opcjonalne w paczce. `overrides/` i `client-overrides/` trafiają do `overrides/`, `server-overrides/` do
+`server-overrides/`.
+
+Tak jak w launcherze: brane są **tylko pliki z Modrinth**. Pliki z innych adresów i pliki `.jar` w overrides są
+wypisane jako pominięte. Modpack na Quilt nie zostanie zaimportowany. Import niczego nie publikuje: ustaw opis, RAM
+i serwer w `pack.toml`, sprawdź `sudo blopctl pack release <id> --dry-run`, potem wydaj.
 
 ## Inne
 

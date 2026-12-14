@@ -363,23 +363,28 @@ Paczki modów: init, add, remove, update, release, verify, list, icon, banner…
 Usage: blopctl pack <COMMAND>
 
 Commands:
-  list        Lista paczek (folderów z pack.toml)
-  init        Nowa paczka: folder ze wzorem pack.toml
-  add         Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo
-              direct:files/<nazwa>.jar
-  remove      Usuń mod po kluczu (np. sodium, modrinth:sodium, direct:files/x.jar)
-  set-server  Adres serwera gry pokazywany w launcherze (host albo host:port); publikacja: release
-  update      Odśwież wersje modów w pack.lock.json (wszystkie, gdy nie podano); publikacja: release
-  release     Wydaj paczkę: nowa wersja, manifest, changelog, podpisany katalog
-  verify      Sprawdź public/: podpis, schematy, sumy manifestów, zasobów i plików
-  keygen      Klucz podpisu katalogu (tworzy go setup; --force = rotacja klucza!)
-  proposals   Propozycje paczek od graczy (z launchera); --remove <nr> usuwa propozycję
-  import      Nowa paczka w packs-src z propozycji gracza: mody w jego wersjach, configi w
-              overrides/config
-  icon        Własna ikona: <paczka> <plik.png> | <paczka> --remove (bez niej launcher rysuje ją z
-              id)
-  banner      Baner: <paczka> <plik> | <paczka> --remove (PNG/WebP, ok. 2256×640)
-  help        Print this message or the help of the given subcommand(s)
+  list           Lista paczek (folderów z pack.toml)
+  init           Nowa paczka: folder ze wzorem pack.toml
+  add            Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo
+                 direct:files/<nazwa>.jar
+  remove         Usuń mod po kluczu (np. sodium, modrinth:sodium, direct:files/x.jar)
+  set-server     Adres serwera gry pokazywany w launcherze (host albo host:port); publikacja:
+                 release
+  update         Odśwież wersje modów w pack.lock.json (wszystkie, gdy nie podano); publikacja:
+                 release
+  release        Wydaj paczkę: nowa wersja, manifest, changelog, podpisany katalog
+  verify         Sprawdź public/: podpis, schematy, sumy manifestów, zasobów i plików
+  keygen         Klucz podpisu katalogu (tworzy go setup; --force = rotacja klucza!)
+  proposals      Propozycje paczek od graczy (z launchera); --remove <nr> usuwa propozycję
+  import         Nowa paczka w packs-src z propozycji gracza: mody w jego wersjach, configi w
+                 overrides/config
+  proposal       Szczegóły propozycji: mody z wersjami, configi, komentarz gracza
+  import-mrpack  Nowa paczka w packs-src z modpacka: plik .mrpack albo modpack z Modrinth
+                 (<slug>[@wersja])
+  icon           Własna ikona: <paczka> <plik.png> | <paczka> --remove (bez niej launcher rysuje ją
+                 z id)
+  banner         Baner: <paczka> <plik> | <paczka> --remove (PNG/WebP, ok. 2256×640)
+  help           Print this message or the help of the given subcommand(s)
 
 Options:
   -h, --help     Print help
@@ -501,6 +506,7 @@ Options:
       --note <NOTE>  Notatka do zmian (inaczej NOTES.md z folderu paczki)
       --allow-beta
       --no-announce  Bez automatycznego ogłoszenia „nowa wersja” dla graczy
+      --dry-run      Tylko pokaż, co się zmieni (mody, pliki overrides), bez publikacji
   -h, --help         Print help
 ```
 
@@ -550,6 +556,35 @@ Usage: blopctl pack import <NR> <ID>
 Arguments:
   <NR>  Numer z `pack proposals`
   <ID>  Id nowej paczki (nazwa folderu w packs-src)
+
+Options:
+  -h, --help     Print help
+```
+
+### `blopctl pack proposal`
+
+```
+Szczegóły propozycji: mody z wersjami, configi, komentarz gracza
+
+Usage: blopctl pack proposal <NR>
+
+Arguments:
+  <NR>  Numer z `pack proposals`
+
+Options:
+  -h, --help     Print help
+```
+
+### `blopctl pack import-mrpack`
+
+```
+Nowa paczka w packs-src z modpacka: plik .mrpack albo modpack z Modrinth (<slug>[@wersja])
+
+Usage: blopctl pack import-mrpack <SOURCE> <ID>
+
+Arguments:
+  <SOURCE>  Plik .mrpack albo <slug>[@wersja] z Modrinth
+  <ID>      Id nowej paczki (nazwa folderu w packs-src)
 
 Options:
   -h, --help     Print help
