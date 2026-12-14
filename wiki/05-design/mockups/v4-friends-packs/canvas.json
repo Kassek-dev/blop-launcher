@@ -1,0 +1,387 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Account.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-11 Konto i skin (po MVP)",
+      "w": 1200,
+      "x": 3840,
+      "y": 3560
+    },
+    "Crash.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-09 Crash (po MVP)",
+      "w": 1200,
+      "x": 2560,
+      "y": 3560
+    },
+    "Installing.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-05 Instalacja / aktualizacja",
+      "w": 1200,
+      "x": 0,
+      "y": 3560
+    },
+    "LauncherSettings.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-07 Ustawienia launchera",
+      "w": 1200,
+      "x": 1280,
+      "y": 3560
+    },
+    "Login.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-02 Logowanie",
+      "w": 1200,
+      "x": 2560,
+      "y": 1400
+    },
+    "Logo.dc.html": {
+      "h": 520,
+      "page": "v1",
+      "title": "Logo — propozycje (wybrane A)",
+      "w": 1200,
+      "x": 0,
+      "y": 840
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "is_interactive": true,
+      "page": "v1",
+      "title": "Ekran główny (V-03) — v1",
+      "w": 1200,
+      "x": 0,
+      "y": 0
+    },
+    "Register.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-01 Rejestracja z zaproszeniem",
+      "w": 1200,
+      "x": 1280,
+      "y": 1400
+    },
+    "ServerBanner.dc.html": {
+      "h": 320,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "Komponent: ServerBanner",
+      "w": 1128,
+      "x": 1432,
+      "y": 4640
+    },
+    "ServerChanges.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-04 Serwer — Zmiany",
+      "w": 1200,
+      "x": 2560,
+      "y": 2480
+    },
+    "ServerOverview.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-03/V-04 Serwer — Przegląd",
+      "w": 1200,
+      "x": 1280,
+      "y": 2480
+    },
+    "ServerSettings.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-06 Serwer — Ustawienia",
+      "w": 1200,
+      "x": 3840,
+      "y": 2480
+    },
+    "Sidebar.dc.html": {
+      "h": 684,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "Komponent: Sidebar",
+      "w": 72,
+      "x": 1280,
+      "y": 4640
+    },
+    "Start.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-10 Start + V-08 aktualizacja launchera",
+      "w": 1200,
+      "x": 0,
+      "y": 2480
+    },
+    "TitleBar.dc.html": {
+      "h": 40,
+      "page": "v2",
+      "title": "Komponent: TitleBar",
+      "w": 1200,
+      "x": 0,
+      "y": 4640
+    },
+    "Typography.dc.html": {
+      "h": 1040,
+      "page": "v2",
+      "title": "Typografia v0.2",
+      "w": 1200,
+      "x": 0,
+      "y": 0
+    },
+    "Welcome.dc.html": {
+      "h": 720,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "V-01 Powitanie",
+      "w": 1200,
+      "x": 0,
+      "y": 1400
+    },
+    "LocalCreate.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 720,
+      "page": "v3",
+      "title": "V-12 Nowa paczka: od zera / kopia serwera (F-30, F-33)",
+      "is_interactive": true
+    },
+    "LocalOverview.dc.html": {
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 720,
+      "page": "v3",
+      "title": "V-12 Paczka lokalna: Przegląd + menu (F-42, F-44, F-32)",
+      "is_interactive": true
+    },
+    "LocalMods.dc.html": {
+      "x": 2560,
+      "y": 0,
+      "w": 1200,
+      "h": 720,
+      "page": "v3",
+      "title": "V-12 Paczka lokalna: Mody + „Dodaj zawartość” (F-30, F-43)",
+      "is_interactive": true
+    },
+    "LocalDialogs.dc.html": {
+      "x": 0,
+      "y": 1320,
+      "w": 1200,
+      "h": 720,
+      "page": "v3",
+      "title": "Okna: usuwanie, nazwa i ikona, Teraz online (F-44, F-32)",
+      "is_interactive": true
+    },
+    "LocalBanner.dc.html": {
+      "x": 1280,
+      "y": 1320,
+      "w": 1128,
+      "h": 240,
+      "page": "v3",
+      "title": "Komponent: LocalBanner",
+      "is_interactive": true
+    },
+    "ShareDialog.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 720,
+      "page": "v4",
+      "title": "F-37 Udostępnij znajomym (menu paczki + okno)",
+      "is_interactive": true
+    },
+    "ShareIncoming.dc.html": {
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 720,
+      "page": "v4",
+      "title": "F-45 Udostępnione Tobie: Znajomi + podgląd przed dodaniem",
+      "is_interactive": true
+    },
+    "ShareReceived.dc.html": {
+      "x": 2560,
+      "y": 0,
+      "w": 1200,
+      "h": 720,
+      "page": "v4",
+      "title": "F-46 Paczka od znajomego: „Od: …” + nowa wersja",
+      "is_interactive": true
+    },
+    "ProposeAdmin.dc.html": {
+      "x": 3840,
+      "y": 0,
+      "w": 1200,
+      "h": 720,
+      "page": "v4",
+      "title": "F-31 Zaproponuj adminowi + blopctl pack proposals/import",
+      "is_interactive": true
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-11T14:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas",
+    "page": "v4"
+  },
+  "noteOrder": [
+    "t_typo",
+    "t_auth",
+    "t_main",
+    "t_more",
+    "t_comp",
+    "t_v3a",
+    "t_v3b",
+    "t_v4a",
+    "q_v4"
+  ],
+  "notes": {
+    "t_auth": {
+      "kind": "title1",
+      "maxW": 3760,
+      "page": "v2",
+      "text": "Pierwsze uruchomienie i konto",
+      "w": 240,
+      "x": 0,
+      "y": 1100
+    },
+    "t_comp": {
+      "kind": "title1",
+      "maxW": 2560,
+      "page": "v2",
+      "text": "Komponenty wspólne",
+      "w": 240,
+      "x": 0,
+      "y": 4340
+    },
+    "t_main": {
+      "kind": "title1",
+      "maxW": 5040,
+      "page": "v2",
+      "text": "Start i serwer",
+      "w": 240,
+      "x": 0,
+      "y": 2180
+    },
+    "t_more": {
+      "kind": "title1",
+      "maxW": 5040,
+      "page": "v2",
+      "text": "Instalacja, ustawienia, po MVP",
+      "w": 240,
+      "x": 0,
+      "y": 3260
+    },
+    "t_typo": {
+      "kind": "title1",
+      "maxW": 1200,
+      "page": "v2",
+      "text": "Typografia",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t_v3a": {
+      "kind": "title1",
+      "maxW": 3760,
+      "page": "v3",
+      "text": "Paczki lokalne gracza",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t_v3b": {
+      "kind": "title1",
+      "maxW": 2408,
+      "page": "v3",
+      "text": "Okna i komponenty",
+      "w": 240,
+      "x": 0,
+      "y": 1020
+    },
+    "t_v4a": {
+      "kind": "title1",
+      "maxW": 5040,
+      "page": "v4",
+      "text": "Paczki ze znajomymi (ADR-0016)",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "q_v4": {
+      "x": 2560,
+      "y": 820,
+      "w": 560,
+      "page": "v4",
+      "fill": "orange",
+      "text": "Do ustalenia (makieta v4):\n1. Aktualizacja kopii od znajomego: zostawiać mody, które odbiorca dodał sam?\n2. Configi przy aktualizacji: brać od nadawcy (z kopią zapasową) czy zostawić swoje?\n3. Czy gracz ma dostać informację, że admin przyjął propozycję?"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Logo.dc.html",
+    "Typography.dc.html",
+    "Welcome.dc.html",
+    "Register.dc.html",
+    "Login.dc.html",
+    "Start.dc.html",
+    "ServerOverview.dc.html",
+    "ServerChanges.dc.html",
+    "ServerSettings.dc.html",
+    "Installing.dc.html",
+    "LauncherSettings.dc.html",
+    "Crash.dc.html",
+    "Account.dc.html",
+    "TitleBar.dc.html",
+    "Sidebar.dc.html",
+    "ServerBanner.dc.html",
+    "LocalCreate.dc.html",
+    "LocalOverview.dc.html",
+    "LocalMods.dc.html",
+    "LocalDialogs.dc.html",
+    "LocalBanner.dc.html",
+    "ShareDialog.dc.html",
+    "ShareIncoming.dc.html",
+    "ShareReceived.dc.html",
+    "ProposeAdmin.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "v4",
+      "name": "v4 — paczki ze znajomymi (0.7.0)"
+    },
+    {
+      "id": "v2",
+      "name": "v2 — wszystkie widoki"
+    },
+    {
+      "id": "v3",
+      "name": "v3 — paczki lokalne (0.6.0)"
+    },
+    {
+      "id": "v1",
+      "name": "v1 — pierwsza makieta"
+    }
+  ],
+  "title": "Blop Launcher — ekran główny i logo"
+}

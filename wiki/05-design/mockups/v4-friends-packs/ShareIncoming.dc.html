@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Udostępnione Tobie</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ov{margin:0;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#a8b1be}
+.btn{height:36px;padding:0 14px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.card{background:#171b21;border:1px solid #232932;border-radius:8px;padding:16px;display:flex;align-items:center;gap:14px}
+.chip{padding:3px 8px;border-radius:4px;background:#1f242c;border:1px solid #2e3540;font-size:12px;line-height:16px;font-weight:500}
+</style>
+</helmet>
+<div style="position: relative; width: 1200px; height: 720px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="TitleBar" hint-size="1200px,36px"></dc-import>
+  <div style="flex: 1; display: flex; min-height: 0">
+    <dc-import name="Sidebar" active="none" local="{{ true }}" hint-size="72px,684px"></dc-import>
+    <main style="flex: 1; min-width: 0; padding: 28px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+      <header>
+        <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 36px; line-height: 40px">Znajomi</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">3 online · 2 udostępnione paczki czekają</p>
+      </header>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="ov">Udostępnione Tobie</h2>
+        <div class="card">
+          <span style="width: 40px; height: 40px; border-radius: 6px; background: #c58c5f; flex-shrink: 0"></span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-size: 14px; line-height: 20px"><b>Bartek</b> udostępnia paczkę <b>„Moje mody”</b></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+              <span class="chip">Fabric 1.21.1</span><span class="chip">34 mody</span><span class="chip">ok. 480 MB</span>
+              <span style="font-size: 12px; line-height: 16px; color: #a8b1be">· 2 godz. temu · ważne jeszcze 7 dni</span>
+            </div>
+          </div>
+          <sc-if value="{{added}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 13px; color: #8af0ac; font-weight: 600">Dodano</span>
+          </sc-if>
+          <sc-if value="{{notAdded}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 8px">
+              <button class="btn" style="border: 1px solid #3f4855; background: transparent; color: #e9edf2">Odrzuć</button>
+              <button class="btn" onClick="{{openPreview}}" style="border: 0; background: #2fd66b; color: #06210f">Podgląd i dodaj</button>
+            </div>
+          </sc-if>
+        </div>
+        <div class="card">
+          <span style="width: 40px; height: 40px; border-radius: 6px; background: #7a8a3a; flex-shrink: 0"></span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-size: 14px; line-height: 20px"><b>Kassek</b> udostępnia nową wersję <b>„Test Create”</b></div>
+            <div style="font-size: 12px; line-height: 16px; color: #a8b1be">Masz już kopię tej paczki · +2 mody, −1, 3 aktualizacje · wczoraj</div>
+          </div>
+          <div style="display: flex; gap: 8px">
+            <button class="btn" style="border: 1px solid #3f4855; background: transparent; color: #e9edf2">Odrzuć</button>
+            <a href="ShareReceived.dc.html" class="btn" style="border: 1px solid #2fd66b; color: #5be68a">Pokaż zmiany</a>
+          </div>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 4px">
+        <h2 class="ov" style="margin-bottom: 6px">Online</h2>
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px"><span style="width: 28px; height: 28px; border-radius: 5px; background: #7a8a3a"></span><b style="font-size: 14px">Kassek</b><span style="font-size: 13px; color: #a8b1be">Test Create <span style="color: #8af0ac">(własna)</span> · mc.kumpel.pl</span></div>
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px"><span style="width: 28px; height: 28px; border-radius: 5px; background: #c58c5f"></span><b style="font-size: 14px">Bartek</b><span style="font-size: 13px; color: #a8b1be">w launcherze</span></div>
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px"><span style="width: 28px; height: 28px; border-radius: 5px; background: #2a4fa8"></span><b style="font-size: 14px">Kuba</b><span style="font-size: 13px; color: #a8b1be">Survival 2027</span></div>
+      </section>
+    </main>
+  </div>
+
+  <sc-if value="{{previewOpen}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; background: #05070acc; display: flex; align-items: center; justify-content: center">
+      <section role="dialog" aria-label="Paczka „Moje mody” od Bartka" style="width: 560px; box-sizing: border-box; padding: 24px; border-radius: 12px; background: #171b21; border: 1px solid #2e3540; box-shadow: 0 24px 64px #00000099; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 14px">
+          <svg width="48" height="48" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges; flex-shrink: 0; padding: 6px; border-radius: 8px; background: #1f242c"><rect x="3" y="0" width="2" height="1" fill="#ffe08a"/><rect x="3" y="1" width="2" height="1" fill="#f5b83d"/><rect x="3" y="2" width="2" height="1" fill="#e0782f"/><rect x="3" y="3" width="2" height="5" fill="#8a5a36"/><rect x="4" y="3" width="1" height="5" fill="#6e4529"/></svg>
+          <div style="min-width: 0">
+            <h3 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700">„Moje mody” od Bartka</h3>
+            <div style="display: flex; gap: 6px; margin-top: 6px"><span class="chip">Fabric</span><span class="chip">Minecraft 1.21.1</span></div>
+          </div>
+        </div>
+
+        <div>
+          <label for="nm" style="display: block; font-size: 12px; line-height: 16px; font-weight: 600; color: #a8b1be; margin-bottom: 6px">Nazwa u Ciebie</label>
+          <input id="nm" value="Moje mody" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 14px">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: #a8b1be"><span style="font-weight: 600">Zawartość</span><span>34 mody · 1 resourcepack · 1 shader</span></div>
+          <ul style="margin: 0; padding: 4px; list-style: none; border-radius: 8px; background: #0c0e11; border: 1px solid #232932; display: flex; flex-direction: column">
+            <sc-for list="{{mods}}" as="m" hint-placeholder-count="6">
+              <li style="display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; font-size: 13px; line-height: 18px">
+                <svg width="20" height="20" viewBox="0 0 4 4" aria-hidden="true" style="shape-rendering: crispEdges; border-radius: 3px; flex-shrink: 0"><rect width="4" height="4" fill="{{m.a}}"/><rect x="1" y="1" width="2" height="2" fill="{{m.b}}"/><rect x="0" y="0" width="1" height="1" fill="{{m.b}}"/></svg>
+                <span style="flex: 1; min-width: 0">{{m.name}}</span>
+                <span style="color: #a8b1be; font-variant-numeric: tabular-nums">{{m.ver}}</span>
+              </li>
+            </sc-for>
+            <li style="height: 28px; padding: 0 8px; display: flex; align-items: center; font-size: 13px; color: #a8b1be">…i 29 więcej</li>
+          </ul>
+          <div style="font-size: 12px; line-height: 16px; color: #a8b1be">Configi modów od Bartka (0,4 MB). Mody pobierzemy z Modrinth: ok. 480 MB.</div>
+        </div>
+
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <button class="btn" onClick="{{closePreview}}" style="height: 40px; border: 1px solid #3f4855; background: transparent; color: #e9edf2">Anuluj</button>
+          <button class="btn" onClick="{{add}}" style="height: 40px; border: 0; background: #2fd66b; color: #06210f; font-size: 14px">Dodaj paczkę</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{added}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; right: 24px; bottom: 24px; width: 360px; box-sizing: border-box; padding: 14px 16px; border-radius: 8px; background: #171b21; border: 1px solid #2fd66b66; box-shadow: 0 12px 32px #00000099; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 14px; line-height: 20px"><b>„Moje mody”</b> jest w Twoich paczkach</div>
+      <div style="height: 6px; border-radius: 3px; background: #2e3540; overflow: hidden"><div style="width: 35%; height: 6px; background: #2fd66b"></div></div>
+      <div style="font-size: 12px; line-height: 16px; color: #a8b1be">Pobieranie modów: 12 z 34</div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  state = { stage: 'preview' };
+  renderVals() {
+    const s = this.state.stage;
+    const mods = [
+      { name: 'Fabric API', ver: '0.116.4', a: '#3a3f4b', b: '#d8c9a0' },
+      { name: 'Sodium', ver: '0.6.13', a: '#1e5e3a', b: '#7ee0a0' },
+      { name: 'Iris Shaders', ver: '1.8.8', a: '#3b2a6b', b: '#c9a2ff' },
+      { name: 'Lithium', ver: '0.15.0', a: '#2b4a5e', b: '#8fd3f0' },
+      { name: "Xaero's Minimap", ver: '25.2.10', a: '#4f6a2f', b: '#c7e07a' },
+      { name: 'Supplementaries', ver: '3.1.13', a: '#6b4a2a', b: '#f0c27a' }
+    ];
+    return {
+      mods,
+      previewOpen: s === 'preview',
+      added: s === 'added',
+      notAdded: s !== 'added',
+      openPreview: () => this.setState({ stage: 'preview' }),
+      closePreview: () => this.setState({ stage: 'list' }),
+      add: () => this.setState({ stage: 'added' })
+    };
+  }
+}
+</script>
+</body>
+</html>

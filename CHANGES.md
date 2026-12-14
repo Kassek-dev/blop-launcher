@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Makieta v4: paczki ze znajomymi (0.7.0)
+- Strona „v4 — paczki ze znajomymi (0.7.0)” na kanwie (artefakt 797bBfb71u1nx9zeuwtdwV), kopia w
+  `wiki/05-design/mockups/v4-friends-packs/`:
+  - `ShareDialog`: menu paczki z „Udostępnij znajomym…” i „Zaproponuj adminowi…”; okno z listą znajomych (online
+    i offline), „Co dostaną”, ostrzeżenie o pominiętym `custom-tweaks.jar`, ważność 7 dni;
+  - `ShareIncoming`: Znajomi u odbiorcy, sekcja „Udostępnione Tobie” (nowa paczka: Odrzuć / Podgląd i dodaj; nowa wersja
+    posiadanej kopii: Pokaż zmiany), podgląd z nazwą u odbiorcy, listą modów i rozmiarem, pasek pobierania po dodaniu;
+  - `ShareReceived`: paczka od znajomego, „Od: Kassek · 14 grudnia” (forma „Od: <nazwa>” bez odmiany nicku), panel nowej
+    wersji (dodane / usunięte / aktualizacje, „Zostaw moje dodatki”, „Weź configi od …”);
+  - `ProposeAdmin`: okno propozycji z komentarzem i terminal z `blopctl pack proposals`, `pack import`, `--remove`.
+- `LocalBanner`: prop `subtitle` (domyślny tekst jak w v3).
+- Otwarte (notatka na kanwie): dodatki odbiorcy i configi przy aktualizacji kopii, informacja zwrotna o propozycji.
+
 ## 2026-12-14 · Pętla ustaleń 0.7.0 (paczki ze znajomymi)
 - **ADR-0016** (accepted): F-37 udostępnianie paczki lokalnej przez hub — włączone projekty Modrinth + spakowany
   `config/` (5 MB), bez wyłączonych modów, `options.txt` i jarów spoza Modrinth (ostrzeżenie); kilku znajomym naraz, ważne

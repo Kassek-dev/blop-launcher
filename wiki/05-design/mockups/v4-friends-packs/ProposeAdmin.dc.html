@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Zaproponuj adminowi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cap{margin:0;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#a8b1be}
+.btn{height:40px;padding:0 16px;border-radius:6px;font:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;box-sizing:border-box}
+.ln{margin:0;white-space:pre;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:19px}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; box-sizing: border-box; padding: 48px; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start">
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="cap">Launcher gracza · menu paczki → Zaproponuj adminowi</h2>
+    <section role="dialog" aria-label="Zaproponuj „Test Create” adminowi" style="box-sizing: border-box; padding: 24px; border-radius: 12px; background: #171b21; border: 1px solid #2e3540; box-shadow: 0 24px 64px #00000099; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <h3 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700">Zaproponuj „Test Create” adminowi</h3>
+        <p style="margin: 4px 0 0; font-size: 13px; line-height: 18px; color: #a8b1be">Admin może zrobić z niej paczkę serwera dla wszystkich.</p>
+      </div>
+      <div style="padding: 12px 14px; border-radius: 8px; background: #1f242c; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px">
+        <div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #a8b1be">Wyślemy</div>
+        <div>Fabric · Minecraft 1.21.4 · 21 modów, 3 resourcepacki i shadery</div>
+        <div>Configi modów <span style="color: #a8b1be">· 1,2 MB</span></div>
+        <div style="color: #f5d58a">Pominięto: custom-tweaks.jar (spoza Modrinth)</div>
+      </div>
+      <div>
+        <label for="cm" style="display: block; font-size: 12px; line-height: 16px; font-weight: 600; color: #a8b1be; margin-bottom: 6px">Komentarz dla admina</label>
+        <textarea id="cm" rows="3" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 14px; line-height: 20px; resize: none">Fajny zestaw na Create, może na nowy sezon?</textarea>
+      </div>
+      <sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <a href="ShareDialog.dc.html" class="btn" style="border: 1px solid #3f4855; color: #e9edf2">Anuluj</a>
+          <button class="btn" onClick="{{send}}" style="border: 0; background: #2fd66b; color: #06210f">Wyślij propozycję</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="margin: 0; padding: 10px 12px; border-radius: 6px; background: #2fd66b14; border: 1px solid #2fd66b4d; font-size: 13px; line-height: 18px; color: #8af0ac">Wysłano. Admin zobaczy propozycję na serwerze.</p>
+      </sc-if>
+    </section>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="cap">Serwer · terminal admina</h2>
+    <section aria-label="Terminal" style="border-radius: 10px; background: #07090c; border: 1px solid #232932; overflow: hidden">
+      <div style="height: 32px; padding: 0 14px; display: flex; align-items: center; gap: 6px; background: #12161b; border-bottom: 1px solid #232932">
+        <span style="width: 10px; height: 10px; border-radius: 50%; background: #3f4855"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #3f4855"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #3f4855"></span>
+        <span style="margin-left: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #a8b1be">admin@blop</span>
+      </div>
+      <div style="padding: 14px 16px; display: flex; flex-direction: column">
+        <p class="ln"><span style="color: #5be68a">$</span> sudo blopctl pack proposals</p>
+        <p class="ln" style="color: #a8b1be"> NR  OD      PACZKA       LOADER         MODY  DATA</p>
+        <p class="ln"> 3   Kassek  Test Create  fabric 1.21.4  21    14.12 18:40</p>
+        <p class="ln" style="color: #a8b1be">     „Fajny zestaw na Create, może na nowy sezon?”</p>
+        <p class="ln"> 2   Bartek  Moje mody    fabric 1.21.1  34    12.12 21:05</p>
+        <p class="ln"> </p>
+        <p class="ln"><span style="color: #5be68a">$</span> sudo blopctl pack import 3 create-s2</p>
+        <p class="ln">Pobrano propozycję 3 (21 modów, configi: 46 plików)</p>
+        <p class="ln">Utworzono źródło paczki: packs/create-s2/pack.toml</p>
+        <p class="ln" style="color: #a8b1be">Sprawdź pack.toml (nazwa, RAM, serwer), potem:</p>
+        <p class="ln" style="color: #a8b1be">  blopctl pack release create-s2</p>
+        <p class="ln"> </p>
+        <p class="ln"><span style="color: #5be68a">$</span> sudo blopctl pack proposals --remove 2</p>
+        <p class="ln">Usunięto propozycję 2</p>
+      </div>
+    </section>
+    <p style="margin: 0; font-size: 12px; line-height: 17px; color: #a8b1be">Propozycje widzi tylko admin. Import nie publikuje paczki: robi to dopiero <span style="font-family: 'JetBrains Mono', monospace">pack release</span>.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  state = { sent: false };
+  renderVals() {
+    return { sent: this.state.sent, notSent: !this.state.sent, send: () => this.setState({ sent: true }) };
+  }
+}
+</script>
+</body>
+</html>

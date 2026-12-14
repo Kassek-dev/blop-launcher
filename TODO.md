@@ -36,7 +36,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 8. [~] **0.7.0 — paczki ze znajomymi** — ustalenia ✅ (pętla 2026-12-14, **ADR-0016**): F-37 udostępnianie przez hub
    (Modrinth + `config/`, kilku znajomym, 7 dni), F-45 Dodaj/Odrzuć z podglądem, kopia niezależna, F-46 pochodzenie,
    F-31 propozycja dla admina przez hub + `blopctl pack proposals|import`; „Dołącz” bez zmian. Dalej:
-   - [ ] makieta (okno Udostępnij, wpis w Znajomych z podglądem, Zaproponuj adminowi, „Od …”) → strona „v4” kanwy + `wiki/05-design/mockups/`;
+   - [x] makieta → strona „v4” kanwy + `wiki/05-design/mockups/v4-friends-packs/` (2026-12-14); 🧑 przegląd i 3 pytania z notatki (dodatki odbiorcy przy aktualizacji, configi przy aktualizacji, informacja o przyjęciu propozycji);
    - [ ] architektura: schemat opisu paczki (`schemas/`), tabele huba, bezpieczne rozpakowanie `config/`, `blopctl pack proposals|import`;
    - [ ] implementacja, testy, wydanie 0.7.0.
 9. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
