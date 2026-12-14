@@ -6,7 +6,7 @@ Oprócz paczek od admina możesz składać własne: z modami, resourcepackami i 
 ## Nowa paczka
 
 W pasku bocznym, pod paczkami serwera, kliknij **+** (**Nowa paczka**) albo kartę **Nowa paczka** na ekranie Start
-(sekcja **Twoje paczki**). Masz dwie drogi.
+(sekcja **Twoje paczki**). Masz trzy drogi.
 
 **Od zera:**
 1. Podaj nazwę i wybierz ikonę: wylosuj albo wczytaj własny obrazek.
@@ -24,6 +24,16 @@ Dodatkowo, jeśli chcesz, może zawierać:
 - światy.
 
 Kopia nie aktualizuje się razem z serwerem.
+
+**Modpack (od 0.8.0).** Zakładka **Modpack**:
+- wyszukaj modpack na Modrinth i wybierz jego wersję, albo
+- kliknij **Z pliku .mrpack…** i wskaż plik pobrany ze strony Modrinth lub wyeksportowany z innego launchera.
+
+Przed importem widać wersję Minecrafta, loader, liczbę modów i listę plików, które launcher pominie. Launcher bierze
+tylko pliki z Modrinth i configi modpacka. Pomija jary spoza Modrinth (np. z GitHuba) i jary schowane w configach. Bez
+nich modpack może działać inaczej niż u autora. Po imporcie to zwykła własna paczka: nowe wersje modpacka nie
+przychodzą same. Modpacki na NeoForge dla Minecrafta 1.20.1 nie są obsługiwane (NeoForge jest od 1.20.2), więc lista ich
+nie pokazuje.
 
 > Loadera i wersji Minecrafta nie da się później zmienić. Inna wersja to nowa paczka.
 
