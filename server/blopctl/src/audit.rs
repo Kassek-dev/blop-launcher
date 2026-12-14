@@ -168,7 +168,11 @@ fn append(paths: &Paths, e: &Entry) -> Result<()> {
         Err(e) => return Err(e.into()),
     };
     let meta = f.metadata()?;
-    if !meta.is_file() || meta.nlink() != 1 || (meta.uid() != APP_UID && meta.uid() != 0) {
+    // Owner: the app user, root, or this process itself (a file we own we could write anyway).
+    // SAFETY: geteuid has no preconditions and cannot fail.
+    let me = unsafe { libc::geteuid() };
+    let owner_ok = [APP_UID, 0, me].contains(&meta.uid());
+    if !meta.is_file() || meta.nlink() != 1 || !owner_ok {
         anyhow::bail!("{} nie jest zwykłym plikiem dziennika", file.display());
     }
     if new && fsx::is_root() {
