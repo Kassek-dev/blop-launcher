@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Ogłoszenia i galeria</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#171b21;border:1px solid #232932;border-radius:8px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;min-width:0}
+.h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.sub{font-size:13px;line-height:18px;color:#a8b1be}
+.btn{height:36px;padding:0 14px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid #3f4855;background:transparent;color:#e9edf2;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.pri{border:0;background:#2fd66b;color:#06210f}
+.lb{display:block;font-size:12px;line-height:16px;font-weight:600;color:#a8b1be;margin-bottom:6px}
+.in{width:100%;box-sizing:border-box;height:36px;padding:0 10px;border-radius:6px;background:#1f242c;border:1px solid #3f4855;color:#e9edf2;font:inherit;font-size:14px}
+.an{display:flex;gap:12px;padding:12px;border-radius:6px;background:#1f242c;align-items:flex-start}
+.gt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:6px;background:#1f242c;font-size:12px;line-height:16px;text-align:center}
+.seg{height:32px;padding:0 12px;border-radius:6px;border:0;background:transparent;color:#a8b1be;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.seg.on{background:#1f242c;color:#e9edf2;box-shadow:inset 0 0 0 1px #3f4855}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; display: flex; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="AdminNav" active="ogloszenia" h="{{ 900 }}" hint-size="232px,900px"></dc-import>
+  <main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <header>
+      <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 36px; line-height: 40px">Ogłoszenia i galeria</h1>
+      <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">Ogłoszenia widać na ekranie Start launchera albo na stronie paczki. Galeria to peleryny i skiny do wyboru w zakładce Konto.</p>
+    </header>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start">
+      <section class="card">
+        <h2 class="h2">Nowe ogłoszenie</h2>
+        <div><label class="lb" for="atx">Treść (PL)</label><textarea id="atx" class="in" style="height: 72px; padding: 8px 10px; resize: vertical">W sobotę od 20:00 wspólna wyprawa do Endu na serwerze initial-pack.</textarea></div>
+        <div><label class="lb" for="aen">Treść (EN, opcjonalnie)</label><input id="aen" class="in" placeholder="Bez tłumaczenia launcher pokaże tekst polski"></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <div><span class="lb">Poziom</span>
+            <div role="group" aria-label="Poziom" style="display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: #0c0e11">
+              <button class="{{ci}}" onClick="{{lvInfo}}">Info</button><button class="{{cw}}" onClick="{{lvImp}}">Ważne</button>
+            </div>
+          </div>
+          <div><label class="lb" for="apk">Gdzie</label><select id="apk" class="in"><option>Ekran Start</option><option>initial-pack</option><option>survival</option></select></div>
+          <div><label class="lb" for="aun">Do kiedy</label><input id="aun" class="in" type="date" value="2026-12-20"></div>
+        </div>
+        <div><label class="lb" for="aurl">Link (opcjonalnie)</label><input id="aurl" class="in" placeholder="https://"></div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span class="lb" style="margin: 0">Podgląd w launcherze</span>
+          <div style="display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 6px; background: {{pvBg}}; border: 1px solid {{pvBd}}; font-size: 14px; line-height: 20px">
+            <span aria-hidden="true" style="color: {{pvC}}; font-weight: 700">{{pvMark}}</span>
+            <span style="flex: 1">W sobotę od 20:00 wspólna wyprawa do Endu na serwerze initial-pack.</span>
+            <span class="sub">✕</span>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end"><button class="btn pri">Opublikuj</button></div>
+      </section>
+
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center"><h2 class="h2">Aktywne</h2><span class="sub">2 z 20</span></div>
+          <div class="an">
+            <span style="padding: 2px 8px; border-radius: 4px; background: #2a2210; color: #f5d28a; font-size: 12px; font-weight: 600">Ważne</span>
+            <div style="flex: 1; min-width: 0"><div style="font-size: 14px; line-height: 20px">Przerwa techniczna w niedzielę 10:00–11:00.</div><div class="sub">Start · do 15.12</div></div>
+            <button class="btn" style="height: 30px">Usuń</button>
+          </div>
+          <div class="an">
+            <span style="padding: 2px 8px; border-radius: 4px; background: #102236; color: #9fd0ff; font-size: 12px; font-weight: 600">Info</span>
+            <div style="flex: 1; min-width: 0"><div style="font-size: 14px; line-height: 20px">Nowe mody w 1.3.0: Create i Iris.</div><div class="sub">initial-pack · bez końca</div></div>
+            <button class="btn" style="height: 30px">Usuń</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+            <h2 class="h2">Galeria</h2>
+            <div role="group" aria-label="Rodzaj" style="display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: #0c0e11">
+              <button class="{{cc}}" onClick="{{toCapes}}">Peleryny · 6</button><button class="{{cs}}" onClick="{{toSkins}}">Skiny · 6</button>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{gal}}" as="g" hint-placeholder-count="6">
+              <div class="gt">
+                <svg width="{{g.w}}" height="44" viewBox="{{g.vb}}" aria-hidden="true" style="shape-rendering: crispEdges"><rect width="100%" height="100%" fill="{{g.a}}"/><rect x="25%" y="20%" width="50%" height="30%" fill="{{g.b}}"/></svg>
+                <span>{{g.name}}</span>
+              </div>
+            </sc-for>
+            <button class="gt" style="border: 1px dashed #3f4855; background: transparent; color: #a8b1be; cursor: pointer; font: inherit; font-size: 12px; justify-content: center; min-height: 82px">+ Wgraj PNG</button>
+          </div>
+          <p class="sub" style="margin: 0">{{galHint}}</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  state = { lv: 'imp', g: 'capes' };
+  renderVals() {
+    const imp = this.state.lv === 'imp';
+    const capes = this.state.g === 'capes';
+    const seg = (on) => (on ? 'seg on' : 'seg');
+    const capeList = [['Szmaragd', '#1e5e3a', '#2fd66b'], ['Lawa', '#6b2a1a', '#f5803d'], ['Noc', '#141a33', '#8fa8ff'], ['Śnieg', '#c9d6e3', '#ffffff'], ['Kropla', '#0c0e11', '#2fd66b'], ['Miód', '#6b4a1a', '#f5b83d']];
+    const skinList = [['Rycerz', '#4a4f5a', '#c9ccd3'], ['Górnik', '#5a3a22', '#f0c27a'], ['Kupiec', '#2a4a6b', '#f0e0c0'], ['Las', '#2a4a22', '#7ee07a'], ['Pustynia', '#7a5a2a', '#f5d28a'], ['Ender', '#1a1022', '#c9a2ff']];
+    const L = capes ? capeList : skinList;
+    return {
+      ci: seg(!imp), cw: seg(imp),
+      lvInfo: () => this.setState({ lv: 'info' }),
+      lvImp: () => this.setState({ lv: 'imp' }),
+      pvBg: imp ? '#2a2210' : '#102236', pvBd: imp ? '#5a4614' : '#1f3a5a', pvC: imp ? '#f5b83d' : '#4aa8ff', pvMark: imp ? '!' : 'i',
+      cc: seg(capes), cs: seg(!capes),
+      toCapes: () => this.setState({ g: 'capes' }),
+      toSkins: () => this.setState({ g: 'skins' }),
+      gal: L.map(([name, a, b]) => ({ name, a, b, w: capes ? 30 : 44, vb: capes ? '0 0 10 16' : '0 0 16 16' })),
+      galHint: capes ? 'Peleryna: PNG 64×32, do 64 KB. Gracze wybierają ją w launcherze (Konto → Peleryna).' : 'Skin: PNG 64×64 (albo stary 64×32), do 64 KB; zaznacz „smukły”, jeśli ma wąskie ręce.'
+    };
+  }
+}
+</script>
+</body>
+</html>

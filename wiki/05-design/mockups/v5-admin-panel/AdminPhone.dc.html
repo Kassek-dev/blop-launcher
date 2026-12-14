@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Panel na telefonie</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#171b21;border:1px solid #232932;border-radius:10px;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;min-width:0}
+.sub{font-size:13px;line-height:18px;color:#a8b1be}
+.btn{height:44px;padding:0 14px;border-radius:8px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #3f4855;background:transparent;color:#e9edf2;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.pri{border:0;background:#2fd66b;color:#06210f}
+.tb{flex:1;min-width:0;height:60px;border:0;background:transparent;color:#a8b1be;font:inherit;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.tb.on{color:#2fd66b}
+.pl{display:flex;align-items:center;gap:10px;min-height:48px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; display: flex; flex-direction: column; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 10px; padding: 16px 16px 12px">
+    <svg width="26" height="26" viewBox="0 0 12 12" aria-hidden="true" style="shape-rendering: crispEdges"><rect x="5" y="0" width="2" height="1" fill="#2fd66b"/><rect x="4" y="1" width="4" height="1" fill="#2fd66b"/><rect x="3" y="2" width="6" height="1" fill="#2fd66b"/><rect x="2" y="3" width="8" height="1" fill="#2fd66b"/><rect x="1" y="4" width="10" height="2" fill="#2fd66b"/><rect x="0" y="6" width="12" height="4" fill="#2fd66b"/><rect x="1" y="10" width="10" height="1" fill="#22b457"/><rect x="2" y="11" width="8" height="1" fill="#22b457"/><rect x="3" y="6" width="2" height="2" fill="#06210f"/><rect x="7" y="6" width="2" height="2" fill="#06210f"/></svg>
+    <h1 style="margin: 0; flex: 1; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 26px; line-height: 30px">{{title}}</h1>
+    <span class="sub"><span style="color: #2fd66b">●</span> 3 online</span>
+  </header>
+
+  <div style="flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px">
+    <sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div class="card" style="gap: 2px"><span class="sub">Online</span><b style="font-size: 24px; line-height: 30px">3</b></div>
+          <div class="card" style="gap: 2px"><span class="sub">Serwer gry</span><b style="font-size: 16px; line-height: 30px; color: #8af0ac">działa · 2/20</b></div>
+        </div>
+        <section class="card">
+          <div style="display: flex; justify-content: space-between"><b style="font-size: 15px">Do przejrzenia</b><span class="sub">4</span></div>
+          <div class="pl"><span style="width: 8px; height: 8px; border-radius: 4px; background: #f5b83d"></span><div style="flex: 1"><div style="font-size: 14px; font-weight: 600">Propozycja od Bartka</div><div class="sub">„Moje mody” · 34 mody</div></div></div>
+          <div class="pl"><span style="width: 8px; height: 8px; border-radius: 4px; background: #f5b83d"></span><div style="flex: 1"><div style="font-size: 14px; font-weight: 600">Zgłoszenie KX7Q</div><div class="sub">Kuba · za mało pamięci</div></div></div>
+          <div class="pl"><span style="width: 8px; height: 8px; border-radius: 4px; background: #ef5350"></span><div style="flex: 1"><div style="font-size: 14px; font-weight: 600">Brak kopii poza serwerem</div><div class="sub">ustawienie w terminalu</div></div></div>
+        </section>
+        <section class="card">
+          <b style="font-size: 15px">Gracze online · 7 dni</b>
+          <div role="img" aria-label="Wykres graczy online w ostatnich 7 dniach, szczyt 6" style="height: 80px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid #2e3540">
+            <sc-for list="{{bars}}" as="b" hint-placeholder-count="28"><div style="flex: 1; height: {{b}}%; background: #2fd66b; border-radius: 1px 1px 0 0"></div></sc-for>
+          </div>
+        </section>
+        <button class="btn pri" onClick="{{toPlayersInvite}}">Nowe zaproszenie</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isPlayers}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <button class="btn pri" onClick="{{openInvite}}">Nowe zaproszenie</button>
+        <section class="card" style="gap: 0; padding: 4px 14px">
+          <sc-for list="{{players}}" as="p" hint-placeholder-count="6">
+            <div class="pl" style="border-bottom: 1px solid #232932">
+              <span style="width: 28px; height: 28px; border-radius: 5px; background: {{p.c}}"></span>
+              <div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 600">{{p.n}}</div><div class="sub">{{p.s}}</div></div>
+              <button class="btn" style="width: 44px; padding: 0" aria-label="{{p.aria}}">⋯</button>
+            </div>
+          </sc-for>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isGame}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 15px">initial-pack</b><span style="font-size: 13px; color: #8af0ac">● działa · 2/20</span></div>
+          <div class="sub">TPS 19,9 · 3,1/6 GB · od 3 dni</div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <button class="btn">Restart…</button><button class="btn">Kopia świata</button>
+          </div>
+        </section>
+        <section class="card" style="padding: 0; gap: 0; overflow: hidden">
+          <div role="log" aria-label="Log serwera" class="mono" style="padding: 10px 12px; background: #0c0e11; line-height: 18px; color: #a8b1be; white-space: pre-wrap; overflow-wrap: anywhere">[19:40] Ola has made the advancement [Diamonds!]
+[19:44] Bartek left the game
+[19:46] [Kassek] Restart serwera o 22:00</div>
+          <div style="display: flex; gap: 8px; padding: 10px; border-top: 1px solid #232932">
+            <label for="pc" style="position: absolute; left: -9999px">Komenda</label>
+            <input id="pc" placeholder="Komenda" style="flex: 1; min-width: 0; height: 44px; padding: 0 10px; border-radius: 8px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font-family: 'JetBrains Mono', monospace; font-size: 16px">
+            <button class="btn pri">Wyślij</button>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isMore}}" hint-placeholder-val="{{ false }}">
+      <nav aria-label="Więcej" class="card" style="gap: 0; padding: 4px 14px">
+        <sc-for list="{{more}}" as="m" hint-placeholder-count="6">
+          <a href="{{m.href}}" class="pl" style="color: #e9edf2; text-decoration: none; border-bottom: 1px solid #232932; font-size: 15px"><span style="flex: 1">{{m.label}}</span><span class="sub">{{m.note}}</span></a>
+        </sc-for>
+      </nav>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Panel" style="display: flex; border-top: 1px solid #232932; background: #111419; padding-bottom: 8px">
+    <button class="{{t0}}" onClick="{{go0}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Pulpit</button>
+    <button class="{{t1}}" onClick="{{go1}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg>Gracze</button>
+    <button class="{{t2}}" onClick="{{go2}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg>Serwer gry</button>
+    <button class="{{t3}}" onClick="{{go3}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Więcej</button>
+  </nav>
+
+  <sc-if value="{{invite}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: #05070acc; display: flex; align-items: flex-end">
+      <section role="dialog" aria-label="Nowe zaproszenie" style="width: 100%; box-sizing: border-box; padding: 20px 16px 28px; border-radius: 16px 16px 0 0; background: #171b21; border-top: 1px solid #2e3540; display: flex; flex-direction: column; gap: 12px">
+        <b style="font-size: 17px">Zaproszenie gotowe</b>
+        <div class="mono" style="font-size: 15px; padding: 12px; border-radius: 8px; background: #0c0e11; border: 1px solid #232932; overflow-wrap: anywhere">blop://invite/7QK2-M9XA</div>
+        <div class="sub">Jednorazowe, ważne 7 dni.</div>
+        <button class="btn pri">Udostępnij…</button>
+        <button class="btn">Kopiuj link</button>
+        <button class="btn" style="border: 0" onClick="{{closeInvite}}">Zamknij</button>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { tab: 0, inv: false };
+  renderVals() {
+    const t = this.state.tab;
+    const cls = (i) => (i === t ? 'tb on' : 'tb');
+    const go = (i) => () => this.setState({ tab: i });
+    const series = [0,1,3,2,0,2,4,1,0,1,2,1,0,2,5,3,0,1,3,2,0,3,6,4,0,2,4,3];
+    const P = [['Kassek', 'initial-pack · admin', '#7a8a3a'], ['Bartek', 'Moje mody (własna)', '#c58c5f'], ['Ola', 'w launcherze', '#b04a8a'], ['Kuba', 'wczoraj 23:10', '#2a4fa8'], ['Tomek', 'nowe konto', '#4f6a2f'], ['Zosia', 'zablokowane', '#6c7685']];
+    return {
+      title: ['Pulpit', 'Gracze', 'Serwer gry', 'Więcej'][t],
+      isHome: t === 0, isPlayers: t === 1, isGame: t === 2, isMore: t === 3,
+      t0: cls(0), t1: cls(1), t2: cls(2), t3: cls(3),
+      go0: go(0), go1: go(1), go2: go(2), go3: go(3),
+      bars: series.map((v) => Math.max(3, Math.round((v / 6) * 100))),
+      players: P.map(([n, s, c]) => ({ n, s, c, aria: 'Akcje: ' + n })),
+      more: [
+        { label: 'Paczki', note: 'wygodniej na komputerze', href: 'AdminPack.dc.html' },
+        { label: 'Ogłoszenia i galeria', note: '2 aktywne', href: 'AdminContent.dc.html' },
+        { label: 'Serwer i kopie', note: '1 ostrzeżenie', href: 'AdminServer.dc.html' },
+        { label: 'Dziennik', note: '', href: 'AdminAudit.dc.html' },
+        { label: 'Wyloguj', note: 'sesja 11 h', href: 'AdminLogin.dc.html' }
+      ],
+      invite: this.state.inv,
+      openInvite: () => this.setState({ inv: true }),
+      toPlayersInvite: () => this.setState({ tab: 1, inv: true }),
+      closeInvite: () => this.setState({ inv: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

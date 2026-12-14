@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Serwer gry initial-pack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#171b21;border:1px solid #232932;border-radius:8px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;min-width:0}
+.h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.sub{font-size:13px;line-height:18px;color:#a8b1be}
+.btn{height:36px;padding:0 14px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid #3f4855;background:transparent;color:#e9edf2;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.pri{border:0;background:#2fd66b;color:#06210f}
+.dan{border-color:#5a2a2a;color:#ffb4b2}
+.st{display:flex;flex-direction:column;gap:2px}
+.st b{font-size:20px;line-height:28px;font-variant-numeric:tabular-nums}
+.ln{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; display: flex; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="AdminNav" active="serwery" h="{{ 900 }}" hint-size="232px,900px"></dc-import>
+  <main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 0">
+        <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 36px; line-height: 40px">Serwer gry initial-pack</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be"><span style="color: #2fd66b">●</span> Działa · bloppo.pl:25565 · NeoForge 1.21.1 · paczka v1.3.0</p>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button class="btn">Kopia świata</button>
+        <button class="btn">Restart z odliczaniem…</button>
+        <button class="btn dan">Zatrzymaj…</button>
+      </div>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <div class="card st" style="padding: 14px 18px"><span class="sub">Gracze</span><b>2 / 20</b></div>
+      <div class="card st" style="padding: 14px 18px"><span class="sub">TPS (spark)</span><b>19,9</b></div>
+      <div class="card st" style="padding: 14px 18px"><span class="sub">Pamięć</span><b>3,1 / 6 GB</b></div>
+      <div class="card st" style="padding: 14px 18px"><span class="sub">Działa od</span><b>3 dni 4 h</b></div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; flex: 1; min-height: 0">
+      <section class="card" style="padding: 0; gap: 0; overflow: hidden">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #232932">
+          <h2 class="h2">Konsola</h2>
+          <span class="sub">na żywo · ostatnie 500 linii</span>
+        </div>
+        <div role="log" aria-label="Log serwera" style="flex: 1; min-height: 0; overflow: auto; padding: 12px 16px; background: #0c0e11; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 20px; display: flex; flex-direction: column; justify-content: flex-end">
+          <sc-for list="{{lines}}" as="l" hint-placeholder-count="14">
+            <div class="ln" style="color: {{l.c}}">{{l.t}}</div>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #232932; background: #111419">
+          <label for="cmd" style="position: absolute; left: -9999px">Komenda serwera</label>
+          <input id="cmd" value="{{cmd}}" onInput="{{typed}}" placeholder="Komenda bez ukośnika, np. say Cześć" style="flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font-family: 'JetBrains Mono', monospace; font-size: 14px">
+          <button class="btn pri" style="height: 40px" onClick="{{send}}">Wyślij</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="h2">Online</h2>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 5px; background: #7a8a3a"></span><div style="flex: 1"><b style="font-size: 14px">Kassek</b><div class="sub">op · 1 h 12 min</div></div></div>
+          <div style="display: flex; align-items: center; gap: 10px"><span style="width: 28px; height: 28px; border-radius: 5px; background: #b04a8a"></span><div style="flex: 1"><b style="font-size: 14px">Ola</b><div class="sub">24 min</div></div><button class="btn" style="height: 30px; padding: 0 10px" aria-label="Akcje: Ola">⋯</button></div>
+        </div>
+        <div style="border-top: 1px solid #232932; padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
+          <h2 class="h2" style="font-size: 14px">Szybkie komendy</h2>
+          <button class="btn" style="justify-content: flex-start" onClick="{{quickSay}}">Wiadomość na czat…</button>
+          <button class="btn" style="justify-content: flex-start">Whitelist i opy…</button>
+          <button class="btn" style="justify-content: flex-start">Pogoda / czas…</button>
+        </div>
+        <p class="sub" style="margin: 0">Każda komenda trafia do dziennika działań.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  state = {
+    cmd: '',
+    log: [
+      ['[19:02:11] [Server thread/INFO]: Ola joined the game', 'i'],
+      ['[19:02:40] [Server thread/INFO]: <Ola> hej, gdzie jest baza?', 'c'],
+      ['[19:03:02] [Server thread/INFO]: <Kassek> przy rzece, idź na wschód', 'c'],
+      ['[19:20:15] [Server thread/INFO]: Saving the game (this may take a moment!)', 'i'],
+      ['[19:20:16] [Server thread/INFO]: Saved the game', 'i'],
+      ['[19:31:47] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 2104ms or 42 ticks behind', 'w'],
+      ['[19:40:03] [Server thread/INFO]: Ola has made the advancement [Diamonds!]', 'i'],
+      ['[19:44:30] [Server thread/INFO]: Bartek left the game', 'i']
+    ]
+  };
+  renderVals() {
+    const col = { i: '#a8b1be', c: '#e9edf2', w: '#f5b83d', a: '#8af0ac' };
+    const push = (cmd) => {
+      if (!cmd.trim()) return;
+      const out = cmd.startsWith('say ') ? '[19:46:02] [Server thread/INFO]: [Kassek] ' + cmd.slice(4) : '[19:46:02] [Server thread/INFO]: Wykonano: ' + cmd;
+      this.setState({ cmd: '', log: this.state.log.concat([['> ' + cmd, 'a'], [out, 'i']]) });
+    };
+    return {
+      lines: this.state.log.slice(-14).map(([t, k]) => ({ t, c: col[k] })),
+      cmd: this.state.cmd,
+      typed: (e) => this.setState({ cmd: e.target.value }),
+      send: () => push(this.state.cmd),
+      quickSay: () => push('say Restart serwera o 22:00')
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Paczka initial-pack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#171b21;border:1px solid #232932;border-radius:8px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;min-width:0}
+.sub{font-size:13px;line-height:18px;color:#a8b1be}
+.btn{height:36px;padding:0 14px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid #3f4855;background:transparent;color:#e9edf2;display:inline-flex;align-items:center;text-decoration:none;box-sizing:border-box}
+.pri{border:0;background:#2fd66b;color:#06210f}
+.tab{height:40px;padding:0 4px;border:0;background:transparent;color:#a8b1be;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:#e9edf2;border-bottom-color:#2fd66b}
+.chip{display:inline-block;padding:2px 8px;border-radius:4px;background:#1f242c;border:1px solid #2e3540;font-size:12px;line-height:16px;font-weight:500}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;line-height:20px}
+.t th{text-align:left;font-size:12px;line-height:16px;font-weight:600;color:#a8b1be;padding:0 12px 10px;border-bottom:1px solid #2e3540}
+.t td{padding:9px 12px;border-bottom:1px solid #232932;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+.ic{display:inline-block;width:22px;height:22px;border-radius:4px;vertical-align:middle;margin-right:10px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:13px}
+.fi{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:5px;font-size:13px;color:#a8b1be;cursor:pointer;border:0;background:transparent;font-family:inherit;text-align:left;width:100%}
+.fi.on{background:#1f242c;color:#e9edf2}
+</style>
+</helmet>
+<div style="width: 1280px; height: 960px; display: flex; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="AdminNav" active="paczki" h="{{ 960 }}" hint-size="232px,960px"></dc-import>
+  <main style="flex: 1; min-width: 0; padding: 28px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+    <div role="status" style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 8px; background: #2a2210; border: 1px solid #5a4614">
+      <span style="font-size: 14px; line-height: 20px; flex: 1; min-width: 0"><b>Propozycja od Bartka:</b> „Moje mody” · Fabric 1.21.1 · 34 mody · 2 h temu</span>
+      <button class="btn" style="height: 32px">Szczegóły</button>
+      <button class="btn pri" style="height: 32px">Utwórz paczkę…</button>
+      <button class="btn" style="height: 32px" aria-label="Usuń propozycję">Usuń</button>
+    </div>
+
+    <header style="display: flex; align-items: center; gap: 16px">
+      <svg width="56" height="56" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges; padding: 8px; border-radius: 10px; background: #1f242c; flex-shrink: 0"><rect x="1" y="6" width="1" height="1" fill="#8a5a36"/><rect x="2" y="5" width="1" height="1" fill="#8a5a36"/><rect x="3" y="4" width="1" height="1" fill="#8a5a36"/><rect x="4" y="1" width="3" height="1" fill="#9fe7ff"/><rect x="4" y="2" width="1" height="2" fill="#9fe7ff"/><rect x="5" y="2" width="2" height="1" fill="#4ad0f0"/><rect x="5" y="3" width="1" height="1" fill="#4ad0f0"/></svg>
+      <div style="flex: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px">initial-pack</h1>
+          <label for="pk" style="position: absolute; left: -9999px">Paczka</label>
+          <select id="pk" style="height: 32px; padding: 0 8px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 13px"><option>initial-pack</option><option>survival</option><option>+ Nowa paczka…</option></select>
+        </div>
+        <div style="display: flex; gap: 6px; margin-top: 6px; align-items: center; flex-wrap: wrap"><span class="chip">NeoForge 21.1.209</span><span class="chip">Minecraft 1.21.1</span><span class="chip">wydana v1.3.0 · 10.12</span><span class="chip" style="background: #2a2210; border-color: #5a4614; color: #f5d28a">3 niewydane zmiany</span></div>
+      </div>
+      <a href="AdminRelease.dc.html" class="btn pri" style="height: 40px; font-size: 14px">Wydaj…</a>
+    </header>
+
+    <div role="tablist" style="display: flex; gap: 24px; border-bottom: 1px solid #232932">
+      <button role="tab" class="{{tc}}" aria-selected="{{tcs}}" onClick="{{toContent}}">Zawartość · 62</button>
+      <button role="tab" class="{{tf}}" aria-selected="{{tfs}}" onClick="{{toFiles}}">Configi</button>
+      <button role="tab" class="tab" aria-selected="false">Wydania</button>
+      <button role="tab" class="tab" aria-selected="false">Ustawienia</button>
+    </div>
+
+    <sc-if value="{{content}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 14px; min-height: 0">
+        <div style="display: flex; gap: 8px; align-items: center">
+          <label for="ms" style="position: absolute; left: -9999px">Szukaj na Modrinth</label>
+          <input id="ms" placeholder="Dodaj z Modrinth: mod, resourcepack, shader…" style="flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 14px">
+          <button class="btn" onClick="{{toggleUpd}}">Sprawdź aktualizacje</button>
+          <button class="btn">Z modpacka…</button>
+        </div>
+
+        <sc-if value="{{upd}}" hint-placeholder-val="{{ true }}">
+          <section class="card" style="padding: 14px 16px; gap: 10px; border-color: #1f4230; background: #111c16">
+            <div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 14px">3 mody mają nowsze wersje dla NeoForge 1.21.1</b><button class="btn pri" style="height: 32px">Aktualizuj zaznaczone (2)</button></div>
+            <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked> Sodium <span class="sub">0.6.5 → 0.6.13</span></label>
+            <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked> Create <span class="sub">6.0.4 → 6.0.6</span></label>
+            <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox"> Jade <span class="sub">15.10.6 → 16.0.0 · wymaga nowszego NeoForge</span></label>
+          </section>
+        </sc-if>
+
+        <section class="card" style="padding: 12px 8px 4px">
+          <div style="overflow-x: auto">
+            <table class="t" style="width: 100%">
+              <thead><tr>
+                <th scope="col" style="width: 34%">Nazwa</th>
+                <th scope="col" style="width: 18%">Wersja</th>
+                <th scope="col" style="width: 14%">Gdzie</th>
+                <th scope="col" style="width: 22%">Uwagi</th>
+                <th scope="col" style="width: 12%"><span style="position: absolute; left: -9999px">Akcje</span></th>
+              </tr></thead>
+              <tbody>
+                <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="ic" style="background: #c58c5f"></span>Create</th><td class="mono">6.0.4</td><td class="sub">klient i serwer</td><td><span class="chip" style="color: #8af0ac">aktualizacja 6.0.6</span></td><td style="text-align: right"><button class="btn" style="height: 30px" aria-label="Akcje: Create">⋯</button></td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="ic" style="background: #1e5e3a"></span>Sodium</th><td class="mono">0.6.5</td><td class="sub">tylko klient</td><td><span class="chip" style="color: #8af0ac">aktualizacja 0.6.13</span></td><td style="text-align: right"><button class="btn" style="height: 30px" aria-label="Akcje: Sodium">⋯</button></td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="ic" style="background: #3b2a6b"></span>Iris Shaders</th><td class="mono">1.8.8</td><td class="sub">tylko klient</td><td class="sub">opcjonalny</td><td style="text-align: right"><button class="btn" style="height: 30px" aria-label="Akcje: Iris">⋯</button></td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="ic" style="background: #6b4a2a"></span>Farmer's Delight</th><td class="mono">1.2.6</td><td class="sub">klient i serwer</td><td><span class="chip" style="background: #2a2210; border-color: #5a4614; color: #f5d28a">nowy, niewydany</span></td><td style="text-align: right"><button class="btn" style="height: 30px" aria-label="Akcje: Farmer's Delight">⋯</button></td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="ic" style="background: #2b4a5e"></span>Spark</th><td class="mono">1.10.109</td><td class="sub">tylko serwer</td><td class="sub">tylko na serwerze gry</td><td style="text-align: right"><button class="btn" style="height: 30px" aria-label="Akcje: Spark">⋯</button></td></tr>
+                <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="ic" style="background: #4f6a2f"></span>Fresh Animations</th><td class="mono">1.11.2</td><td class="sub">tylko klient</td><td class="sub">resourcepack</td><td style="text-align: right"><button class="btn" style="height: 30px" aria-label="Akcje: Fresh Animations">⋯</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="sub" style="padding: 8px 12px">…i 56 więcej</div>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{files}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; min-height: 0; flex: 1">
+        <section class="card" style="padding: 12px; gap: 4px">
+          <div style="display: flex; gap: 6px; padding-bottom: 8px"><button class="btn" style="height: 32px; flex: 1">Wgraj plik / zip</button><button class="btn" style="height: 32px">Nowy</button></div>
+          <div class="fi" style="color: #e9edf2">▾ config</div>
+          <sc-for list="{{tree}}" as="f" hint-placeholder-count="6">
+            <button class="{{f.cls}}" style="padding-left: 26px" onClick="{{f.pick}}">{{f.name}}</button>
+          </sc-for>
+          <div class="fi">▸ defaultconfigs</div>
+          <div class="fi">▸ kubejs</div>
+          <div class="sub" style="padding: 8px 10px 0">Folder <span class="mono">overrides/</span> paczki · 46 plików · 0,4 MB</div>
+        </section>
+        <section class="card" style="padding: 0; gap: 0; overflow: hidden">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #232932">
+            <span class="mono" style="flex: 1; min-width: 0">config/{{file}}</span>
+            <span class="sub">zmieniony, niewydany</span>
+            <button class="btn" style="height: 32px">Usuń</button>
+            <button class="btn pri" style="height: 32px">Zapisz</button>
+          </div>
+          <label for="ed" style="position: absolute; left: -9999px">Zawartość pliku</label>
+          <textarea id="ed" spellcheck="false" style="flex: 1; min-height: 520px; margin: 0; padding: 14px; border: 0; resize: none; background: #0c0e11; color: #e9edf2; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 20px; white-space: pre">{{text}}</textarea>
+        </section>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  state = { tab: 'content', upd: true, f: 'create-server.toml' };
+  renderVals() {
+    const t = this.state.tab;
+    const texts = {
+      'create-server.toml': '[kinetics]\n  # Maksymalna prędkość obrotowa\n  maxRotationSpeed = 256\n  # Wiatraki: minimalna liczba żagli\n  minimumWindmillSails = 8\n\n[trains]\n  trainsCauseDamage = false\n  maxTrackPlacementLength = 64\n',
+      'sodium-options.json': '{\n  "quality": {\n    "weather_quality": "FANCY",\n    "leaves_quality": "DEFAULT"\n  },\n  "performance": {\n    "chunk_builder_threads": 0\n  }\n}\n',
+      'jade/plugins.json': '{\n  "minecraft": {\n    "item_storage": true,\n    "furnace": true\n  }\n}\n',
+      'farmersdelight-common.toml': '[farming]\n  defaultTomatoVineRope = "minecraft:string"\n  enableRichSoilBoostCrops = true\n',
+      'xaerominimap.txt': 'ignoreUpdate:true\nminimapSize:200\nshowCoords:true\n'
+    };
+    const names = Object.keys(texts);
+    return {
+      content: t === 'content', files: t === 'files',
+      tc: t === 'content' ? 'tab on' : 'tab', tcs: t === 'content' ? 'true' : 'false',
+      tf: t === 'files' ? 'tab on' : 'tab', tfs: t === 'files' ? 'true' : 'false',
+      toContent: () => this.setState({ tab: 'content' }),
+      toFiles: () => this.setState({ tab: 'files' }),
+      upd: this.state.upd,
+      toggleUpd: () => this.setState({ upd: !this.state.upd }),
+      tree: names.map((n) => ({ name: n, cls: n === this.state.f ? 'fi on' : 'fi', pick: () => this.setState({ f: n }) })),
+      file: this.state.f,
+      text: texts[this.state.f]
+    };
+  }
+}
+</script>
+</body>
+</html>

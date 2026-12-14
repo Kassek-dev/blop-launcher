@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Gracze i zaproszenia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#171b21;border:1px solid #232932;border-radius:8px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;min-width:0}
+.h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.sub{font-size:13px;line-height:18px;color:#a8b1be}
+.btn{height:36px;padding:0 14px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid #3f4855;background:transparent;color:#e9edf2}
+.pri{border:0;background:#2fd66b;color:#06210f}
+.dan{border-color:#5a2a2a;color:#ffb4b2}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;line-height:20px}
+.t th{text-align:left;font-size:12px;line-height:16px;font-weight:600;color:#a8b1be;padding:0 12px 10px;border-bottom:1px solid #2e3540}
+.t td{padding:10px 12px;border-bottom:1px solid #232932;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+.chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;line-height:16px;font-weight:600}
+.av{display:inline-block;width:24px;height:24px;border-radius:4px;vertical-align:middle;margin-right:10px}
+.code{font-family:'JetBrains Mono',monospace;font-size:13px}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 900px; display: flex; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="AdminNav" active="gracze" h="{{ 900 }}" hint-size="232px,900px"></dc-import>
+  <main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <header>
+      <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 36px; line-height: 40px">Gracze i zaproszenia</h1>
+      <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">6 kont · 3 online · 1 aktywne zaproszenie</p>
+    </header>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start">
+      <section class="card" style="padding: 16px 8px 8px">
+        <div style="display: flex; gap: 12px; align-items: center; padding: 0 12px 4px">
+          <label for="q" style="position: absolute; left: -9999px">Szukaj gracza</label>
+          <input id="q" placeholder="Szukaj gracza" style="flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 14px">
+        </div>
+        <div style="overflow-x: auto">
+          <table class="t" style="width: 100%">
+            <thead><tr>
+              <th scope="col" style="width: 26%">Gracz</th>
+              <th scope="col" style="width: 26%">Teraz</th>
+              <th scope="col" style="width: 18%">Konto od</th>
+              <th scope="col" style="width: 14%">Stan</th>
+              <th scope="col" style="width: 16%"><span style="position: absolute; left: -9999px">Akcje</span></th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="av" style="background: #7a8a3a"></span>Kassek</th><td><span style="color: #2fd66b">●</span> initial-pack</td><td class="sub">11.12.2026</td><td><span class="chip" style="background: #13241a; color: #8af0ac">admin</span></td><td></td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="av" style="background: #c58c5f"></span>Bartek</th><td><span style="color: #2fd66b">●</span> Moje mody (własna)</td><td class="sub">11.12.2026</td><td><span class="chip" style="background: #1f242c; color: #a8b1be">aktywne</span></td><td style="text-align: right"><button class="btn" onClick="{{menuBartek}}" aria-label="Akcje: Bartek">⋯</button></td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="av" style="background: #b04a8a"></span>Ola</th><td><span style="color: #2fd66b">●</span> w launcherze</td><td class="sub">12.12.2026</td><td><span class="chip" style="background: #1f242c; color: #a8b1be">aktywne</span></td><td style="text-align: right"><button class="btn" aria-label="Akcje: Ola">⋯</button></td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="av" style="background: #2a4fa8"></span>Kuba</th><td class="sub">wczoraj, 23:10</td><td class="sub">12.12.2026</td><td><span class="chip" style="background: #1f242c; color: #a8b1be">aktywne</span></td><td style="text-align: right"><button class="btn" aria-label="Akcje: Kuba">⋯</button></td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="av" style="background: #4f6a2f"></span>Tomek</th><td class="sub">jeszcze nie grał</td><td class="sub">13.12.2026</td><td><span class="chip" style="background: #102236; color: #9fd0ff">nowe</span></td><td style="text-align: right"><button class="btn" aria-label="Akcje: Tomek">⋯</button></td></tr>
+              <tr><th scope="row" style="text-align: left; font-weight: 600"><span class="av" style="background: #6c7685"></span>Zosia</th><td class="sub">5 dni temu</td><td class="sub">11.12.2026</td><td><span class="chip" style="background: #2a1517; color: #ffb4b2">zablokowane</span></td><td style="text-align: right"><button class="btn" aria-label="Akcje: Zosia">⋯</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="h2">Zaproszenia</h2>
+        <p class="sub" style="margin: 0">Link otwiera launcher z kodem; konto zakłada się z kodem jednorazowo.</p>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <label for="cnt" class="sub">Ile</label>
+          <select id="cnt" style="height: 36px; padding: 0 8px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 14px"><option>1</option><option>2</option><option>5</option></select>
+          <button class="btn pri" style="flex: 1" onClick="{{createInvite}}">Utwórz zaproszenie</button>
+        </div>
+        <sc-if value="{{newInvite}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="padding: 12px; border-radius: 6px; background: #13241a; border: 1px solid #1f4230; display: flex; flex-direction: column; gap: 8px">
+            <div style="font-size: 13px; font-weight: 600">Nowe zaproszenie</div>
+            <div class="code" style="overflow-wrap: anywhere">blop://invite/7QK2-M9XA</div>
+            <button class="btn pri" style="height: 32px">Kopiuj link</button>
+          </div>
+        </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: #1f242c">
+            <div style="flex: 1; min-width: 0"><div class="code">H4TR-2WLD</div><div class="sub">wygasa za 5 dni</div></div>
+            <button class="btn" style="height: 32px">Kopiuj</button>
+            <button class="btn dan" style="height: 32px">Cofnij</button>
+          </div>
+        </div>
+        <div class="sub">Wykorzystane: 5 (ostatnie: Tomek, 13.12)</div>
+      </section>
+    </div>
+  </main>
+
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+    <div role="menu" aria-label="Akcje: Bartek" style="position: absolute; left: 968px; top: 302px; width: 220px; padding: 6px; border-radius: 8px; background: #1f242c; border: 1px solid #3f4855; box-shadow: 0 12px 32px #00000099; display: flex; flex-direction: column">
+      <button role="menuitem" class="btn" style="border: 0; text-align: left; justify-content: flex-start" onClick="{{askReset}}">Ustaw nowe hasło…</button>
+      <button role="menuitem" class="btn" style="border: 0; text-align: left" onClick="{{askBan}}">Zablokuj…</button>
+      <button role="menuitem" class="btn dan" style="border: 0; text-align: left" onClick="{{askDelete}}">Usuń konto…</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{dlg}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: #05070acc; display: flex; align-items: center; justify-content: center">
+      <section role="dialog" aria-label="{{dlgTitle}}" style="width: 460px; box-sizing: border-box; padding: 24px; border-radius: 12px; background: #171b21; border: 1px solid #2e3540; box-shadow: 0 24px 64px #00000099; display: flex; flex-direction: column; gap: 14px">
+        <h3 style="margin: 0; font-size: 18px; line-height: 24px">{{dlgTitle}}</h3>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #a8b1be">{{dlgText}}</p>
+        <sc-if value="{{needPass}}" hint-placeholder-val="{{ false }}">
+          <div>
+            <label for="ap" style="display: block; font-size: 13px; font-weight: 600; color: #a8b1be; margin-bottom: 6px">Twoje hasło (potwierdzenie)</label>
+            <input id="ap" type="password" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 16px">
+          </div>
+        </sc-if>
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <button class="btn" style="height: 40px" onClick="{{close}}">Anuluj</button>
+          <button class="{{okCls}}" style="height: 40px" onClick="{{close}}">{{okText}}</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  state = { m: false, d: '', inv: false };
+  renderVals() {
+    const d = this.state.d;
+    const D = {
+      ban: ['Zablokować Bartka?', 'Bartek nie zaloguje się do launchera ani do serwerów gry. Możesz go odblokować w każdej chwili.', 'Zablokuj', 'btn dan', false],
+      del: ['Usunąć konto Bartka?', 'Konto, skin i peleryna znikną z serwera kont. Świat na serwerze gry zostaje. Tego nie da się cofnąć.', 'Usuń konto', 'btn dan', true],
+      reset: ['Nowe hasło dla Bartka', 'Panel wygeneruje hasło tymczasowe do przekazania Bartkowi; po zalogowaniu zmieni je w launcherze.', 'Wygeneruj', 'btn pri', false]
+    }[d] || ['', '', '', 'btn', false];
+    return {
+      menuOpen: this.state.m,
+      dlg: !!d,
+      dlgTitle: D[0], dlgText: D[1], okText: D[2], okCls: D[3], needPass: D[4],
+      newInvite: this.state.inv,
+      menuBartek: () => this.setState({ m: !this.state.m }),
+      askBan: () => this.setState({ m: false, d: 'ban' }),
+      askDelete: () => this.setState({ m: false, d: 'del' }),
+      askReset: () => this.setState({ m: false, d: 'reset' }),
+      close: () => this.setState({ d: '' }),
+      createInvite: () => this.setState({ inv: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

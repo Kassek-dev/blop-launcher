@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Makieta panelu www admina (0.9.0)
+- [ADR-0019](wiki/01-project/decisions/ADR-0019.md) **accepted** (właściciel: „Akceptuje, zaczynaj”).
+- Kanwa Design, strona „v5 — panel www admina (0.9.0)”: 10 plansz + komponent `AdminNav` — logowanie, pulpit,
+  gracze i zaproszenia, paczka (zawartość z aktualizacjami, configi z edytorem, propozycja gracza), podgląd wydania
+  (potwierdzenie hasłem, odliczanie restartu), serwer gry z konsolą, ogłoszenia i galeria, serwer i kopie ze
+  zgłoszeniami awarii, dziennik działań, telefon z dolnym paskiem. Plansze interaktywne (zakładki, okna, konsola).
+- Kopia: `wiki/05-design/mockups/v5-admin-panel/`. Dane przykładowe.
+- Dalej: przegląd makiety przez właściciela → ADR architektury panelu → implementacja.
+
 ## 2026-12-14 · Pętla ustaleń 0.9.0: panel www admina
 - [ADR-0019](wiki/01-project/decisions/ADR-0019.md) (proposed), F-48, nowe **R-24**: panel `admin.<domena>` jako usługa
   `blopctl panel` (ten sam kod co komendy, strona Svelte wbudowana w binarkę), logowanie kontem admina Blop (12 h /

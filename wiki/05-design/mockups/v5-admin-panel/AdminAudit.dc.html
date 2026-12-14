@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Dziennik działań</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#171b21;border:1px solid #232932;border-radius:8px;padding:12px 8px 8px;box-sizing:border-box;min-width:0}
+.sub{font-size:13px;line-height:18px;color:#a8b1be}
+.in{height:36px;padding:0 10px;border-radius:6px;background:#1f242c;border:1px solid #3f4855;color:#e9edf2;font:inherit;font-size:14px}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;line-height:20px}
+.t th{text-align:left;font-size:12px;line-height:16px;font-weight:600;color:#a8b1be;padding:0 12px 10px;border-bottom:1px solid #2e3540}
+.t td{padding:9px 12px;border-bottom:1px solid #232932;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.mono{font-family:'JetBrains Mono',monospace;font-size:13px}
+.src{display:inline-block;padding:1px 7px;border-radius:4px;font-size:12px;line-height:16px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; display: flex; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="AdminNav" active="dziennik" h="{{ 800 }}" hint-size="232px,800px"></dc-import>
+  <main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <header>
+      <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 36px; line-height: 40px">Dziennik działań</h1>
+      <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">Każda zmiana z panelu i z <span class="mono">blopctl</span>. Wpisy trzymane rok, wchodzą do kopii zapasowej.</p>
+    </header>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <label for="fq" style="position: absolute; left: -9999px">Szukaj</label>
+      <input id="fq" class="in" placeholder="Szukaj: gracz, paczka, komenda" style="flex: 1; min-width: 240px">
+      <label for="fs" style="position: absolute; left: -9999px">Źródło</label>
+      <select id="fs" class="in"><option>Panel i terminal</option><option>Tylko panel</option><option>Tylko terminal</option></select>
+      <label for="fk" style="position: absolute; left: -9999px">Rodzaj</label>
+      <select id="fk" class="in"><option>Wszystko</option><option>Paczki</option><option>Gracze</option><option>Serwery gry</option><option>Logowanie</option></select>
+    </div>
+    <section class="card">
+      <div style="overflow-x: auto">
+        <table class="t" style="width: 100%">
+          <thead><tr>
+            <th scope="col" style="width: 15%">Kiedy</th>
+            <th scope="col" style="width: 12%">Skąd</th>
+            <th scope="col" style="width: 48%">Co</th>
+            <th scope="col" style="width: 25%">Adres</th>
+          </tr></thead>
+          <tbody>
+            <tr><td class="sub">dziś 19:46</td><td><span class="src" style="background: #13241a; color: #8af0ac">panel</span></td><td>Konsola initial-pack: <span class="mono">say Restart serwera o 22:00</span></td><td class="mono sub">83.24.x.x · telefon</td></tr>
+            <tr><td class="sub">dziś 19:44</td><td><span class="src" style="background: #13241a; color: #8af0ac">panel</span></td><td>Wydano <b>initial-pack 1.4.0</b> (hasło potwierdzone)</td><td class="mono sub">83.24.x.x · komputer</td></tr>
+            <tr><td class="sub">dziś 19:30</td><td><span class="src" style="background: #13241a; color: #8af0ac">panel</span></td><td>initial-pack: zmieniono <span class="mono">config/create-server.toml</span></td><td class="mono sub">83.24.x.x · komputer</td></tr>
+            <tr><td class="sub">dziś 19:22</td><td><span class="src" style="background: #13241a; color: #8af0ac">panel</span></td><td>Zalogowano (Kassek)</td><td class="mono sub">83.24.x.x · komputer</td></tr>
+            <tr><td class="sub">dziś 18:05</td><td><span class="src" style="background: #2a2210; color: #f5d28a">panel</span></td><td>Nieudane logowanie (nick: admin) — 2. próba</td><td class="mono sub">185.220.x.x</td></tr>
+            <tr><td class="sub">dziś 04:00</td><td><span class="src" style="background: #1f242c; color: #a8b1be">system</span></td><td>Kopia zapasowa <span class="mono">blop-2026-12-14.tar.gz</span> (1,1 GB)</td><td class="sub">—</td></tr>
+            <tr><td class="sub">wczoraj 21:12</td><td><span class="src" style="background: #102236; color: #9fd0ff">terminal</span></td><td>Utworzono zaproszenie <span class="mono">H4TR-2WLD</span></td><td class="sub">root · SSH</td></tr>
+            <tr><td class="sub">wczoraj 20:40</td><td><span class="src" style="background: #102236; color: #9fd0ff">terminal</span></td><td>Zablokowano gracza <b>Zosia</b></td><td class="sub">root · SSH</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p class="sub" style="margin: 0">Adresy IP są skrócone w widoku; pełne są w pliku dziennika na serwerze.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

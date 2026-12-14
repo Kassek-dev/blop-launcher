@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Pulpit panelu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#171b21;border:1px solid #232932;border-radius:8px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;min-width:0}
+.h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.sub{font-size:13px;line-height:18px;color:#a8b1be}
+.seg{height:32px;padding:0 12px;border-radius:6px;border:0;background:transparent;color:#a8b1be;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.seg.on{background:#1f242c;color:#e9edf2;box-shadow:inset 0 0 0 1px #3f4855}
+.todo{display:flex;align-items:center;gap:12px;padding:12px;border-radius:6px;background:#1f242c;text-decoration:none;color:#e9edf2}
+.todo:hover{box-shadow:inset 0 0 0 1px #3f4855}
+</style>
+</helmet>
+<div style="width: 1280px; height: 960px; display: flex; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="AdminNav" active="pulpit" h="{{ 960 }}" hint-size="232px,960px"></dc-import>
+  <main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div>
+        <h1 style="margin: 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 36px; line-height: 40px">Pulpit</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be"><span style="color: #2fd66b">●</span> Wszystkie usługi działają · blopctl 0.9.0 · ostatnia kopia dziś 04:00</p>
+      </div>
+      <a href="AdminPlayers.dc.html" style="height: 40px; padding: 0 16px; border-radius: 6px; background: #2fd66b; color: #06210f; font-size: 14px; font-weight: 700; display: flex; align-items: center; text-decoration: none">Nowe zaproszenie</a>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+        <div class="card" style="gap: 4px; padding: 16px 20px">
+          <div class="sub">{{t.label}}</div>
+          <div style="font-size: 32px; line-height: 40px; font-weight: 700; font-variant-numeric: tabular-nums">{{t.value}}</div>
+          <div class="sub">{{t.note}}</div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 16px; align-items: start">
+      <section class="card">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <h2 class="h2">Gracze online</h2>
+          <div role="group" aria-label="Zakres" style="display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: #0c0e11">
+            <button class="{{c24}}" onClick="{{r24}}">24 h</button>
+            <button class="{{c7}}" onClick="{{r7}}">7 dni</button>
+            <button class="{{c30}}" onClick="{{r30}}">30 dni</button>
+          </div>
+        </div>
+        <div style="display: flex; gap: 16px; align-items: stretch">
+          <div aria-hidden="true" style="display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; line-height: 16px; color: #a8b1be; text-align: right; padding-bottom: 20px"><span>6</span><span>3</span><span>0</span></div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <div role="img" aria-label="{{chartLabel}}" style="height: 180px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid #2e3540; background: linear-gradient(#232932 1px, transparent 1px) 0 0 / 100% 50%">
+              <sc-for list="{{bars}}" as="b" hint-placeholder-count="28">
+                <div title="{{b.tip}}" style="flex: 1; min-width: 0; height: {{b.h}}%; border-radius: 2px 2px 0 0; background: {{b.c}}"></div>
+              </sc-for>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: #a8b1be"><span>{{from}}</span><span>teraz</span></div>
+          </div>
+        </div>
+        <p class="sub" style="margin: 0">{{summary}}</p>
+      </section>
+
+      <section class="card">
+        <div style="display: flex; align-items: center; justify-content: space-between"><h2 class="h2">Do przejrzenia</h2><span class="sub">4</span></div>
+        <a class="todo" href="AdminPack.dc.html">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #f5b83d; flex-shrink: 0"></span>
+          <div style="flex: 1; min-width: 0"><div style="font-size: 14px; line-height: 20px; font-weight: 600">Propozycja paczki od Bartka</div><div class="sub">„Moje mody” · Fabric 1.21.1 · 34 mody</div></div>
+          <span class="sub">2 h</span>
+        </a>
+        <a class="todo" href="AdminServer.dc.html">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #f5b83d; flex-shrink: 0"></span>
+          <div style="flex: 1; min-width: 0"><div style="font-size: 14px; line-height: 20px; font-weight: 600">Zgłoszenie awarii KX7Q</div><div class="sub">Kuba · initial-pack · za mało pamięci</div></div>
+          <span class="sub">wczoraj</span>
+        </a>
+        <a class="todo" href="AdminServer.dc.html">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #ef5350; flex-shrink: 0"></span>
+          <div style="flex: 1; min-width: 0"><div style="font-size: 14px; line-height: 20px; font-weight: 600">Brak kopii poza serwerem</div><div class="sub">Konta, paczki i świat są tylko na tym serwerze</div></div>
+        </a>
+        <div class="todo">
+          <span style="width: 8px; height: 8px; border-radius: 4px; background: #4aa8ff; flex-shrink: 0"></span>
+          <div style="flex: 1; min-width: 0"><div style="font-size: 14px; line-height: 20px; font-weight: 600">Dostępna wersja 0.9.1</div><div class="sub">Aktualizacja w terminalu: <code style="color: #e9edf2">sudo blopctl update</code></div></div>
+        </div>
+      </section>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px">
+      <section class="card">
+        <h2 class="h2">Granie wg paczek · 7 dni</h2>
+        <sc-for list="{{packs}}" as="p" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 140px minmax(0, 1fr) 56px; gap: 12px; align-items: center; font-size: 14px; line-height: 20px">
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span>
+            <div style="height: 10px; border-radius: 5px; background: #1f242c"><div style="width: {{p.w}}%; height: 10px; border-radius: 5px; background: {{p.c}}"></div></div>
+            <span style="text-align: right; color: #a8b1be; font-variant-numeric: tabular-nums">{{p.h}}</span>
+          </div>
+        </sc-for>
+      </section>
+      <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="h2">Miejsce na dysku</h2><span class="sub">12,0 z 29 GB</span></div>
+        <div role="img" aria-label="Kopie 6,1 GB, świat 3,2 GB, paczki 1,4 GB, Docker 1,3 GB, wolne 17 GB" style="display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #1f242c">
+          <div style="width: 21%; background: #2fd66b"></div><div style="width: 11%; background: #4aa8ff"></div><div style="width: 5%; background: #f5b83d"></div><div style="width: 4.5%; background: #a8b1be"></div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 13px; line-height: 18px">
+          <span><span style="color: #2fd66b">■</span> Kopie zapasowe 6,1 GB</span><span><span style="color: #4aa8ff">■</span> Świat initial-pack 3,2 GB</span>
+          <span><span style="color: #f5b83d">■</span> Paczki 1,4 GB</span><span><span style="color: #a8b1be">■</span> Docker 1,3 GB</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  state = { r: '7' };
+  renderVals() {
+    const r = this.state.r;
+    const series = {
+      '24': [0,0,0,0,0,0,0,0,0,0,1,1,1,2,2,1,2,3,4,5,4,3,3,3],
+      '7': [0,1,3,2, 0,2,4,1, 0,1,2,1, 0,2,5,3, 0,1,3,2, 0,3,6,4, 0,2,4,3],
+      '30': [2,3,1,4,3,2,5,3,2,1,4,3,2,6,4,3,2,3,4,5,3,2,4,6,5,3,2,4,5,3]
+    }[r];
+    const max = 6;
+    const label = { '24': 'ostatnie 24 godziny, szczyt 5 graczy o 20:00', '7': 'ostatnie 7 dni, szczyt 6 graczy w sobotę wieczorem', '30': 'ostatnie 30 dni, szczyt 6 graczy' }[r];
+    const seg = (k) => (r === k ? 'seg on' : 'seg');
+    return {
+      tiles: [
+        { label: 'Online teraz', value: '3', note: 'Ola, Bartek, Kassek' },
+        { label: 'Konta', value: '6', note: '1 nowe w tym tygodniu' },
+        { label: 'Paczki', value: '2', note: 'initial-pack, survival' },
+        { label: 'Zaproszenia', value: '1', note: 'aktywne, wygasa za 5 dni' }
+      ],
+      bars: series.map((v, i) => ({ h: Math.max(2, Math.round((v / max) * 100)), c: i === series.length - 1 ? '#5be68a' : '#2fd66b', tip: v + ' graczy' })),
+      chartLabel: 'Wykres graczy online: ' + label,
+      from: { '24': '24 h temu', '7': '7 dni temu', '30': '30 dni temu' }[r],
+      summary: 'Szczyt: ' + label.split(', szczyt ')[1] + '. Próbki co 5 minut, trzymane 90 dni.',
+      c24: seg('24'), c7: seg('7'), c30: seg('30'),
+      r24: () => this.setState({ r: '24' }),
+      r7: () => this.setState({ r: '7' }),
+      r30: () => this.setState({ r: '30' }),
+      packs: [
+        { name: 'initial-pack', w: 100, h: '31 h', c: '#2fd66b' },
+        { name: 'survival', w: 39, h: '12 h', c: '#2fd66b' },
+        { name: 'Paczki własne', w: 29, h: '9 h', c: '#4aa8ff' },
+        { name: 'Vanilla', w: 6, h: '2 h', c: '#4aa8ff' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

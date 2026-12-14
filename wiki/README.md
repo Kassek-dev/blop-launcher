@@ -59,7 +59,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [Paczki ze znajomymi (0.7.0)](01-project/decisions/ADR-0016.md) | 🟢 accepted | [ADR-0010](01-project/decisions/ADR-0010.md), [ADR-0015](01-project/decisions/ADR-0015.md) | [ADR-0017](01-project/decisions/ADR-0017.md), [ADR-0018](01-project/decisions/ADR-0018.md) |
 | [Architektura paczek ze znajomymi (0.7.0)](01-project/decisions/ADR-0017.md) | 🟢 accepted | [ADR-0016](01-project/decisions/ADR-0016.md), [ADR-0015](01-project/decisions/ADR-0015.md), [ADR-0009](01-project/decisions/ADR-0009.md) | — |
 | [Zakres 0.8.0: import .mrpack, blopctl, logo, wiki](01-project/decisions/ADR-0018.md) | 🟢 accepted | [ADR-0010](01-project/decisions/ADR-0010.md), [ADR-0015](01-project/decisions/ADR-0015.md), [ADR-0016](01-project/decisions/ADR-0016.md) | [ADR-0019](01-project/decisions/ADR-0019.md) |
-| [Panel www admina (F-48)](01-project/decisions/ADR-0019.md) | 🟡 proposed | [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0012](01-project/decisions/ADR-0012.md), [ADR-0018](01-project/decisions/ADR-0018.md) | — |
+| [Panel www admina (F-48)](01-project/decisions/ADR-0019.md) | 🟢 accepted | [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0012](01-project/decisions/ADR-0012.md), [ADR-0018](01-project/decisions/ADR-0018.md) | — |
 
 ### `02-minecraft/` — minecraft
 

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Wydanie paczki</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#171b21;border:1px solid #232932;border-radius:8px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;min-width:0}
+.h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.sub{font-size:13px;line-height:18px;color:#a8b1be}
+.btn{height:40px;padding:0 16px;border-radius:6px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid #3f4855;background:transparent;color:#e9edf2;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+.pri{border:0;background:#2fd66b;color:#06210f}
+.row{display:flex;align-items:center;gap:10px;font-size:14px;line-height:20px;padding:4px 0}
+.mk{width:22px;height:22px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.mono{font-family:'JetBrains Mono',monospace;font-size:13px}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 900px; display: flex; background: #0c0e11; color: #e9edf2; font-family: 'Inter', system-ui, sans-serif; overflow: hidden">
+  <dc-import name="AdminNav" active="paczki" h="{{ 900 }}" hint-size="232px,900px"></dc-import>
+  <main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; align-items: flex-end; gap: 16px">
+      <div style="flex: 1; min-width: 0">
+        <a href="AdminPack.dc.html" class="sub" style="text-decoration: none">← initial-pack</a>
+        <h1 style="margin: 4px 0 0; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 36px; line-height: 40px">Wydanie 1.4.0</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #a8b1be">Podgląd zmian względem v1.3.0. Nic nie jest jeszcze opublikowane.</p>
+      </div>
+    </header>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <section class="card">
+          <h2 class="h2">Mody i zasoby</h2>
+          <div class="row"><span class="mk" style="background: #13241a; color: #8af0ac" aria-label="dodany">+</span><b>Farmer's Delight</b><span class="sub mono">1.2.6</span></div>
+          <div class="row"><span class="mk" style="background: #102236; color: #9fd0ff" aria-label="zaktualizowany">↑</span><b>Sodium</b><span class="sub mono">0.6.5 → 0.6.13</span></div>
+          <div class="row"><span class="mk" style="background: #102236; color: #9fd0ff" aria-label="zaktualizowany">↑</span><b>Create</b><span class="sub mono">6.0.4 → 6.0.6</span></div>
+          <div class="row"><span class="mk" style="background: #2a1517; color: #ffb4b2" aria-label="usunięty">−</span><b>Jade</b><span class="sub mono">15.10.6</span></div>
+          <p class="sub" style="margin: 0">Wszystkie pliki z Modrinth mają sumy kontrolne. Pobranie dla gracza: ok. +6 MB.</p>
+        </section>
+        <section class="card">
+          <h2 class="h2">Configi</h2>
+          <div class="row"><span class="mk" style="background: #102236; color: #9fd0ff" aria-label="zmieniony">~</span><span class="mono">config/create-server.toml</span><span class="sub">+2 −1 linie</span></div>
+          <div style="border-radius: 6px; background: #0c0e11; border: 1px solid #232932; padding: 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 20px; overflow-x: auto">
+            <div style="color: #a8b1be">  [trains]</div>
+            <div style="color: #ffb4b2; background: #2a1517">-   trainsCauseDamage = true</div>
+            <div style="color: #8af0ac; background: #13241a">+   trainsCauseDamage = false</div>
+            <div style="color: #8af0ac; background: #13241a">+   maxTrackPlacementLength = 64</div>
+          </div>
+        </section>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center"><h2 class="h2">Notatki dla graczy</h2><span class="sub">widać je w launcherze przy aktualizacji</span></div>
+          <label for="nt" style="position: absolute; left: -9999px">Notatki</label>
+          <textarea id="nt" style="min-height: 150px; padding: 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 14px; line-height: 20px; resize: vertical">Nowe: Farmer's Delight — gotowanie i farmy.
+Aktualizacje: Create 6.0.6, Sodium 0.6.13.
+Usunięte: Jade.
+Pociągi już nie ranią graczy.</textarea>
+          <div style="display: flex; gap: 12px; align-items: center">
+            <label for="ver" class="sub">Wersja</label>
+            <input id="ver" value="1.4.0" style="width: 100px; height: 36px; padding: 0 10px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font-family: 'JetBrains Mono', monospace; font-size: 14px">
+            <span class="sub">poprzednia 1.3.0</span>
+          </div>
+        </section>
+        <section class="card">
+          <h2 class="h2">Serwer gry initial-pack</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 20px">2 graczy online. Po wydaniu serwer ogłosi restart na czacie i zaktualizuje się po odliczaniu.</p>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <label for="cd" class="sub">Odliczanie</label>
+            <select id="cd" style="height: 36px; padding: 0 8px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 14px"><option>5 minut</option><option>1 minuta</option><option>15 minut</option><option>bez restartu (przy następnym)</option></select>
+          </div>
+        </section>
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <a href="AdminPack.dc.html" class="btn">Wróć do edycji</a>
+          <button class="btn pri" onClick="{{ask}}">Wydaj 1.4.0…</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <sc-if value="{{askOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: #05070acc; display: flex; align-items: center; justify-content: center">
+      <section role="dialog" aria-label="Potwierdź wydanie" style="width: 460px; box-sizing: border-box; padding: 24px; border-radius: 12px; background: #171b21; border: 1px solid #2e3540; box-shadow: 0 24px 64px #00000099; display: flex; flex-direction: column; gap: 14px">
+        <h3 style="margin: 0; font-size: 18px; line-height: 24px">Wydać initial-pack 1.4.0?</h3>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #a8b1be">Launchery 6 graczy pobiorą zmiany przy następnym „Graj”. Serwer gry zrestartuje się za 5 minut.</p>
+        <div>
+          <label for="pw" style="display: block; font-size: 13px; font-weight: 600; color: #a8b1be; margin-bottom: 6px">Twoje hasło</label>
+          <input id="pw" type="password" value="password1" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border-radius: 6px; background: #1f242c; border: 1px solid #3f4855; color: #e9edf2; font: inherit; font-size: 16px">
+        </div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <button class="btn" onClick="{{cancel}}">Anuluj</button>
+          <button class="btn pri" onClick="{{go}}">Wydaj</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; right: 24px; bottom: 24px; width: 380px; box-sizing: border-box; padding: 16px; border-radius: 8px; background: #171b21; border: 1px solid #2fd66b66; box-shadow: 0 12px 32px #00000099; display: flex; flex-direction: column; gap: 8px">
+      <b style="font-size: 15px">Wydano initial-pack 1.4.0</b>
+      <div class="sub">Katalog podpisany · manifest opublikowany · ogłoszenie restartu wysłane na czat</div>
+      <div style="height: 6px; border-radius: 3px; background: #2e3540; overflow: hidden"><div style="width: 12%; height: 6px; background: #2fd66b"></div></div>
+      <div class="sub">Serwer gry: restart za 4:24 · <a href="AdminGame.dc.html" style="color: #5be68a">otwórz konsolę</a></div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  state = { s: 'preview' };
+  renderVals() {
+    const s = this.state.s;
+    return {
+      askOpen: s === 'ask',
+      done: s === 'done',
+      ask: () => this.setState({ s: 'ask' }),
+      cancel: () => this.setState({ s: 'preview' }),
+      go: () => this.setState({ s: 'done' })
+    };
+  }
+}
+</script>
+</body>
+</html>
