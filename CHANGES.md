@@ -8,6 +8,9 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - `bump_version.py 0.8.0`, tag `v0.8.0`: import modpacków `.mrpack` (launcher i `blopctl`), `pack proposal`,
   `release --dry-run`, gracze w `status`, logo i licencje, czytelny log gry, `launcher.log`, NeoForge 1.20.1 ukryty.
 - Przed tagiem pełne CI (`workflow_dispatch`, run 49353773915) zielone, w tym `core` na Windowsie.
+- `release.yml` zielone (run 49354920672): NSIS, AppImage, .deb, `blopctl` x86_64/aarch64 (`--version` 0.8.0), obraz huba
+  `0.8.0`; `latest.json` 0.8.0 dla wszystkich platform, `SHA256SUMS` zgodne, `install-launcher.sh` = repo. Wydanie
+  opublikowane jako „latest”, wiki GitHuba opublikowana. 🧑 `sudo blopctl update` na serwerze.
 
 ## 2026-12-14 · 0.8.0: import modpacków, blopctl, logo, licencje, weryfikacja wiki
 - **Import `.mrpack` w launcherze (F-47)**: `blop-core::mrpack` (parser, limity rozmiaru, bezpieczne ścieżki — także
