@@ -4,6 +4,16 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Architektura 0.7.0 (ADR-0017, proposed)
+- **ADR-0017**: opis paczki `schemas/shared-pack.schema.json` (+ przykład, `tools/schemas.py`); zip `config/` osobno
+  (5 MB / 20 MB / 2000 plików), w hubie jako `/data/shares/<sha256>.zip`; tabele `pack_shares` (zastępowanie po
+  `(from, to, sourceId)`, 7 dni, limity) i `pack_proposals` (3 na gracza, 100 łącznie, bez wygasania, bez vanilli);
+  endpointy `/v1/shares`, `/v1/proposals`, pole `shares` w `/v1/friends`; CLI huba `proposals|proposal|proposal-remove`,
+  `blopctl pack proposals|import`; `local::create_shared|shared_diff|update_shared`, bezpieczne rozpakowanie configów,
+  komendy Tauri i UI wg makiety v4. Kolejność prac (a)–(e).
+- `local-pack.schema.json`: `origin` od znajomego (`sharedBy`, `sharedByName`, `sourceId`, `at`), pozycja `own`.
+- Decyzje właściciela do makiety (pkt 6a, 9a ADR-0016) zapisane; notatka na kanwie zamknięta.
+
 ## 2026-12-14 · Makieta v4: paczki ze znajomymi (0.7.0)
 - Strona „v4 — paczki ze znajomymi (0.7.0)” na kanwie (artefakt 797bBfb71u1nx9zeuwtdwV), kopia w
   `wiki/05-design/mockups/v4-friends-packs/`:

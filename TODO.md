@@ -37,7 +37,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    (Modrinth + `config/`, kilku znajomym, 7 dni), F-45 Dodaj/Odrzuć z podglądem, kopia niezależna, F-46 pochodzenie,
    F-31 propozycja dla admina przez hub + `blopctl pack proposals|import`; „Dołącz” bez zmian. Dalej:
    - [x] makieta → strona „v4” kanwy + `wiki/05-design/mockups/v4-friends-packs/` (2026-12-14); pytania z notatki zamknięte (ADR-0016 pkt 6a, 9a);
-   - [ ] architektura: schemat opisu paczki (`schemas/`), tabele huba, bezpieczne rozpakowanie `config/`, `blopctl pack proposals|import`;
+   - [x] architektura → **ADR-0017** (proposed) + `schemas/shared-pack.schema.json`, `local-pack` z `origin.sharedBy` i `own` (2026-12-14); 🧑 akceptacja;
    - [ ] implementacja, testy, wydanie 0.7.0.
 9. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
 

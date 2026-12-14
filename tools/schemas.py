@@ -21,6 +21,7 @@ PAIRS = [  # (przykład, schemat)
     ("settings.json", "launcher-settings.schema.json"),
     ("pack.toml", "pack-source.schema.json"),
     ("local-pack.json", "local-pack.schema.json"),
+    ("shared-pack.json", "shared-pack.schema.json"),
 ]
 
 

@@ -25,7 +25,19 @@
       "description": "Skąd pochodzi paczka: kopia paczki serwera (F-33) albo duplikat innej paczki lokalnej (F-42).",
       "oneOf": [
         { "type": "object", "properties": { "packId": { "$ref": "common.schema.json#/$defs/packId" }, "version": { "$ref": "common.schema.json#/$defs/semver" } }, "required": ["packId", "version"], "additionalProperties": false },
-        { "type": "object", "properties": { "localId": { "type": "string", "pattern": "^[a-z0-9]{8}$" } }, "required": ["localId"], "additionalProperties": false }
+        { "type": "object", "properties": { "localId": { "type": "string", "pattern": "^[a-z0-9]{8}$" } }, "required": ["localId"], "additionalProperties": false },
+        {
+          "type": "object",
+          "description": "Paczka od znajomego (F-37, F-46; ADR-0017): od kogo, z której jego paczki i kiedy (data ostatnio przyjętej wersji).",
+          "properties": {
+            "sharedBy": { "type": "string", "minLength": 1, "description": "id gracza nadawcy (UUID z huba)." },
+            "sharedByName": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "sourceId": { "type": "string", "pattern": "^[a-z0-9]{8}$" },
+            "at": { "type": "string", "format": "date-time" }
+          },
+          "required": ["sharedBy", "sharedByName", "sourceId", "at"],
+          "additionalProperties": false
+        }
       ]
     },
     "server": {
@@ -82,6 +94,7 @@
         "hashes": { "$ref": "common.schema.json#/$defs/hashes" },
         "size": { "type": "integer", "minimum": 0 },
         "enabled": { "type": "boolean", "description": "false = plik ma sufiks .disabled (F-43)." },
+        "own": { "type": "boolean", "description": "Tylko w paczce od znajomego: true = dodane przez odbiorcę (zostaje przy aktualizacji kopii, ADR-0016 pkt 6a)." },
         "requiredBy": {
           "type": "array",
           "description": "projectId pozycji, które dociągnęły tę jako zależność; puste/brak = dodana przez gracza.",

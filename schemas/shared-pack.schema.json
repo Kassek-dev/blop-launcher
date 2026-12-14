@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blop.invalid/schemas/shared-pack.schema.json",
+  "title": "Blop — opis paczki lokalnej udostępnianej znajomym lub proponowanej adminowi",
+  "description": "Wysyłany przez launcher do huba (F-37, F-31; ADR-0016, ADR-0017). Zawiera tylko włączone pozycje z Modrinth; configi idą osobno jako zip (configs). Bez plików, światów, options.txt i ustawień gry.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "sourceId": { "type": "string", "pattern": "^[a-z0-9]{8}$", "description": "id paczki lokalnej nadawcy: ponowne udostępnienie tej samej paczki = nowa wersja kopii u odbiorcy." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "icon": {
+      "type": "object",
+      "description": "Tylko ikona-przedmiot; własny obrazek nadawcy nie jest wysyłany (odbiorca dostaje ikonę wylosowaną z sourceId).",
+      "properties": { "item": { "type": "string", "pattern": "^[a-z0-9_]{1,32}$" } },
+      "required": ["item"],
+      "additionalProperties": false
+    },
+    "minecraft": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "loader": {
+      "description": "null = vanilla (wtedy tylko resourcepacki i shadery).",
+      "oneOf": [{ "type": "null" }, { "$ref": "common.schema.json#/$defs/loader" }]
+    },
+    "server": {
+      "type": "object",
+      "description": "Adres gry wieloosobowej nadawcy, jeśli ustawiony.",
+      "properties": {
+        "host": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      },
+      "required": ["host"],
+      "additionalProperties": false
+    },
+    "content": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": { "enum": ["mod", "resourcepack", "shader"] },
+          "projectId": { "type": "string", "pattern": "^[A-Za-z0-9]{8}$" },
+          "versionId": { "type": "string", "pattern": "^[A-Za-z0-9]{8}$" },
+          "name": { "type": "string", "maxLength": 128 },
+          "versionNumber": { "type": "string", "maxLength": 64 },
+          "iconUrl": { "$ref": "common.schema.json#/$defs/httpsUrl" },
+          "size": { "type": "integer", "minimum": 0, "description": "Do podglądu (szacowany rozmiar); odbiorca i tak bierze rozmiar i hashe z Modrinth." },
+          "requiredBy": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9]{8}$" }, "uniqueItems": true }
+        },
+        "required": ["type", "projectId", "versionId", "name"],
+        "additionalProperties": false
+      }
+    },
+    "skipped": { "type": "integer", "minimum": 0, "description": "Ile pozycji spoza Modrinth pominięto (tylko informacja)." },
+    "configs": {
+      "type": "object",
+      "description": "Zip folderu config/ wysłany obok opisu; brak = bez configów.",
+      "properties": {
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 5242880 },
+        "files": { "type": "integer", "minimum": 1, "maximum": 2000 }
+      },
+      "required": ["sha256", "size", "files"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schemaVersion", "sourceId", "name", "icon", "minecraft", "loader", "content", "skipped"],
+  "additionalProperties": false
+}
