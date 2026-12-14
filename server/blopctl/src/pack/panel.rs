@@ -295,7 +295,8 @@ pub fn add(env: &Env, schemas: &Schemas, id: &str, r: AddRequest) -> Result<Vec<
 
 /// "Usuń paczkę": out of the catalog, files to `packs-src/.removed/` (see `commands::delete`).
 pub fn delete_pack(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
-    let d = super::commands::delete(env, schemas, id, chrono::Utc::now())?;
+    // Same lock as every other pack change here: a release or mod edit cannot interleave with the catalog rewrite.
+    let d = locked(|| super::commands::delete(env, schemas, id, chrono::Utc::now()))?;
     Ok(json!({ "withdrawn": d.withdrawn, "archive": d.archive.display().to_string() }))
 }
 
