@@ -63,7 +63,16 @@ def expect(cond, what):
         sys.exit(1)
 
 
-st, hd, body = req("GET", "/")
+# Caddy issues admin.<domain>'s certificate a moment after `panel enable` reloads it: wait for it (up to 60 s).
+for attempt in range(30):
+    try:
+        st, hd, body = req("GET", "/")
+        break
+    except (ssl.SSLError, OSError) as e:
+        if attempt == 29:
+            raise
+        print(f"wait certificate/panel: {e}", flush=True)
+        time.sleep(2)
 expect(st == 200 and b"<html" in body.lower(), "page served")
 expect("default-src" in (hd.get("Content-Security-Policy") or ""), "CSP header")
 
