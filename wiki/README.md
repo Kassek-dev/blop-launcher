@@ -59,8 +59,8 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [Paczki ze znajomymi (0.7.0)](01-project/decisions/ADR-0016.md) | 🟢 accepted | [ADR-0010](01-project/decisions/ADR-0010.md), [ADR-0015](01-project/decisions/ADR-0015.md) | [ADR-0017](01-project/decisions/ADR-0017.md), [ADR-0018](01-project/decisions/ADR-0018.md) |
 | [Architektura paczek ze znajomymi (0.7.0)](01-project/decisions/ADR-0017.md) | 🟢 accepted | [ADR-0016](01-project/decisions/ADR-0016.md), [ADR-0015](01-project/decisions/ADR-0015.md), [ADR-0009](01-project/decisions/ADR-0009.md) | — |
 | [Zakres 0.8.0: import .mrpack, blopctl, logo, wiki](01-project/decisions/ADR-0018.md) | 🟢 accepted | [ADR-0010](01-project/decisions/ADR-0010.md), [ADR-0015](01-project/decisions/ADR-0015.md), [ADR-0016](01-project/decisions/ADR-0016.md) | [ADR-0019](01-project/decisions/ADR-0019.md) |
-| [Panel www admina (F-48)](01-project/decisions/ADR-0019.md) | 🟢 accepted | [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0012](01-project/decisions/ADR-0012.md), [ADR-0018](01-project/decisions/ADR-0018.md) | [ADR-0020](01-project/decisions/ADR-0020.md) |
-| [Architektura panelu www admina](01-project/decisions/ADR-0020.md) | 🟢 accepted | [ADR-0019](01-project/decisions/ADR-0019.md), [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0012](01-project/decisions/ADR-0012.md) | — |
+| [Panel www admina (F-48)](01-project/decisions/ADR-0019.md) | 🟢 accepted | [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0012](01-project/decisions/ADR-0012.md), [ADR-0018](01-project/decisions/ADR-0018.md) | [ADR-0020](01-project/decisions/ADR-0020.md), [admin-panel](08-architecture/admin-panel.md) |
+| [Architektura panelu www admina](01-project/decisions/ADR-0020.md) | 🟢 accepted | [ADR-0019](01-project/decisions/ADR-0019.md), [ADR-0011](01-project/decisions/ADR-0011.md), [ADR-0012](01-project/decisions/ADR-0012.md) | [admin-panel](08-architecture/admin-panel.md) |
 
 ### `02-minecraft/` — minecraft
 
@@ -120,9 +120,10 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 
 | Strona | Status | Zależy od | Używane przez |
 |--------|--------|-----------|---------------|
+| [Panel www admina (blop-panel, blop-agent)](08-architecture/admin-panel.md) | 🟡 draft | [ADR-0019](01-project/decisions/ADR-0019.md), [ADR-0020](01-project/decisions/ADR-0020.md), [blopctl](08-architecture/blopctl.md) | — |
 | [Struktura aplikacji (moduły, foldery)](08-architecture/app-structure.md) | 🟢 verified | [architecture-overview](08-architecture/architecture-overview.md), [ADR-0004](01-project/decisions/ADR-0004.md), [ADR-0008](01-project/decisions/ADR-0008.md) | — |
 | [Architektura — przegląd systemu](08-architecture/architecture-overview.md) | 🟢 verified | [vision](01-project/vision.md), [modpack-manifest](03-modding/modpack-manifest.md) | [ADR-0007](01-project/decisions/ADR-0007.md), [app-structure](08-architecture/app-structure.md), [data-flows](08-architecture/data-flows.md), [implementation-readiness](08-architecture/implementation-readiness.md) |
-| [blopctl — instalator i program zarządzania serwerem](08-architecture/blopctl.md) | 🟢 verified | [ADR-0011](01-project/decisions/ADR-0011.md), [vps-server](08-architecture/vps-server.md), [deployment](08-architecture/deployment.md) | [game-server](08-architecture/game-server.md) |
+| [blopctl — instalator i program zarządzania serwerem](08-architecture/blopctl.md) | 🟢 verified | [ADR-0011](01-project/decisions/ADR-0011.md), [vps-server](08-architecture/vps-server.md), [deployment](08-architecture/deployment.md) | [admin-panel](08-architecture/admin-panel.md), [game-server](08-architecture/game-server.md) |
 | [CI/CD i wydania](08-architecture/ci-release.md) | 🟢 verified | [ADR-0007](01-project/decisions/ADR-0007.md), [ADR-0008](01-project/decisions/ADR-0008.md) | [deployment](08-architecture/deployment.md) |
 | [Przepływy danych](08-architecture/data-flows.md) | 🟢 verified | [architecture-overview](08-architecture/architecture-overview.md), [ADR-0006](01-project/decisions/ADR-0006.md), [ADR-0008](01-project/decisions/ADR-0008.md) | — |
 | [Wdrożenie, konfiguracja dev/produkcja i kopie zapasowe](08-architecture/deployment.md) | 🟢 verified | [vps-server](08-architecture/vps-server.md), [ci-release](08-architecture/ci-release.md), [ADR-0007](01-project/decisions/ADR-0007.md), [ADR-0009](01-project/decisions/ADR-0009.md) | [ADR-0011](01-project/decisions/ADR-0011.md), [blopctl](08-architecture/blopctl.md), [server-setup-guide](08-architecture/server-setup-guide.md) |

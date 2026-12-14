@@ -53,7 +53,12 @@ do usunięcia.
      `wiki/05-design/mockups/v5-admin-panel/` (2026-12-14); 🧑 przegląd makiety ✅ (właściciel 2026-12-14);
    - [x] ADR architektury → **ADR-0020** accepted 2026-12-14 (dwa procesy `blop-panel` + `blop-agent`, TOTP wymagany,
      `panel enable`, zdalne serwery gry tylko w podglądzie, SQLite, axum + SSE, `server/panel/` budowany w CI);
-   - [ ] implementacja (`blopctl panel`, Caddy `admin.`, `setup`/`doctor`), testy, wiki GitHuba „Panel www”, wydanie 0.9.0;
+   - [x] implementacja (2026-12-14, commity lokalne): rdzeń + logowanie TOTP + dziennik (A), API (B), strona
+     `server/panel/` (C), jednostki systemd, Caddy `admin.`, `panel enable|disable|status`, `setup`/`doctor`, kopie,
+     CI (D); wiki [admin-panel](wiki/08-architecture/admin-panel.md), wiki GitHuba „Panel www”;
+   - [ ] wysłać commity → jeden przebieg CI (job `blopctl` z testem panelu) → podbicie wersji → wydanie 0.9.0 →
+     `tools/gh_wiki.py publish`; 🧑 DNS `admin.bloppo.pl`, `sudo blopctl update`, `sudo blopctl panel enable`,
+     w systemowym Caddy dopisać `admin.bloppo.pl` do bloku Blopa;
    - [ ] po panelu: decyzja o F-25 (wyjaśnić właścicielowi, czym miała być zakładka „Serwer”).
 11. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 

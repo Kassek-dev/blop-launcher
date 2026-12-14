@@ -53,6 +53,9 @@ pub struct SetupArgs {
     /// Bez codziennej kopii zapasowej
     #[arg(long)]
     pub no_daily_backup: bool,
+    /// Włącz panel www admina pod admin.<domena> (wymaga rekordu DNS admin.)
+    #[arg(long)]
+    pub panel: bool,
     /// Ile kopii trzymać (domyślnie 14)
     #[arg(long)]
     pub keep: Option<u32>,
@@ -237,6 +240,7 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
         cfg.backup.daily = b.backup.daily;
         cfg.backup.keep = b.backup.keep;
         cfg.updates = b.updates.clone();
+        cfg.panel = b.panel.clone();
         if b.images != Default::default() {
             ui::warn(
                 "kopia wskazuje własne obrazy usług — pomijam je, serwer użyje obrazów tej wersji blopctl",
@@ -312,6 +316,19 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
             .prompt()?;
         cfg.backup.remote = r.trim().to_string();
     }
+    // Admin web panel (ADR-0020): only by the admin's choice, never on by itself.
+    if args.panel {
+        cfg.panel.enabled = true;
+    } else if interactive(&args) && !args.yes && !cfg.panel.enabled {
+        cfg.panel.enabled = ui::confirm(
+            &format!(
+                "Panel www admina pod https://admin.{}? (potrzebny rekord DNS admin.; można później: blopctl panel enable)",
+                cfg.domain
+            ),
+            false,
+            false,
+        );
+    }
     cfg.images.hub = args.hub_image.clone();
     cfg.validate()?;
 
@@ -337,6 +354,14 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
             String::new()
         } else {
             format!(", kopia: {}", cfg.backup.remote)
+        }
+    );
+    println!(
+        "  panel:    {}",
+        if cfg.panel.enabled {
+            format!("https://admin.{}", cfg.domain)
+        } else {
+            "wyłączony".into()
         }
     );
     if let Some(f) = &args.restore {

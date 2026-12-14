@@ -68,6 +68,7 @@ graph LR
     views["views"]
   end
   subgraph architecture[08-architecture]
+    admin_panel["admin-panel"]
     app_structure["app-structure"]
     architecture_overview["architecture-overview"]
     blopctl["blopctl"]
@@ -147,6 +148,9 @@ graph LR
   features --> views
   mvp --> features
   views --> requirements
+  admin_panel --> ADR_0019
+  admin_panel --> ADR_0020
+  admin_panel --> blopctl
   app_structure --> architecture_overview
   app_structure --> ADR_0004
   app_structure --> ADR_0008

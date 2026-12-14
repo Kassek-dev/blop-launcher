@@ -42,6 +42,7 @@ Commands:
   update       Aktualizacja blopctl i usług (z listą zmian i kopią przed)
   uninstall    Odinstaluj usługi (dane i kopie zostają, chyba że --purge)
   completions  Podpowiadanie komend dla powłoki (bash, zsh, fish)
+  panel        Panel www admina pod admin.<domena>
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -92,6 +93,9 @@ Options:
 
       --no-daily-backup
           Bez codziennej kopii zapasowej
+
+      --panel
+          Włącz panel www admina pod admin.<domena> (wymaga rekordu DNS admin.)
 
       --keep <KEEP>
           Ile kopii trzymać (domyślnie 14)
@@ -1321,5 +1325,72 @@ Usage: blopctl uninstall [OPTIONS]
 Options:
       --purge    Usuń też dane i kopie zapasowe
   -y, --yes      Bez pytania o potwierdzenie
+  -h, --help     Print help
+```
+
+## `blopctl panel`
+
+```
+Panel www admina pod admin.<domena>
+
+Usage: blopctl panel <COMMAND>
+
+Commands:
+  enable     Włącz panel pod https://admin.<domena> (najpierw rekord DNS admin.<domena> → ten
+             serwer)
+  disable    Wyłącz panel (sesje i dziennik zostają)
+  status     Czy panel działa i gdzie
+  reset-2fa  Wyłącz kod z aplikacji dla konta (zgubiony telefon); przy następnym logowaniu ustawisz
+             go od nowa
+  help       Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+```
+
+### `blopctl panel enable`
+
+```
+Włącz panel pod https://admin.<domena> (najpierw rekord DNS admin.<domena> → ten serwer)
+
+Usage: blopctl panel enable
+
+Options:
+  -h, --help     Print help
+```
+
+### `blopctl panel disable`
+
+```
+Wyłącz panel (sesje i dziennik zostają)
+
+Usage: blopctl panel disable
+
+Options:
+  -h, --help     Print help
+```
+
+### `blopctl panel status`
+
+```
+Czy panel działa i gdzie
+
+Usage: blopctl panel status
+
+Options:
+  -h, --help     Print help
+```
+
+### `blopctl panel reset-2fa`
+
+```
+Wyłącz kod z aplikacji dla konta (zgubiony telefon); przy następnym logowaniu ustawisz go od nowa
+
+Usage: blopctl panel reset-2fa <NICK>
+
+Arguments:
+  <NICK>  Nick admina
+
+Options:
   -h, --help     Print help
 ```

@@ -4,6 +4,33 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · 0.9.0: panel www admina — implementacja (etapy A–D, lokalnie, bez wydania)
+- **Rdzeń** (`server/blopctl/src/panel/`, `agent.rs`, `audit.rs`): `blopctl panel serve` (axum, uid 1000) +
+  ukryty `blopctl agent` (root, `/run/blop/agent.sock`, SO_PEERCRED, zamknięta lista operacji, zadania dla długich
+  operacji). Logowanie: hasło w Draslu → TOTP (QR rysowany w przeglądarce, 8 kodów zapasowych), sesje 12 h / 1 h,
+  ponowne sprawdzenie admina co 10 min, blokada 5 prób / 15 min, Origin = Host, CSP. `panel reset-2fa <nick>`.
+- **Dziennik działań**: `/var/lib/blop/audit/RRRR-MM.jsonl` — panel, agent i komendy `sudo blopctl …` zmieniające stan.
+- **API** (`panel/manage.rs`, `pack/panel.rs`): gracze i zaproszenia, paczki (Modrinth, aktualizacje, configi z
+  edytorem i zipem, podgląd i wydanie z hasłem, import `.mrpack`, propozycje), ogłoszenia, galeria, serwery gry
+  (konsola, logi, kopie świata), kopie zapasowe, `doctor`, zgłoszenia awarii; hub: `players`, `reports-json`, `report-remove`.
+- **Strona** `server/panel/` (Svelte 5 + Vite, tokeny launchera, PWA) wbudowana w binarkę (`include_dir`); sprawdzona
+  w przeglądarce na lokalnym stacku (logowanie z TOTP, Modrinth, configi, wydanie `blop-neo`, telefon).
+- **Instalacja** (etap D): `blop-panel.service` (uid 1000, utwardzona) + `blop-agent.service`; panel słucha na
+  gnieździe `/var/lib/blop/panel-sock/panel.sock`, montowanym do Caddy; `sites/admin.caddy` (import w Caddyfile)
+  z `header_up X-Real-IP {client_ip}`. `panel enable|disable|status`, `setup` pyta o panel (`--panel`), `doctor`
+  sprawdza DNS/HTTPS `admin.` i jednostki, kopie zawierają `panel/` i `audit/` (przywrócenie czyści sesje).
+- **CI/wydanie**: strona budowana przed `blopctl` (`BLOPCTL_REQUIRE_PANEL`), test na runnerze z systemd
+  `server/scripts/panel-smoke.py` przez prawdziwy Caddy (także po przywróceniu kopii). Skrypt sprawdzony lokalnie
+  przez tymczasowy Caddy z lokalnym CA.
+- Przeglądy bezpieczeństwa w trakcie: dowiązania w dzienniku (symlink, hardlink, chown), podrabiany adres IP,
+  reset hasła admina z panelu, sesja przy niedostępnym agencie, limit rozpakowania zipa — poprawione.
+- Zmiany względem ADR-0020 (zapisane w ADR): dziennik JSONL zamiast SQLite, odpytywanie co 3 s zamiast SSE,
+  gniazdo unixowe zamiast `127.0.0.1:8490`. Nowa strona wiki [admin-panel](wiki/08-architecture/admin-panel.md),
+  wiki GitHuba „Panel www”.
+- Testy: `cargo test` 65 ✓, clippy 0, hub 15 ✓, panel svelte-check 0 / vitest 3 ✓.
+- Otwarte: jeden przebieg CI po wysłaniu (commity lokalne), potem podbicie wersji i wydanie 0.9.0; 🧑 rekord DNS
+  `admin.bloppo.pl` przed `panel enable`, w trybie proxy `admin.` w systemowym Caddy.
+
 ## 2026-12-14 · ADR-0020: architektura panelu www
 - [ADR-0020](wiki/01-project/decisions/ADR-0020.md) **accepted**. Właściciel wybrał rekomendacje we wszystkich punktach:
   - dwa procesy: `blop-panel` (HTTP, uid 1000) + `blop-agent` (root, gniazdo unixowe, zamknięta lista operacji);

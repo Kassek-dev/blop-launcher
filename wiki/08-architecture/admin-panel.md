@@ -1,0 +1,104 @@
+---
+id: admin-panel
+title: Panel www admina (blop-panel, blop-agent)
+category: architecture
+status: draft
+updated: 2026-12-14
+depends_on: [ADR-0019, ADR-0020, blopctl]
+related: [vps-server, game-server, ci-release, deployment, design-system]
+sources: [server/blopctl/src/panel/mod.rs, server/blopctl/src/agent.rs, server/blopctl/src/audit.rs, server/blopctl/src/service.rs, server/blopctl/src/render.rs, server/panel/src/App.svelte, server/scripts/panel-smoke.py]
+---
+
+# Panel www admina (blop-panel, blop-agent)
+
+> **TL;DR:** `https://admin.<domena>` (0.9.0, F-48). Caddy → gniazdo unixowe → `blopctl panel serve` (axum, uid 1000)
+> → dla operacji roota gniazdo `/run/blop/agent.sock` → `blopctl agent` (root, zamknięta lista operacji). Logowanie:
+> hasło z Drasla + TOTP. Strona `server/panel/` (Svelte 5) jest wbudowana w binarkę. Dane: SQLite
+> `/var/lib/blop/panel/`, dziennik `/var/lib/blop/audit/RRRR-MM.jsonl`. Włączanie: `sudo blopctl panel enable`.
+
+## Kontekst
+
+Decyzje: [ADR-0019](../01-project/decisions/ADR-0019.md) (zakres), [ADR-0020](../01-project/decisions/ADR-0020.md)
+(architektura, z sekcją zmian przy implementacji). Makieta: `wiki/05-design/mockups/v5-admin-panel/`.
+Ta strona opisuje to, co powstało w kodzie.
+
+## Szczegóły
+
+### Procesy i droga zapytania
+
+```
+przeglądarka ──HTTPS──▶ Caddy (kontener, sites/admin.caddy)
+                         │  header_up X-Real-IP {client_ip}
+                         ▼
+     /var/lib/blop/panel-sock/panel.sock  (montowane w Caddy jako /run/blop-panel)
+                         ▼
+   blop-panel.service: blopctl panel serve   (User=1000, NoNewPrivileges, ProtectSystem=strict)
+     ├─ pliki paczek, galerie, configi: bezpośrednio (crate::pack::panel, crate::gallery)
+     ├─ Drasl /login (sprawdzenie hasła): loopback network.api
+     └─ operacje roota: JSON-line ▶ /run/blop/agent.sock
+                         ▼
+   blop-agent.service: blopctl agent   (root, RuntimeDirectory=blop, SO_PEERCRED = uid 1000)
+     status, doctor, service.restart, backup.list/create, games, game.command/logs/backup/stop/watch,
+     users, invites, invite.create/revoke, user.ban/unban/delete/password, hub (lista komend cli.ts), job
+```
+
+- Długie operacje (kopia, restart, kopia świata) agent zwraca jako zadanie; panel odpytuje `/api/jobs/{id}`.
+- `panel.listen` (adres loopback w `blop.toml`) tylko do pracy nad stroną: `npm run dev` w `server/panel` przekazuje
+  `/api` na `127.0.0.1:8490`.
+
+### Pliki
+
+| Ścieżka | Właściciel | Co |
+|---------|-----------|-----|
+| `/var/lib/blop/panel/panel.sqlite` | 1000 | sesje (skrót tokenu), próby logowania, TOTP + kody zapasowe, próbki wykresów |
+| `/var/lib/blop/audit/RRRR-MM.jsonl` | 1000 | dziennik działań (panel, terminal, system); `O_NOFOLLOW`, bez twardych dowiązań |
+| `/var/lib/blop/panel-sock/panel.sock` | 1000, 0660 | gniazdo panelu (poza `panel/`, żeby `tar` kopii go nie dotykał) |
+| `/var/lib/blop/caddy/sites/admin.caddy` | root | blok Caddy, tylko gdy `panel.enabled` |
+| `/run/blop/agent.sock` | root:1000, 0660 | gniazdo agenta |
+| `/etc/systemd/system/blop-{panel,agent}.service` | root | jednostki, włączane przez `config apply` gdy `panel.enabled` |
+
+`panel/` i `audit/` są w kopii zapasowej; `restore` czyści sesje (TOTP zostaje) i na czas rozpakowania zatrzymuje
+`blop-panel`.
+
+### Bezpieczeństwo
+
+- Sesja `__Host-blop_panel` (`Secure`, `HttpOnly`, `SameSite=Strict`): 12 h, 1 h bezczynności; co 10 min ponowne
+  sprawdzenie, czy konto nadal jest adminem — gdy agent nie odpowiada, sesja działa najwyżej godzinę.
+- 5 nieudanych prób na adres albo nick → 15 min blokady. Zapisy (nie-GET) tylko z `Origin` = `Host`.
+- Nagłówki bezpieczeństwa (CSP `default-src 'self'`, obrazy też z `cdn.modrinth.com`) na każdej odpowiedzi.
+- Adres klienta: tylko `X-Real-IP` i tylko z gniazda/loopback (Caddy nadpisuje go zawsze).
+- Panel nie zmienia hasła admina ani kont chronionych; wydanie paczki i usunięcie konta wymagają hasła.
+- Wgrywanie: zip configów max 64 MB / 2000 plików, liczone faktycznie rozpakowane bajty, wszystko albo nic; pliki
+  `.jar` odrzucane w configach.
+
+### Strona
+
+`server/panel/` — Svelte 5 + Vite, tokeny i komponenty launchera (`app/src/lib/design/`), trasy w `#/…`
+(pulpit, gracze, paczki → mody/configi/wydanie, treści, serwery gry, serwer, dziennik). PWA (manifest + service worker
+bez cache dla `/api`). `build.rs` w `blopctl` wbudowuje `server/panel/dist` (`include_dir`, cfg `panel_dist`);
+z `BLOPCTL_REQUIRE_PANEL=1` (CI, wydanie) brak `dist` przerywa budowę.
+
+### Testy
+
+- `cargo test` (`src/panel/tests.rs`): logowanie, TOTP, blokady, Origin, sesje — z udawanym Draslem.
+- `npm run check && npm test` w `server/panel`.
+- CI (`blopctl` job, runner z systemd): `panel enable`, jednostki aktywne, `server/scripts/panel-smoke.py` przez
+  prawdziwy Caddy z lokalnym CA (strona, złe hasło, obcy Origin, TOTP, przegląd przez agenta, wylogowanie), wpisy
+  dziennika, `doctor`; po `uninstall --purge` + `setup --restore` ponownie (po `panel reset-2fa`).
+
+## Wpływ na launcher
+
+- Brak zmian w launcherze: panel korzysta z tych samych danych co `blopctl` (paczki, katalog, hub).
+- Wydanie paczki z panelu = to samo co `blopctl pack release` (podpis katalogu, ogłoszenie, `game.watch`).
+
+## Otwarte pytania
+
+- [ ] Sterowanie zdalnymi serwerami gry (rola `game` na innej maszynie) — w 0.9.0 tylko podgląd (ADR-0020 pkt 6).
+- [ ] Na żywo przez SSE zamiast odpytywania — jeśli 3 s okaże się za wolne.
+
+## Powiązane
+
+- [ADR-0019](../01-project/decisions/ADR-0019.md), [ADR-0020](../01-project/decisions/ADR-0020.md)
+- [blopctl](blopctl.md), [vps-server](vps-server.md), [game-server](game-server.md), [ci-release](ci-release.md),
+  [deployment](deployment.md), [design-system](../05-design/design-system.md)
+- Wiki GitHuba: `docs/github-wiki/Panel-www.md`

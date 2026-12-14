@@ -25,6 +25,7 @@ galerie skinów i peleryn, serwery gry Minecraft, kopie zapasowe i aktualizacje.
 - [Serwer gry](Serwer-gry) — `blopctl game`: serwer Minecraft dla paczki
 - [Gracze, zaproszenia i ogłoszenia](Gracze-i-ogloszenia) — `invite`, `user`, `announce`, `skin`, `cape`, `reports`
 - [Kopie i aktualizacje](Kopie-i-aktualizacje) — `backup`, `restore`, `update`, `config`, przeprowadzka
+- [Panel www](Panel-www) — zarządzanie serwerem z przeglądarki i telefonu (`admin.<domena>`, od 0.9.0)
 - [Komendy blopctl](Komendy-blopctl) — pełna lista z pomocą każdej komendy
 - [Rozwiązywanie problemów](Rozwiazywanie-problemow)
 
