@@ -34,15 +34,38 @@ fn sys(op: &str, args: Value) -> Request {
     }
 }
 
-/// Pulpit: services, last backup, disk, game servers, players from the hub.
+/// Pulpit: services, last backup, disk, game servers, players from the hub, counts, things to review.
 async fn overview(State(app): State<Shared>, _a: Admin) -> ApiResult<Json<Value>> {
     let paths = app.paths.clone();
     let v = blocking(move || {
-        let status = agent::call(&paths, &sys("status", Value::Null))?;
-        let games = agent::call(&paths, &sys("games", Value::Null)).unwrap_or(json!([]));
-        let hub =
-            agent::call(&paths, &sys("hub", json!({ "cmd": "stats" }))).unwrap_or(Value::Null);
-        Ok(json!({ "status": status, "games": games, "hub": hub }))
+        let call = |op: &str, args: Value| agent::call(&paths, &sys(op, args));
+        let status = call("status", Value::Null)?;
+        let games = call("games", Value::Null).unwrap_or(json!([]));
+        let hub = call("hub", json!({ "cmd": "stats" })).unwrap_or(Value::Null);
+        let users = call("users", Value::Null)
+            .ok()
+            .and_then(|u| u.as_array().map(Vec::len));
+        let invites = call("invites", Value::Null)
+            .ok()
+            .and_then(|u| u.as_array().map(Vec::len));
+        let proposals = call("hub", json!({ "cmd": "proposals" }))
+            .map(|p| p["proposals"].clone())
+            .unwrap_or(json!([]));
+        // Crash reports of the last week.
+        let week = now() - 7 * 86_400_000;
+        let reports: Vec<Value> = call("hub", json!({ "cmd": "reports-json" }))
+            .map(|r| r["reports"].as_array().cloned().unwrap_or_default())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|r| r["created"].as_i64().unwrap_or(0) >= week)
+            .collect();
+        let packs = crate::config::Config::load(&paths)
+            .map(|cfg| crate::pack::panel::ids(&crate::pack::env_for(&cfg, &paths)))
+            .unwrap_or_default();
+        Ok(json!({
+            "status": status, "games": games, "hub": hub, "users": users, "invites": invites,
+            "proposals": proposals, "reports": reports, "packs": packs,
+        }))
     })
     .await?;
     Ok(Json(v))

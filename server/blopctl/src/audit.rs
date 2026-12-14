@@ -105,7 +105,7 @@ pub fn describe_cli(args: &[String]) -> Option<(&'static str, String)> {
         ["pack" | "announce", ..] => "packs",
         ["cape" | "skin", ..] => "content",
         ["invite" | "user", ..] => "players",
-        ["game", ..] => "games",
+        ["game", ..] => "game",
         ["panel", ..] => "login",
         [_] if flags_only(1) => "server",
         _ => "server",
@@ -408,7 +408,7 @@ mod cli_tests {
         );
         assert_eq!(
             d("game restart survival"),
-            Some(("games", "blopctl game restart survival".into()))
+            Some(("game", "blopctl game restart survival".into()))
         );
         assert_eq!(
             d("user ban Bartek"),

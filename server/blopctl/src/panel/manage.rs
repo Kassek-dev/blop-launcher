@@ -45,7 +45,7 @@ pub fn routes() -> Router<Shared> {
         .route("/packs/{id}/zip", post(file_zip))
         .route(
             "/packs/{id}/image/{kind}",
-            put(image_set).delete(image_remove),
+            get(image_get).put(image_set).delete(image_remove),
         )
         .route("/proposals", get(proposals))
         .route("/proposals/{nr}", get(proposal).delete(proposal_remove))
@@ -61,6 +61,7 @@ pub fn routes() -> Router<Shared> {
             "/gallery/{kind}/{id}",
             put(gallery_add).delete(gallery_remove),
         )
+        .route("/gallery/{kind}/{id}/png", get(gallery_png))
         // Game servers
         .route("/games", get(games))
         .route("/games/{pack}/logs", get(game_logs))
@@ -451,7 +452,16 @@ async fn release(
         Err(_) => format!("Wydanie {pid} nieudane"),
     };
     audit::record(&paths, "panel", &actor, &ip, "packs", &text, r.is_ok());
-    r.map(Json)
+    let mut v = r?;
+    // As after `blopctl pack release`: this machine's game server of the pack updates now, not at the next watch.
+    let has_game = Config::load(&app.paths).is_ok_and(|c| c.games.iter().any(|g| g.pack == pid));
+    if has_game {
+        v["gameUpdate"] = ag(&app, &a, "game.watch", Value::Null)
+            .await
+            .map(|j| j.0)
+            .unwrap_or(json!(false));
+    }
+    Ok(Json(v))
 }
 
 async fn files(
@@ -538,6 +548,35 @@ fn image_kind(k: &str) -> ApiResult<packimg::Kind> {
         "banner" => Ok(packimg::Kind::Banner),
         _ => Err(ApiError::bad("icon albo banner")),
     }
+}
+
+/// The pack's icon or banner from its source folder (the name comes from pack.toml).
+async fn image_get(
+    State(app): State<Shared>,
+    a: Admin,
+    Path((id, kind)): Path<(String, String)>,
+) -> ApiResult<axum::response::Response> {
+    use axum::response::IntoResponse;
+    image_kind(&kind)?;
+    let v = pack_op(&app, &a, None, move |env, s| packs::detail(env, s, &id)).await?;
+    let name = v[&kind].as_str().unwrap_or_default().to_string();
+    if !["icon.png", "banner.png", "banner.webp"].contains(&name.as_str()) {
+        return Err(ApiError(StatusCode::NOT_FOUND, "brak obrazka".into()));
+    }
+    let id = v["id"].as_str().unwrap_or_default().to_string();
+    let paths = app.paths.clone();
+    let bytes = run(move || {
+        Ok(std::fs::read(
+            paths.lib().join("packs-src").join(&id).join(&name),
+        )?)
+    })
+    .await?;
+    let ct = if kind == "banner" && v["banner"].as_str().is_some_and(|b| b.ends_with(".webp")) {
+        "image/webp"
+    } else {
+        "image/png"
+    };
+    Ok(([(axum::http::header::CONTENT_TYPE, ct)], bytes).into_response())
 }
 
 async fn image_set(
@@ -698,6 +737,22 @@ async fn gallery_add(
     .await;
     record(&app, &a, "content", &what, r.is_ok());
     r.map(|_| Json(Value::Null))
+}
+
+/// The image itself, for the panel's tiles (the public site serves it too, but on packs.<domain>).
+async fn gallery_png(
+    State(app): State<Shared>,
+    _a: Admin,
+    Path((kind, id)): Path<(String, String)>,
+) -> ApiResult<axum::response::Response> {
+    use axum::response::IntoResponse;
+    gallery_kind(&kind)?;
+    if !crate::packimg::valid_pack_id(&id) {
+        return Err(ApiError::bad("zły identyfikator"));
+    }
+    let f = app.paths.public().join(&kind).join(format!("{id}.png"));
+    let bytes = run(move || std::fs::read(&f).map_err(anyhow::Error::from)).await?;
+    Ok(([(axum::http::header::CONTENT_TYPE, "image/png")], bytes).into_response())
 }
 
 async fn gallery_remove(

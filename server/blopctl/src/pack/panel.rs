@@ -96,6 +96,11 @@ fn pending_changes(pack: &Pack, prev: Option<&Lock>, current: Option<&Lock>) -> 
     out
 }
 
+/// Pack ids (folders with pack.toml).
+pub fn ids(env: &Env) -> Vec<String> {
+    verify::list_packs(env)
+}
+
 /// Packs: list for the left column.
 pub fn list(env: &Env, schemas: &Schemas) -> Value {
     let catalog = announce::read_catalog(env).ok().flatten();
