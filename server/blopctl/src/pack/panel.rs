@@ -629,12 +629,14 @@ pub fn upload_zip(env: &Env, id: &str, into: &str, zip_bytes: &[u8]) -> Result<u
         if f.is_symlink() {
             bail!("{name}: dowiązanie w zipie");
         }
-        total += f.size();
+        // Count what is actually read: the size in the zip header can lie.
+        let left = MAX_ZIP_TOTAL - total;
+        let mut b = vec![];
+        (&mut f).take(left + 1).read_to_end(&mut b)?;
+        total += b.len() as u64;
         if total > MAX_ZIP_TOTAL {
             bail!("rozpakowany zip większy niż {} MB", MAX_ZIP_TOTAL >> 20);
         }
-        let mut b = vec![];
-        (&mut f).take(MAX_ZIP_TOTAL + 1).read_to_end(&mut b)?;
         files.push((format!("{into}/{name}"), b));
     }
     // Check every path first: all or nothing.
