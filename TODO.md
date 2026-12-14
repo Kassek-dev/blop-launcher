@@ -8,7 +8,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 ## Teraz (następna sesja)
 
 **Stan (2026-12-14):** wydane **0.9.0** (latest; panel www admina `admin.<domena>`), wiki GitHuba opublikowana.
-Produkcja `bloppo.pl` na `blopctl` 0.8.0 (właściciel zaktualizował 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
+Produkcja `bloppo.pl` na `blopctl` 0.9.0 z panelem `admin.bloppo.pl` (właściciel: „Wszystko działa”, 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
 `127.0.0.1:8480`), serwer gry `initial-pack` (NeoForge 1.21.1, port 25565). Stary `~/blop-launcher` na VPS — plan awaryjny,
 do usunięcia.
 
@@ -57,8 +57,7 @@ do usunięcia.
      `server/panel/` (C), jednostki systemd, Caddy `admin.`, `panel enable|disable|status`, `setup`/`doctor`, kopie,
      CI (D); wiki [admin-panel](wiki/08-architecture/admin-panel.md), wiki GitHuba „Panel www”;
    - [x] CI zielone, **wydanie 0.9.0** (2026-12-14, latest), wiki GitHuba opublikowana;
-   - [ ] 🧑 DNS `admin.bloppo.pl`, `sudo blopctl update`, `sudo blopctl panel enable`, w systemowym Caddy dopisać
-     `admin.bloppo.pl` do bloku Blopa, pierwsze logowanie z kodem z aplikacji;
+   - [x] 🧑 DNS `admin.bloppo.pl`, `update`, `panel enable`, systemowy Caddy, pierwsze logowanie z kodem (2026-12-14, działa);
    - [x] F-25: zakładka „Serwer” zamknięta — dane serwera zostają w Przeglądzie (właściciel, 2026-12-14).
 11. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
