@@ -176,6 +176,13 @@ fn loader_of(deps: &BTreeMap<String, String>) -> Result<(String, Option<Loader>)
             version: version.clone(),
         });
     }
+    if loader
+        .as_ref()
+        .is_some_and(|l| l.kind == LoaderType::Neoforge)
+        && !crate::loaders::versions::neoforge_supported(&minecraft)
+    {
+        return Err(Error::local("local.neoforgeOld", minecraft));
+    }
     Ok((minecraft, loader))
 }
 
@@ -622,6 +629,15 @@ pub(crate) mod tests {
             panic!("quilt accepted")
         };
         assert_eq!(code, "local.mrpackLoader");
+        // NeoForge for 1.20.1 is the old `net.neoforged:forge` fork: refused with its own message.
+        let Err(Error::Local { code, .. }) = parse(
+            String::new(),
+            r#""minecraft":"1.20.1","neoforge":"47.1.106""#,
+        ) else {
+            panic!("NeoForge 1.20.1 accepted")
+        };
+        assert_eq!(code, "local.neoforgeOld");
+        assert!(parse(String::new(), r#""minecraft":"1.20.1","forge":"47.3.0""#).is_ok());
         // A vanilla pack cannot hold mods; https only from the CDN prefix.
         let v = parse(file("mods/a.jar"), mc).unwrap();
         assert_eq!(v.skipped[0].reason, SkipReason::NotAllowed);

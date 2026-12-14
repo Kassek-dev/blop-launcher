@@ -1,5 +1,6 @@
 //! Building the game command line (wiki mc-launch-process) — a pure function, unit-tested — and running it.
 
+pub mod log4j;
 pub mod process;
 
 use std::{collections::HashMap, path::PathBuf};

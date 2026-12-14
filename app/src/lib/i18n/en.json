@@ -583,7 +583,7 @@
   "modpack.back": "Change",
   "modpack.version": "Modpack version",
   "modpack.versionLine": "{version} · Minecraft {mc} · {loader}",
-  "modpack.noVersions": "This modpack has no versions for Fabric, NeoForge or Forge.",
+  "modpack.noVersions": "This modpack has no version the launcher can install (Fabric, Forge, or NeoForge from Minecraft 1.20.2).",
   "modpack.contents": "{mods} mods, {others} other · {size}",
   "modpack.skippedTitle": "Skipped files ({n})",
   "modpack.skippedHint": "The launcher takes only files from Modrinth. Without the skipped files the modpack may work differently than intended.",
@@ -603,5 +603,6 @@
   "settings.licenses": "Licences",
   "settings.licensesApp": "Blop Launcher is MIT-licensed. It uses libraries and fonts under their authors' licences:",
   "settings.licensesAuthlib": "The launcher downloads authlib-injector before the first game (Blop account sign-in); it is not part of the installer.",
-  "settings.licensesFonts": "Font licence (SIL OFL 1.1)"
+  "settings.licensesFonts": "Font licence (SIL OFL 1.1)",
+  "error.local.neoforgeOld": "NeoForge is available from Minecraft 1.20.2, and this modpack is for {name}. Pick its Forge version or a newer Minecraft version."
 }

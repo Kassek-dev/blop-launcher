@@ -55,7 +55,15 @@ pub fn import(
     origin: &str,
     log: &dyn Fn(&str),
 ) -> Result<Imported> {
-    let m = mrpack::read(Cursor::new(bytes)).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let m = mrpack::read(Cursor::new(bytes)).map_err(|e| match e {
+        blop_core::Error::Local {
+            code: "local.neoforgeOld",
+            name,
+        } => anyhow::anyhow!(
+            "modpack jest na NeoForge dla Minecrafta {name}; NeoForge jest dostępny od 1.20.2 — wybierz wersję modpacka na Forge albo nowszą"
+        ),
+        e => anyhow::anyhow!("{e}"),
+    })?;
     let Some(loader) = &m.loader else {
         bail!("modpack „{}” nie ma loadera (vanilla)", clean(&m.name, 64));
     };

@@ -2,6 +2,7 @@
 
 mod commands;
 mod events;
+mod logging;
 mod notify;
 mod state;
 mod tray;
@@ -135,6 +136,13 @@ pub fn run() {
         use_dev_data_dir();
         use_dev_stack_certificates();
     }
+    // Before any other thread: the local UTC offset can only be read safely now (game log times, launcher.log).
+    blop_core::launch::log4j::init_local_offset();
+    logging::init(
+        blop_core::paths::Paths::from_env()
+            .map(|p| p.logs())
+            .as_deref(),
+    );
 
     tauri::Builder::default()
         // Must be the first plugin: a second launch (e.g. a clicked blop:// link) is forwarded here.
@@ -172,13 +180,15 @@ pub fn run() {
             if (!cfg!(debug_assertions) || std::env::var_os("BLOP_DEV_DEEPLINK").is_some())
                 && let Err(e) = app.deep_link().register_all()
             {
-                eprintln!("blop:// registration failed: {e}");
+                tracing::warn!("blop:// registration failed: {e}");
                 #[cfg(target_os = "linux")]
                 match register_scheme_outside_appimage() {
                     Ok(()) => {
-                        eprintln!("blop:// registered with xdg-mime (without AppImage libraries)")
+                        tracing::info!(
+                            "blop:// registered with xdg-mime (without AppImage libraries)"
+                        )
                     }
-                    Err(e) => eprintln!("blop:// fallback registration failed: {e}"),
+                    Err(e) => tracing::warn!("blop:// fallback registration failed: {e}"),
                 }
             }
             if let Ok(Some(urls)) = app.deep_link().get_current() {
@@ -204,7 +214,7 @@ pub fn run() {
                 ));
                 // A downloaded update installs at the latest when the launcher closes (self-update.md).
                 if let Err(e) = updater::install_pending(app) {
-                    eprintln!("update install failed: {e}");
+                    tracing::error!("update install failed: {e}");
                 }
             }
         });

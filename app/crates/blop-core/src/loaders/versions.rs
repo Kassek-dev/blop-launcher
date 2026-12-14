@@ -148,6 +148,18 @@ pub fn parse_forge(json: &[u8]) -> Result<LoaderIndex> {
 }
 
 /// Full releases from Mojang's manifest (newest first) that `supported` contains; `None` = vanilla (all releases).
+/// NeoForge exists from Minecraft 1.20.2 (`net.neoforged:neoforge` 20.2.x). The NeoForge builds for 1.20.1 are a
+/// Forge fork published as `net.neoforged:forge` 47.x, which the launcher does not install.
+pub fn neoforge_supported(minecraft: &str) -> bool {
+    let Some(rest) = minecraft.strip_prefix("1.") else {
+        return !minecraft.is_empty(); // 26.x and later
+    };
+    let mut it = rest.split(['.', '-']);
+    let minor: u32 = it.next().and_then(|m| m.parse().ok()).unwrap_or(0);
+    let patch: u32 = it.next().and_then(|m| m.parse().ok()).unwrap_or(0);
+    minor > 20 || minor == 20 && patch >= 2
+}
+
 pub fn release_versions(
     manifest: &VersionManifest,
     supported: Option<&BTreeSet<String>>,
@@ -205,6 +217,16 @@ pub async fn latest(http: &Http, loader: LoaderType, minecraft: &str) -> Result<
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn neoforge_starts_at_1_20_2() {
+        for v in ["1.20.2", "1.20.4", "1.21", "1.21.1", "26.1"] {
+            assert!(super::neoforge_supported(v), "{v}");
+        }
+        for v in ["1.20.1", "1.20", "1.19.2", "1.12.2", ""] {
+            assert!(!super::neoforge_supported(v), "{v}");
+        }
+    }
+
     use super::*;
 
     #[test]

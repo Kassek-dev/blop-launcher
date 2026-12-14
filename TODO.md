@@ -46,7 +46,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    - [x] `blopctl`: `pack import-mrpack <plik|slug[@wersja]> <id>`, `pack proposal <nr>`, `pack release --dry-run`, gracze w `status` (`stats` huba);
    - [x] logo „Kropla” (`brand/`, `tools/brand.py`, ikony aplikacji), logo z napisem, grafika GitHuba, licencje w „O launcherze” (`licenses/`); 🧑 wgrać `brand/png/social-preview.png` w Settings → Social preview repo;
    - [ ] wiki GitHuba ✅ (strony gotowe, publikacja po wydaniu), wydanie 0.8.0;
-   - [ ] drobne błędy znalezione przy weryfikacji wiki: ✅ wzorzec awarii Mixina; dalej: brak `--server/--port` dla MC < 1.20, ogon logu XML (1.21.2+) w oknie awarii, brak pliku logu launchera, NeoForge 1.20.1 (`net.neoforged:forge`).
+   - [x] drobne błędy z weryfikacji wiki: wzorzec awarii Mixina, czytelny log gry (XML Log4j → linie), `launcher.log`, NeoForge 1.20.1 ukryty; auto-łączenie MC < 1.20 — bez zmian (właściciel: 1.12.2 działa).
 10. [ ] Przed 1.0.0: panel www admina (F-48, zakres do ustalenia). Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

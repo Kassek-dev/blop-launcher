@@ -31,3 +31,9 @@ tokio = { version = "1", default-features = false, features = ["macros"] }
 tauri-plugin-updater = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "ansi"] }
+time = "0.3"
+
+[dev-dependencies]
+tempfile = "3.27.0"

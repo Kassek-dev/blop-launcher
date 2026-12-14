@@ -405,7 +405,7 @@ impl Modrinth {
                 encode(&loaders)
             ))
             .await?;
-        v.retain(|v| v.files.iter().any(|f| f.filename.ends_with(".mrpack")));
+        v.retain(|v| v.files.iter().any(|f| f.filename.ends_with(".mrpack")) && importable(v));
         v.sort_by(|a, b| b.date_published.cmp(&a.date_published));
         Ok(v)
     }
@@ -654,8 +654,34 @@ pub async fn resolve(
     Ok(out)
 }
 
+/// A modpack version the launcher can install: Fabric or Forge, or NeoForge on Minecraft 1.20.2+ (NeoForge for
+/// 1.20.1 is the old `net.neoforged:forge` fork, not offered).
+fn importable(v: &Version) -> bool {
+    v.loaders.iter().any(|l| l == "fabric" || l == "forge")
+        || v.loaders.iter().any(|l| l == "neoforge")
+            && v.game_versions
+                .iter()
+                .any(|g| crate::loaders::versions::neoforge_supported(g))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn modpack_versions_without_old_neoforge() {
+        let v = |loaders: &[&str], mc: &str| -> super::Version {
+            serde_json::from_value(serde_json::json!({
+                "id": "x", "project_id": "p", "version_number": "1", "version_type": "release",
+                "date_published": "2026-01-01T00:00:00Z", "files": [], "game_versions": [mc], "loaders": loaders
+            }))
+            .unwrap()
+        };
+        assert!(!super::importable(&v(&["neoforge"], "1.20.1")));
+        assert!(super::importable(&v(&["neoforge", "forge"], "1.20.1")));
+        assert!(super::importable(&v(&["neoforge"], "1.21.1")));
+        assert!(super::importable(&v(&["fabric"], "1.20.1")));
+        assert!(!super::importable(&v(&["quilt"], "1.21.1")));
+    }
+
     use super::*;
 
     fn version(project: &str, id: &str, kind: &str, date: &str, deps: Vec<Dependency>) -> Version {

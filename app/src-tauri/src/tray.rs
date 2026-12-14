@@ -154,7 +154,7 @@ pub fn create(app: &AppHandle) {
     })();
     match result {
         Ok(()) => AVAILABLE.store(true, Ordering::Relaxed),
-        Err(e) => eprintln!("tray unavailable: {e}"),
+        Err(e) => tracing::warn!("tray unavailable: {e}"),
     }
 }
 

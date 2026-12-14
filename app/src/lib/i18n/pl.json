@@ -583,7 +583,7 @@
   "modpack.back": "Zmień",
   "modpack.version": "Wersja modpacka",
   "modpack.versionLine": "{version} · Minecraft {mc} · {loader}",
-  "modpack.noVersions": "Ten modpack nie ma wersji dla Fabric, NeoForge ani Forge.",
+  "modpack.noVersions": "Ten modpack nie ma wersji, którą launcher umie zainstalować (Fabric, Forge albo NeoForge od Minecrafta 1.20.2).",
   "modpack.contents": "{mods} modów, {others} innych · {size}",
   "modpack.skippedTitle": "Pominięte pliki ({n})",
   "modpack.skippedHint": "Launcher bierze tylko pliki z Modrinth. Bez pominiętych plików modpack może działać inaczej niż u autora.",
@@ -603,5 +603,6 @@
   "settings.licenses": "Licencje",
   "settings.licensesApp": "Blop Launcher jest na licencji MIT. Korzysta z bibliotek i fontów na licencjach ich autorów:",
   "settings.licensesAuthlib": "authlib-injector launcher pobiera przy pierwszej grze (logowanie kontem Blop); nie jest częścią instalatora.",
-  "settings.licensesFonts": "Licencja fontów (SIL OFL 1.1)"
+  "settings.licensesFonts": "Licencja fontów (SIL OFL 1.1)",
+  "error.local.neoforgeOld": "NeoForge jest dostępny od Minecrafta 1.20.2, a ten modpack jest na {name}. Wybierz jego wersję na Forge albo nowszą wersję Minecrafta."
 }

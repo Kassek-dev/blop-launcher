@@ -1,4 +1,5 @@
-//! Running the game: stdout/stderr go to `<data>/logs/game-<name>.log` (token masked), exit code reported.
+//! Running the game: stdout/stderr go to `<data>/logs/game-<name>.log` (token masked, Log4j XML made readable),
+//! exit code reported.
 
 use std::{path::Path, process::Stdio};
 
@@ -42,8 +43,15 @@ pub async fn spawn(cmd: &CommandLine, log_file: &Path, token: &str) -> Result<Ga
     if let Some(out) = child.stdout.take() {
         let tx = tx.clone();
         log_tasks.push(tokio::spawn(async move {
+            // Log4j events arrive as XML: write them like `latest.log` (crash dialog, reports).
+            let mut xml = super::log4j::XmlLog::default();
             let mut lines = BufReader::new(out).lines();
             while let Ok(Some(l)) = lines.next_line().await {
+                for l in xml.push(&l) {
+                    let _ = tx.send(l);
+                }
+            }
+            for l in xml.finish() {
                 let _ = tx.send(l);
             }
         }));

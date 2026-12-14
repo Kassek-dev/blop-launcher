@@ -109,7 +109,7 @@ pub async fn check(app: &AppHandle) -> Result<(), String> {
         *busy = true;
     }
     let result = async {
-        eprintln!(
+        tracing::info!(
             "update: checking ({kind:?}, current {})",
             app.package_info().version
         );
@@ -120,10 +120,10 @@ pub async fn check(app: &AppHandle) -> Result<(), String> {
             .await
             .map_err(|e| e.to_string())?
         else {
-            eprintln!("update: up to date");
+            tracing::info!("update: up to date");
             return Ok(());
         };
-        eprintln!("update: {} available ({:?})", update.version, kind);
+        tracing::info!("update: {} available ({:?})", update.version, kind);
         *state.found.lock().unwrap() = Some((update.version.clone(), update.body.clone()));
         let _ = UpdateChanged {
             info: info(app, &state),
@@ -134,7 +134,7 @@ pub async fn check(app: &AppHandle) -> Result<(), String> {
                 .download(|_, _| {}, || {})
                 .await
                 .map_err(|e| e.to_string())?;
-            eprintln!(
+            tracing::info!(
                 "update: {} downloaded and verified ({} B)",
                 update.version,
                 bytes.len()
@@ -164,7 +164,7 @@ pub fn spawn_checks(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
             if let Err(e) = check(&app).await {
-                eprintln!("update check failed: {e}");
+                tracing::warn!("update check failed: {e}");
             }
             tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
         }
@@ -176,7 +176,7 @@ pub fn install_pending(app: &AppHandle) -> Result<bool, String> {
     let Some((update, bytes)) = app.state::<UpdateState>().ready.lock().unwrap().take() else {
         return Ok(false);
     };
-    eprintln!("update: installing {}", update.version);
+    tracing::info!("update: installing {}", update.version);
     update.install(bytes).map_err(|e| e.to_string())?;
     Ok(true)
 }

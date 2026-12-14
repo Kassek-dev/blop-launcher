@@ -20,8 +20,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - **Wiki**: 8 agentów `wiki-researcher` zweryfikowało strony `draft` (37 `verified`); nowe `secrets-storage`,
   `mc-logs-crashes` (`draft`). Poprawka z weryfikacji: rozpoznawanie awarii Mixina (`FAILED during APPLY`,
   `MixinApplyError`, `MixinTransformerError`).
-- Otwarte (z weryfikacji): auto-łączenie dla MC < 1.20 (`--server/--port`), ogon logu XML w oknie awarii (1.21.2+),
-  plik logu launchera, NeoForge 1.20.1. 🧑 Wgrać `brand/png/social-preview.png` jako podgląd repo; `sudo blopctl update`.
+- **Poprawki po weryfikacji** (decyzje właściciela 2026-12-14):
+  - log gry czytelny: zdarzenia Log4j XML ze stdout zamieniane przy zapisie `game-<paczka>.log` na
+    `[HH:MM:SS] [wątek/POZIOM]: …` + stos wyjątku (`launch::log4j`) — okno awarii i zgłoszenia bez XML-a;
+  - `logs/launcher.log` (+ `launcher.1.log`): zdarzenia rdzenia, błędy komend, panic, sprawdzanie aktualizacji;
+  - NeoForge 1.20.1 ukryty: lista wersji modpacka go pomija, `.mrpack` → komunikat „wybierz Forge”, `blopctl`
+    podpowiada `--loader forge`;
+  - auto-łączenie dla MC < 1.20 — bez zmian (na 1.12.2 działa).
+- CI: przebiegi na push do `main` nie anulują się (inaczej kod omijał testy przez filtr ścieżek); ręczne pełne CI.
+- 🧑 Wgrać `brand/png/social-preview.png` jako podgląd repo; `sudo blopctl update`.
 
 ## 2026-12-14 · Pętla ustaleń 0.8.0
 - Zakres 0.8.0 ([ADR-0018](wiki/01-project/decisions/ADR-0018.md), accepted): import `.mrpack` (F-47) z pliku i z Modrinth

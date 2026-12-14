@@ -40,8 +40,11 @@ na podstawie [manifestu paczki](modpack-manifest.md).
 ### NeoForge (1.20.1+, następca Forge dla nowych wersji)
 - Dla **1.20.1** NeoForge publikował artefakt pod starą nazwą: `net.neoforged:forge` (`1.20.1-47.1.x`,
   `https://maven.neoforged.net/releases/net/neoforged/forge/…`); od 1.20.2 — `net.neoforged:neoforge`. Launcher dla
-  1.20.1 używa Forge (`maven.minecraftforge.net`), więc „NeoForge 1.20.1” nie jest obsługiwany
-  (kod szuka tylko w `net/neoforged/neoforge`; pytanie niżej).
+  1.20.1 używa Forge (`maven.minecraftforge.net`), więc „NeoForge 1.20.1” nie jest obsługiwany — decyzja właściciela
+  (2026-12-14): ukryć. Reguła `loaders::versions::neoforge_supported` (NeoForge od MC 1.20.2): kreator paczki od zera
+  bierze wersje z `net/neoforged/neoforge` (od 1.20.2), lista wersji modpacka z Modrinth pomija wersje tylko na
+  NeoForge 1.20.1, plik `.mrpack` z `neoforge` + 1.20.1 → błąd `local.neoforgeOld`, `blopctl` (nowa paczka, import
+  modpacka) podpowiada `--loader forge`.
 - **Wersjonowanie:** do 1.21.x `<minor>.<patch>.<build>` (MC `1.21.1` → `21.1.x`). Od **MC 26.1** (nowy schemat Mojanga
   rok.drop.hotfix) NeoForge ma **4 składniki**: `26.1.0.10-beta` = MC `26.1.0` (26.1, hotfix 0) + wydanie NeoForge `10`;
   `-beta` = dozwolone zmiany łamiące. MC 26.1 wymaga **Javy 25**; Mojang usunął obfuskację (NeoForm:
@@ -117,7 +120,7 @@ na podstawie [manifestu paczki](modpack-manifest.md).
 - [x] Jakich loaderów używają planowane paczki właściciela? → **Fabric, Forge, NeoForge** (2026-12-11; [R-12](../01-project/requirements.md)). Quilt poza zakresem.
 - [x] Które wersje Forge? → **od 1.12.2 wzwyż** (2026-12-11). Zweryfikowane 2026-12-13: aktualne buildy 1.12.2 mają ten sam format instalatora co 1.13+ (bez processorów), więc wystarcza jedna ścieżka; launchwrapper + `minecraftArguments` obsługiwał już launcher.
 - [ ] Czy sprawdzić instalację NeoForge dla MC 26.x (zestaw processorów po usunięciu obfuskacji, Java 25) spike'iem jak S-6?
-- [ ] NeoForge dla 1.20.1 (`net.neoforged:forge`) — obsługiwać, czy wystarcza Forge 1.20.1?
+- [x] NeoForge dla 1.20.1 (`net.neoforged:forge`) — obsługiwać, czy wystarcza Forge 1.20.1? → nie obsługiwać, ukryć; 1.20.1 = Forge (właściciel, 2026-12-14).
 - [x] Forge na Windows → instalacja 1.12.2 / 1.16.5 / 1.20.1 przechodzi na runnerze Windows (`spike-install.yml`, 2026-12-13); start gry sprawdzony tylko na Linuksie.
 
 ## Powiązane

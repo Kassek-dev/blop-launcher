@@ -27,6 +27,7 @@ futures-util = "0.3"
 sha1 = "0.10"
 md-5 = "0.10"
 tracing = "0.1"
+time = { version = "0.3", features = ["local-offset"] }
 flate2 = "1"
 tar = "0.4"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }

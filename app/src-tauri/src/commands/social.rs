@@ -589,7 +589,7 @@ pub async fn gallery_get(
                 image: data_url(&b),
                 slim: c.slim,
             }),
-            Err(e) => eprintln!("gallery {}: {e}", c.id),
+            Err(e) => tracing::warn!("gallery {}: {e}", c.id),
         }
     }
     Ok(out)
@@ -690,7 +690,7 @@ async fn beat(app: &AppHandle) -> bool {
     // No refresh here: a refresh could invalidate the token of a running game; the next user action refreshes.
     let client = HubClient::new(http, &url, s.access_token);
     if let Err(e) = client.presence(&presence).await {
-        eprintln!("presence: {e}");
+        tracing::debug!("presence: {e}");
     }
     // ADR-0013: invites reach the player even with the window hidden; the tray menu lists whom to invite.
     if let Ok(f) = client.friends().await {

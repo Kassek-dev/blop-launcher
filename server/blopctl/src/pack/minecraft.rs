@@ -30,6 +30,11 @@ pub fn resolve_loader_version(
     minecraft: &str,
     requested: &str,
 ) -> Result<String> {
+    if kind == "neoforge" && !blop_core::loaders::versions::neoforge_supported(minecraft) {
+        bail!(
+            "NeoForge is available from Minecraft 1.20.2 (pack has {minecraft}); for {minecraft} use --loader forge"
+        );
+    }
     if kind == "forge" {
         if !forge_supported(minecraft) {
             bail!("Forge is supported from Minecraft 1.12.2 (pack has {minecraft})");
@@ -183,5 +188,7 @@ mod tests {
         assert_eq!(neoforge_prefix("1.21"), "21.0.");
         assert_eq!(neoforge_prefix("26.1"), "26.1.");
         assert!(forge_supported("1.12.2") && !forge_supported("1.8.9") && forge_supported("26.1"));
+        let e = resolve_loader_version(&s, "neoforge", "1.20.1", "latest").unwrap_err();
+        assert!(e.to_string().contains("--loader forge"), "{e}");
     }
 }

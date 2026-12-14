@@ -32,6 +32,8 @@ impl AppError {
 
 impl From<blop_core::Error> for AppError {
     fn from(e: blop_core::Error) -> Self {
+        // launcher.log: what failed, for a player sending the log (the UI shows a translated message).
+        tracing::warn!(code = e.code(), "{e}");
         Self {
             code: e.code().into(),
             details: e.to_string(),

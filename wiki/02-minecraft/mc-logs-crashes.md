@@ -13,7 +13,8 @@ sources: [https://minecraft.wiki/w/Crash, https://minecraft.wiki/w/.minecraft, h
 
 > **TL;DR:** Gra pisze `logs/latest.log` (Log4j2, archiwa `.log.gz`), raporty `crash-reports/crash-*.txt`, a twarde awarie
 > JVM — `hs_err_pid<pid>.log` w katalogu roboczym. Launcher przechwytuje stdout/stderr do `<data>/logs/game-<pack>.log`
-> (token zamaskowany), po niezerowym kodzie wyjścia szuka przyczyny (RAM / mody / Java / grafika) w crash-reporcie i logu
+> (token zamaskowany, XML Log4j zamieniony na linie jak w `latest.log`), własne zdarzenia pisze do
+> `<data>/logs/launcher.log` (0.8.0), po niezerowym kodzie wyjścia szuka przyczyny (RAM / mody / Java / grafika) w crash-reporcie i logu
 > (V-09) i na życzenie gracza wysyła log + raport do blop-hub (F-26), który admin czyta przez `blopctl reports`/`report`.
 
 ## Kontekst
@@ -82,17 +83,21 @@ involve running out of RAM”.
 ### Luki zauważone przy porównaniu ze źródłami
 
 - `hs_err_pid*.log` **nie jest** analizowany ani wysyłany — przy crashu natywnym (sterownik) zostaje tylko końcówka stdout.
-- Reguła `"Mixin apply failed"` nie występuje dosłownie w źródłach Mixin (SpongePowered/FabricMC) ani Fabric Loadera;
-  potwierdzony komunikat to `… FAILED during APPLY` / `MixinApplyError`. Błędy Mixina mogą więc dostać hint `None`.
-- Końcówka logu w oknie awarii to XML Log4j (stdout), nie czytelny format z `latest.log`.
+- ✅ (0.8.0) Reguła `"Mixin apply failed"` nie występowała w źródłach Mixin; teraz launcher szuka `FAILED during APPLY`,
+  `MixinApplyError`, `MixinTransformerError` (hint „mody”).
+- ✅ (0.8.0) Końcówka logu w oknie awarii była XML-em Log4j (stdout). Teraz `launch::log4j::XmlLog` zamienia zdarzenia
+  strumieniowo przy zapisie `game-<pack>.log` na `[HH:MM:SS] [wątek/POZIOM]: wiadomość` + stos wyjątku (czas lokalny,
+  `]]]]><![CDATA[>` → `]]>`; niedokończone zdarzenie zrzucane przy końcu strumienia); inne linie bez zmian.
+  Sprawdzone na prawdziwym logu NeoForge 1.21.1.
+- ✅ (0.8.0) Brak pliku logu launchera (`tracing` bez subskrybenta — ostrzeżenia rdzenia przepadały). Teraz
+  `<data>/logs/launcher.log` (poprzednie uruchomienie: `launcher.1.log`): zdarzenia `blop_core` i aplikacji od INFO,
+  innych bibliotek od WARN, błędy komend (`AppError`, kod + komunikat), panic; bez tokenów.
 - Reguła `"OpenGL"` jest szeroka — może dać fałszywy hint graficzny (dlatego Memory/Java/Mods są sprawdzane wcześniej).
 
 ## Wpływ na launcher
 
 - Rozważyć `-XX:ErrorFile=<gameDir>/logs/hs_err_pid%p.log` albo wyszukiwanie `hs_err_pid*.log` w `gameDir` po starcie
   ≥ `started` i dołączanie go do analizy/zgłoszenia.
-- Dodać regułę Mixin na `FAILED during APPLY` / `MixinApplyError` / `MixinTransformerError`.
-- Do okna awarii brać końcówkę `logs/latest.log` (format czytelny) albo parsować XML ze stdout (CDATA wiadomości i throwable).
 - Przy NeoForge `logs/debug.log` bywa pełniejszy niż `latest.log` — kandydat do wysyłki F-26.
 - Tekst wysyłany do huba nie powinien zawierać tokenu ani ścieżek domowych — obecnie: maskowanie w pliku logu + `scrub`;
   crash-report gry nie zawiera argumentów gry ⚠️ do weryfikacji (sekcja JVM Flags pokazuje flagi JVM, nie `--accessToken`).
@@ -100,7 +105,8 @@ involve running out of RAM”.
 ## Otwarte pytania
 
 - [ ] Czy dołączać `hs_err_pid*.log` i `debug.log` (NeoForge) do zgłoszenia F-26 (rozmiar vs limit 1 MiB)?
-- [ ] Czy końcówka logu w V-09 ma pochodzić z `latest.log` zamiast XML ze stdout?
+- [x] Czy końcówka logu w V-09 ma pochodzić z `latest.log` zamiast XML ze stdout? → XML ze stdout zamieniany na czytelny
+  format przy zapisie `game-<pack>.log` (2026-12-14, 0.8.0).
 - [ ] Czy dodać hint „Mixin” jako osobną przyczynę, czy wliczać go do `mods`?
 - [ ] Czy launcher ma rozpoznawać kod wyjścia przy zamknięciu przez gracza (np. kill z menedżera zadań), żeby nie pokazywać okna awarii?
 - [ ] Retencja zgłoszeń 30 dni i limit 5/h — czy odpowiadają właścicielowi?
