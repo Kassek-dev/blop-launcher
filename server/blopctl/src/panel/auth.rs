@@ -393,6 +393,11 @@ pub async fn confirm_password(app: &Shared, admin: &Admin, password: &str) -> Ap
 
 /// `blopctl panel reset-2fa <nick>` (lost phone, no backup codes).
 pub fn reset_totp(paths: &Paths, user: &str) -> anyhow::Result<bool> {
-    let db = db::open(&super::db_path(paths))?;
-    db::reset_totp(&db, user)
+    let path = super::db_path(paths);
+    let done = {
+        let db = db::open(&path)?;
+        db::reset_totp(&db, user)?
+    };
+    db::give_to_app_user(&path)?;
+    Ok(done)
 }

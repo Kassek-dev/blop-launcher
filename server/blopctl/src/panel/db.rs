@@ -135,8 +135,28 @@ pub fn delete_user_sessions(db: &Connection, user: &str) -> Result<()> {
 
 /// After a restore: every session from the backup ends; pending logins too.
 pub fn clear_sessions(path: &std::path::Path) -> Result<()> {
-    let db = open(path)?;
-    db.execute("DELETE FROM sessions", [])?;
+    {
+        let db = open(path)?;
+        db.execute("DELETE FROM sessions", [])?;
+    }
+    give_to_app_user(path)
+}
+
+/// Root (`blopctl` from a terminal) touched the database: the file and any WAL/SHM files it made go back to the app
+/// user, or blop-panel could no longer write. lchown: never follows a link.
+pub fn give_to_app_user(path: &std::path::Path) -> Result<()> {
+    if !crate::fsx::is_root() {
+        return Ok(());
+    }
+    let uid = crate::paths::APP_UID;
+    for suffix in ["", "-wal", "-shm"] {
+        let mut p = path.as_os_str().to_owned();
+        p.push(suffix);
+        let p = std::path::PathBuf::from(p);
+        if p.symlink_metadata().is_ok() {
+            std::os::unix::fs::lchown(&p, Some(uid), Some(uid))?;
+        }
+    }
     Ok(())
 }
 

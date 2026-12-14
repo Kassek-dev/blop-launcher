@@ -330,8 +330,8 @@ jobs:
           sudo test -S /var/lib/blop/panel-sock/panel.sock && sudo test -S /run/blop/agent.sock
           sudo cp /var/lib/blop/caddy/data/caddy/pki/authorities/local/root.crt /tmp/caddy-ca.crt && sudo chmod 644 /tmp/caddy-ca.crt
           python3 server/scripts/panel-smoke.py ci.localhost blopadmin /tmp/pw /tmp/caddy-ca.crt
-          sudo grep -q '"kind":"login"' /var/lib/blop/audit/*.jsonl
-          sudo grep -q 'blopctl panel enable' /var/lib/blop/audit/*.jsonl
+          sudo sh -c 'cat /var/lib/blop/audit/*.jsonl' | grep -q '"kind":"login"'
+          sudo sh -c 'cat /var/lib/blop/audit/*.jsonl' | grep -q 'blopctl panel enable'
           sudo blopctl doctor | tee doctor.txt || true
           grep -q 'panel działa' doctor.txt
       - name: Backup → uninstall --purge → setup --restore
