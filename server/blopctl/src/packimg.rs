@@ -127,11 +127,67 @@ pub fn set_pack_key(toml: &str, key: &str, value: Option<&str>) -> Result<String
     Ok(s)
 }
 
+/// Built-in animated icons (F-49): the launcher's pixel items and colours (app/src/lib/design/packIcon.ts).
+pub const ICON_ITEMS: [&str; 12] = [
+    "sword", "pickaxe", "potion", "gem", "apple", "key", "book", "shield", "axe", "torch", "bow",
+    "flower",
+];
+pub const ICON_COLOURS: [&str; 8] = [
+    "emerald", "diamond", "gold", "redstone", "lapis", "amethyst", "copper", "quartz",
+];
+
+/// `item-colour` from the two lists above.
+pub fn valid_icon_item(v: &str) -> bool {
+    v.split_once('-')
+        .is_some_and(|(i, c)| ICON_ITEMS.contains(&i) && ICON_COLOURS.contains(&c))
+}
+
+/// Built-in icon (`Some("sword-gold")`) instead of a PNG, or back to the one picked from the pack id (`None`).
+/// Runs as the app user (panel) or reads/writes as it (terminal, through `read_as_app`/`write_as_app`).
+pub fn set_icon_item(paths: &Paths, pack: &str, item: Option<&str>) -> Result<()> {
+    if !valid_pack_id(pack) {
+        bail!("nieprawidłowa nazwa paczki: {pack}");
+    }
+    if let Some(i) = item
+        && !valid_icon_item(i)
+    {
+        bail!(
+            "nieznana ikona {i}: przedmiot-kolor, przedmioty: {}; kolory: {}",
+            ICON_ITEMS.join(", "),
+            ICON_COLOURS.join(", ")
+        );
+    }
+    let toml_path = paths.lib().join("packs-src").join(pack).join("pack.toml");
+    let toml = String::from_utf8(
+        read_as_app(&toml_path).with_context(|| format!("nie ma paczki {pack}"))?,
+    )
+    .context("pack.toml nie jest tekstem UTF-8")?;
+    // The chosen built-in icon replaces an own PNG (the file stays in the folder).
+    let toml = match item {
+        Some(_) => set_pack_key(&toml, Kind::Icon.key(), None)?,
+        None => toml,
+    };
+    write_as_app(
+        &toml_path,
+        set_pack_key(&toml, "icon_item", item)?.as_bytes(),
+    )
+}
+
 pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
-    let usage = format!(
-        "użycie: blopctl pack {k} <paczka> <plik> | blopctl pack {k} <paczka> --remove",
-        k = kind.key()
-    );
+    let usage = match kind {
+        Kind::Icon => "użycie: blopctl pack icon <paczka> <plik.png> | <paczka> --item <przedmiot-kolor> | <paczka> --remove".to_string(),
+        Kind::Banner => "użycie: blopctl pack banner <paczka> <plik> | blopctl pack banner <paczka> --remove".to_string(),
+    };
+    if let (Kind::Icon, [pack, flag, item]) = (kind, args)
+        && flag == "--item"
+    {
+        set_icon_item(paths, pack, Some(item))?;
+        ui::ok(&format!("{pack}: wbudowana ikona {item}"));
+        ui::hint(&format!(
+            "launchery zobaczą zmianę po wydaniu: blopctl pack release {pack}"
+        ));
+        return Ok(());
+    }
     let (pack, what) = match args {
         [p, w] => (p, w),
         _ => bail!(usage),
@@ -149,10 +205,12 @@ pub fn run(paths: &Paths, kind: Kind, args: &[String]) -> Result<()> {
     )
     .context("pack.toml nie jest tekstem UTF-8")?;
     if what == "--remove" {
-        write_as_app(
-            &toml_path,
-            set_pack_key(&toml, kind.key(), None)?.as_bytes(),
-        )?;
+        let toml = set_pack_key(&toml, kind.key(), None)?;
+        let toml = match kind {
+            Kind::Icon => set_pack_key(&toml, "icon_item", None)?,
+            Kind::Banner => toml,
+        };
+        write_as_app(&toml_path, toml.as_bytes())?;
         ui::ok(&match kind {
             Kind::Icon => format!("{pack}: bez własnej ikony — launchery narysują ją z id paczki"),
             Kind::Banner => format!("{pack}: bez własnego banera"),

@@ -163,7 +163,7 @@ pub enum PackCmd {
         /// Id nowej paczki (nazwa folderu w packs-src)
         id: String,
     },
-    /// Własna ikona: <paczka> <plik.png> | <paczka> --remove (bez niej launcher rysuje ją z id)
+    /// Ikona: <paczka> <plik.png> | <paczka> --item <przedmiot-kolor> (wbudowana, animowana, np. sword-gold) | <paczka> --remove (z id)
     Icon {
         #[arg(
             trailing_var_arg = true,

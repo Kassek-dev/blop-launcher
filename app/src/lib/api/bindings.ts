@@ -915,6 +915,8 @@ export type PackSummary_Deserialize = {
 	lastPlayed?: string | null,
 	installSize?: number | null,
 	hasIcon: boolean,
+	/**  Built-in animated icon `item-colour` from the catalog (F-49), used without an own PNG. */
+	iconItem?: string | null,
 	hasBanner: boolean,
 };
 
@@ -932,6 +934,8 @@ export type PackSummary_Serialize = {
 	lastPlayed: string | null,
 	installSize: number | null,
 	hasIcon: boolean,
+	/**  Built-in animated icon `item-colour` from the catalog (F-49), used without an own PNG. */
+	iconItem: string | null,
 	hasBanner: boolean,
 };
 

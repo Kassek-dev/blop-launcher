@@ -250,7 +250,7 @@ const ITEMS: Record<string, string[]> = {
     "......kk........",
   ],
 };
-const ITEM_NAMES = Object.keys(ITEMS);
+export const ITEM_NAMES = Object.keys(ITEMS);
 
 /** FNV-1a, 32 bit. */
 function hash(s: string): number {
@@ -268,7 +268,13 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
+/** Colour names of MATERIALS, in order — `item-colour` picks an icon by name (F-49: pack.toml `icon_item`). */
+export const MATERIAL_NAMES = ["emerald", "diamond", "gold", "redstone", "lapis", "amethyst", "copper", "quartz"];
+
 function pick(id: string) {
+  const [named, colour, extra] = id.split("-");
+  const m = MATERIAL_NAMES.indexOf(colour);
+  if (extra === undefined && named in ITEMS && m >= 0) return { item: named, material: MATERIALS[m] };
   const h = hash(id);
   const item = ITEM_NAMES[h % ITEM_NAMES.length];
   const material = MATERIALS[Math.floor(h / ITEM_NAMES.length) % MATERIALS.length];

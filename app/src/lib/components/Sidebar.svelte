@@ -30,7 +30,7 @@
         aria-label={p.name}
         onclick={() => (app.route = { name: "server", id: p.id, tab: "overview" })}
       >
-        <PackIcon id={p.id} src={app.assets[p.id]?.icon} />
+        <PackIcon id={p.iconItem ?? p.id} src={app.assets[p.id]?.icon} />
         {#if p.installedVersion && p.installedVersion !== p.version}<span class="badge" title={t("server.updateAvailable")}></span>{/if}
         {#if app.running === p.id || app.job?.packId === p.id}<span class="busy"></span>{/if}
       </button>

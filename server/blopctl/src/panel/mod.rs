@@ -5,6 +5,7 @@
 mod api;
 mod auth;
 pub mod db;
+mod heads;
 mod manage;
 mod totp;
 
@@ -140,7 +141,10 @@ pub fn router(app: Shared) -> Router {
     Router::new()
         .nest(
             "/api",
-            auth::routes().merge(api::routes()).merge(manage::routes()),
+            auth::routes()
+                .merge(api::routes())
+                .merge(manage::routes())
+                .route("/head/{name}", axum::routing::get(heads::head)),
         )
         .fallback(assets)
         .layer(middleware::from_fn(guard))

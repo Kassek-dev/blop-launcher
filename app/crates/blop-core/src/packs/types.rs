@@ -120,6 +120,9 @@ pub struct CatalogEntry {
     pub server: Option<ServerAddress>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<Asset>,
+    /// Built-in animated icon `item-colour` (F-49), drawn when there is no `icon`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon_item: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub banner: Option<Asset>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

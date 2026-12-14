@@ -31,6 +31,9 @@ pub fn routes() -> Router<Shared> {
         .route("/packs/{id}/toml", put(pack_toml))
         .route("/packs/{id}/mods", post(mod_add).delete(mod_remove))
         .route("/packs/{id}/search", get(mod_search))
+        .route("/packs/{id}/icon-item", put(icon_item_set))
+        .route("/modrinth/categories", get(modrinth_categories))
+        .route("/versions", get(mc_versions))
         .route(
             "/packs/{id}/updates",
             get(updates_check).post(updates_apply),
@@ -337,22 +340,46 @@ async fn mod_remove(
     .map(|v| Json(json!(v)))
 }
 
-#[derive(Deserialize)]
-struct Search {
-    q: String,
-}
-
 async fn mod_search(
     State(app): State<Shared>,
     a: Admin,
     Path(id): Path<String>,
-    Query(q): Query<Search>,
+    Query(q): Query<packs::Browse>,
 ) -> ApiResult<Json<Value>> {
-    pack_op(&app, &a, None, move |env, s| {
-        packs::search(env, s, &id, &q.q)
+    pack_op(&app, &a, None, move |env, s| packs::search(env, s, &id, &q))
+        .await
+        .map(Json)
+}
+
+async fn modrinth_categories(_a: Admin) -> ApiResult<Json<Value>> {
+    crate::panel::blocking(packs::categories).await.map(Json)
+}
+
+async fn mc_versions(_a: Admin) -> ApiResult<Json<Value>> {
+    crate::panel::blocking(packs::versions).await.map(Json)
+}
+
+#[derive(Deserialize)]
+struct IconItem {
+    item: Option<String>,
+}
+
+async fn icon_item_set(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+    Json(b): Json<IconItem>,
+) -> ApiResult<Json<Value>> {
+    let paths = app.paths.clone();
+    let what = match &b.item {
+        Some(i) => format!("Ikona paczki {id}: {i}"),
+        None => format!("Ikona paczki {id}: z id"),
+    };
+    pack_op(&app, &a, Some(what), move |_, _| {
+        packimg::set_icon_item(&paths, &id, b.item.as_deref())
     })
-    .await
-    .map(Json)
+    .await?;
+    Ok(Json(Value::Null))
 }
 
 #[derive(Deserialize, Default)]

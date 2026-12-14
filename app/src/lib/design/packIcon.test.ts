@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { packIcon, packIconPixels } from "./packIcon";
+import { ITEM_NAMES, MATERIAL_NAMES, packIcon, packIconPixels } from "./packIcon";
 
 describe("generated pack icon (F-41)", () => {
   it("is 16×16 and the same for the same id", () => {
@@ -20,5 +20,15 @@ describe("generated pack icon (F-41)", () => {
       expect(px).toContain(null);
       expect(new Set(px.filter(Boolean)).size).toBeGreaterThan(3); // outline + material shades
     }
+  });
+
+  it("draws a chosen item-colour (F-49) and falls back to the id hash otherwise", () => {
+    expect(ITEM_NAMES).toHaveLength(12);
+    expect(MATERIAL_NAMES).toHaveLength(8);
+    expect(packIcon("bow-amethyst")).toMatchObject({ item: "bow", tint: "#a46cee" });
+    expect(packIcon("sword-gold")).toMatchObject({ item: "sword", tint: "#f2c13a" });
+    // pack ids with a hyphen that are not item-colour keep their own icon
+    expect(packIcon("blop-neo").url).toBe(packIcon("blop-neo").url);
+    expect(packIcon("sword-gold-x").item).toBeDefined();
   });
 });

@@ -59,6 +59,8 @@ pub struct PackSummary {
     pub last_played: Option<String>,
     pub install_size: Option<f64>,
     pub has_icon: bool,
+    /// Built-in animated icon `item-colour` from the catalog (F-49), used without an own PNG.
+    pub icon_item: Option<String>,
     pub has_banner: bool,
 }
 
@@ -208,6 +210,7 @@ pub async fn catalog_get(
                 .icon
                 .as_ref()
                 .is_some_and(|a| a.sha256 != LEGACY_PLACEHOLDER_ICON),
+            icon_item: p.icon_item.clone(),
             has_banner: p.banner.is_some(),
         })
         .collect();

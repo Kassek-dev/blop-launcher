@@ -625,6 +625,9 @@ pub fn release(
     if let Some(i) = icon {
         ce["icon"] = i;
     }
+    if let Some(item) = &p.icon_item {
+        ce["iconItem"] = json!(item);
+    }
     if let Some(b) = banner {
         ce["banner"] = b;
     }

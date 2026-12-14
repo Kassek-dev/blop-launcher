@@ -78,6 +78,9 @@ pub struct Meta {
     pub loader: Loader,
     #[serde(default)]
     pub icon: Option<String>,
+    /// Built-in animated icon, `item-colour` (F-49); a PNG `icon` wins.
+    #[serde(default)]
+    pub icon_item: Option<String>,
     #[serde(default)]
     pub banner: Option<String>,
     #[serde(default)]

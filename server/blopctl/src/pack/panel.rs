@@ -129,6 +129,7 @@ pub fn list(env: &Env, schemas: &Schemas) -> Value {
                     "inCatalog": order.contains(id),
                     "pending": pending_changes(&p, prev.as_ref(), cur.as_ref()).len(),
                     "icon": p.data.pack.icon,
+                    "iconItem": p.data.pack.icon_item,
                 })
             }
             Err(e) => json!({ "id": id, "error": format!("{e:#}") }),
@@ -221,6 +222,7 @@ pub fn detail(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
         "server": d.server.as_ref().map(|s| json!({ "host": s.host, "port": s.port })),
         "memory": { "minMb": d.memory.min_mb, "recommendedMb": d.memory.recommended_mb },
         "icon": d.pack.icon,
+        "iconItem": d.pack.icon_item,
         "banner": d.pack.banner,
         "resolved": cur.as_ref().map(|l| json!({ "loader": l.loader.version, "java": l.java_major })),
         "mods": mods,
@@ -449,24 +451,80 @@ pub fn import_proposal(env: &Env, schemas: &Schemas, id: &str, json: &[u8]) -> R
 }
 
 /// Modrinth search for "Dodaj mod", filtered to the pack's Minecraft and loader.
-pub fn search(env: &Env, schemas: &Schemas, id: &str, query: &str) -> Result<Value> {
-    let p = Pack::load(&env.src, id, schemas)?;
-    let q = query.trim();
-    if q.is_empty() || q.len() > 100 {
-        bail!("wpisz od 1 do 100 znaków");
+/// Mod browser query (panel "Dodaj mody"): an empty `q` lists the most popular.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Browse {
+    pub q: String,
+    /// mod | resourcepack | shader | datapack
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// Comma-separated Modrinth categories, all must match.
+    pub categories: String,
+    /// relevance | downloads | follows | newest | updated
+    pub sort: String,
+    pub offset: u32,
+}
+
+pub const BROWSE_PAGE: u32 = 24;
+
+/// Modrinth search facets for a pack: its Minecraft version, the type, the loader (mods only: resource packs and
+/// shaders carry no loader category, so filtering them by it found nothing), chosen categories.
+fn browse_facets(loader: &str, minecraft: &str, kind: &str, categories: &[&str]) -> Value {
+    let mut f = vec![
+        json!([format!("versions:{minecraft}")]),
+        json!([format!("project_type:{kind}")]),
+    ];
+    if kind == "mod" {
+        f.push(json!([format!("categories:{loader}")]));
     }
-    let facets = json!([
-        [format!("categories:{}", p.data.pack.loader.kind)],
-        [format!("versions:{}", p.data.pack.minecraft)],
-        [
-            "project_type:mod",
-            "project_type:resourcepack",
-            "project_type:shader",
-            "project_type:datapack"
-        ]
-    ]);
+    for c in categories {
+        f.push(json!([format!("categories:{c}")]));
+    }
+    Value::Array(f)
+}
+
+pub fn search(env: &Env, schemas: &Schemas, id: &str, b: &Browse) -> Result<Value> {
+    let p = Pack::load(&env.src, id, schemas)?;
+    let q = b.q.trim();
+    if q.len() > 100 {
+        bail!("wpisz najwyżej 100 znaków");
+    }
+    let kind = match b.kind.as_str() {
+        "" => "mod",
+        k @ ("mod" | "resourcepack" | "shader" | "datapack") => k,
+        k => bail!("nieznany typ: {k}"),
+    };
+    let cats: Vec<&str> = b
+        .categories
+        .split(',')
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .take(5)
+        .collect();
+    if cats.iter().any(|c| {
+        c.len() > 40
+            || !c
+                .bytes()
+                .all(|x| x.is_ascii_lowercase() || x.is_ascii_digit() || x == b'-' || x == b'_')
+    }) {
+        bail!("nieprawidłowa kategoria");
+    }
+    let sort = match b.sort.as_str() {
+        "" if q.is_empty() => "downloads",
+        "" => "relevance",
+        s @ ("relevance" | "downloads" | "follows" | "newest" | "updated") => s,
+        s => bail!("nieznane sortowanie: {s}"),
+    };
+    let facets = browse_facets(
+        &p.data.pack.loader.kind,
+        &p.data.pack.minecraft,
+        kind,
+        &cats,
+    );
     let url = format!(
-        "https://api.modrinth.com/v2/search?limit=20&query={}&facets={}",
+        "https://api.modrinth.com/v2/search?limit={BROWSE_PAGE}&offset={}&index={sort}&query={}&facets={}",
+        b.offset.min(10_000),
         encode_component(q),
         encode_component(&facets.to_string())
     );
@@ -483,7 +541,11 @@ pub fn search(env: &Env, schemas: &Schemas, id: &str, query: &str) -> Result<Val
                 "slug": slug,
                 "title": h["title"],
                 "description": h["description"],
+                "author": h["author"],
                 "downloads": h["downloads"],
+                "follows": h["follows"],
+                "updated": h["date_modified"],
+                "categories": h["display_categories"],
                 "type": h["project_type"],
                 "clientSide": h["client_side"],
                 "serverSide": h["server_side"],
@@ -492,7 +554,101 @@ pub fn search(env: &Env, schemas: &Schemas, id: &str, query: &str) -> Result<Val
             })
         })
         .collect();
-    Ok(json!(hits))
+    Ok(json!({ "hits": hits, "total": r["total_hits"], "pageSize": BROWSE_PAGE }))
+}
+
+/// Answers kept for an hour (version lists, Modrinth categories): they change rarely, the panel asks often.
+fn cached(key: &str, f: impl FnOnce() -> Result<Value>) -> Result<Value> {
+    static CACHE: Mutex<Option<HashMap<String, (std::time::Instant, Value)>>> = Mutex::new(None);
+    if let Some((at, v)) = CACHE.lock().unwrap().get_or_insert_default().get(key)
+        && at.elapsed().as_secs() < 3600
+    {
+        return Ok(v.clone());
+    }
+    let v = f()?;
+    CACHE
+        .lock()
+        .unwrap()
+        .get_or_insert_default()
+        .insert(key.into(), (std::time::Instant::now(), v.clone()));
+    Ok(v)
+}
+
+/// Modrinth's categories by project type, with their group (features, resolutions, performance impact) for the
+/// browser's filters. Loader names are left out (the pack fixes the loader).
+pub fn categories() -> Result<Value> {
+    cached("categories", || {
+        let all = Net::new()?.json("https://api.modrinth.com/v2/tag/category")?;
+        let mut out: serde_json::Map<String, Value> = serde_json::Map::new();
+        for c in all.as_array().into_iter().flatten() {
+            let (Some(t), Some(n), Some(h)) = (
+                c["project_type"].as_str(),
+                c["name"].as_str(),
+                c["header"].as_str(),
+            ) else {
+                continue;
+            };
+            if !matches!(t, "mod" | "resourcepack" | "shader" | "datapack") {
+                continue;
+            }
+            out.entry(t)
+                .or_insert_with(|| json!([]))
+                .as_array_mut()
+                .unwrap()
+                .push(json!({ "name": n, "group": h }));
+        }
+        Ok(Value::Object(out))
+    })
+}
+
+/// Minecraft releases (newest first) and, per loader, the ones it supports — for "Nowa paczka".
+pub fn versions() -> Result<Value> {
+    use blop_core::loaders::versions as lv;
+    cached("versions", || {
+        let net = Net::new()?;
+        let manifest =
+            net.json("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")?;
+        let releases: Vec<String> = manifest["versions"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|v| v["type"] == "release")
+            .filter_map(|v| v["id"].as_str().map(String::from))
+            .collect();
+        let fabric = lv::parse_fabric_games(
+            &net.bytes("https://meta.fabricmc.net/v2/versions/game", 4 << 20)?,
+        )?;
+        let neo_xml = net.bytes(
+            "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml",
+            8 << 20,
+        )?;
+        let neoforge: HashSet<String> = lv::parse_neoforge(&String::from_utf8_lossy(&neo_xml))
+            .into_keys()
+            .filter(|v| lv::neoforge_supported(v))
+            .collect();
+        let forge: HashSet<String> = lv::parse_forge(&net.bytes(
+            "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
+            4 << 20,
+        )?)?
+        .into_keys()
+        .filter(|v| super::minecraft::forge_supported(v))
+        .collect();
+        let only = |set: &dyn Fn(&String) -> bool| {
+            releases
+                .iter()
+                .filter(|v| set(v))
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        Ok(json!({
+            "releases": releases,
+            "loaders": {
+                "fabric": only(&|v| fabric.contains(v)),
+                "neoforge": only(&|v| neoforge.contains(v)),
+                "forge": only(&|v| forge.contains(v)),
+            }
+        }))
+    })
 }
 
 // ---- Configs: overrides/ and server-overrides/ ----
