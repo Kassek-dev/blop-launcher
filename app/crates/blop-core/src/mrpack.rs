@@ -179,9 +179,14 @@ fn loader_of(deps: &BTreeMap<String, String>) -> Result<(String, Option<Loader>)
     Ok((minecraft, loader))
 }
 
-/// Windows device names (`CON`, `nul.txt`, `COM1`…) in any segment: refused like Modrinth App does.
+/// Names Windows would rewrite or treat specially, in any segment: device names (`CON`, `nul.txt`, `COM1`…,
+/// refused like Modrinth App does) and a trailing `.` or space (`x.jar.` is written as `x.jar`, which would slip
+/// a jar past the overrides filter). `:` (NTFS streams) is refused by [`packs::check_rel_path`].
 fn reserved(path: &str) -> bool {
     path.split('/').any(|seg| {
+        if seg.ends_with('.') || seg.ends_with(' ') {
+            return true;
+        }
         let stem = seg
             .split('.')
             .next()
@@ -403,8 +408,10 @@ pub fn unpack_overrides<R: Read + Seek>(
         let mut f = z.by_index(i).map_err(|_| bad("zip"))?;
         let name = f.name().map_err(|_| bad("path"))?.into_owned();
         let (_, rest) = override_rel(&name).ok_or_else(|| bad("path"))?;
+        let rest_ok = packs::check_rel_path(rest.trim_end_matches('/')).is_ok()
+            && !reserved(rest.trim_end_matches('/'));
         let rel = safe_rel(rest)
-            .filter(|_| !reserved(rest))
+            .filter(|_| rest_ok)
             .ok_or_else(|| bad(format!("path {name:?}")))?;
         if f.enclosed_name().is_none() {
             return Err(bad(format!("path {name:?}")));
@@ -647,5 +654,21 @@ pub(crate) mod tests {
             .is_err()
         );
         assert!(!dir.path().join("x").exists());
+        // Windows would write these as plain jars (or alternate streams): refused.
+        for name in [
+            "overrides/mods/x.jar.",
+            "overrides/mods/x.jar ",
+            "overrides/mods/x.jar::$DATA",
+            "overrides/a:b",
+        ] {
+            let z = zip_of(&[(INDEX, b"{}"), (name, b"PK")]);
+            assert!(
+                unpack_overrides(Cursor::new(z), Target::Client, &dir.path().join("w"), None)
+                    .is_err(),
+                "{name}"
+            );
+        }
+        let mc = r#""minecraft":"1.21.1","fabric-loader":"1""#;
+        assert!(parse(file("mods/a.jar."), mc).is_err());
     }
 }
