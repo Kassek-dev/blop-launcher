@@ -48,6 +48,7 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 | R-23 | Serwer gry na paczkę zarządzany przez `blopctl game` (logowanie kontami Blop, mody z paczki + tylko-serwerowe, aktualizacja przy wydaniu paczki z odliczaniem, kopie świata, konsola, whitelista, operatorzy, ustawienia, statystyki, pre-generacja; ~~mapa świata dla zalogowanych~~ — odrzucona 2026-12-12, F-39) — discovery 2026-12-12, [ADR-0012](decisions/ADR-0012.md) | [vps-server](../08-architecture/vps-server.md) |
 | R-22 | Serwer Blop instaluje się **jedną komendą z kreatorem** (pytania zamiast edycji plików) i jest zarządzany programem **`blopctl`** (komendy, pomoc, podpowiadanie, diagnoza `doctor`, aktualizacje, paczki, gracze, kopie, serwer gry); na serwer nie trafia kod launchera (discovery 2026-12-12, [ADR-0011](decisions/ADR-0011.md)) | [vps-server](../08-architecture/vps-server.md) |
 | R-16 | ~~Launcher obsługuje **wyłącznie paczki z VPS** — bez czystej vanilli, własnych modów i importu paczek (discovery 2026-12-11)~~ → zmienione 2026-12-12 na R-20 ([ADR-0010](decisions/ADR-0010.md)) | [vision](vision.md) |
+| R-24 | Admin zarządza serwerem Blop także przez **panel www** (`admin.<domena>`, konto admina Blop, komputer i telefon): gracze, zaproszenia, paczki, ogłoszenia, galeria, serwery gry; rzadkie operacje techniczne zostają w `blopctl` (discovery 2026-12-14) | [ADR-0019](decisions/ADR-0019.md) |
 
 ### Wymagania niefunkcjonalne (wstępne)
 

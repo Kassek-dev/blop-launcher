@@ -28,6 +28,7 @@ graph LR
     ADR_0016["ADR-0016"]
     ADR_0017["ADR-0017"]
     ADR_0018["ADR-0018"]
+    ADR_0019["ADR-0019"]
   end
   subgraph minecraft[02-minecraft]
     drasl_auth_server["drasl-auth-server"]
@@ -111,6 +112,9 @@ graph LR
   ADR_0018 --> ADR_0010
   ADR_0018 --> ADR_0015
   ADR_0018 --> ADR_0016
+  ADR_0019 --> ADR_0011
+  ADR_0019 --> ADR_0012
+  ADR_0019 --> ADR_0018
   requirements --> vision
   drasl_auth_server --> mc_auth_offline
   mc_game_files --> mc_version_manifest

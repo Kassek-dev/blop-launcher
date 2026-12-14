@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Pętla ustaleń 0.9.0: panel www admina
+- [ADR-0019](wiki/01-project/decisions/ADR-0019.md) (proposed), F-48, nowe **R-24**: panel `admin.<domena>` jako usługa
+  `blopctl panel` (ten sam kod co komendy, strona Svelte wbudowana w binarkę), logowanie kontem admina Blop (12 h /
+  1 h bezczynności, hasło przy wydaniu i usuwaniu konta), styl launchera, po polsku, komputer + telefon + PWA.
+- Pełne zmiany w czterech obszarach: gracze i zaproszenia; paczki (zawartość, configi z edytorem, aktualizacje modów,
+  wydanie zawsze przez podgląd, modpacki, propozycje); ogłoszenia i galeria; serwer i serwery gry (pełna konsola).
+  Do tego pulpit z wykresami, znaczniki „Do przejrzenia”, dziennik działań. W terminalu zostają `setup`, `update`,
+  `restore`, `config`, `uninstall`. Odrzucone: kod QR zaproszenia.
+- F-28 „start z systemem” odrzucony; F-25 (zakładka „Serwer”) — decyzja po panelu, właściciel prosi o wyjaśnienie.
+- Dalej: makieta (komputer + telefon) → ADR architektury → implementacja.
+
 ## 2026-12-14 · Wydanie 0.8.0
 - `bump_version.py 0.8.0`, tag `v0.8.0`: import modpacków `.mrpack` (launcher i `blopctl`), `pack proposal`,
   `release --dry-run`, gracze w `status`, logo i licencje, czytelny log gry, `launcher.log`, NeoForge 1.20.1 ukryty.

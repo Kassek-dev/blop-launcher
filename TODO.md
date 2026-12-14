@@ -47,7 +47,13 @@ do usunięcia.
    - [x] logo „Kropla” (`brand/`, `tools/brand.py`, ikony aplikacji), logo z napisem, grafika GitHuba, licencje w „O launcherze” (`licenses/`); 🧑 wgrać `brand/png/social-preview.png` w Settings → Social preview repo;
    - [x] wiki GitHuba, wydanie 0.8.0 (2026-12-14); `sudo blopctl update` na serwerze ✅;
    - [x] drobne błędy z weryfikacji wiki: wzorzec awarii Mixina, czytelny log gry (XML Log4j → linie), `launcher.log`, NeoForge 1.20.1 ukryty; auto-łączenie MC < 1.20 — bez zmian (właściciel: 1.12.2 działa).
-10. [ ] Przed 1.0.0: panel www admina (F-48, zakres do ustalenia). Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
+10. [~] **0.9.0 — panel www admina (F-48)** — ustalenia ✅ (pętla 2026-12-14, **ADR-0019** proposed; 🧑 akceptacja):
+   - [ ] makieta: pulpit, gracze i zaproszenia, paczki (zawartość, configi, aktualizacje, podgląd wydania), ogłoszenia
+     i galeria, serwery gry z konsolą, dziennik, logowanie — komputer + telefon;
+   - [ ] ADR architektury: uprawnienia procesu panelu, API, sesje, próbki wykresów, dziennik, budowa frontendu w CI;
+   - [ ] implementacja (`blopctl panel`, Caddy `admin.`, `setup`/`doctor`), testy, wiki GitHuba „Panel www”, wydanie 0.9.0;
+   - [ ] po panelu: decyzja o F-25 (wyjaśnić właścicielowi, czym miała być zakładka „Serwer”).
+11. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
 

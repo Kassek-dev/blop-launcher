@@ -48,7 +48,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | ✅ 0.1.0: skin + model + podgląd + awatary; ✅ 0.5.0: peleryny ([ADR-0014](../01-project/decisions/ADR-0014.md)): własny PNG 64×32 lub galeria admina (`blopctl cape`), hasło przy każdej zmianie; galeria skinów (`blopctl skin`, bez hasła); gotowe 6 skinów + 6 peleryn w `server/gallery/` |
 | F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — | ✅ 0.1.0: zasobnik i okno awarii; „Wyślij log” → F-26 |
 | F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 | ✅ MVP |
-| F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ MVP (bez „start z systemem” — brak w kodzie 0.7.0) |
+| F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ MVP; „start z systemem” odrzucony (2026-12-14) |
 | F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | ✅ 0.1.0 (blop-hub; admin: `blopctl reports` / `report <kod>`, lokalnie `dev.sh reports`) |
 | F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ MVP (od 0.6.0 także „Twoje paczki”) |
 | F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ MVP: Przegląd, Zmiany, Ustawienia; 0.1.0: Mody; zakładki „Serwer” brak — dane serwera w Przeglądzie |
@@ -68,7 +68,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-45 | Przyjęcie udostępnionej paczki (F-37): powiadomienie systemowe + wpis w Znajomych z **Dodaj / Odrzuć**, ważne 7 dni; przed dodaniem **podgląd** (lista modów z ikonami Modrinth, rozmiar); kopia **niezależna** — ponowne udostępnienie proponuje aktualizację istniejącej kopii | Could | V-10, V-12 | R-20 | ✅ 0.7.0 |
 | F-46 | Pochodzenie paczki lokalnej w Przeglądzie: „Od Kuby · 14 grudnia” (jak „Kopia „Survival 2027”” przy F-33) | Could | V-12 | R-20 | ✅ 0.7.0 |
 | F-47 | Import paczki `.mrpack` (format Modrinth): w kreatorze „Nowa paczka” **z pliku** albo **modpack z Modrinth** (wyszukiwarka); bierze tylko pliki z Modrinth, resztę (jary z GitHuba/GitLaba, jary w `overrides/mods`) **pomija z ostrzeżeniem**; po imporcie **niezależna paczka lokalna** (bez śledzenia wersji modpacka); w `blopctl` jako źródło paczki serwera | Should | V-12 | R-20 | 0.8.0 ✅ ([ADR-0018](../01-project/decisions/ADR-0018.md)) |
-| F-48 | Panel www admina (zamiast części komend `blopctl`) — zakres do ustalenia | Should | — | — | przed 1.0.0 |
+| F-48 | Panel www admina `admin.<domena>` (`blopctl panel`, logowanie kontem admina Blop, komputer i telefon + PWA, styl launchera, po polsku): gracze i zaproszenia, paczki (zawartość, configi z edytorem, aktualizacje modów, wydanie przez podgląd, import modpacka, propozycje), ogłoszenia i galeria, serwer i serwery gry z pełną konsolą, pulpit z wykresami, „Do przejrzenia”, dziennik działań — pełne zmiany; instalacja, aktualizacja, przywracanie kopii i konfiguracja zostają w `blopctl` | Should | — | R-24 | 0.9.0 ([ADR-0019](../01-project/decisions/ADR-0019.md), w ustaleniach) |
 | F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | ✅ 0.6.0 |
@@ -131,8 +131,8 @@ spoza MVP zrobione 2026-12-11 i wydane razem z 0.1.0. Daty wydań: [GitHub Relea
 - [x] 0.8.0, `.mrpack` w `blopctl` → **plik i modpack z Modrinth** (`pack import-mrpack`) (2026-12-14).
 - [x] 0.8.0, logo i licencje → **pliki logo w repo, logo z napisem, grafika GitHuba, licencje w „O programie”** (2026-12-14).
 - [x] 0.8.0, wiki → **weryfikacja wszystkich stron `draft`** równolegle (2026-12-14). Zakres 0.8.0: [ADR-0018](../01-project/decisions/ADR-0018.md).
-- [ ] F-28 / V-07: „start z systemem” był w ustaleniach widoku V-07, ale nie ma go w kodzie 0.7.0 — zostaje w planie czy odpada?
-- [ ] F-25: zakładka „Serwer” nie powstała (dane serwera w Przeglądzie) — uznać za zamknięte?
+- [x] F-28 / V-07: „start z systemem” był w ustaleniach widoku V-07, ale nie ma go w kodzie 0.7.0 — zostaje w planie czy odpada? → **odpada** (właściciel, 2026-12-14).
+- [ ] F-25: zakładka „Serwer” nie powstała (dane serwera w Przeglądzie) — uznać za zamknięte? (właściciel prosi o dokładniejsze wyjaśnienie; decyzja po pracach nad panelem www, 2026-12-14)
 
 ## Powiązane
 
