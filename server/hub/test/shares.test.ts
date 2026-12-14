@@ -172,6 +172,23 @@ describe("shared packs", () => {
     assert.deepEqual(readdirSync(sharesDir), []);
   });
 
+  it("needs the zip bytes even when the same zip is stored; unfriending withdraws shares", async () => {
+    clock += 3_600_001;
+    const z = zip("q");
+    const desc = pack({ configs: { sha256: z.sha256, size: z.buf.length, files: 1 } });
+    assert.equal((await call(A, "POST", "/v1/shares", { to: [ID("b")], pack: desc, configs: z.buf.toString("base64") })).status, 201);
+    // Carol knows the hash only: refused.
+    assert.equal((await call(C, "POST", "/v1/shares", { to: [ID("a")], pack: desc })).json.error, "missing_configs");
+    assert.equal((await call(C, "POST", "/v1/shares", { to: [ID("a")], pack: desc, configs: zip("r").buf.toString("base64") })).json.error, "configs_hash");
+    const id = (await call(B, "GET", "/v1/friends")).json.shares[0].id;
+    assert.equal((await call(B, "DELETE", `/v1/friends/${ID("a")}`)).status, 204);
+    assert.equal((await call(B, "GET", `/v1/shares/${id}`)).status, 404);
+    assert.equal((await call(B, "GET", "/v1/friends")).json.shares.length, 0);
+    // Friends again for the next tests.
+    await call(A, "POST", "/v1/friends/requests", { name: "Bob" });
+    await call(B, "POST", `/v1/friends/requests/${ID("a")}/accept`);
+  });
+
   it("limits sends per hour", async () => {
     clock += 3_600_001;
     for (let i = 0; i < SENDS_PER_HOUR; i++) {

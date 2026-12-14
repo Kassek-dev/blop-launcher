@@ -107,6 +107,8 @@ export function dropRequest(db: Db, p: Player, otherId: string) {
 
 export function unfriend(db: Db, p: Player, otherId: string) {
   db.prepare(`DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)`).run(p.id, otherId, otherId, p.id);
+  // Shared packs (ADR-0017) are for friends only: withdrawn both ways.
+  db.prepare(`DELETE FROM pack_shares WHERE (from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)`).run(p.id, otherId, otherId, p.id);
 }
 
 // --- Join a friend (ADR-0013) ----------------------------------------------------------------------------------

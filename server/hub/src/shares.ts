@@ -18,6 +18,10 @@ export const TOTAL_STORAGE = 1024 * 1024 * 1024;
 export const PROPOSALS_PER_PLAYER = 3;
 export const PROPOSALS_TOTAL = 100;
 export const MAX_COMMENT = 500;
+/** Stored description (JSON after the check): 500 items fit in well under this. */
+export const MAX_PACK_JSON = 256 * 1024;
+/** Active share rows one sender may have (each friend counts). */
+export const ACTIVE_SHARES = 100;
 /** JSON body: the description (≤ ~300 KB at 500 items) plus the zip in base64. */
 export const SHARE_BODY = Math.ceil((MAX_CONFIGS * 4) / 3) + 512 * 1024;
 
@@ -174,11 +178,13 @@ function storeConfigs(db: Db, dir: string, p: Player, pack: SharedPack, data: un
   }
   if (typeof data !== "string") throw new HubError(400, "missing_configs");
   const { sha256, size } = pack.configs;
-  if (existsSync(zipPath(dir, sha256))) return sha256;
+  // The bytes are always sent and checked, also when the same zip is stored already: knowing a hash
+  // must not be enough to point a share at someone else's file.
   const buf = Buffer.from(data, "base64");
   if (buf.length !== size) throw new HubError(400, "configs_size");
   if (createHash("sha256").update(buf).digest("hex") !== sha256) throw new HubError(400, "configs_hash");
   if (buf.length < 22 || buf.readUInt32LE(0) !== 0x04034b50) throw new HubError(400, "configs_not_zip");
+  if (existsSync(zipPath(dir, sha256))) return sha256;
   if (storage(db, p.id) + size > PLAYER_STORAGE) throw new HubError(507, "storage_full");
   if (storage(db) + size > TOTAL_STORAGE) throw new HubError(507, "storage_full");
   mkdirSync(dir, { recursive: true });
@@ -186,6 +192,12 @@ function storeConfigs(db: Db, dir: string, p: Player, pack: SharedPack, data: un
   writeFileSync(tmp, buf, { mode: 0o600 });
   renameSync(tmp, zipPath(dir, sha256));
   return sha256;
+}
+
+function packJson(pack: SharedPack) {
+  const json = JSON.stringify(pack);
+  if (Buffer.byteLength(json) > MAX_PACK_JSON) throw new HubError(413, "too_large");
+  return json;
 }
 
 function countSend(db: Db, p: Player, now: number) {
@@ -210,9 +222,13 @@ export function share(db: Db, dir: string, p: Player, body: unknown, now: number
   }
   if (!ids.length) throw new HubError(400, "bad_recipients");
   const pack = checkPack(b.pack);
+  const json = packJson(pack);
+  const active = db
+    .prepare(`SELECT COUNT(*) AS n FROM pack_shares WHERE from_id = ? AND expires > ? AND NOT (source_id = ? AND to_id IN (SELECT value FROM json_each(?)))`)
+    .get(p.id, now, pack.sourceId, JSON.stringify(ids)) as Row;
+  if (Number(active.n) + ids.length > ACTIVE_SHARES) throw new HubError(429, "too_many_shares");
   countSend(db, p, now);
   const sha = storeConfigs(db, dir, p, pack, b.configs);
-  const json = JSON.stringify(pack);
   const ins = db.prepare(
     `INSERT INTO pack_shares (id, from_id, to_id, source_id, name, created, expires, pack, configs, configs_size)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -260,7 +276,12 @@ export function incomingShares(db: Db, p: Player, now: number) {
 
 function ownShare(db: Db, p: Player, id: string, now: number): Row {
   const r = db
-    .prepare(`SELECT s.*, pl.name AS from_name FROM pack_shares s JOIN players pl ON pl.id = s.from_id WHERE s.id = ? AND s.to_id = ? AND s.expires > ?`)
+    .prepare(
+      `SELECT s.*, pl.name AS from_name FROM pack_shares s
+       JOIN players pl ON pl.id = s.from_id
+       JOIN friends f ON f.a = s.to_id AND f.b = s.from_id
+       WHERE s.id = ? AND s.to_id = ? AND s.expires > ?`,
+    )
     .get(id, p.id, now) as Row | undefined;
   if (!r) throw new HubError(404, "no_share");
   return r;
@@ -310,6 +331,7 @@ export function propose(db: Db, dir: string, p: Player, body: unknown, now: numb
     const all = db.prepare(`SELECT COUNT(*) AS n FROM pack_proposals`).get() as Row;
     if (Number(all.n) >= PROPOSALS_TOTAL) throw new HubError(429, "too_many_proposals");
   }
+  const json = packJson(pack);
   countSend(db, p, now);
   const sha = storeConfigs(db, dir, p, pack, b.configs);
   if (same) db.prepare(`DELETE FROM pack_proposals WHERE nr = ?`).run(Number(same.nr));
@@ -318,7 +340,7 @@ export function propose(db: Db, dir: string, p: Player, body: unknown, now: numb
       `INSERT INTO pack_proposals (from_id, from_name, source_id, created, comment, pack, configs, configs_size)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING nr`,
     )
-    .get(p.id, p.name, pack.sourceId, now, comment, JSON.stringify(pack), sha, pack.configs?.size ?? null) as Row;
+    .get(p.id, p.name, pack.sourceId, now, comment, json, sha, pack.configs?.size ?? null) as Row;
   return { nr: Number(r.nr) };
 }
 

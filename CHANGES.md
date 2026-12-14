@@ -13,7 +13,10 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   sprzątanie co godzinę (wygasłe, zipy bez odwołań, pliki tymczasowe).
 - Tabele `pack_shares`, `pack_proposals`, `share_sends` (nowe, `CREATE TABLE IF NOT EXISTS` — bez migracji).
 - CLI huba: `proposals`, `proposal <nr>` (zip w base64), `proposal-remove <nr>`.
-- Testy: `test/shares.test.ts` (7), razem 14/14; `tsc --noEmit` czysto.
+- Po przeglądzie bezpieczeństwa: odczyt udostępnienia tylko między znajomymi (usunięcie ze znajomych wycofuje udostępnienia
+  w obie strony); zip zawsze przesyłany i sprawdzany, także gdy taki sam już leży na serwerze (sam hash nie wystarcza);
+  opis do 256 KB i najwyżej 100 aktywnych udostępnień na nadawcę.
+- Testy: `test/shares.test.ts` (8), razem 15/15; `tsc --noEmit` czysto.
 
 ## 2026-12-14 · Architektura 0.7.0 (ADR-0017, proposed)
 - **ADR-0017**: opis paczki `schemas/shared-pack.schema.json` (+ przykład, `tools/schemas.py`); zip `config/` osobno
