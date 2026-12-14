@@ -143,7 +143,11 @@ fn catalog_with_announcements_parses() {
 #[test]
 fn catalog_icon_item() {
     let mut v: serde_json::Value = serde_json::from_slice(&example("catalog.json")).unwrap();
-    assert!(serde_json::from_value::<Catalog>(v.clone()).unwrap().packs[0].icon_item.is_none());
+    assert!(
+        serde_json::from_value::<Catalog>(v.clone()).unwrap().packs[0]
+            .icon_item
+            .is_none()
+    );
     v["packs"][0]["iconItem"] = "sword-gold".into();
     let c: Catalog = serde_json::from_value(v).unwrap();
     assert_eq!(c.packs[0].icon_item.as_deref(), Some("sword-gold"));

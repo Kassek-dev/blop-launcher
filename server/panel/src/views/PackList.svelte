@@ -1,7 +1,7 @@
 <!-- Packs: tiles (icon, loader, version, unreleased changes), players' proposals, "Nowa paczka". -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import PackIcon from "../../../../app/src/lib/components/PackIcon.svelte";
+  import PackIcon from "../lib/PackIcon.svelte";
   import { del, enc, get, post, upload } from "../lib/api";
   import Dialog from "../lib/Dialog.svelte";
   import { ago, date, plural, size } from "../lib/format";

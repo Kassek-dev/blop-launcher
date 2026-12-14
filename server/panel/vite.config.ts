@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     port: 5174,
     proxy: { "/api": { target: "http://127.0.0.1:8490", changeOrigin: false } },
-    fs: { allow: ["..", "../../app/src/lib/design", "../../app/src/lib/components"] },
+    fs: { allow: ["..", "../../app/src/lib/design"] },
   },
   build: { target: "es2022", assetsInlineLimit: 0, chunkSizeWarningLimit: 600 },
   test: { include: ["src/**/*.test.ts"] },

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import PackIcon from "../../../../app/src/lib/components/PackIcon.svelte";
+  import PackIcon from "../lib/PackIcon.svelte";
   import { ITEM_NAMES, MATERIAL_NAMES, packIcon } from "../../../../app/src/lib/design/packIcon";
   import { del, enc, get, post, put, upload } from "../lib/api";
   import { date, plural } from "../lib/format";
