@@ -11,6 +11,9 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   (potwierdzenie hasłem, odliczanie restartu), serwer gry z konsolą, ogłoszenia i galeria, serwer i kopie ze
   zgłoszeniami awarii, dziennik działań, telefon z dolnym paskiem. Plansze interaktywne (zakładki, okna, konsola).
 - Kopia: `wiki/05-design/mockups/v5-admin-panel/`. Dane przykładowe.
+- Poprawki po sprawdzeniu w środowisku kanwy: apostrof w logu psuł skrypt planszy Serwer gry i Serwer i kopie (konsola,
+  wybór zgłoszenia, „Sprawdź serwer” nie działały); ikony w `AdminNav` i miniatury galerii bez wartości w atrybutach SVG;
+  pierwsza kolumna tabel miała styl nagłówka; menu „⋯” gracza otwierało się w złym miejscu.
 - Dalej: przegląd makiety przez właściciela → ADR architektury panelu → implementacja.
 
 ## 2026-12-14 · Pętla ustaleń 0.9.0: panel www admina

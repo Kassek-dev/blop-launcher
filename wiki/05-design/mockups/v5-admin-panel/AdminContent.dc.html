@@ -83,7 +83,7 @@ body{margin:0}
           <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
             <sc-for list="{{gal}}" as="g" hint-placeholder-count="6">
               <div class="gt">
-                <svg width="{{g.w}}" height="44" viewBox="{{g.vb}}" aria-hidden="true" style="shape-rendering: crispEdges"><rect width="100%" height="100%" fill="{{g.a}}"/><rect x="25%" y="20%" width="50%" height="30%" fill="{{g.b}}"/></svg>
+                <div aria-hidden="true" style="position: relative; width: {{g.w}}px; height: 44px; background: {{g.a}}"><div style="position: absolute; left: 25%; top: 20%; width: 50%; height: 30%; background: {{g.b}}"></div></div>
                 <span>{{g.name}}</span>
               </div>
             </sc-for>
@@ -114,7 +114,7 @@ class Component extends DCLogic {
       cc: seg(capes), cs: seg(!capes),
       toCapes: () => this.setState({ g: 'capes' }),
       toSkins: () => this.setState({ g: 'skins' }),
-      gal: L.map(([name, a, b]) => ({ name, a, b, w: capes ? 30 : 44, vb: capes ? '0 0 10 16' : '0 0 16 16' })),
+      gal: L.map(([name, a, b]) => ({ name, a, b, w: capes ? 28 : 44 })),
       galHint: capes ? 'Peleryna: PNG 64×32, do 64 KB. Gracze wybierają ją w launcherze (Konto → Peleryna).' : 'Skin: PNG 64×64 (albo stary 64×32), do 64 KB; zaznacz „smukły”, jeśli ma wąskie ręce.'
     };
   }

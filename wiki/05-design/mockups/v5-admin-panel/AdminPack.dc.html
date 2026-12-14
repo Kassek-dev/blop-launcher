@@ -19,9 +19,10 @@ body{margin:0}
 .tab.on{color:#e9edf2;border-bottom-color:#2fd66b}
 .chip{display:inline-block;padding:2px 8px;border-radius:4px;background:#1f242c;border:1px solid #2e3540;font-size:12px;line-height:16px;font-weight:500}
 .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px;line-height:20px}
-.t th{text-align:left;font-size:12px;line-height:16px;font-weight:600;color:#a8b1be;padding:0 12px 10px;border-bottom:1px solid #2e3540}
+.t thead th{text-align:left;font-size:12px;line-height:16px;font-weight:600;color:#a8b1be;padding:0 12px 10px;border-bottom:1px solid #2e3540}
 .t td{padding:9px 12px;border-bottom:1px solid #232932;vertical-align:middle}
-.t tbody tr:last-child td{border-bottom:0}
+.t tbody th{text-align:left;padding:9px 12px;border-bottom:1px solid #232932;vertical-align:middle;font-size:14px;line-height:20px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
 .ic{display:inline-block;width:22px;height:22px;border-radius:4px;vertical-align:middle;margin-right:10px}
 .mono{font-family:'JetBrains Mono',monospace;font-size:13px}
 .fi{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:5px;font-size:13px;color:#a8b1be;cursor:pointer;border:0;background:transparent;font-family:inherit;text-align:left;width:100%}

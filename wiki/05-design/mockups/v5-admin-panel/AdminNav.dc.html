@@ -25,13 +25,34 @@ body{margin:0}
       <div style="font-size: 12px; line-height: 16px; color: #a8b1be">admin.bloppo.pl</div>
     </div>
   </div>
-  <sc-for list="{{items}}" as="it" hint-placeholder-count="9">
-    <a href="{{it.href}}" class="{{it.cls}}" aria-current="{{it.cur}}">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{it.d}}"/></svg>
-      <span>{{it.label}}</span>
-      <sc-if value="{{it.badge}}" hint-placeholder-val="{{ false }}"><span class="bd">{{it.badge}}</span></sc-if>
-    </a>
-  </sc-for>
+  <a href="AdminDashboard.dc.html" class="{{c_pulpit}}" aria-current="{{a_pulpit}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>
+    <span>Pulpit</span>
+  </a>
+  <a href="AdminPlayers.dc.html" class="{{c_gracze}}" aria-current="{{a_gracze}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg>
+    <span>Gracze i zaproszenia</span>
+  </a>
+  <a href="AdminPack.dc.html" class="{{c_paczki}}" aria-current="{{a_paczki}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>
+    <span>Paczki</span><span class="bd">2</span>
+  </a>
+  <a href="AdminContent.dc.html" class="{{c_ogloszenia}}" aria-current="{{a_ogloszenia}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8"/></svg>
+    <span>Ogłoszenia i galeria</span>
+  </a>
+  <a href="AdminGame.dc.html" class="{{c_serwery}}" aria-current="{{a_serwery}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg>
+    <span>Serwery gry</span>
+  </a>
+  <a href="AdminServer.dc.html" class="{{c_serwer}}" aria-current="{{a_serwer}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg>
+    <span>Serwer i kopie</span><span class="bd">1</span>
+  </a>
+  <a href="AdminAudit.dc.html" class="{{c_dziennik}}" aria-current="{{a_dziennik}}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>
+    <span>Dziennik</span>
+  </a>
   <div style="margin-top: auto; padding: 12px; border-radius: 8px; background: #171b21; border: 1px solid #232932; display: flex; flex-direction: column; gap: 8px">
     <div style="display: flex; align-items: center; gap: 10px">
       <span style="width: 28px; height: 28px; border-radius: 5px; background: #7a8a3a; flex-shrink: 0"></span>
@@ -48,23 +69,10 @@ body{margin:0}
 class Component extends DCLogic {
   renderVals() {
     const a = this.props.active ?? 'pulpit';
-    const list = [
-      ['pulpit', 'Pulpit', 'AdminDashboard.dc.html', 'M3 12l9-8 9 8M5 10v10h14V10', 0],
-      ['gracze', 'Gracze i zaproszenia', 'AdminPlayers.dc.html', 'M16 20v-2a4 4 0 0 0-8 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8', 0],
-      ['paczki', 'Paczki', 'AdminPack.dc.html', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8', 2],
-      ['ogloszenia', 'Ogłoszenia i galeria', 'AdminContent.dc.html', 'M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8', 0],
-      ['serwery', 'Serwery gry', 'AdminGame.dc.html', 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01', 0],
-      ['serwer', 'Serwer i kopie', 'AdminServer.dc.html', 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 1],
-      ['dziennik', 'Dziennik', 'AdminAudit.dc.html', 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', 0]
-    ];
+    const ids = ['pulpit', 'gracze', 'paczki', 'ogloszenia', 'serwery', 'serwer', 'dziennik'];
     return {
       h: this.props.h ?? 800,
-      items: list.map(([id, label, href, d, n]) => ({
-        label, href, d,
-        cls: id === a ? 'ni on' : 'ni',
-        cur: id === a ? 'page' : 'false',
-        badge: n ? String(n) : ''
-      }))
+      ...Object.fromEntries(ids.flatMap((id) => [['c_' + id, id === a ? 'ni on' : 'ni'], ['a_' + id, id === a ? 'page' : 'false']]))
     };
   }
 }
