@@ -7,7 +7,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-14):** wydane **0.8.0** (latest; import modpacków, logo, `launcher.log`), wiki GitHuba opublikowana.
+**Stan (2026-12-14):** wydane **0.9.0** (latest; panel www admina `admin.<domena>`), wiki GitHuba opublikowana.
 Produkcja `bloppo.pl` na `blopctl` 0.8.0 (właściciel zaktualizował 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
 `127.0.0.1:8480`), serwer gry `initial-pack` (NeoForge 1.21.1, port 25565). Stary `~/blop-launcher` na VPS — plan awaryjny,
 do usunięcia.
@@ -47,7 +47,7 @@ do usunięcia.
    - [x] logo „Kropla” (`brand/`, `tools/brand.py`, ikony aplikacji), logo z napisem, grafika GitHuba, licencje w „O launcherze” (`licenses/`); 🧑 wgrać `brand/png/social-preview.png` w Settings → Social preview repo;
    - [x] wiki GitHuba, wydanie 0.8.0 (2026-12-14); `sudo blopctl update` na serwerze ✅;
    - [x] drobne błędy z weryfikacji wiki: wzorzec awarii Mixina, czytelny log gry (XML Log4j → linie), `launcher.log`, NeoForge 1.20.1 ukryty; auto-łączenie MC < 1.20 — bez zmian (właściciel: 1.12.2 działa).
-10. [~] **0.9.0 — panel www admina (F-48)** — ustalenia ✅ (pętla 2026-12-14, **ADR-0019** accepted 2026-12-14):
+10. [x] **0.9.0 — panel www admina (F-48)** — ustalenia ✅ (pętla 2026-12-14, **ADR-0019** accepted 2026-12-14):
    - [x] makieta: pulpit, gracze i zaproszenia, paczki (zawartość, configi, aktualizacje, podgląd wydania), ogłoszenia
      i galeria, serwery gry z konsolą, dziennik, logowanie — komputer + telefon → strona „v5” kanwy +
      `wiki/05-design/mockups/v5-admin-panel/` (2026-12-14); 🧑 przegląd makiety ✅ (właściciel 2026-12-14);
@@ -56,9 +56,9 @@ do usunięcia.
    - [x] implementacja (2026-12-14, commity lokalne): rdzeń + logowanie TOTP + dziennik (A), API (B), strona
      `server/panel/` (C), jednostki systemd, Caddy `admin.`, `panel enable|disable|status`, `setup`/`doctor`, kopie,
      CI (D); wiki [admin-panel](wiki/08-architecture/admin-panel.md), wiki GitHuba „Panel www”;
-   - [ ] wysłać commity → jeden przebieg CI (job `blopctl` z testem panelu) → podbicie wersji → wydanie 0.9.0 →
-     `tools/gh_wiki.py publish`; 🧑 DNS `admin.bloppo.pl`, `sudo blopctl update`, `sudo blopctl panel enable`,
-     w systemowym Caddy dopisać `admin.bloppo.pl` do bloku Blopa;
+   - [x] CI zielone, **wydanie 0.9.0** (2026-12-14, latest), wiki GitHuba opublikowana;
+   - [ ] 🧑 DNS `admin.bloppo.pl`, `sudo blopctl update`, `sudo blopctl panel enable`, w systemowym Caddy dopisać
+     `admin.bloppo.pl` do bloku Blopa, pierwsze logowanie z kodem z aplikacji;
    - [x] F-25: zakładka „Serwer” zamknięta — dane serwera zostają w Przeglądzie (właściciel, 2026-12-14).
 11. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
