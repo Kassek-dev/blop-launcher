@@ -88,6 +88,21 @@ sudo blopctl pack release <id>
 Launcher pokaże status serwera na banerze i połączy z nim po starcie gry. Zwykle nie trzeba tego robić ręcznie —
 ustawia to [`blopctl game add`](Serwer-gry).
 
+## Propozycje od graczy
+
+Gracze mogą zaproponować swoją paczkę z launchera (od 0.7.0). Propozycje widzi tylko admin:
+
+```bash
+sudo blopctl pack proposals              # lista: numer, gracz, nazwa, MC, loader, liczba pozycji, komentarz
+sudo blopctl pack import 3 create-s2     # nowa paczka packs-src/create-s2 z propozycji nr 3
+sudo blopctl pack proposals --remove 3   # usuń propozycję
+```
+
+`pack import` tworzy `pack.toml` z nazwą, wersją Minecrafta i loadera oraz serwerem gracza. Mody są dodane przez
+`pack add`, **przypięte do wersji gracza** (`version = …`); usuń przypięcie, jeśli chcesz najnowsze. Configi gracza
+lądują w `overrides/config/`. Pozycje, których nie da się już pobrać, są wypisane jako pominięte. Import niczego nie
+publikuje: przejrzyj `pack.toml` (opis, RAM), potem `sudo blopctl pack release create-s2`.
+
 ## Inne
 
 ```bash

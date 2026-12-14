@@ -55,8 +55,32 @@ W **Przeglądzie**, w części **Gra wieloosobowa**, możesz wpisać adres serwe
 - Launcher połączy się z nim po starcie. Możesz to wyłączyć.
 - Znajomi widzą **Twoja nazwa · Paczka (własna) · adres**.
 - Znajomy dostanie przycisk **Dołącz**, jeśli ma własną paczkę z tymi samymi modami, tą samą wersją Minecrafta i tym
-  samym loaderem. Na razie każdy składa taką paczkę sam, z tej samej listy modów. Wysyłanie paczki znajomemu
-  planujemy w kolejnej wersji.
+  samym loaderem. Najprościej: udostępnij mu paczkę (niżej) i zagrajcie na tej samej wersji.
+
+## Udostępnianie znajomym (od 0.7.0)
+
+**⋯ → Udostępnij znajomym…** wysyła paczkę kilku znajomym naraz.
+- Znajomi dostają **mody, resourcepacki i shadery z Modrinth** (w Twoich wersjach) i **configi modów** (folder
+  `config/`, do 5 MB).
+- Nie dostają: wyłączonych modów, światów, Twoich ustawień gry (`options.txt`) ani plików spoza Modrinth (okno pokaże,
+  które pominięto).
+- Udostępnienie jest ważne **7 dni**. Znajomy offline zobaczy je po uruchomieniu launchera.
+
+U znajomego paczka pojawia się w **Znajomi → Udostępnione Tobie** (i jako powiadomienie, gdy launcher jest schowany).
+- **Podgląd i dodaj** pokazuje zawartość i pozwala zmienić nazwę. **Dodaj paczkę** pobiera mody z Modrinth.
+- **Odrzuć** usuwa udostępnienie.
+- Kopia jest niezależna: zmiany u Ciebie jej nie ruszają, a u niej — Twojej paczki. Na banerze widać **Od: nick · data**.
+
+Gdy udostępnisz tę samą paczkę ponownie, znajomy z kopią zobaczy **nową wersję** (w Przeglądzie kopii albo przez
+**Pokaż zmiany**): co dodane, usunięte i zaktualizowane.
+- **Zostaw moje dodatki** — mody, które dodał sam, zostają.
+- **Weź configi od …** — jego obecne configi trafiają do `config-backups/` w folderze paczki (3 ostatnie).
+- Światy i ustawienia gry zostają zawsze.
+
+## Propozycja dla admina (od 0.7.0)
+
+**⋯ → Zaproponuj adminowi…** wysyła paczkę (to samo, co znajomym) z komentarzem. Admin może zrobić z niej paczkę
+serwera — zobacz [Paczki modów](Paczki-modow#propozycje-od-graczy). Paczki vanilla nie da się zaproponować.
 
 ## Menu ⋯
 
