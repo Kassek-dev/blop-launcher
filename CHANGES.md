@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Pętla ustaleń 0.8.0
+- Zakres 0.8.0 ([ADR-0018](wiki/01-project/decisions/ADR-0018.md), accepted): import `.mrpack` (F-47) z pliku i z Modrinth
+  w launcherze oraz `blopctl pack import-mrpack` — tylko pliki z Modrinth, reszta pomijana z ostrzeżeniem, `overrides/`
+  bez jarów, po imporcie niezależna paczka; `blopctl`: `pack proposal <nr>`, podgląd przed wydaniem, rozszerzony `status`;
+  logo (pliki, wersja z napisem, grafika GitHuba), licencje w „O programie”; weryfikacja całej wiki + strona o tokenach.
+- Przed 1.0.0: panel www (F-48). Po 1.0.0: F-12, F-15, F-16. Odrzucone: własne jary w paczce lokalnej, kopia na nowszą
+  wersję MC, status udostępnienia, `pack unpin`, kontrast WCAG AA.
+- R-20 i `modpack-formats` zaktualizowane (import `.mrpack` od 0.8.0).
+
 ## 2026-12-14 · Wydanie 0.7.0
 - `bump_version.py 0.7.0`, tag `v0.7.0`: paczki ze znajomymi — udostępnianie paczek lokalnych przez hub (F-37, F-45,
   F-46), aktualizacja kopii, propozycje dla admina i `blopctl pack proposals|import` (F-31), „Zagraj ze mną” z paczki

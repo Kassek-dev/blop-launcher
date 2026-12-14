@@ -3,7 +3,7 @@ id: modpack-formats
 title: Istniejące formaty paczek (.mrpack, CurseForge)
 category: modding
 status: draft
-updated: 2026-12-11
+updated: 2026-12-14
 depends_on: [modrinth-api, curseforge-api]
 related: [modpack-manifest]
 sources: [https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack]
@@ -65,7 +65,9 @@ Wymaga API (z kluczem), by zamienić ID na URL-e.
 
 ## Otwarte pytania
 
-- [x] Import własnych `.mrpack` przez gracza? → **nie** ([R-16](../01-project/requirements.md), 2026-12-11); import tylko w narzędziu admina.
+- [x] ~~Import własnych `.mrpack` przez gracza? → **nie** ([R-16](../01-project/requirements.md), 2026-12-11); import tylko w narzędziu admina.~~
+  → zmienione 2026-12-14: **tak**, w 0.8.0 (F-47) — z pliku i z Modrinth, tylko pliki z Modrinth, jako niezależna paczka lokalna;
+  także w `blopctl` dla paczek serwera.
 
 ## Powiązane
 

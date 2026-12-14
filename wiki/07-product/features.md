@@ -34,11 +34,11 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 | ✅ (M3: „Napraw pliki” = pełna weryfikacja sum) |
 | F-10 | Mody opcjonalne (tylko klienckie, oznaczone w manifeście) — przełączniki w zakładce Ustawienia paczki | Should | V-06 | R-08 | ✅ |
 | F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — | ✅ (M3/M5: Quick Play z manifestu, przełącznik w Ustawieniach serwera) |
-| F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 | po MVP |
+| F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 | po 1.0.0 |
 | F-13 | Logowanie kontem Blop (Drasl, Yggdrasil) + authlib-injector | Must | V-02 | R-11 | ✅ |
 | F-14 | Rejestracja konta Blop z kodem zaproszenia | Must | V-01, V-02 | R-14 | ✅ |
-| F-15 | Połączenie konta Blop z Microsoft / logowanie przez Microsoft (OIDC Drasl) | Should | V-02, V-07 | R-13 | po MVP |
-| F-16 | Import nicku/UUID premium przy rejestracji (wyzwanie skina) | Could | V-01 | R-13 | po MVP |
+| F-15 | Połączenie konta Blop z Microsoft / logowanie przez Microsoft (OIDC Drasl) | Should | V-02, V-07 | R-13 | po 1.0.0 |
+| F-16 | Import nicku/UUID premium przy rejestracji (wyzwanie skina) | Could | V-01 | R-13 | po 1.0.0 |
 | F-17 | Changelog paczki przy automatycznej aktualizacji | Must | V-05 | R-15 | ✅ |
 | F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 | ✅ |
 | F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — | ✅ |
@@ -66,6 +66,8 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-37 | Udostępnij lokalną paczkę znajomemu **przez hub**: idzie opis (wersja MC, loader, lista projektów Modrinth z wersjami) **+ spakowany folder `config`** (z limitem rozmiaru); pliki spoza Modrinth (własne jary z kopii paczki serwera) pomijane z ostrzeżeniem; u znajomego powiadomienie i „Dodaj” → taka sama paczka lokalna, pliki pobierane z Modrinth. „Dołącz” bez pasującej paczki **zostaje nieaktywne** (najpierw udostępnienie) — pętla 2026-12-14 | Could | V-12, V-10 | R-20 | 0.7.0 ([ADR-0016](../01-project/decisions/ADR-0016.md)) |
 | F-45 | Przyjęcie udostępnionej paczki (F-37): powiadomienie systemowe + wpis w Znajomych z **Dodaj / Odrzuć**, ważne 7 dni; przed dodaniem **podgląd** (lista modów z ikonami Modrinth, rozmiar); kopia **niezależna** — ponowne udostępnienie proponuje aktualizację istniejącej kopii | Could | V-10, V-12 | R-20 | 0.7.0 (2026-12-14) |
 | F-46 | Pochodzenie paczki lokalnej w Przeglądzie: „Od Kuby · 14 grudnia” (jak „Kopia „Survival 2027”” przy F-33) | Could | V-12 | R-20 | 0.7.0 (propozycja przyjęta 2026-12-14) |
+| F-47 | Import paczki `.mrpack` (format Modrinth): w kreatorze „Nowa paczka” **z pliku** albo **modpack z Modrinth** (wyszukiwarka); bierze tylko pliki z Modrinth, resztę (jary z GitHuba/GitLaba, jary w `overrides/mods`) **pomija z ostrzeżeniem**; po imporcie **niezależna paczka lokalna** (bez śledzenia wersji modpacka); w `blopctl` jako źródło paczki serwera | Should | V-12 | R-20 | 0.8.0 |
+| F-48 | Panel www admina (zamiast części komend `blopctl`) — zakres do ustalenia | Should | — | — | przed 1.0.0 |
 | F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
 | F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
 | F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
@@ -111,6 +113,20 @@ Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 - [x] F-37/F-31 szczegóły → wyłączone mody pomijane, tylko `config/` (limit 5 MB, bez `options.txt`), kilku znajomych naraz — [ADR-0016](../01-project/decisions/ADR-0016.md) (2026-12-14).
 - [x] Propozycje → przyjęte: podgląd przed dodaniem (F-45), pochodzenie paczki (F-46); odrzucone: status udostępnienia u wysyłającego (2026-12-14).
 - [x] Makieta v4, pytania → aktualizacja kopii zostawia dodatki odbiorcy, configi od nadawcy (stare do kopii zapasowej); propozycja dla admina bez informacji zwrotnej (2026-12-14).
+- [x] Plan po 0.7.0 (właściciel, 2026-12-14): **0.8.0** = import `.mrpack` w launcherze i przy tworzeniu paczki serwera (F-47),
+  usprawnienia `blopctl` (do ustalenia), eksport logo + fonty z licencją, weryfikacja stron `draft` wiki, strona o tokenach;
+  **przed 1.0.0**: panel www (F-48); **po 1.0.0**: F-12, F-15, F-16; **odrzucone**: własne pliki `.jar` w paczce lokalnej,
+  kopia paczki na nowszą wersję MC (problemy ze zgodnością), status udostępnienia u wysyłającego, kontrast WCAG AA
+  (aplikacja tylko dla właściciela i znajomych).
+- [x] 0.8.0, F-47 źródło → **plik `.mrpack` i modpack z Modrinth** (wyszukiwarka w kreatorze) (2026-12-14).
+- [x] 0.8.0, F-47 pliki spoza Modrinth → **pomijane z ostrzeżeniem** (2026-12-14).
+- [x] 0.8.0, F-47 nowa wersja modpacka → **niezależna kopia**, bez śledzenia (2026-12-14).
+- [x] 0.8.0, `blopctl` → **podgląd propozycji** (`pack proposal <nr>`), **podgląd przed wydaniem** (co się zmieni, bez
+  publikacji), **więcej w `status`** (gracze online, propozycje, udostępnienia, miejsce huba); odrzucone: `pack unpin` (2026-12-14).
+- [x] 0.8.0, F-47 `overrides/` → **wszystko poza jarami** (configi, `options.txt`, resourcepacki w zipach, skrypty) (2026-12-14).
+- [x] 0.8.0, `.mrpack` w `blopctl` → **plik i modpack z Modrinth** (`pack import-mrpack`) (2026-12-14).
+- [x] 0.8.0, logo i licencje → **pliki logo w repo, logo z napisem, grafika GitHuba, licencje w „O programie”** (2026-12-14).
+- [x] 0.8.0, wiki → **weryfikacja wszystkich stron `draft`** równolegle (2026-12-14). Zakres 0.8.0: [ADR-0018](../01-project/decisions/ADR-0018.md).
 
 ## Powiązane
 

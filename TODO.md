@@ -39,7 +39,14 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    - [x] makieta → strona „v4” kanwy + `wiki/05-design/mockups/v4-friends-packs/` (2026-12-14); pytania z notatki zamknięte (ADR-0016 pkt 6a, 9a);
    - [x] architektura → **ADR-0017** (proposed) + `schemas/shared-pack.schema.json`, `local-pack` z `origin.sharedBy` i `own` (2026-12-14); 🧑 akceptacja;
    - [ ] implementacja wg ADR-0017 (accepted 2026-12-14): (a) ✅ hub (`shares.ts`: `/v1/shares`, `/v1/proposals`, `shares` w `/v1/friends`, CLI `proposals|proposal|proposal-remove`, sprzątanie co godzinę); (b) ✅ `blop-core::share` (opis, zip configów, bezpieczne rozpakowanie) + `local` (`new_shared`, `apply_shared`, `shared_diff`, `own`) + klient huba; (c) ✅ `blopctl pack proposals [--remove N]|import <nr> <id>` (mody przypięte do wersji gracza, configi w `overrides/config`); (d) ✅ Tauri (`local_share_info|local_share|local_propose|share_preview|share_accept|share_update|share_decline`, `shares` w `social_get`, powiadomienie F-36) + UI (ShareDialog, ShareAccept, ShareUpdate, „Udostępnione Tobie”, „Od: …”); (e) ✅ wiki GitHuba; „Zagraj ze mną” z paczki lokalnej ✅ (ADR-0016 pkt 10); test na dev-stacku ✅; wydanie 0.7.0 ✅ (2026-12-14); 🧑 `sudo blopctl update` na serwerze.
-9. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
+9. [~] **0.8.0** — ustalenia ✅ (pętla 2026-12-14, **ADR-0018**):
+   - [ ] weryfikacja wszystkich stron `draft` wiki (agenci `wiki-researcher`) + strona o tokenach/sekretach i logach/awariach gry;
+   - [ ] `blop-core`: parser `.mrpack` + tworzenie paczki lokalnej (tylko pliki z Modrinth, overrides bez jarów), wyszukiwanie modpacków;
+   - [ ] launcher: kreator „Z pliku .mrpack” / „Modpack z Modrinth”, podsumowanie pominiętych, postęp;
+   - [ ] `blopctl`: `pack import-mrpack <plik|slug[@wersja]> <id>`, `pack proposal <nr>`, podgląd przed wydaniem, rozszerzony `status`;
+   - [ ] logo „Kropla” (SVG/PNG/ICO, ikony z jednego źródła), logo z napisem, grafika GitHuba, licencje w „O programie”;
+   - [ ] wiki GitHuba, wydanie 0.8.0.
+10. [ ] Przed 1.0.0: panel www admina (F-48, zakres do ustalenia). Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
 
