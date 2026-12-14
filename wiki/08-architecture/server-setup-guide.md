@@ -2,11 +2,11 @@
 id: server-setup-guide
 title: Instrukcja krok po kroku — serwer Blop od czystego Ubuntu Server
 category: architecture
-status: draft
-updated: 2026-12-12
+status: verified
+updated: 2026-12-14
 depends_on: [deployment, vps-server, ADR-0007]
-related: [ci-release, pack-builder, ADR-0009, drasl-auth-server]
-sources: [https://docs.docker.com/engine/install/ubuntu/, https://caddyserver.com/docs/automatic-https, https://www.wireguard.com/quickstart/, https://docker-minecraft-server.readthedocs.io/]
+related: [ci-release, pack-builder, blopctl, game-server, ADR-0009, drasl-auth-server]
+sources: [server/prod.sh, server/.env.example, server/compose.proxy.yaml, server/caddy/Caddyfile, server/game/compose.yaml, server/blopctl/src/setup.rs, server/blopctl/src/config.rs, https://docs.docker.com/engine/install/ubuntu/, https://docs.docker.com/engine/network/packet-filtering-firewalls/, https://caddyserver.com/docs/automatic-https, https://caddyserver.com/docs/caddyfile/directives/reverse_proxy, https://letsencrypt.org/docs/rate-limits/, https://www.wireguard.com/quickstart/, https://docker-minecraft-server.readthedocs.io/, https://github.com/unmojang/drasl/blob/v4.0.2/doc/usage.md]
 ---
 
 # Instrukcja krok po kroku — serwer Blop od czystego Ubuntu Server
@@ -18,8 +18,20 @@ sources: [https://docs.docker.com/engine/install/ubuntu/, https://caddyserver.co
 
 > **Od wersji 0.2.0** serwer instaluje się jedną komendą i obsługuje programem `blopctl` ([blopctl](blopctl.md), ADR-0011):
 > `curl -fsSL https://github.com/Kassek-dev/blop-launcher/releases/latest/download/install.sh | sudo sh`.
-> Ta strona opisuje dotychczasowy sposób (`git clone` + `prod.sh`), którym działa obecna instalacja `bloppo.pl` —
-> przy przeprowadzce: `./prod.sh backup` na starym serwerze → `sudo blopctl setup --restore <kopia>` na nowym.
+> **Ta strona jest w większości NIEAKTUALNA (dawny sposób, `git clone` + `prod.sh`).** `bloppo.pl` przeszedł na `blopctl`
+> 2026-12-13 (`./prod.sh backup` → `sudo blopctl setup --restore <kopia> --role both`). Nadal aktualne są **kroki 1–4**
+> (VM, system, SSH, zapora, DNS, sieć) — z uwagami „blopctl” przy krokach 3 i 4.5. Kroki **5–14** opisują `prod.sh`;
+> ich odpowiedniki w `blopctl` są w tabeli niżej. Strona zostaje jako plan awaryjny (stary `~/blop-launcher` na VPS) i historia.
+
+| Krok (dawne `prod.sh`) | Obecnie (`blopctl`) |
+|---|---|
+| 3 Docker ręcznie | opcjonalnie — `setup` sam instaluje Dockera skryptem `get.docker.com` (po potwierdzeniu) |
+| 5–8 `.env`, `init`, `up`, `admin`, `keygen` | `curl -fsSL …/install.sh \| sudo sh` → kreator `blopctl setup`: domena, admin + hasło (konto przez API, bez przeglądarki), tryb sieci, kopie; klucz katalogu tworzony sam; podsumowanie wypisuje `BLOP_CATALOG_URL` i klucz publiczny |
+| 7 zaproszenia w panelu www | `sudo blopctl invite create` |
+| 9 `prod.sh pb …` | `sudo blopctl pack init\|add\|release …` ([pack-builder](pack-builder.md)) |
+| 10 `prod.sh backup` + cron | `blop-backup.timer` (codziennie) + `backup.remote`; `sudo blopctl backup`, `restore` |
+| 12 ręczny `~/blop-game` | `sudo blopctl game add <paczka>` ([game-server](game-server.md)) |
+| 13 obsługa | `blopctl status\|doctor\|logs\|update\|reports` ([deployment](deployment.md) „Codzienna praca admina”) |
 
 ## Kontekst
 
@@ -136,7 +148,8 @@ sudo ufw allow 443/udp
 sudo ufw enable
 sudo ufw status
 ```
-Uwaga: porty publikowane przez Dockera omijają UFW. W naszym stacku Docker publikuje tylko 80/443, więc to bez znaczenia,
+Uwaga: porty publikowane przez Dockera omijają UFW (Docker kieruje ten ruch w tablicy `nat`, zanim zadziałają reguły UFW —
+[dokumentacja Dockera](https://docs.docker.com/engine/network/packet-filtering-firewalls/)). W naszym stacku Docker publikuje tylko 80/443, więc to bez znaczenia,
 ale nie dopisuj `ports:` do Drasla ani huba.
 
 **Oracle Cloud (i podobne chmury):** obraz Ubuntu ma własne reguły `iptables` zamiast UFW (`/etc/iptables/rules.v4`, wpuszcza
@@ -174,6 +187,10 @@ sudo usermod -aG docker blop     # Docker bez sudo
 exit                             # wyloguj się i zaloguj ponownie, żeby grupa zadziałała
 ```
 Po ponownym zalogowaniu: `docker run --rm hello-world` i `docker compose version` (wymagane Compose v2).
+
+**blopctl:** ten krok można pominąć — `blopctl setup` przy braku Dockera proponuje instalację oficjalnym skryptem
+`get.docker.com`. Rotacja logów (`daemon.json`) nadal warta ustawienia. Grupa `docker` dla użytkownika jest zbędna
+(`blopctl` działa przez `sudo`).
 
 **Wszystkie dalsze polecenia uruchamiaj jako `blop`, bez `sudo`** — `prod.sh` nadaje plikom huba i paczek właściciela
 według użytkownika, który go uruchamia (`HUB_USER`).
@@ -275,10 +292,16 @@ Gdy porty 80/443 na maszynie zajmuje już Twój reverse proxy z innymi stronami 
    (Caddy Blop ufa `X-Forwarded-For` od adresów prywatnych — nikt poza proxy nie powinien móc się z nim połączyć).
 
 
+**blopctl:** `setup` sam wykrywa zajęte porty 80/443 i proponuje tryb `proxy` (`--mode proxy --listen 127.0.0.1:8480`),
+wypisując fragment konfiguracji do wklejenia w zewnętrzne proxy (pkt 2 bez zmian). **Punkt 3 (proxy na innej maszynie)
+w `blopctl` nie jest obsługiwany** — `network.listen` musi być adresem loopback (`config.rs`); działa tylko z `prod.sh`.
+Tak jest skonfigurowany `bloppo.pl` (systemowy Caddy + `127.0.0.1:8480`). Serwer gry na tej samej maszynie w trybie proxy
+łączy się z `auth.` przez publiczny DNS i zewnętrzne proxy ([game-server](game-server.md)).
+
 Sprawdzone lokalnie (2026-12-12): zewnętrzny Caddy z TLS → `127.0.0.1:8480` → rejestracja w Draslu, logowanie Yggdrasil,
 hub i podpisany katalog (adresy `https://` w `authServer`/`hubServer`); dev-stack na 80/443 działał równolegle. Ten tryb sprawdza też CI.
 
-### 5. Pobranie repozytorium i plik `.env`
+### 5. Pobranie repozytorium i plik `.env` (dawne — `prod.sh`)
 
 ```bash
 cd ~
@@ -297,10 +320,11 @@ DRASL_ADMIN=blopadmin
 Z niego `./prod.sh init` generuje konfigurację Drasla (`data/drasl/config.toml` z szablonu `drasl/config.toml.tmpl`) — nie edytuj
 wygenerowanego pliku ręcznie, bo `init`/`up`/`update` go nadpisują; zmiany konfiguracji Drasla rób w szablonie (w repo).
 
-### 6. Uruchomienie stacku
+### 6. Uruchomienie stacku (dawne — `prod.sh`)
 
 **Najpierw** upewnij się, że DNS (4.2) już wskazuje na właściwy adres i porty (4.1) dochodzą do VM — Let's Encrypt
-ogranicza liczbę nieudanych prób (ok. 5 na godzinę na nazwę).
+ogranicza nieudane próby do 5 na nazwę na konto na godzinę ([rate limits](https://letsencrypt.org/docs/rate-limits/)).
+To samo dotyczy `blopctl setup`.
 
 ```bash
 cd ~/blop-launcher/server
@@ -317,7 +341,7 @@ https://hub.twojadomena.pl/healthz → 200
 ```
 Dodatkowo z zewnątrz (np. telefon na LTE): `https://auth.twojadomena.pl` otwiera stronę Drasla z kłódką.
 
-### 7. Konto administratora i zaproszenia
+### 7. Konto administratora i zaproszenia (dawne — `prod.sh`; `blopctl setup` zakłada konto sam)
 
 ```bash
 ./prod.sh admin
@@ -328,7 +352,7 @@ konto o nazwie **dokładnie** `blopadmin` (= `DRASL_ADMIN`) i silnym haśle (men
 Zaproszenia dla graczy: zaloguj się na `https://auth.twojadomena.pl/web/admin` → *Invites* → *New invite* → wyślij link znajomemu.
 Każdy link jest jednorazowy.
 
-### 8. Klucz podpisu katalogu (raz!)
+### 8. Klucz podpisu katalogu (raz!) (dawne — `prod.sh`; `blopctl setup` tworzy klucz sam)
 
 ```bash
 ./prod.sh keygen
@@ -342,7 +366,7 @@ oraz podpowiedź:
 Ponowne `keygen` tylko wypisuje istniejący klucz. Wymiana klucza oznacza nowe wydanie launchera dla wszystkich — dlatego zaraz
 po tym kroku zrób kopię zapasową (krok 10).
 
-### 9. Pierwsza paczka
+### 9. Pierwsza paczka (dawne — `prod.sh pb`; obecnie `sudo blopctl pack …`)
 
 **Opcja A — przenieś paczkę przygotowaną lokalnie** (dev-stack). Na swoim komputerze, z folderu repo:
 ```bash
@@ -369,7 +393,7 @@ Publikacja i sprawdzenie:
 Katalog automatycznie zawiera `authServer` i `hubServer` z Twoją domeną. Kolejne wersje: edycja `pack.toml` / `pb add` /
 `pb update` → `pb release`.
 
-### 10. Kopie zapasowe
+### 10. Kopie zapasowe (dawne — `prod.sh`; obecnie timer `blop-backup` i `backup.remote`)
 
 ```bash
 ./prod.sh backup
@@ -406,7 +430,7 @@ W repozytorium: *Settings → Secrets and variables → Actions → Variables*:
 Potem wydanie 0.1.0: `python3 tools/bump_version.py 0.1.0`, commit, tag `v0.1.0`, push → szkic wydania w GitHub Releases →
 publikacja ([ci-release](ci-release.md)).
 
-### 12. Serwer gry (osobna maszyna lub ta sama VM)
+### 12. Serwer gry (dawne — ręczny compose; obecnie `blopctl game add`, [game-server](game-server.md))
 
 [ADR-0007](../01-project/decisions/ADR-0007.md) zakłada osobną maszynę; na start może to być też ta sama VM (wtedy dodaj jej
 RAM). Na maszynie gry: Ubuntu + Docker jak w krokach 1–3, potem:
@@ -430,7 +454,7 @@ Serwer gry musi sam łączyć się z `https://auth.twojadomena.pl` (sprawdzenie 
 domowej, a router nie obsługuje „hairpin NAT”, dodaj w `compose.yaml` przy `minecraft`:
 `extra_hosts: ["auth.twojadomena.pl:192.168.1.50"]`.
 
-### 13. Codzienna obsługa (skrót)
+### 13. Codzienna obsługa (skrót) (dawne — `prod.sh`)
 
 | Zadanie | Polecenie (w `~/blop-launcher/server`) |
 |---------|------------------------------------------|
@@ -438,12 +462,12 @@ domowej, a router nie obsługuje „hairpin NAT”, dodaj w `compose.yaml` przy 
 | Logi | `./prod.sh logs caddy` / `drasl` / `hub` |
 | Aktualizacja serwera po zmianach w repo | `./prod.sh backup && ./prod.sh update` |
 | Nowa wersja paczki | `./prod.sh pb update <id>` lub `pb add …` → `./prod.sh pb release <id>` |
-| Ogłoszenie w launcherze | `./prod.sh pb announce add "Restart o 20:00" --important --days 1`; lista / zdjęcie: `pb announce list`, `pb announce remove <id>` |
+| Ogłoszenie w launcherze | ~~`./prod.sh pb announce add …`~~ — od 0.5.0 nie działa (`pb` uruchamia `blopctl pack …`, a `announce` to osobna komenda); zamiast tego `scripts/pack.sh data <domena> announce add "Restart o 20:00" --important --days 1` albo `sudo blopctl announce …` |
 | Zgłoszenia awarii od graczy | `./prod.sh reports`, `./prod.sh report BLOP-XXXX-XXXX` |
 | Restart | `./prod.sh down && ./prod.sh up` |
 | Aktualizacje systemu | automatycznie (unattended-upgrades); raz w miesiącu `sudo apt full-upgrade` + restart VM |
 
-### 14. Rozwiązywanie problemów
+### 14. Rozwiązywanie problemów (`prod.sh`; dla `blopctl` najpierw `sudo blopctl doctor`)
 
 | Objaw | Przyczyna / co zrobić |
 |-------|------------------------|
@@ -510,11 +534,13 @@ linków zaproszeń, prywatnych kluczy WireGuard ani `~/.tauri/blop-updater.key`.
 
 - [ ] 🧑 Topologia publicznego punktu wejścia (router czy VPS + WireGuard) — kroki 4.3/4.4 do weryfikacji przy wdrożeniu.
 - [ ] Wariant WireGuard bez maskarady (prawdziwe adresy graczy w logach i limitach Drasla) — tylko jeśli okaże się potrzebny.
-- [ ] Mody po stronie serwera gry: ręcznie czy automatycznie z paczki (`pack-builder export-server`, po MVP).
+- [x] Mody po stronie serwera gry: ręcznie czy automatycznie z paczki → **automatycznie**, `blopctl game` z manifestu (`serverFiles`, `side`; [game-server](game-server.md), ADR-0012).
+- [ ] Czy przepisać tę instrukcję pod `blopctl` (kroki 1–4 + `install.sh`) i usunąć części o `prod.sh` po wycofaniu `prod.sh`? Dla graczy/adminów aktualna instrukcja jest w wiki GitHuba (`docs/github-wiki/`, strona „Instalacja serwera”).
 
 ## Powiązane
 
 - [deployment](deployment.md) — skrót wdrożenia, konfiguracja dev a produkcja, kopie zapasowe.
 - [vps-server](vps-server.md), [ADR-0007](../01-project/decisions/ADR-0007.md), [ADR-0009](../01-project/decisions/ADR-0009.md).
-- [ci-release](ci-release.md) — zmienne GitHub i wydanie launchera; [pack-builder](pack-builder.md) — polecenia `pb`.
+- [ci-release](ci-release.md) — zmienne GitHub i wydanie launchera; [pack-builder](pack-builder.md) — polecenia `pb` / `blopctl pack`.
+- [blopctl](blopctl.md) — obecny instalator i program serwera; [game-server](game-server.md) — serwery gry.
 - [Drasl](../02-minecraft/drasl-auth-server.md) — serwer kont.

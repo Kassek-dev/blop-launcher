@@ -36,6 +36,7 @@ graph LR
     mc_game_files["mc-game-files"]
     mc_java_runtime["mc-java-runtime"]
     mc_launch_process["mc-launch-process"]
+    mc_logs_crashes["mc-logs-crashes"]
     mc_version_manifest["mc-version-manifest"]
   end
   subgraph modding[03-modding]
@@ -49,6 +50,7 @@ graph LR
     instance_settings["instance-settings"]
     launcher_references["launcher-references"]
     mod_sync["mod-sync"]
+    secrets_storage["secrets-storage"]
     self_update["self-update"]
   end
   subgraph design[05-design]
@@ -116,6 +118,8 @@ graph LR
   mc_launch_process --> mc_version_manifest
   mc_launch_process --> mc_game_files
   mc_launch_process --> mc_java_runtime
+  mc_logs_crashes --> mc_launch_process
+  mc_logs_crashes --> mc_game_files
   curseforge_api --> mod_loaders
   mod_loaders --> mc_version_manifest
   modpack_formats --> modrinth_api
@@ -126,6 +130,8 @@ graph LR
   instance_settings --> modpack_manifest
   mod_sync --> modpack_manifest
   mod_sync --> mc_game_files
+  secrets_storage --> drasl_auth_server
+  secrets_storage --> ADR_0008
   design_references --> vision
   design_system --> design_references
   tech_stack_options --> requirements

@@ -2,140 +2,210 @@
 id: app-structure
 title: Struktura aplikacji (moduły, foldery)
 category: architecture
-status: draft
-updated: 2026-12-13
+status: verified
+updated: 2026-12-14
 depends_on: [architecture-overview, ADR-0004, ADR-0008]
-related: [tech-stack-options, mod-sync, mc-launch-process, data-flows, views, design-system]
-sources: []
+related: [tech-stack-options, mod-sync, mc-launch-process, data-flows, views, design-system, ADR-0015, ADR-0017]
+sources: [https://github.com/specta-rs/tauri-specta, https://v2.tauri.app/plugin/updater/, https://v2.tauri.app/plugin/deep-linking/]
 ---
 
 # Struktura aplikacji (moduły, foldery)
 
-> **TL;DR:** `app/` = workspace Cargo + projekt Vite. Cała logika w czystym crate **`blop-core`** (bez Tauri, testowalny),
-> cienka powłoka **`src-tauri`** wystawia komendy i zdarzenia, a UI w **Svelte 5** odpowiada za widoki z makiet v2.
-> Typy TS generowane z Rusta (`tauri-specta`), teksty w plikach i18n PL/EN.
+> **TL;DR:** `app/` = workspace Cargo + projekt Vite. Cała logika w czystym crate **`blop-core`** (bez Tauri, testowalny,
+> współdzielony z `blopctl` bez feature `client`), cienka powłoka **`src-tauri`** wystawia komendy i zdarzenia, a UI w
+> **Svelte 5** odpowiada za widoki. Typy TS generowane z Rusta (`tauri-specta`), teksty we własnym module i18n PL/EN.
+> Stan zgodny z kodem wersji **0.7.0** (2026-12-14).
 
 ## Kontekst
 
 Stos: Tauri 2 + Svelte 5 + TypeScript + Rust ([ADR-0002](../01-project/decisions/ADR-0002.md), [ADR-0004](../01-project/decisions/ADR-0004.md)).
-MVP ([ADR-0005](../01-project/decisions/ADR-0005.md)) wymaga od początku: abstrakcji loaderów (Forge dojdzie później), i18n,
-rozszerzalnych zakładek serwera oraz miejsca na zasobnik, okno crasha i logi.
+MVP ([ADR-0005](../01-project/decisions/ADR-0005.md)) wymagało od początku abstrakcji loaderów, i18n, rozszerzalnych zakładek serwera
+oraz miejsca na zasobnik, okno crasha i logi. Później doszły: hub i znajomi ([ADR-0009](../01-project/decisions/ADR-0009.md)), paczki
+lokalne ([ADR-0015](../01-project/decisions/ADR-0015.md)) i udostępnianie ich znajomym ([ADR-0016](../01-project/decisions/ADR-0016.md),
+[ADR-0017](../01-project/decisions/ADR-0017.md)).
 
 ## Szczegóły
 
-### Drzewo folderów `app/`
+### Drzewo folderów `app/` (stan 0.7.0)
 ```
 app/
-  Cargo.toml                 # [workspace] members = ["src-tauri", "crates/*"]
-  package.json  vite.config.ts  svelte.config.js  tsconfig.json
+  Cargo.toml                 # [workspace] members = ["src-tauri", "crates/*"]; jedna wersja (workspace.package)
+  package.json  vite.config.ts  svelte.config.js  tsconfig.json  index.html
+  packaging/                 # install-launcher.sh (instalacja AppImage dla graczy na Linuksie) + test-install-launcher.sh
   crates/
-    blop-core/               # cała logika, bez zależności od Tauri
+    blop-core/               # cała logika, bez zależności od Tauri; feature `client` (domyślny) = keyring
       src/
-        lib.rs               # Core { paths, http, settings, events }
-        paths.rs             # <data>, shared/, instances/, local-packs/ (ADR-0008, ADR-0015)
-        http.rs              # reqwest: retry, limit prędkości, User-Agent
-        events.rs            # trait EventSink (postęp, logi) — implementuje src-tauri
-        auth/                # mod.rs (Drasl v3 register + Yggdrasil login/validate/refresh/invalidate), store.rs (keyring / plik 0600), authlib.rs (agent jar + argumenty)
-        play.rs              # przygotowanie startu: instalacja + authlib-injector + komenda (M2: vanilla; M3+: paczki)
-        meta/                # version_manifest.rs, version_json.rs (scalanie inheritsFrom, rules)
-        download/            # queue.rs, verify.rs (sha1/sha512/sha256), cache.rs (content-addressed)
-        java/                # mojang.rs, adoptium.rs, detect.rs
-        loaders/             # mod.rs: install(loader) → wersja scalona; fabric.rs (M3), neoforge.rs (M4), forge.rs (po MVP)
-        packs/               # catalog.rs, manifest.rs, signature.rs (ed25519, keyId → klucz), types.rs (serde, zgodne ze schemas/)
-        sync.rs              # plan() (czysta funkcja: stan + manifest → plan), scan(), apply() (staging → przeniesienie)
-        instance.rs          # instance.json (stan + ustawienia gracza), zapis atomowy
-        modrinth.rs          # 0.6.0 (ADR-0015): wyszukiwanie, projekt, wybór wersji, zależności required, /version_files/update
-        local/               # 0.6.0 (ADR-0015): paczki lokalne local-packs/<id>/pack.json — create, copy_server_pack, duplicate,
-                             #   add/remove/set_enabled/update, stats/delete, odcisk zestawu modów; play::prepare_local
-        settings.rs          # settings.json (język, afterLaunch, download.parallel, domyślny RAM, lastPack, seenCatalogSerial; nieznane pola zachowane)
-        launch/              # command.rs (argumenty gry/JVM, authlib-injector), process.rs (spawn, logi, wyjście)
-        crash.rs             # V-09: analiza logu i najnowszego crash-reportu → podpowiedź (memory/mods/java/graphics) + końcówka logu
-        status.rs            # Server List Ping (F-19): handshake + status, timeout, bez SRV (host/port z katalogu)
-        install_kind.rs      # AppImage / NSIS / pakiet systemowy → czy auto-update
-      tests/                 # testy kontraktowe na schemas/examples/*
-    blop-testkit/            # (opcjonalnie) atrapy HTTP dla testów
+        lib.rs               # lista modułów, VERSION
+        paths.rs             # folder danych (ADR-0008), BLOP_DATA_DIR, przeniesienie danych (F-40: data-location.json, relocate)
+        http.rs              # wspólny klient reqwest (rustls + magazyn certyfikatów systemu), retry z backoff, User-Agent
+        hash.rs              # sha1/sha256 plików, file_matches
+        download.rs          # równoległe pobieranie: .part → weryfikacja sha1/rozmiaru → rename; RateLimit (limit prędkości)
+        events.rs            # trait EventSink + Phase/Progress (postęp do powłoki)
+        error.rs             # Error + code() — stabilne kody dla UI
+        auth/                # mod.rs (rejestracja Drasl API v3, Yggdrasil authenticate/validate/refresh/invalidate),
+                             #   store.rs (account.json + token w keyringu, bez keyringa plik 0600), authlib.rs (agent jar + argumenty),
+                             #   skin.rs (F-22), cape.rs (peleryna przez API Drasla, ADR-0014), gallery.rs (galerie admina)
+        meta/                # manifest.rs (version manifest v2), version.rs (version JSON, inheritsFrom), rules.rs, assets.rs
+        java/                # mod.rs ensure_java: mojang.rs (runtime Mojanga), adoptium.rs (fallback Temurin)
+        install.rs           # instalacja wersji MC do shared/ (+ Java): fazy „Gra” i „Java”
+        loaders/             # mod.rs install(); fabric.rs (profil z meta.fabricmc.net); forge.rs (Forge 1.12.2+ i NeoForge —
+                             #   własne wykonanie processorów instalatora); versions.rs (wspierane wersje MC i najnowszy loader, kreator)
+        packs/               # mod.rs (load_catalog: podpis + serial anty-rollback + kopia offline w cache/; manifest po sha256;
+                             #   assety w cache/assets/<sha256>), signature.rs (Ed25519, keyId), types.rs (serde, zgodne ze schemas/)
+        sync.rs              # plan() (czysta funkcja), scan(), apply() (.staging → przeniesienie), changes_since()
+        instance.rs          # instances/<id>/instance.json (stan + ustawienia gracza), zapis atomowy
+        play.rs              # prepare_vanilla (narzędzie dev), prepare_pack (ścieżka „Graj” dla paczki z serwera),
+                             #   prepare_local (paczka lokalna, opcjonalnie join_server — „Zagraj ze mną”)
+        launch/              # mod.rs (budowa komendy: argumenty gry/JVM, natives — czysta funkcja), process.rs (spawn, log, kod wyjścia)
+        crash.rs             # V-09: analiza logu i crash-reportu → podpowiedź (memory/mods/java/graphics) + końcówka logu
+        status.rs            # Server List Ping (F-19), bez SRV
+        settings.rs          # settings.json (język, afterLaunch, onClose, download.parallel/limitKBps, domyślny RAM, lastPack,
+                             #   seenCatalogSerial; nieznane pola zachowane w `extra`)
+        hub.rs               # klient blop-hub (ADR-0009): me, presence (też z paczki lokalnej: local, server, fingerprint),
+                             #   friends, online, game-servers, prośby, play-invites, reports, shares, proposals
+        local.rs             # paczki lokalne (ADR-0015): local-packs/<id>/pack.json — create, copy_server_pack, duplicate,
+                             #   rename/set_icon/set_server/set_settings, add/remove/set_enabled, check_updates/apply_updates,
+                             #   missing_dependencies/add_missing, check_files/repair, stats/delete, lock();
+                             #   kopie od znajomych (ADR-0017): find_shared, new_shared, shared_diff, apply_shared (config-backups/)
+        modrinth.rs          # Modrinth API v2 dla paczek lokalnych: wyszukiwanie, projekt, wybór wersji, zależności required,
+                             #   aktualizacje po hashach; trait Api (testy bez sieci)
+        modmeta.rs           # metadane jara moda (fabric.mod.json, (neoforge.)mods.toml, jar-in-jar) — braki zależności
+        share.rs             # udostępnianie (ADR-0016/0017): describe/export (opis shared-pack + zip config/ z limitami),
+                             #   check (walidacja opisu), unpack_configs (bezpieczne rozpakowanie u odbiorcy)
+      examples/              # account, local, pack, ping, social, vanilla — narzędzia dev/spike'ów (cargo run --example)
+      tests/contract.rs      # testy kontraktowe na schemas/examples/*
   src-tauri/
-    tauri.conf.json  capabilities/  icons/
+    tauri.conf.json  tauri.dev.json (osobny identyfikator i nazwa „Dev”)  capabilities/  icons/  build.rs
     src/
-      main.rs  lib.rs        # builder: pluginy (updater, deep-link, single-instance, shell, os)
-      commands/              # #[tauri::command] — cienkie wywołania blop-core: auth.rs, packs.rs (katalog, szczegóły, assety, status, Graj, ustawienia serwera), settings.rs (ustawienia launchera, RAM systemu), social.rs (znajomi, obecność, skiny, zgłoszenia — ADR-0009), local.rs (paczki lokalne i Modrinth — ADR-0015)
-      events.rs              # EventSink → app.emit("progress", …)
-      state.rs               # AppState { core, current job, cancellation token }
-      (lib.rs)               # blop://invite/<kod>: deep-link + single-instance → zdarzenie InviteLink / invite_pending (zimny start)
-      bindings.rs            # tauri-specta → ../src/lib/api/bindings.ts
-  src/                       # UI (Svelte 5, runes)
-    app.html  main.ts  App.svelte
+      main.rs  lib.rs        # specta_builder (rejestr komend i zdarzeń), pluginy: single-instance (deep-link), deep-link,
+                             #   opener, dialog, notification, updater; blop://invite/<kod> → InviteLink / invite_pending;
+                             #   przy wyjściu: go_offline + instalacja pobranej aktualizacji; w debug: folder blop-launcher-dev,
+                             #   certyfikaty dev-stacku, eksport bindings.ts
+      state.rs               # AppState { paths, http, catalog_url, trusted_keys, job (jedno zadanie + CancellationToken),
+                             #   auth_server, catalog (ostatni zweryfikowany, flaga offline) }
+      events.rs              # TauriSink (EventSink → JobProgress), GameExited (+CrashInfo), InviteLink, DataMoveProgress,
+                             #   FriendsChanged; invite_from_url
+      updater.rs             # self-update: sprawdzanie przy starcie i co 6 h, pobieranie w tle, install_kind (AppImage/NSIS/inne)
+      tray.rs                # zasobnik (F-23), ukrywanie okna, „Zaproś” z zasobnika
+      notify.rs              # powiadomienia systemowe (F-36), tylko gdy okno ukryte/zminimalizowane, raz na uruchomienie
+      commands/              # #[tauri::command] — cienkie wywołania blop-core:
+        mod.rs               #   AppError { code, details }, app_info
+        auth.rs              #   session_get, auth_login, auth_register, auth_logout
+        packs.rs             #   catalog_get, pack_play (sync + launch jako jedno zadanie), pack_details, pack_assets,
+                             #   pack_optional_get/set, pack_settings_set, server_status, job_cancel, pack_open_folder,
+                             #   pack_open_crash_reports; watch_game (obecność, analiza crasha, GameExited)
+        local.rs             #   local_* (lista, kreator, kopia z serwera, duplikat, wygląd, serwer, ustawienia, Modrinth:
+                             #   search/project/add/remove/toggle/updates/update_apply, local_play, local_open_folder)
+        shares.rs            #   local_share_info, local_share, local_propose, share_preview, share_accept, share_update, share_decline
+        settings.rs          #   settings_get/set, system_info (RAM), data_dir_get/pick/check/move (F-40)
+        social.rs            #   social_get, friend_*, play_invite_send/drop, social_visibility_set, crash_report_send,
+                             #   skin_get/set/reset, cape_set, gallery_get, player_skin; pętla obecności (heartbeat 60 s)
+  src/                       # UI (Svelte 5, runy)
+    main.ts  App.svelte      # widok wg app.route; co 30 s: status serwerów, znajomi; co 10 min: katalog (poza zadaniem)
     lib/
-      api/                   # bindings.ts (generowane), client.ts (wrappery + obsługa błędów)
-      state/app.svelte.ts    # jeden stan aplikacji (runy): trasa, sesja, katalog, assety, status serwerów, zadanie, gra, komunikaty
-      i18n/                  # pl.json, en.json, index.ts (własny: t(), tx(), formatBytes/Date/Ago), state.svelte.ts (reaktywny język)
-      design/                # tokens.css (generowane z wiki/05-design/design-tokens.json), fonts/ (Pixelify, Inter, JetBrains Mono — lokalnie)
-      design/components.css  # klasy komponentów: .btn, .play, .chip, .panel, .input, .switch, .seg, .alert, .bar
-      components/            # TitleBar, Sidebar, ServerBanner, ServerStatus, PackArt, PackIcon, Avatar, Ground, Changelog, InstallSteps;
-                             # 0.6.0: LocalBanner, LocalIcon, LocalCreate (kreator), LocalDialogs (nazwa/ikona, duplikat, usunięcie), ModrinthPanel (wyszukiwarka + karta moda)
-      views/                 # Welcome, Register, Login, Start, Server (zakładki Przegląd/Mody/Zmiany/Ustawienia), Settings, Friends, Account (skin),
-                             # Local (paczka lokalna: Przegląd/Zawartość/Ustawienia; trasa `local`, zadania i zdarzenia `local:<id>`)
-                             # routing = `app.route` w stanie (bez URL)
-    assets/                  # logo (SVG z makiety, wariant A), ikony pikselowe
+      api/                   # bindings.ts (generowane), client.ts (wrappery, CoreError, atrapa poza Tauri), loader.ts
+      state/app.svelte.ts    # jeden stan aplikacji: trasa, sesja, katalog, paczki lokalne, status serwerów, zadanie, gra, znajomi
+      i18n/                  # pl.json, en.json, index.ts (własny moduł: t(), tx(), formatBytes/Date/Ago), state.svelte.ts, test
+      design/                # tokens.css (generowane), base.css, components.css, packIcon.ts (+test); fonty lokalne (@fontsource)
+      components/            # TitleBar, Sidebar, Logo, ServerBanner, ServerStatus, PackArt, PackIcon, Avatar, Ground, Changelog,
+                             # InstallSteps, ModsList, Announcements (F-34), CrashDialog (V-09), UpdateBar (V-08), SkinPreview,
+                             # CapePanel, InviteButton, JoinButton, JoinDialog (F-35); 0.6.0: LocalBanner, LocalIcon, LocalCreate,
+                             # LocalDialogs, ModrinthPanel; 0.7.0: ShareDialog, ShareAccept, ShareUpdate
+      views/                 # Welcome, Register, Login, Start, Server (Przegląd/Mody/Zmiany/Ustawienia), Local (Przegląd/Zawartość/
+                             # Ustawienia), Settings, Friends (w tym „Udostępnione Tobie”), Account (skin, peleryna)
+    assets/logo.svg
 ```
-`*` = po MVP (miejsce zarezerwowane).
+Plany z etapu 8, których kod **nie** ma (stan 0.7.0): osobne `download/{queue,verify,cache}.rs` (jest jeden `download.rs`,
+cache assetów w `packs`), `java/detect.rs` (brak wykrywania systemowej Javy), `install_kind.rs` (jest w `src-tauri/src/updater.rs`),
+`bindings.rs` (eksport w `lib.rs`), crate `blop-testkit` (testy używają traitów, np. `modrinth::Api`).
 
 ### Moduły i odpowiedzialności
 | Moduł (`blop-core`) | Odpowiedzialność | Wiedza |
 |---------------------|------------------|--------|
-| `auth` | rejestracja (API v3), logowanie Yggdrasil, odświeżanie, tokeny w keyringu | [drasl-auth-server](../02-minecraft/drasl-auth-server.md), [ADR-0008](../01-project/decisions/ADR-0008.md) |
-| `meta` | manifest wersji, version JSON, scalanie, reguły | [mc-version-manifest](../02-minecraft/mc-version-manifest.md) |
-| `download` | kolejka, hashe, retry, cache, limit prędkości | [mc-game-files](../02-minecraft/mc-game-files.md) |
-| `java` | runtime Mojang, fallback Adoptium | [mc-java-runtime](../02-minecraft/mc-java-runtime.md) |
-| `loaders` | `trait Loader { resolve(), install() }` → Fabric, NeoForge; Forge później | [mod-loaders](../03-modding/mod-loaders.md) |
-| `packs` | katalog, manifest, podpis, walidacja | [modpack-manifest](../03-modding/modpack-manifest.md), [ADR-0006](../01-project/decisions/ADR-0006.md) |
+| `auth` | rejestracja (API v3), Yggdrasil, sesja w keyringu, skin, peleryna, galerie | [drasl-auth-server](../02-minecraft/drasl-auth-server.md), [ADR-0008](../01-project/decisions/ADR-0008.md), [ADR-0014](../01-project/decisions/ADR-0014.md) |
+| `meta` | manifest wersji, version JSON, scalanie, reguły, assety | [mc-version-manifest](../02-minecraft/mc-version-manifest.md) |
+| `download`, `hash`, `http` | pobieranie równoległe, hashe, retry, limit prędkości | [mc-game-files](../02-minecraft/mc-game-files.md) |
+| `java` | runtime Mojanga, fallback Adoptium | [mc-java-runtime](../02-minecraft/mc-java-runtime.md) |
+| `loaders` | Fabric, NeoForge, Forge 1.12.2+ (od 0.5.0); listy wersji | [mod-loaders](../03-modding/mod-loaders.md) |
+| `packs` | katalog (podpis, serial, offline), manifest, assety | [modpack-manifest](../03-modding/modpack-manifest.md), [ADR-0006](../01-project/decisions/ADR-0006.md) |
 | `sync` | planner (czysty) + executor (I/O, staging) | [mod-sync](../04-launcher/mod-sync.md) |
-| `instances` | `instance.json`, ustawienia z hierarchią | [instance-settings](../04-launcher/instance-settings.md) |
-| `launch` | komenda, proces gry, logi, kod wyjścia | [mc-launch-process](../02-minecraft/mc-launch-process.md) |
-| `status` | ping serwera gry | [features](../07-product/features.md) F-19 |
-| updater | `tauri-plugin-updater` w `src-tauri` | [self-update](../04-launcher/self-update.md) |
+| `instance`, `settings` | `instance.json`, `settings.json` | [instance-settings](../04-launcher/instance-settings.md) |
+| `install`, `play`, `launch` | instalacja gry, przygotowanie startu, komenda, proces, log | [mc-launch-process](../02-minecraft/mc-launch-process.md) |
+| `crash`, `status` | analiza awarii (V-09), ping serwera (F-19) | [features](../07-product/features.md) |
+| `hub` | znajomi, obecność, zaproszenia, zgłoszenia, udostępnienia, propozycje | [ADR-0009](../01-project/decisions/ADR-0009.md), [ADR-0017](../01-project/decisions/ADR-0017.md) |
+| `local`, `modrinth`, `modmeta` | paczki lokalne i treść z Modrinth | [ADR-0015](../01-project/decisions/ADR-0015.md) |
+| `share` | opis paczki dla znajomych + zip `config/` | [ADR-0017](../01-project/decisions/ADR-0017.md) |
+| updater | `tauri-plugin-updater` w `src-tauri/src/updater.rs` | [self-update](../04-launcher/self-update.md) |
 
 ### Kontrakt UI ↔ rdzeń
-- **Komendy** (asynchroniczne, zwracają `Result<T, AppError>`): `auth_register`, `auth_login`, `auth_logout`, `session_get`,
-  `catalog_refresh`, `pack_state`, `pack_settings_get/set`, `pack_optional_set`, `play(packId)` (sync + launch jako jedno zadanie),
-  `job_cancel`, `settings_get/set`, `system_info` (RAM), `updater_status/restart`.
-- **Zdarzenia**: `job:progress {jobId, phase, done, total, bytesPerSec}`, `job:finished {jobId, result}`, `game:exited {code, crashed}`,
-  `updater:ready {version}`, `deeplink:invite {code}`.
-- **Błędy**: `AppError { code: "network" | "signature" | "hash" | "auth.invalid" | "auth.invite" | "java" | "game" | …, details }` — UI tłumaczy po `code` (i18n).
+- **Komendy** (asynchroniczne lub nie, zwracają `Result<T, AppError>`; pełna lista w `specta_builder` w `src-tauri/src/lib.rs`):
+  `session_get`, `auth_login/register/logout`; `catalog_get`, `pack_play(packId, repair, launch, join)`, `pack_details`, `pack_assets`,
+  `pack_optional_get/set`, `pack_settings_set`, `server_status`, `job_cancel`; `local_*`; `local_share_info`, `local_share`,
+  `local_propose`, `share_preview/accept/update/decline`; `settings_get/set`, `system_info`, `data_dir_*`; `social_get`, `friend_*`,
+  `play_invite_send/drop`, `crash_report_send`, `skin_*`, `cape_set`, `gallery_get`, `player_skin`; `invite_pending`;
+  `update_info`, `update_check`, `update_restart`; `app_info`.
+- **Zdarzenia** (nazwy nadaje `tauri-specta` w kebab-case): `job-progress {jobId, phase, done, total, bytesPerSec}`,
+  `game-exited {packId, code, seconds, crash?}` (`packId` = id paczki albo `local:<id>`), `invite-link {code}`,
+  `data-move-progress {doneMb, totalMb}`, `friends-changed {}`, `update-changed`.
+  Nie ma osobnego zdarzenia „gra wystartowała” — `pack_play`/`local_play` zwracają podsumowanie po uruchomieniu procesu,
+  a UI samo minimalizuje/ukrywa okno wg `afterLaunch`.
+- **Błędy**: `AppError { code, details }`; kody z `blop_core::Error::code()`: `signature`, `rollback`, `hash`, `data`, `network`,
+  `java`, `loader`, `game`, `auth.{invalid,invite,taken,rules,expired,rejected}`, `hub.*`, `skin`, kody peleryny, folderu danych
+  i paczek lokalnych, `cancelled`, `io`; z powłoki np. `busy` (inne zadanie trwa). UI tłumaczy po `code` (i18n).
 
 ### Zasady
 - `blop-core` nie zna Tauri: postęp przez `EventSink`, anulowanie przez `CancellationToken` → testy bez okna.
-- Jedno aktywne zadanie „play/sync” na raz (blokada w `AppState`); single-instance plugin.
-- Tokeny projektu generowane do CSS z `design-tokens.json` (skrypt w `tools/`), fonty dołączone lokalnie (bez Google Fonts w produkcji).
-- Wszystkie teksty UI z `i18n/*.json` od pierwszego commita ([R-18](../01-project/requirements.md)).
-- Logi: `tracing` → plik w `<data>/logs/` (rotacja); bez telemetrii. Wysyłka logów do admina (F-26) po MVP — endpoint na `packs.<domena>/api`.
+  `blopctl` używa `blop-core` z `default-features = false` (bez keyringa).
+- Jedno aktywne zadanie „play/sync” na raz (`AppState.job`, błąd `busy`); operacje na jednej paczce lokalnej szeregowane
+  `local::lock(id)`; single-instance plugin.
+- Tokeny CSS generowane z `design-tokens.json` (`tools/design_tokens.py`), fonty dołączone lokalnie.
+- Wszystkie teksty UI z `i18n/*.json` ([R-18](../01-project/requirements.md)).
+- Logi gry: `<data>/logs/game-<nazwa>.log` (token zamaskowany); bez telemetrii. `blop-core` używa fasady `tracing`, ale powłoka
+  **nie** konfiguruje subskrybenta — komunikaty launchera idą tylko na stderr (`eprintln!`), nie do pliku. Zgłoszenie awarii
+  (F-26) idzie do huba (`POST /v1/reports`), nie na `packs.<domena>/api`, jak planowano.
+- Bindings TS regeneruje `cargo test -p blop-launcher` (i build debug); CI sprawdza, że `bindings.ts` = commit.
 
-### Stan (M0, 2026-12-11)
-- Jest: workspace Cargo (`src-tauri`, `crates/blop-core`), `blop-core::{paths, events, error, packs}` (typy kontraktu ADR-0006, weryfikacja podpisu
-  Ed25519 + `serial` + sha256 manifestu + bezpieczne ścieżki), testy kontraktowe na `schemas/examples`; powłoka Tauri z komendą `app_info`,
-  `single-instance`, oknem bez dekoracji (własny TitleBar); UI: tokeny CSS generowane `tools/design_tokens.py`, fonty lokalne z `@fontsource-variable`
-  (podzbiory latin + latin-ext), i18n PL/EN (własny lekki moduł), ikony z logo A (`tauri icon`).
-- `tauri-specta` 2.0.0-rc.30: komendy wymagają tylko `#[tauri::command]`; błędy komend przychodzą jako odrzucona obietnica z `AppError`
-  (wrapper `src/lib/api/client.ts` → `CoreError`). Bindings regeneruje `cargo test -p blop-launcher`, CI sprawdza zgodność z commitem.
-- Klucze katalogu i adres w czasie builda (`src-tauri/build.rs`: `BLOP_CATALOG_URL`, `BLOP_CATALOG_PUBKEYS`; w dev klucz z `server/data/secrets`).
-- Identyfikator aplikacji Tauri: `io.github.kassek-dev.blop-launcher` (folder danych i tak liczy `blop-core::paths`, ADR-0008).
-- UI używa TypeScript 6 (svelte-check nie działa z natywnym TS 7).
+### Folder danych (`blop-core::paths`)
+`%APPDATA%\blop-launcher` / `$XDG_DATA_HOME/blop-launcher` (debug: `blop-launcher-dev`; `BLOP_DATA_DIR` nadpisuje):
+`settings.json`, `account.json` (+ `account.token` bez keyringa), `shared/` (wersje, biblioteki, assety), `runtimes/`,
+`instances/<id>/` (`instance.json`, `.minecraft/`), `local-packs/<id>/` (`pack.json`, `.minecraft/`, `config-backups/`),
+`cache/` (`catalog.json` + `.sig`, `catalog.serial`, `assets/<sha256>`), `logs/`. Po przeniesieniu (F-40) w domyślnym folderze
+zostaje tylko `data-location.json`.
+
+### Historia (M0, 2026-12-11) — częściowo nieaktualne
+- M0: workspace Cargo, `blop-core::{paths, events, error, packs}`, testy kontraktowe, powłoka Tauri z `app_info`, single-instance,
+  okno bez dekoracji, tokeny CSS, fonty z `@fontsource-variable`, i18n PL/EN, ikony z logo A.
+- `tauri-specta` 2.0.0-rc.30 (nadal przypięte w `src-tauri/Cargo.toml`, `specta` =2.0.0-rc.29): komendy wymagają tylko
+  `#[tauri::command]`; błędy komend przychodzą jako odrzucona obietnica z `AppError` (wrapper `client.ts` → `CoreError`).
+- Klucze katalogu i adres w czasie builda (`src-tauri/build.rs`: `BLOP_CATALOG_URL`, `BLOP_CATALOG_PUBKEYS`; w dev klucz z
+  `server/data/secrets`).
+- Identyfikator aplikacji: `io.github.kassek-dev.blop-launcher` (dev: `….dev`).
+- UI używa TypeScript 6 (`typescript ^6.0.3` w `package.json`; svelte-check nie działał z natywnym TS 7).
+- ~~Kolejność M1–M5 po modułach~~ — zrealizowana; plan „`trait Loader { resolve(), install() }`” zastąpiony funkcją
+  `loaders::install` z `Flavor` dla Forge/NeoForge.
 
 ## Wpływ na launcher
 
-- Kolejność implementacji (M1–M5) idzie po modułach: `paths/http/download/meta/java/launch` → `auth` → `packs/sync/loaders::fabric` → `loaders::neoforge` → UI.
-- Testy kontraktowe w `crates/blop-core/tests/` czytają `schemas/examples/*` — zmiana formatu psuje testy po obu stronach.
+- Testy kontraktowe w `crates/blop-core/tests/` czytają `schemas/examples/*` — zmiana formatu psuje testy po obu stronach
+  (też `local-pack` i `shared-pack`).
+- Nowa funkcja = moduł w `blop-core` + cienka komenda w `src-tauri/src/commands/` + rejestracja w `specta_builder` + regeneracja
+  `bindings.ts`.
+- `local.rs` (~2200 linii) i `commands/local.rs`/`packs.rs` (~900) są największe — kandydaci do podziału przy 0.8.0 (import `.mrpack`).
 
 ## Otwarte pytania
 
-- [x] Mapowanie modułów na foldery → jak wyżej (2026-12-11).
-- [x] Format logów / telemetria → `tracing` do pliku, **bez telemetrii**; wysyłka logów do admina po MVP (F-26).
+- [x] Mapowanie modułów na foldery → jak wyżej (zaktualizowane 2026-12-14 do kodu 0.7.0).
+- [x] Format logów / telemetria → bez telemetrii; zgłoszenia awarii przez hub (F-26, ADR-0009).
 - [x] Internacjonalizacja → **PL + EN** ([R-18](../01-project/requirements.md)); pliki `src/lib/i18n/pl.json`, `en.json`.
-- [ ] Biblioteka i18n: `svelte-i18n` czy własny loader (decyzja przy M5, techniczna).
+- [x] Biblioteka i18n → własny lekki moduł (decyzja M5, komentarz w `i18n/index.ts`).
+- [ ] Czy dodać plik logu launchera (subskrybent `tracing` → `<data>/logs/launcher.log` z rotacją)? Dziś diagnostyka po stronie
+      launchera to tylko stderr — przydałoby się przy zgłoszeniach awarii.
+- [ ] Czy podzielić `local.rs` na podmoduły (`local/{pack,content,shared}.rs`) przed importem `.mrpack` (ADR-0018)?
 
 ## Powiązane
 
 - [Architektura](architecture-overview.md), [Przepływy danych](data-flows.md) — kontekst.
-- [Technologie](../06-tech/tech-stack-options.md), [ADR-0008](../01-project/decisions/ADR-0008.md).
+- [Technologie](../06-tech/tech-stack-options.md), [ADR-0004](../01-project/decisions/ADR-0004.md), [ADR-0008](../01-project/decisions/ADR-0008.md).
+- [ADR-0015](../01-project/decisions/ADR-0015.md), [ADR-0017](../01-project/decisions/ADR-0017.md) — paczki lokalne i udostępnianie.
 - [Synchronizacja](../04-launcher/mod-sync.md), [Uruchamianie](../02-minecraft/mc-launch-process.md) — kluczowe moduły.
 - [Widoki](../07-product/views.md), [Design system](../05-design/design-system.md) — UI.

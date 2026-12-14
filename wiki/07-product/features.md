@@ -2,17 +2,18 @@
 id: features
 title: Lista funkcjonalności
 category: product
-status: draft
-updated: 2026-12-13
+status: verified
+updated: 2026-12-14
 depends_on: [requirements, views]
 related: [mvp, launcher-references, ADR-0003, ADR-0005, ADR-0010]
-sources: []
+sources: [https://github.com/Kassek-dev/blop-launcher/releases]
 ---
 
 # Lista funkcjonalności
 
 > **TL;DR:** Katalog funkcji `F-xx` z priorytetem (MoSCoW), widokiem i wymaganiem, które realizuje.
-> Wypełniany w pętli Q&A (etap 5); selekcja do MVP w [mvp](mvp.md).
+> Wypełniany w pętli Q&A (etap 5); selekcja do MVP w [mvp](mvp.md). Kolumna „Wydanie” pokazuje, w której wersji funkcja
+> trafiła do graczy (stan: najnowsze wydanie **0.7.0**, 2026-12-14).
 
 ## Kontekst
 
@@ -21,58 +22,59 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 ## Szczegóły
 
 ### Funkcje wstępne (z wymagań)
-| ID | Funkcja | Priorytet | Widok | Wymaganie | MVP |
+| ID | Funkcja | Priorytet | Widok | Wymaganie | Wydanie |
 |----|---------|-----------|-------|-----------|-----|
 | F-01 | ~~Logowanie Microsoft (pełny łańcuch MC)~~ — zastąpione przez F-13/F-15 ([ADR-0003](../01-project/decisions/ADR-0003.md)) | Won't (teraz) | V-02 | R-02 | — |
 | F-02 | ~~Konto offline (sam nick)~~ — zastąpione przez F-13 | Won't (teraz) | V-02 | R-03 | — |
-| F-03 | Pobieranie katalogu paczek z VPS | Must | V-03 | R-05 | ✅ |
-| F-04 | Instalacja paczki (MC + loader + Java + mody) | Must | V-05 | R-04, R-06 | ✅ |
-| F-05 | Synchronizacja/aktualizacja paczki z manifestem | Must | V-05 | R-07 | ✅ |
-| F-06 | Ustawienia RAM i JVM per paczka | Must | V-06 | R-08 | ✅ |
-| F-07 | Uruchomienie gry | Must | V-03 | R-04 | ✅ |
-| F-08 | Samoaktualizacja launchera — w tle, instalacja przy restarcie | Must | V-08 | R-09 | ✅ |
-| F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 | ✅ (M3: „Napraw pliki” = pełna weryfikacja sum) |
-| F-10 | Mody opcjonalne (tylko klienckie, oznaczone w manifeście) — przełączniki w zakładce Ustawienia paczki | Should | V-06 | R-08 | ✅ |
-| F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — | ✅ (M3/M5: Quick Play z manifestu, przełącznik w Ustawieniach serwera) |
+| F-03 | Pobieranie katalogu paczek z VPS | Must | V-03 | R-05 | ✅ MVP |
+| F-04 | Instalacja paczki (MC + loader + Java + mody) | Must | V-05 | R-04, R-06 | ✅ MVP |
+| F-05 | Synchronizacja/aktualizacja paczki z manifestem | Must | V-05 | R-07 | ✅ MVP |
+| F-06 | Ustawienia RAM i JVM per paczka | Must | V-06 | R-08 | ✅ MVP |
+| F-07 | Uruchomienie gry | Must | V-03 | R-04 | ✅ MVP |
+| F-08 | Samoaktualizacja launchera — w tle, instalacja przy restarcie | Must | V-08 | R-09 | ✅ MVP (samoaktualizacja sprawdzona 0.1.0 → 0.1.1 na Windows i AppImage) |
+| F-09 | Weryfikacja / naprawa instancji | Should | V-06 | R-07 | ✅ MVP (M3: „Napraw pliki” = pełna weryfikacja sum) |
+| F-10 | Mody opcjonalne (tylko klienckie, oznaczone w manifeście) — przełączniki w zakładce Ustawienia paczki | Should | V-06 | R-08 | ✅ MVP |
+| F-11 | Auto-połączenie z serwerem gry | Could | V-03 | — | ✅ MVP (M3/M5: Quick Play z manifestu, przełącznik w Ustawieniach serwera) |
 | F-12 | Wiele kont i przełączanie | Could | V-02 | R-02, R-03 | po 1.0.0 |
-| F-13 | Logowanie kontem Blop (Drasl, Yggdrasil) + authlib-injector | Must | V-02 | R-11 | ✅ |
-| F-14 | Rejestracja konta Blop z kodem zaproszenia | Must | V-01, V-02 | R-14 | ✅ |
+| F-13 | Logowanie kontem Blop (Drasl, Yggdrasil) + authlib-injector | Must | V-02 | R-11 | ✅ MVP |
+| F-14 | Rejestracja konta Blop z kodem zaproszenia | Must | V-01, V-02 | R-14 | ✅ MVP |
 | F-15 | Połączenie konta Blop z Microsoft / logowanie przez Microsoft (OIDC Drasl) | Should | V-02, V-07 | R-13 | po 1.0.0 |
 | F-16 | Import nicku/UUID premium przy rejestracji (wyzwanie skina) | Could | V-01 | R-13 | po 1.0.0 |
-| F-17 | Changelog paczki przy automatycznej aktualizacji | Must | V-05 | R-15 | ✅ |
-| F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 | ✅ |
-| F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — | ✅ |
-| F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 | ✅ |
-| F-21 | Znajomi online — kto gra i w której paczce; dodawanie znajomych po nicku, „Teraz online” | Could | V-10 | — | ✅ 2026-12-11 (blop-hub, [ADR-0009](../01-project/decisions/ADR-0009.md)) |
-| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | ✅ skin + model + podgląd + awatary (2026-12-11); peleryny ✅ kod 0.5.0 (2026-12-13, [ADR-0014](../01-project/decisions/ADR-0014.md)): własny PNG 64×32 lub galeria admina (`blopctl cape`), hasło przy każdej zmianie; galeria skinów (`blopctl skin`, bez hasła); gotowe 6 skinów + 6 peleryn w `server/gallery/` |
-| F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — | ✅ zasobnik (2026-12-11); „Wyślij log” → F-26 |
-| F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 | ✅ |
-| F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ |
-| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | ✅ 2026-12-11 (blop-hub; admin: `dev.sh reports`) |
-| F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ |
-| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ (Przegląd, Mody, Zmiany, Ustawienia; dane serwera w Przeglądzie) |
-| F-29 | „Otwórz folder paczki” — otwiera `instances/<pack-id>/.minecraft` w menedżerze plików (zrzuty, światy, własne resourcepacki) | Should | V-04 | R-08 | ✅ |
-| F-30 | Lokalna paczka gracza: wersja MC + loader (Fabric / NeoForge / Forge albo **vanilla bez loadera**) + mody, **resourcepacki i shadery** z Modrinth (wyszukiwarka, wersje i zależności automatycznie, aktualizacje); gra w singlu i na **dowolnym serwerze** (adres wpisany przez gracza, Quick Play) | Should | V-12 | R-20 | **0.6.0** ([ADR-0010](../01-project/decisions/ADR-0010.md), runda 2026-12-13) |
-| F-31 | „Zaproponuj adminowi” — **przez hub**: gracz wysyła propozycję z komentarzem (opis paczki + configi jak w F-37); na serwerze `blopctl pack proposals` listuje, `blopctl pack import <nr> <nazwa>` tworzy źródło paczki (`pack.toml` + configi) do zwykłego `pack release` (pętla 2026-12-14) | Could | V-12 | R-20 | 0.7.0 |
-| F-32 | Gra w lokalnej paczce widoczna u znajomych („Teraz online”) | Could | V-10 | R-20 | **0.6.0** |
-| F-33 | Kopia lokalna paczki serwera — **niezależna**: zamraża stan z chwili utworzenia, dalej zwykła paczka lokalna (2026-12-12) | Should | V-04, V-12 | R-20 | **0.6.0** |
-| F-34 | Ogłoszenia admina: globalne na Start i przypięte do paczki, poziom info/ważne, data wygaśnięcia, zamykane przez gracza; w podpisanym katalogu (pack-builder); `pb release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą) | Should | V-10, V-03 | R-21 | ✅ 0.1.2 (2026-12-12) |
-| F-35 | „Dołącz do znajomego” — przycisk przy grającym znajomym (Start „Teraz online”, Znajomi) gdy jest na serwerze paczki, i zaproszenie „Graj ze mną” (z menu w zasobniku, ważne dopóki zapraszający gra; pasek + powiadomienie systemowe): instalacja paczki (pytanie z rozmiarem) i gra od razu połączona z serwerem paczki; tylko znajomi ([ADR-0013](../01-project/decisions/ADR-0013.md)); od 0.7.0 także z paczki lokalnej z adresem serwera — odbiorca dołącza własną paczką z tymi samymi modami ([ADR-0016](../01-project/decisions/ADR-0016.md) pkt 10) | Could | V-10 | — | 0.4.0, 0.7.0 |
-| F-36 | Powiadomienia (systemowe, gdy okno schowane + plakietka): zaproszenie do znajomych / przyjęte zaproszenie, ważne ogłoszenie, nowa wersja zainstalowanej paczki — ✅ 0.4.1: każda rzecz raz na uruchomienie, stare (sprzed startu launchera) bez powiadomienia; zaproszenia do gry od 0.4.0 | Could | — | R-21 | 0.4.1 |
-| F-38 | Serwer gry na paczkę (`blopctl game`): mody z paczki, aktualizacja przy wydaniu (od razu / odliczanie 5 min + ogłoszenie w launcherze), kopie świata, konsola/`say`/`op`, whitelista, ustawienia, statystyki, pre-generacja | Must | V-03 | R-23 | 0.3.0 |
-| F-40 | Zmiana folderu danych (Ustawienia → Gra): jeden folder na Javę, pliki gry i instancje; przeniesienie z paskiem postępu przy zamkniętej grze, tylko do pustego folderu lub istniejącego folderu Blop; „Przywróć domyślny” | Should | V-07 | — | 0.3.0 |
-| F-41 | Ikony paczek: domyślna ikona generowana w launcherze z id paczki — pikselowy **przedmiot** 16×16 w stylu MC (miecz, kilof, siekierka, łuk, pochodnia, mikstura, klejnot, jabłko, kwiatek, klucz, księga, tarcza — w jednym z 8 kolorów materiału, na kaflu podbarwionym tym kolorem; po najechaniu przedmiot podskakuje i przechyla się, z błyskiem po kształcie, wyłączone przy „ogranicz ruch”; ten sam wzór zawsze dla tej samej paczki, bez grafik Mojanga; działa też dla przyszłych paczek lokalnych); własna ikona i baner przez `blopctl pack icon|banner <paczka> <plik>` (sprawdza format/rozmiar, kopiuje do źródła paczki, przypomina o `pack release`) — ✅ kod (2026-12-13): `app/src/lib/design/packIcon.ts`, `blopctl/src/packimg.rs`; stara zastępcza ikona z `pack init` (szmaragdowy kwadrat) rozpoznawana po sha256 i pomijana (launcher + `pack release`), `init` już jej nie tworzy | Should | V-03, V-10 | — | 0.5.0 |
+| F-17 | Changelog paczki przy automatycznej aktualizacji | Must | V-05 | R-15 | ✅ MVP |
+| F-18 | Kod/link zaproszenia w launcherze (`blop://invite/<kod>`) → rejestracja konta Blop bez wychodzenia z aplikacji | Must | V-01, V-02 | R-14 | ✅ MVP |
+| F-19 | Status serwera gry na banerze paczki (online/offline, liczba graczy) | Should | V-03 | — | ✅ MVP |
+| F-20 | Automatyczne usuwanie plików spoza manifestu z `mods/` | Must | V-05 | R-07, R-16 | ✅ MVP (tylko paczki serwera) |
+| F-21 | Znajomi online — kto gra i w której paczce; dodawanie znajomych po nicku, „Teraz online” | Could | V-10 | — | ✅ 0.1.0 (blop-hub, [ADR-0009](../01-project/decisions/ADR-0009.md)) |
+| F-22 | Zmiana skina/peleryny konta Blop z launchera (Drasl) + podgląd | Could | V-11 | R-11 | ✅ 0.1.0: skin + model + podgląd + awatary; ✅ 0.5.0: peleryny ([ADR-0014](../01-project/decisions/ADR-0014.md)): własny PNG 64×32 lub galeria admina (`blopctl cape`), hasło przy każdej zmianie; galeria skinów (`blopctl skin`, bez hasła); gotowe 6 skinów + 6 peleryn w `server/gallery/` |
+| F-23 | Chowanie do zasobnika podczas gry; okno crasha z „Wyślij log” | Should | V-09 | — | ✅ 0.1.0: zasobnik i okno awarii; „Wyślij log” → F-26 |
+| F-27 | Interfejs PL + EN (i18n od początku), domyślnie polski | Must | wszystkie | R-18 | ✅ MVP |
+| F-28 | Ustawienia launchera: domyślny RAM, zarządzanie Javą, limit pobierania, zachowanie okna | Should | V-07 | R-08 | ✅ MVP (bez „start z systemem” — brak w kodzie 0.7.0) |
+| F-26 | Wysyłka logów/crash reportów na VPS (endpoint), kod zgłoszenia dla gracza | Should | V-09 | R-17 | ✅ 0.1.0 (blop-hub; admin: `blopctl reports` / `report <kod>`, lokalnie `dev.sh reports`) |
+| F-24 | Dashboard „Start” — ekran startowy z kartami paczek, „ostatnio grane” | Should | V-10 | R-04 | ✅ MVP (od 0.6.0 także „Twoje paczki”) |
+| F-25 | Zakładki paczki: Przegląd / Mody / Zmiany / Serwer / Ustawienia | Should | V-04, V-06 | R-05, R-07, R-08 | ✅ MVP: Przegląd, Zmiany, Ustawienia; 0.1.0: Mody; zakładki „Serwer” brak — dane serwera w Przeglądzie |
+| F-29 | „Otwórz folder paczki” — otwiera `instances/<pack-id>/.minecraft` w menedżerze plików (zrzuty, światy, własne resourcepacki) | Should | V-04 | R-08 | ✅ MVP |
+| F-30 | Lokalna paczka gracza: wersja MC + loader (Fabric / NeoForge / Forge albo **vanilla bez loadera**) + mody, **resourcepacki i shadery** z Modrinth (wyszukiwarka, wersje i zależności automatycznie, aktualizacje); gra w singlu i na **dowolnym serwerze** (adres wpisany przez gracza, Quick Play) | Should | V-12 | R-20 | ✅ 0.6.0 ([ADR-0010](../01-project/decisions/ADR-0010.md), [ADR-0015](../01-project/decisions/ADR-0015.md)) |
+| F-31 | „Zaproponuj adminowi” — **przez hub**: gracz wysyła propozycję z komentarzem (opis paczki + configi jak w F-37); na serwerze `blopctl pack proposals` listuje, `blopctl pack import <nr> <nazwa>` tworzy źródło paczki (`pack.toml` + configi) do zwykłego `pack release` (pętla 2026-12-14) | Could | V-12 | R-20 | ✅ 0.7.0 ([ADR-0017](../01-project/decisions/ADR-0017.md)) |
+| F-32 | Gra w lokalnej paczce widoczna u znajomych („Teraz online”) | Could | V-10 | R-20 | ✅ 0.6.0 |
+| F-33 | Kopia lokalna paczki serwera — **niezależna**: zamraża stan z chwili utworzenia, dalej zwykła paczka lokalna (2026-12-12) | Should | V-04, V-12 | R-20 | ✅ 0.6.0 |
+| F-34 | Ogłoszenia admina: globalne na Start i przypięte do paczki, poziom info/ważne, data wygaśnięcia, zamykane przez gracza; w podpisanym katalogu (dawniej pack-builder, od 0.5.0 `blopctl announce`); `blopctl pack release` dodaje auto-ogłoszenie nowej wersji (wyłączane flagą) | Should | V-10, V-03 | R-21 | ✅ 0.1.2 (2026-12-12) |
+| F-35 | „Dołącz do znajomego” — przycisk przy grającym znajomym (Start „Teraz online”, Znajomi) gdy jest na serwerze paczki, i zaproszenie „Graj ze mną” (z menu w zasobniku, ważne dopóki zapraszający gra; pasek + powiadomienie systemowe): instalacja paczki (pytanie z rozmiarem) i gra od razu połączona z serwerem paczki; tylko znajomi ([ADR-0013](../01-project/decisions/ADR-0013.md)); od 0.7.0 także z paczki lokalnej z adresem serwera — odbiorca dołącza własną paczką z tymi samymi modami ([ADR-0016](../01-project/decisions/ADR-0016.md) pkt 10) | Could | V-10 | — | ✅ 0.4.0 (paczki serwera), 0.7.0 (paczki lokalne); 🧑 test na dwóch kontach |
+| F-36 | Powiadomienia (systemowe, gdy okno schowane + plakietka): zaproszenie do znajomych / przyjęte zaproszenie, ważne ogłoszenie, nowa wersja zainstalowanej paczki — ✅ 0.4.1: każda rzecz raz na uruchomienie, stare (sprzed startu launchera) bez powiadomienia; zaproszenia do gry od 0.4.0 | Could | — | R-21 | ✅ 0.4.1 (udostępnione paczki: 0.7.0) |
+| F-38 | Serwer gry na paczkę (`blopctl game`): mody z paczki, aktualizacja przy wydaniu (od razu / odliczanie 5 min + ogłoszenie w launcherze), kopie świata, konsola/`say`/`op`, whitelista, ustawienia, statystyki, pre-generacja | Must | V-03 | R-23 | ✅ 0.3.0 |
+| F-40 | Zmiana folderu danych (Ustawienia → Gra): jeden folder na Javę, pliki gry i instancje; przeniesienie z paskiem postępu przy zamkniętej grze, tylko do pustego folderu lub istniejącego folderu Blop; „Przywróć domyślny” | Should | V-07 | — | ✅ 0.3.0 (🧑 test ręczny na innym dysku pod Windows) |
+| F-41 | Ikony paczek: domyślna ikona generowana w launcherze z id paczki — pikselowy **przedmiot** 16×16 w stylu MC (miecz, kilof, siekierka, łuk, pochodnia, mikstura, klejnot, jabłko, kwiatek, klucz, księga, tarcza — w jednym z 8 kolorów materiału, na kaflu podbarwionym tym kolorem; po najechaniu przedmiot podskakuje i przechyla się, z błyskiem po kształcie, wyłączone przy „ogranicz ruch”; ten sam wzór zawsze dla tej samej paczki, bez grafik Mojanga; używana też dla paczek lokalnych od 0.6.0); własna ikona i baner przez `blopctl pack icon|banner <paczka> <plik>` (sprawdza format/rozmiar, kopiuje do źródła paczki, przypomina o `pack release`) — kod: `app/src/lib/design/packIcon.ts`, `blopctl/src/packimg.rs`; stara zastępcza ikona z `pack init` (szmaragdowy kwadrat) rozpoznawana po sha256 i pomijana (launcher + `pack release`), `init` już jej nie tworzy | Should | V-03, V-10 | — | ✅ 0.5.0 |
 | F-39 | ~~Mapa świata w przeglądarce (BlueMap, `map.<domena>`, tylko zalogowani kontem Blop); w launcherze przycisk „Mapa”~~ — **odrzucone** 2026-12-12 (zbędny dodatek; BlueMap można dodać do paczki samemu jako mod `--server-only`) | — | V-03 | R-23 | — |
-| F-37 | Udostępnij lokalną paczkę znajomemu **przez hub**: idzie opis (wersja MC, loader, lista projektów Modrinth z wersjami) **+ spakowany folder `config`** (z limitem rozmiaru); pliki spoza Modrinth (własne jary z kopii paczki serwera) pomijane z ostrzeżeniem; u znajomego powiadomienie i „Dodaj” → taka sama paczka lokalna, pliki pobierane z Modrinth. „Dołącz” bez pasującej paczki **zostaje nieaktywne** (najpierw udostępnienie) — pętla 2026-12-14 | Could | V-12, V-10 | R-20 | 0.7.0 ([ADR-0016](../01-project/decisions/ADR-0016.md)) |
-| F-45 | Przyjęcie udostępnionej paczki (F-37): powiadomienie systemowe + wpis w Znajomych z **Dodaj / Odrzuć**, ważne 7 dni; przed dodaniem **podgląd** (lista modów z ikonami Modrinth, rozmiar); kopia **niezależna** — ponowne udostępnienie proponuje aktualizację istniejącej kopii | Could | V-10, V-12 | R-20 | 0.7.0 (2026-12-14) |
-| F-46 | Pochodzenie paczki lokalnej w Przeglądzie: „Od Kuby · 14 grudnia” (jak „Kopia „Survival 2027”” przy F-33) | Could | V-12 | R-20 | 0.7.0 (propozycja przyjęta 2026-12-14) |
-| F-47 | Import paczki `.mrpack` (format Modrinth): w kreatorze „Nowa paczka” **z pliku** albo **modpack z Modrinth** (wyszukiwarka); bierze tylko pliki z Modrinth, resztę (jary z GitHuba/GitLaba, jary w `overrides/mods`) **pomija z ostrzeżeniem**; po imporcie **niezależna paczka lokalna** (bez śledzenia wersji modpacka); w `blopctl` jako źródło paczki serwera | Should | V-12 | R-20 | 0.8.0 |
+| F-37 | Udostępnij lokalną paczkę znajomemu **przez hub**: idzie opis (wersja MC, loader, lista projektów Modrinth z wersjami) **+ spakowany folder `config`** (z limitem rozmiaru); pliki spoza Modrinth (własne jary z kopii paczki serwera) pomijane z ostrzeżeniem; u znajomego powiadomienie i „Dodaj” → taka sama paczka lokalna, pliki pobierane z Modrinth. „Dołącz” bez pasującej paczki **zostaje nieaktywne** (najpierw udostępnienie) — pętla 2026-12-14 | Could | V-12, V-10 | R-20 | ✅ 0.7.0 ([ADR-0016](../01-project/decisions/ADR-0016.md)) |
+| F-45 | Przyjęcie udostępnionej paczki (F-37): powiadomienie systemowe + wpis w Znajomych z **Dodaj / Odrzuć**, ważne 7 dni; przed dodaniem **podgląd** (lista modów z ikonami Modrinth, rozmiar); kopia **niezależna** — ponowne udostępnienie proponuje aktualizację istniejącej kopii | Could | V-10, V-12 | R-20 | ✅ 0.7.0 |
+| F-46 | Pochodzenie paczki lokalnej w Przeglądzie: „Od Kuby · 14 grudnia” (jak „Kopia „Survival 2027”” przy F-33) | Could | V-12 | R-20 | ✅ 0.7.0 |
+| F-47 | Import paczki `.mrpack` (format Modrinth): w kreatorze „Nowa paczka” **z pliku** albo **modpack z Modrinth** (wyszukiwarka); bierze tylko pliki z Modrinth, resztę (jary z GitHuba/GitLaba, jary w `overrides/mods`) **pomija z ostrzeżeniem**; po imporcie **niezależna paczka lokalna** (bez śledzenia wersji modpacka); w `blopctl` jako źródło paczki serwera | Should | V-12 | R-20 | 0.8.0 (w toku, [ADR-0018](../01-project/decisions/ADR-0018.md)) |
 | F-48 | Panel www admina (zamiast części komend `blopctl`) — zakres do ustalenia | Should | — | — | przed 1.0.0 |
-| F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
-| F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
-| F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | **0.6.0** (propozycja przyjęta 2026-12-13) |
+| F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | ✅ 0.6.0 |
+| F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | ✅ 0.6.0 |
+| F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | ✅ 0.6.0 |
 
-Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
+„MVP” = zakres [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11), wydany jako 0.1.0 (2026-12-12). „✅ 0.1.0” = funkcje
+spoza MVP zrobione 2026-12-11 i wydane razem z 0.1.0. Daty wydań: [GitHub Releases](https://github.com/Kassek-dev/blop-launcher/releases).
 
 ### Runda 2026-12-12 (po wydaniu 0.1.x)
 - Przyjęte: F-30…F-37 (lokalne paczki — [ADR-0010](../01-project/decisions/ADR-0010.md), ogłoszenia z auto-ogłoszeniem wydania, dołącz do znajomego, powiadomienia, udostępnianie paczki znajomemu).
@@ -80,11 +82,13 @@ Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 - Serwer gry (pętla 2026-12-12, [ADR-0012](../01-project/decisions/ADR-0012.md)): F-38 w 0.3.0; F-39 mapa odrzucona (2026-12-12).
 - F-41 (2026-12-13, właściciel): wariant A — generowany blok MC zamiast kafelka z literą; odrzucone: mozaika ikon modów, logo loadera, sam ładniejszy kafelek. Tego samego dnia zmiana: zamiast bloków **przedmioty** + minimalna animacja po najechaniu (bloki się nie spodobały).
 - F-35 (pętla 2026-12-12, [ADR-0013](../01-project/decisions/ADR-0013.md)): serwer paczki, „Dołącz” tylko gdy znajomy jest na serwerze, zaproszenie „Graj ze mną” z zasobnika (bez informacji zwrotnej), tylko znajomi, pytanie z rozmiarem przy braku paczki, powiadomienia systemowe o zaproszeniu (część F-36).
-- Na teraz nie: import .mrpack/zip, czysta vanilla jako osobna funkcja, Discord Rich Presence, galeria zrzutów ekranu, powiadomienie „znajomy zaczął grać”, ostrzeżenia zgodności modów jako osobna funkcja.
+- Na teraz nie (stan 2026-12-12): import .mrpack/zip (→ `.mrpack` w 0.8.0, F-47), czysta vanilla jako osobna funkcja (→ vanilla jako opcja kreatora paczki lokalnej, 0.6.0), Discord Rich Presence, galeria zrzutów ekranu, powiadomienie „znajomy zaczął grać”, ostrzeżenia zgodności modów jako osobna funkcja.
 
 ## Wpływ na launcher
 
-- Funkcje Must → kandydaci do [MVP](mvp.md).
+- Funkcje Must → kandydaci do [MVP](mvp.md) (MVP domknięte w 0.1.x).
+- Nowe funkcje dostają kolejne ID (`F-49`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
+- Kolejne wersje: 0.8.0 wg [ADR-0018](../01-project/decisions/ADR-0018.md); przed 1.0.0 F-48; po 1.0.0 F-12, F-15, F-16.
 
 ## Otwarte pytania
 
@@ -127,6 +131,8 @@ Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 - [x] 0.8.0, `.mrpack` w `blopctl` → **plik i modpack z Modrinth** (`pack import-mrpack`) (2026-12-14).
 - [x] 0.8.0, logo i licencje → **pliki logo w repo, logo z napisem, grafika GitHuba, licencje w „O programie”** (2026-12-14).
 - [x] 0.8.0, wiki → **weryfikacja wszystkich stron `draft`** równolegle (2026-12-14). Zakres 0.8.0: [ADR-0018](../01-project/decisions/ADR-0018.md).
+- [ ] F-28 / V-07: „start z systemem” był w ustaleniach widoku V-07, ale nie ma go w kodzie 0.7.0 — zostaje w planie czy odpada?
+- [ ] F-25: zakładka „Serwer” nie powstała (dane serwera w Przeglądzie) — uznać za zamknięte?
 
 ## Powiązane
 
@@ -134,3 +140,5 @@ Kolumna MVP wg [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).
 - [MVP](mvp.md) — wybór funkcji do pierwszej wersji.
 - [Launchery — referencje](../04-launcher/launcher-references.md) — inspiracje.
 - [ADR-0003](../01-project/decisions/ADR-0003.md) — model kont (zmiana F-01/F-02).
+- [ADR-0005](../01-project/decisions/ADR-0005.md) — zakres MVP (kolumna „Wydanie”).
+- [ADR-0010](../01-project/decisions/ADR-0010.md) — paczki lokalne (F-30…F-33, F-37, F-42…F-44); dalej [ADR-0016](../01-project/decisions/ADR-0016.md) (0.7.0) i [ADR-0018](../01-project/decisions/ADR-0018.md) (0.8.0).
