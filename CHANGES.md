@@ -4,6 +4,20 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · 0.7.0: „Zagraj ze mną” z paczki lokalnej
+- Na prośbę właściciela dołączone do 0.7.0 (ADR-0016 pkt 10, F-35):
+  - hub: zaproszenie z paczki lokalnej z adresem serwera (bez adresu: `local_no_server`), ważne dopóki nadawca gra
+    w ten sam zestaw modów (`local:<fingerprint>`), w zaproszeniu `local`, `server`, `fingerprint`;
+  - rdzeń: `LocalServer::parse` (adres od znajomego), `prepare_local(…, join_server)` — Quick Play na adres nadawcy;
+  - launcher: zasobnik i przycisk „Zaproś” także przy paczce lokalnej z serwerem; pasek zaproszenia z „Dołącz” dla
+    mojej paczki o tym samym odcisku (bez niej: nieaktywne, „poproś o udostępnienie”); „Dołącz” przy znajomym łączy
+    teraz z jego adresem, a nie z adresem zapisanym w mojej paczce.
+- Poprawiony błąd z 0.4.1: pasek zaproszenia pokazywał tylko „Zaproś” (klucz `join.invite` nadpisany tekstem
+  przycisku) — teraz `join.invited`: „{nick} zaprasza Cię do gry: {paczka}”.
+- Testy: hub 15/15 (nowy przypadek), rdzeń 69+8, Tauri 4, UI 6, svelte-check 0/0, blopctl 41; na dev-stacku 5/5
+  (odmowa bez adresu, zaproszenie u odbiorcy, adres do Quick Play, znika po zmianie modów, odrzucenie); pasek obejrzany
+  na atrapie Tauri; konta testowe usunięte.
+
 ## 2026-12-14 · 0.7.0: test end-to-end na dev-stacku
 - Hub w dev-stacku przebudowany (`./dev.sh up`). Dwa konta testowe w Drasl (znajomi na hubie); kod `blop-core` (jak w
   launcherze) na prawdziwym hubie i Modrinth — 18/18 sprawdzeń:

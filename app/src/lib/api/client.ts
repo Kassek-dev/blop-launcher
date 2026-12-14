@@ -134,8 +134,9 @@ export const local = {
   toggle: (id: string, path: string, enabled: boolean) => call(commands.localToggle(id, path, enabled)),
   updates: (id: string) => call(commands.localUpdates(id)),
   applyUpdates: (id: string, only: string[] = []) => call(commands.localUpdateApply(id, only)),
-  play: (id: string, repair = false, join = false) => call(commands.localPlay(id, repair, true, join)),
-  repair: (id: string) => call(commands.localPlay(id, true, false, false)),
+  /** `server`: "Dołącz" to a friend — their address instead of the one in my pack. */
+  play: (id: string, repair = false, join = false, server: string | null = null) => call(commands.localPlay(id, repair, true, join, server)),
+  repair: (id: string) => call(commands.localPlay(id, true, false, false, null)),
   openFolder: (id: string) => call(commands.localOpenFolder(id)),
   /** F-37 / F-31: what friends or the admin get, then send. */
   shareInfo: (id: string) => call(commands.localShareInfo(id)),

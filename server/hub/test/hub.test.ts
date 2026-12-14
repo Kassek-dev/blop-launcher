@@ -218,7 +218,9 @@ describe("blop-hub", () => {
     assert.equal((await call(B, "POST", "/v1/play-invites", { to: "nope" })).status, 400);
     assert.equal((await call(B, "POST", "/v1/play-invites", { to: "a".repeat(32) })).status, 204);
     let inv = (await call(A, "GET", "/v1/friends")).json.playInvites;
-    assert.deepEqual(inv, [{ from: { id: "b".repeat(32), name: "Bob" }, packId: "survival", packName: "Survival", created: clock, expires: clock + INVITE_MS }]);
+    assert.deepEqual(inv, [
+      { from: { id: "b".repeat(32), name: "Bob" }, packId: "survival", packName: "Survival", created: clock, expires: clock + INVITE_MS, local: false, server: null, fingerprint: null },
+    ]);
     assert.deepEqual((await call(B, "GET", "/v1/friends")).json.playInvites, []);
     // Dismissed by Alice.
     assert.equal((await call(A, "DELETE", `/v1/play-invites/${"b".repeat(32)}`)).status, 204);
@@ -232,6 +234,22 @@ describe("blop-hub", () => {
     clock += INVITE_MS + 1;
     await call(B, "POST", "/v1/presence", { state: "playing", packId: "survival", packName: "Survival" });
     assert.equal((await call(A, "GET", "/v1/friends")).json.playInvites.length, 0);
+    // Local pack (0.7.0): only with a server address; valid while Bob plays the same mod set.
+    const fp = "f".repeat(64);
+    await call(B, "POST", "/v1/presence", { state: "playing", local: true, packName: "Moje mody", fingerprint: fp });
+    let r = await call(B, "POST", "/v1/play-invites", { to: "a".repeat(32) });
+    assert.equal(r.status, 409);
+    assert.equal(r.json.error, "local_no_server");
+    await call(B, "POST", "/v1/presence", { state: "playing", local: true, packName: "Moje mody", server: "mc.kumpel.pl:25570", fingerprint: fp });
+    assert.equal((await call(B, "POST", "/v1/play-invites", { to: "a".repeat(32) })).status, 204);
+    inv = (await call(A, "GET", "/v1/friends")).json.playInvites;
+    assert.equal(inv.length, 1);
+    assert.deepEqual([inv[0].packId, inv[0].packName, inv[0].local, inv[0].server, inv[0].fingerprint], [`local:${fp}`, "Moje mody", true, "mc.kumpel.pl:25570", fp]);
+    // Another mod set: the invite is gone.
+    await call(B, "POST", "/v1/presence", { state: "playing", local: true, packName: "Moje mody", server: "mc.kumpel.pl:25570", fingerprint: "e".repeat(64) });
+    assert.equal((await call(A, "GET", "/v1/friends")).json.playInvites.length, 0);
+    await call(B, "POST", "/v1/presence", { state: "playing", packId: "survival", packName: "Survival" });
+
     // Not friends any more: an old invite is not shown.
     await report(["Bob"]);
     await call(B, "POST", "/v1/play-invites", { to: "a".repeat(32) });

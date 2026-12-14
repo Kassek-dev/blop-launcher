@@ -69,6 +69,24 @@ impl LocalServer {
     pub fn address(&self) -> String {
         format!("{}:{}", self.host, self.port.unwrap_or(25565))
     }
+
+    /// `host` or `host:port` from a friend (hub presence, invite): letters, digits, `.` and `-` only.
+    pub fn parse(addr: &str) -> Option<LocalServer> {
+        let (host, port) = match addr.rsplit_once(':') {
+            Some((h, p)) => (h, Some(p.parse::<u16>().ok().filter(|p| *p > 0)?)),
+            None => (addr, None),
+        };
+        let ok = !host.is_empty()
+            && host.len() <= 253
+            && host
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-');
+        ok.then(|| LocalServer {
+            host: host.to_ascii_lowercase(),
+            port,
+            auto_connect: None,
+        })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1886,6 +1904,15 @@ mod tests {
         );
         assert!(copy_server_pack(&paths, "missing", "x", opts).is_err());
     }
+    #[test]
+    fn friend_server_addresses() {
+        assert_eq!(LocalServer::parse("MC.Kumpel.pl:25570").unwrap().address(), "mc.kumpel.pl:25570");
+        assert_eq!(LocalServer::parse("mc.kumpel.pl").unwrap().address(), "mc.kumpel.pl:25565");
+        for bad in ["", "mc.pl:0", "mc.pl:x", "a b", "mc.pl:25565 --demo", "[::1]:25565"] {
+            assert!(LocalServer::parse(bad).is_none(), "{bad}");
+        }
+    }
+
     // --- Packs from friends ---------------------------------------------------------------------------------
 
     /// Modrinth with versions only (what `apply_shared` asks for).

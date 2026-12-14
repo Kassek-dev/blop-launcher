@@ -1,5 +1,5 @@
 <!-- ADR-0013 "Zaproś" without a system tray (the tray menu is the usual place): next to an online friend while we
-     play, unless they are already on the same server. -->
+     play (a server pack, or since 0.7.0 a local pack with a server address), unless they already play with us. -->
 <script lang="ts">
   import type { FriendView } from "../api/client";
   import { t } from "../i18n";
@@ -12,7 +12,9 @@
     !app.tray &&
       !!app.running &&
       friend.status !== "offline" &&
-      !(friend.packId === app.running && friend.join === "ok"),
+      !(friend.packId === app.running && friend.join === "ok") &&
+      // A local pack (0.7.0): not a friend who already plays the same mods.
+      !(friend.local && friend.matchingLocal && app.running === `local:${friend.matchingLocal}`),
   );
 
   async function send() {

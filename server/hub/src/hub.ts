@@ -129,18 +129,24 @@ export function joinState(db: Db, packId: string, name: string, now: number): Jo
   return players.some((n) => n.toLowerCase() === name.toLowerCase()) ? "ok" : "singleplayer";
 }
 
-function playingPack(db: Db, id: string, now: number): string | null {
-  const r = db.prepare(`SELECT * FROM players WHERE id = ?`).get(id) as Row | undefined;
-  return r && status(r, now) === "playing" ? str(r.pack_id) : null;
+/** Key of what a player plays, for invites: the catalog pack id, or `local:<fingerprint>` for a local pack. */
+function playingKey(r: Row | undefined, now: number): string | null {
+  if (!r || status(r, now) !== "playing") return null;
+  if (Number(r.local) === 1) return r.fingerprint ? `local:${String(r.fingerprint)}` : null;
+  return str(r.pack_id);
 }
 
-/** "Play with me": only between friends, only while the sender is on their pack's game server. */
+/** "Play with me": only between friends, only while the sender is on their pack's game server, or plays a local
+ *  pack with a server address (0.7.0; the hub cannot see who is on such a server). */
 export function invite(db: Db, p: Player, body: unknown, now: number) {
   const to = (body as Row | null)?.to;
   if (typeof to !== "string" || !/^[0-9a-f]{32}$/.test(to)) throw new HubError(400, "bad_player");
   if (!areFriends(db, p.id, to)) throw new HubError(404, "not_friend");
-  const pack = playingPack(db, p.id, now);
-  if (!pack || joinState(db, pack, p.name, now) !== "ok") throw new HubError(409, "not_on_server");
+  const me = db.prepare(`SELECT * FROM players WHERE id = ?`).get(p.id) as Row | undefined;
+  const pack = playingKey(me, now);
+  if (pack?.startsWith("local:")) {
+    if (!me?.server) throw new HubError(409, "local_no_server");
+  } else if (!pack || joinState(db, pack, p.name, now) !== "ok") throw new HubError(409, "not_on_server");
   const recent = db.prepare(`SELECT COUNT(*) AS n FROM play_invites WHERE from_id = ? AND created > ?`).get(p.id, now - 600_000) as Row;
   if (Number(recent.n) >= INVITES_PER_10_MIN) throw new HubError(429, "rate_limited");
   db.prepare(
@@ -166,14 +172,21 @@ function invites(db: Db, p: Player, now: number) {
     )
     .all(p.id) as Row[];
   return rows
-    .filter((r) => status(r, now) === "playing" && r.pack_id === r.invite_pack)
-    .map((r) => ({
-      from: { id: String(r.id), name: String(r.name) },
-      packId: String(r.invite_pack),
-      packName: str(r.pack_name),
-      created: Number(r.created),
-      expires: Number(r.created) + INVITE_MS,
-    }));
+    .filter((r) => playingKey(r, now) === r.invite_pack)
+    .map((r) => {
+      const local = Number(r.local) === 1;
+      return {
+        from: { id: String(r.id), name: String(r.name) },
+        // Local: `local:<fingerprint>` (launchers before 0.7.0 then say the pack is not in the catalog).
+        packId: String(r.invite_pack),
+        packName: str(r.pack_name),
+        created: Number(r.created),
+        expires: Number(r.created) + INVITE_MS,
+        local,
+        server: local ? str(r.server) : null,
+        fingerprint: local ? str(r.fingerprint) : null,
+      };
+    });
 }
 
 export function friends(db: Db, p: Player, now: number) {

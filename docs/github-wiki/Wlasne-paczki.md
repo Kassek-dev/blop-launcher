@@ -56,6 +56,9 @@ W **Przeglądzie**, w części **Gra wieloosobowa**, możesz wpisać adres serwe
 - Znajomi widzą **Twoja nazwa · Paczka (własna) · adres**.
 - Znajomy dostanie przycisk **Dołącz**, jeśli ma własną paczkę z tymi samymi modami, tą samą wersją Minecrafta i tym
   samym loaderem. Najprościej: udostępnij mu paczkę (niżej) i zagrajcie na tej samej wersji.
+- **Zagraj ze mną** (od 0.7.0): gdy grasz w paczkę z adresem serwera, możesz zaprosić znajomego z menu w zasobniku
+  (albo przyciskiem **Zaproś** w Znajomych, jeśli nie masz zasobnika). Znajomy dostanie pasek z **Dołącz** — działa,
+  gdy ma paczkę z tymi samymi modami; gra łączy się wtedy z Twoim serwerem. Bez adresu serwera zaprosić się nie da.
 
 ## Udostępnianie znajomym (od 0.7.0)
 

@@ -332,8 +332,10 @@ pub async fn prepare_local(
     id: &str,
     player: &Player,
     verify: Verify,
-    // "Join a friend" or the pack's auto-connect: Quick Play to the pack's server address.
+    // "Join a friend" or the pack's auto-connect: Quick Play to the pack's server address …
     connect: bool,
+    // … or to the friend's own address (they may have typed it differently); ignored when not valid.
+    join_server: Option<&str>,
     default_memory_mb: u32,
     launcher_version: &str,
 ) -> Result<PreparedLocal> {
@@ -351,11 +353,14 @@ pub async fn prepare_local(
     let memory = s.memory_mb.unwrap_or(default_memory_mb).max(1024);
     let mut jvm_args = s.jvm_args.clone().unwrap_or_default();
     jvm_args.extend(dev_trust_args());
-    let server = pack
-        .server
-        .as_ref()
-        .filter(|x| connect || x.auto_connect.unwrap_or(false))
-        .map(local::LocalServer::address);
+    let server = match join_server.and_then(local::LocalServer::parse) {
+        Some(s) => Some(s.address()),
+        None => pack
+            .server
+            .as_ref()
+            .filter(|x| connect || x.auto_connect.unwrap_or(false))
+            .map(local::LocalServer::address),
+    };
 
     let jar = authlib::ensure_jar(dl, paths).await?;
     let metadata = dl

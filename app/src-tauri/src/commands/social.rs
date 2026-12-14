@@ -137,6 +137,10 @@ pub struct InviteView {
     pub pack_name: Option<String>,
     /// Unix seconds.
     pub expires: u32,
+    /// From a local pack (0.7.0): join its server with my pack of the same mods.
+    pub local: bool,
+    pub server: Option<String>,
+    pub matching_local: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -241,6 +245,13 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
             .play_invites
             .into_iter()
             .map(|i| InviteView {
+                matching_local: i
+                    .fingerprint
+                    .as_ref()
+                    .filter(|_| i.local)
+                    .and_then(|f| mine.get(f).cloned()),
+                local: i.local,
+                server: i.server,
                 from_id: i.from.id,
                 from_name: i.from.name,
                 pack_id: i.pack_id,
@@ -683,21 +694,34 @@ async fn beat(app: &AppHandle) -> bool {
     }
     // ADR-0013: invites reach the player even with the window hidden; the tray menu lists whom to invite.
     if let Ok(f) = client.friends().await {
-        let invitable: Vec<(String, String)> = match &playing {
-            // Invites exist only for server packs (ADR-0013); a local pack has no catalog id.
-            Some(Presence::Playing { pack_id, .. }) => f
-                .friends
-                .iter()
-                .filter(|x| x.status != "offline")
-                .filter(|x| {
-                    !(x.pack_id.as_ref() == Some(pack_id) && x.join.as_deref() == Some("ok"))
-                })
-                .map(|x| (x.id.clone(), x.name.clone()))
-                .collect(),
-            _ => vec![],
+        let invitable: Option<Vec<(String, String)>> = match &playing {
+            // Server packs (ADR-0013): everyone online but those already on the same server.
+            Some(Presence::Playing { pack_id, .. }) => Some(
+                f.friends
+                    .iter()
+                    .filter(|x| x.status != "offline")
+                    .filter(|x| {
+                        !(x.pack_id.as_ref() == Some(pack_id) && x.join.as_deref() == Some("ok"))
+                    })
+                    .map(|x| (x.id.clone(), x.name.clone()))
+                    .collect(),
+            ),
+            // A local pack with a server address (0.7.0): everyone online but those playing the same mod set.
+            Some(Presence::PlayingLocal {
+                server: Some(_),
+                fingerprint,
+                ..
+            }) => Some(
+                f.friends
+                    .iter()
+                    .filter(|x| x.status != "offline")
+                    .filter(|x| !(x.local && x.fingerprint.as_ref() == Some(fingerprint)))
+                    .map(|x| (x.id.clone(), x.name.clone()))
+                    .collect(),
+            ),
+            _ => None,
         };
-        let server_pack = matches!(playing, Some(Presence::Playing { .. }));
-        crate::tray::set_invitable(app, server_pack.then_some(invitable));
+        crate::tray::set_invitable(app, invitable);
         crate::notify::friends(app, &f);
     }
     true

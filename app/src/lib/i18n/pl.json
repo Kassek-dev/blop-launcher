@@ -570,5 +570,8 @@
   "shares.updated": "Kopia zaktualizowana do wersji od: {from} z {date}.",
   "local.sharedFrom": "Od: {name} · {date}",
   "error.local.noCopy": "Nie masz już kopii tej paczki ({name}) — dodaj ją od nowa.",
-  "local.fromFriend": "Od znajomego"
+  "local.fromFriend": "Od znajomego",
+  "join.invited": "{name} zaprasza Cię do gry: {pack}",
+  "join.localNoMatchShare": "Nie masz paczki z tymi samymi modami — poproś znajomego, żeby Ci ją udostępnił",
+  "error.hub.local_no_server": "Twoja paczka nie ma adresu serwera — dodaj go w Przeglądzie, żeby zapraszać znajomych"
 }

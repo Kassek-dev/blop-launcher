@@ -58,10 +58,15 @@
       <main>
         {#if route.name === "start"}<UpdateBar />{/if}
         {#each app.invites.slice(0, 1) as inv (inv.fromId)}
+          {@const why = app.running || app.job ? t("join.closeGame") : inv.local && !inv.matchingLocal ? t("join.localNoMatchShare") : undefined}
           <div class="notice invite" role="status" aria-live="polite">
-            <span>{t("join.invite", { name: inv.fromName, pack: inv.packName ?? app.pack(inv.packId)?.name ?? inv.packId })}</span>
+            <span
+              >{t("join.invited", { name: inv.fromName, pack: inv.packName ?? app.pack(inv.packId)?.name ?? inv.packId })}{#if inv.local}&nbsp;<span class="muted"
+                  >{t("local.ownTag")}{inv.server ? ` · ${inv.server}` : ""}</span
+                >{/if}</span
+            >
             <span class="grow"></span>
-            <button class="btn sm primary" disabled={!!app.job || !!app.running} title={app.running || app.job ? t("join.closeGame") : undefined} onclick={() => app.acceptInvite(inv)}>{t("join.button")}</button>
+            <button class="btn sm primary" disabled={!!why} title={why} onclick={() => app.acceptInvite(inv)}>{t("join.button")}</button>
             <button class="btn sm" onclick={() => app.declineInvite(inv)}>{t("join.decline")}</button>
           </div>
         {/each}

@@ -80,7 +80,7 @@ export const commands = {
 	shareUpdate: (shareId: string, keepOwn: boolean, takeConfigs: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ShareResult_Serialize>("share_update", { shareId, keepOwn, takeConfigs }, options),
 	/** "Odrzuć". */
 	shareDecline: (shareId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("share_decline", { shareId }, options),
-	localPlay: (id: string, repair: boolean, launch: boolean, join: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LocalStarted>("local_play", { id, repair, launch, join }, options),
+	localPlay: (id: string, repair: boolean, launch: boolean, join: boolean, server: string | null, options?: InvokeOptions) => __TAURI_INVOKE<LocalStarted>("local_play", { id, repair, launch, join, server }, options),
 	localOpenFolder: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_open_folder", { id }, options),
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<LauncherSettings_Serialize>("settings_get", undefined, options),
 	settingsSet: (settings: LauncherSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
@@ -490,6 +490,10 @@ export type InviteView_Deserialize = {
 	packName?: string | null,
 	/**  Unix seconds. */
 	expires: number,
+	/**  From a local pack (0.7.0): join its server with my pack of the same mods. */
+	local: boolean,
+	server?: string | null,
+	matchingLocal?: string | null,
 };
 
 /**  "Play with me" from a friend (ADR-0013). */
@@ -500,6 +504,10 @@ export type InviteView_Serialize = {
 	packName: string | null,
 	/**  Unix seconds. */
 	expires: number,
+	/**  From a local pack (0.7.0): join its server with my pack of the same mods. */
+	local: boolean,
+	server: string | null,
+	matchingLocal: string | null,
 };
 
 export type ItemView = ItemView_Serialize | ItemView_Deserialize;

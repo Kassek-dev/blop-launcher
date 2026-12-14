@@ -57,6 +57,13 @@ pub struct PlayInvite {
     /// unix ms
     pub created: f64,
     pub expires: f64,
+    /// From a local pack (0.7.0): `pack_id` is `local:<fingerprint>`; joined with my pack of the same fingerprint.
+    #[serde(default)]
+    pub local: bool,
+    #[serde(default)]
+    pub server: Option<String>,
+    #[serde(default)]
+    pub fingerprint: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -200,6 +207,7 @@ fn hub_code(code: &str, status: u16) -> &'static str {
         "storage_full" => "hub.storage_full",
         "vanilla" => "hub.vanilla",
         "not_on_server" => "hub.not_on_server",
+        "local_no_server" => "hub.local_no_server",
         "unauthorized" => "auth.expired",
         _ if status >= 500 => "network",
         _ => "hub.error",

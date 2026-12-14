@@ -175,14 +175,14 @@ class AppState {
   }
 
   /** Play a local pack (`join` = connect to its server whatever auto-connect says). */
-  async playLocal(id: string, repair = false, join = false) {
+  async playLocal(id: string, repair = false, join = false, server: string | null = null) {
     const key = `local:${id}`;
     if (this.job || this.running) return;
     this.job = { packId: key, progress: null };
     this.notice = null;
     this.crash = null;
     try {
-      const r = await (repair ? local.repair(id) : local.play(id, false, join));
+      const r = await (repair ? local.repair(id) : local.play(id, false, join, server));
       if (repair) {
         this.notice = {
           packId: key,
@@ -207,7 +207,7 @@ class AppState {
 
   /** "Join" a friend in a local pack: only with my pack of the same mods (ADR-0015 §6). */
   async joinLocal(f: FriendView) {
-    if (f.matchingLocal) await this.playLocal(f.matchingLocal, false, true);
+    if (f.matchingLocal) await this.playLocal(f.matchingLocal, false, true, f.server);
   }
 
   async loadCatalog() {
@@ -331,6 +331,12 @@ class AppState {
   async acceptInvite(i: InviteView) {
     void social.dropInvite(i.fromId).catch(() => {});
     if (this.social) this.social.playInvites = this.social.playInvites.filter((x) => x.fromId !== i.fromId);
+    // A friend's local pack (0.7.0): my pack with the same mods, on their server.
+    if (i.local) {
+      if (i.matchingLocal) await this.playLocal(i.matchingLocal, false, true, i.server);
+      else this.notice = { text: t("join.localNoMatchShare"), kind: "error" };
+      return;
+    }
     await this.join(i.packId);
   }
 

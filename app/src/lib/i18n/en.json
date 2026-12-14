@@ -570,5 +570,8 @@
   "shares.updated": "Copy updated to the version from {from}, {date}.",
   "local.sharedFrom": "From: {name} · {date}",
   "error.local.noCopy": "You no longer have a copy of this pack ({name}) — add it again.",
-  "local.fromFriend": "From a friend"
+  "local.fromFriend": "From a friend",
+  "join.invited": "{name} invites you to play: {pack}",
+  "join.localNoMatchShare": "You don't have a pack with the same mods — ask your friend to share it",
+  "error.hub.local_no_server": "Your pack has no server address — add it in Overview to invite friends"
 }

@@ -815,6 +815,8 @@ pub async fn local_play(
     repair: bool,
     launch: bool,
     join: bool,
+    // "Dołącz" to a friend: their server address instead of the one saved in my pack.
+    server: Option<String>,
 ) -> Result<LocalStarted, AppError> {
     let (paths, http) = deps(&state)?;
     local::check_id(&id)?;
@@ -848,6 +850,7 @@ pub async fn local_play(
                 &player,
                 if repair { Verify::Full } else { Verify::Quick },
                 join,
+                server.as_deref(),
                 defaults,
                 env!("CARGO_PKG_VERSION"),
             )
