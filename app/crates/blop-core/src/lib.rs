@@ -20,6 +20,7 @@ pub mod local;
 pub mod meta;
 pub mod modmeta;
 pub mod modrinth;
+pub mod mrpack;
 pub mod packs;
 pub mod paths;
 pub mod play;

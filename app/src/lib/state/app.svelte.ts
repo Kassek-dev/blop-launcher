@@ -49,7 +49,7 @@ export type Route =
 export type Status = ServerStatusView | null | "loading";
 export type LocalTab = "overview" | "mods" | "settings";
 /** "New pack" wizard (V-12): from scratch, or a copy of an installed server pack. */
-export type CreateAsk = { mode: "zero" | "copy"; packId?: string };
+export type CreateAsk = { mode: "zero" | "copy" | "modpack"; packId?: string };
 
 const DISMISSED_KEY = "blop.dismissedAnnouncements";
 

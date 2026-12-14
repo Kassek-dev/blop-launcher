@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod local;
+pub mod modpacks;
 pub mod packs;
 pub mod settings;
 pub mod shares;

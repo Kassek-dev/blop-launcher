@@ -272,6 +272,26 @@ pub fn facets(q: &SearchQuery) -> String {
     serde_json::to_string(&groups).expect("facets serialize")
 }
 
+/// Loaders a modpack may use to be importable (ADR-0018; Quilt is not supported).
+pub const MODPACK_LOADERS: [&str; 3] = ["fabric", "neoforge", "forge"];
+
+pub fn modpack_search_url(api: &str, query: &str, sort: Sort, offset: u32, limit: u32) -> String {
+    let facets = serde_json::json!([
+        ["project_type:modpack"],
+        MODPACK_LOADERS
+            .iter()
+            .map(|l| format!("categories:{l}"))
+            .collect::<Vec<_>>(),
+    ]);
+    format!(
+        "{api}/search?query={}&facets={}&index={}&offset={offset}&limit={}",
+        encode(query),
+        encode(&facets.to_string()),
+        sort.index(),
+        limit.clamp(1, 100)
+    )
+}
+
 pub fn search_url(api: &str, q: &SearchQuery) -> String {
     format!(
         "{api}/search?query={}&facets={}&index={}&offset={}&limit={}",
@@ -307,6 +327,22 @@ pub trait Api {
         minecraft: &str,
     ) -> Result<Vec<Version>>;
     async fn version(&self, version_id: &str) -> Result<Version>;
+    /// Versions of files by sha1 (`POST /version_files`); files Modrinth does not know are left out.
+    async fn versions_by_sha1(&self, _sha1s: &[String]) -> Result<BTreeMap<String, Version>> {
+        Ok(BTreeMap::new())
+    }
+    /// Several projects by id; unknown ids are left out.
+    async fn projects(&self, ids: &[String]) -> Result<Vec<Project>> {
+        let mut out = vec![];
+        for id in ids {
+            match self.project(id).await {
+                Ok(p) => out.push(p),
+                Err(Error::Network(_)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(out)
+    }
     /// Several versions by id; ids Modrinth does not know are left out.
     async fn versions_by_id(&self, ids: &[String]) -> Result<Vec<Version>> {
         let mut out = vec![];
@@ -342,6 +378,36 @@ impl Modrinth {
 
     pub async fn search(&self, q: &SearchQuery) -> Result<SearchResult> {
         self.http.get_json(&search_url(&self.api, q)).await
+    }
+
+    /// Modpacks for the loaders the launcher supports (F-47), most downloaded first unless `sort` says otherwise.
+    pub async fn search_modpacks(
+        &self,
+        query: &str,
+        sort: Sort,
+        offset: u32,
+        limit: u32,
+    ) -> Result<SearchResult> {
+        self.http
+            .get_json(&modpack_search_url(&self.api, query, sort, offset, limit))
+            .await
+    }
+
+    /// All versions of a modpack for the supported loaders, newest first.
+    pub async fn modpack_versions(&self, project: &str) -> Result<Vec<Version>> {
+        let loaders = serde_json::to_string(&MODPACK_LOADERS)?;
+        let mut v: Vec<Version> = self
+            .http
+            .get_json(&format!(
+                "{}/project/{}/version?loaders={}",
+                self.api,
+                encode(project),
+                encode(&loaders)
+            ))
+            .await?;
+        v.retain(|v| v.files.iter().any(|f| f.filename.ends_with(".mrpack")));
+        v.sort_by(|a, b| b.date_published.cmp(&a.date_published));
+        Ok(v)
     }
 
     /// Newest versions for files given by sha1 (`POST /version_files/update`); key = the sha1 asked for.
@@ -397,6 +463,33 @@ impl Api for Modrinth {
         self.http
             .get_json(&format!("{}/version/{}", self.api, encode(version_id)))
             .await
+    }
+
+    async fn versions_by_sha1(&self, sha1s: &[String]) -> Result<BTreeMap<String, Version>> {
+        let mut out = BTreeMap::new();
+        for chunk in sha1s.chunks(500) {
+            let body = serde_json::json!({ "hashes": chunk, "algorithm": "sha1" });
+            let part: BTreeMap<String, Version> = self
+                .http
+                .post_json(&format!("{}/version_files", self.api), &body)
+                .await?;
+            out.extend(part);
+        }
+        Ok(out)
+    }
+
+    /// `GET /projects?ids=[…]`, 100 ids per request.
+    async fn projects(&self, ids: &[String]) -> Result<Vec<Project>> {
+        let mut out = vec![];
+        for chunk in ids.chunks(100) {
+            let ids = serde_json::to_string(chunk)?;
+            let mut part: Vec<Project> = self
+                .http
+                .get_json(&format!("{}/projects?ids={}", self.api, encode(&ids)))
+                .await?;
+            out.append(&mut part);
+        }
+        Ok(out)
     }
 
     /// `GET /versions?ids=[…]`, 100 ids per request.

@@ -18,6 +18,7 @@ use crate::{
     hash,
     instance::{self, InstanceSettings, InstanceState},
     modrinth::{self, Api, ContentType, Modrinth, Resolved, Version},
+    mrpack::{self, Mrpack, Skipped},
     packs::{self, Hashes, Loader, LoaderType, Manifest, Source},
     paths::{Paths, join_rel},
     share::{self, SharedPack},
@@ -51,6 +52,14 @@ pub enum Origin {
         shared_by_name: String,
         source_id: String,
         at: String,
+    },
+    /// Imported from a `.mrpack` (F-47, ADR-0018): the modpack's name and version, its Modrinth project if known.
+    #[serde(rename_all = "camelCase")]
+    Modpack {
+        modpack: String,
+        modpack_version: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        project_id: Option<String>,
     },
 }
 
@@ -1491,6 +1500,168 @@ fn replace_configs(paths: &Paths, id: &str, info: &share::ConfigsInfo, bytes: &[
     Ok(())
 }
 
+// --- Modpacks (.mrpack, F-47; ADR-0018) -------------------------------------------------------------------------
+
+/// Result of [`import_mrpack`]: the new pack, what was left out and how many override files came along.
+#[derive(Debug, Clone)]
+pub struct MrpackImport {
+    pub pack: LocalPack,
+    pub skipped: Vec<Skipped>,
+    pub overrides: u32,
+}
+
+/// Reads a `.mrpack` without importing it (for the confirmation step: name, versions, counts, skipped).
+pub fn inspect_mrpack(file: &Path) -> Result<Mrpack> {
+    let f = std::fs::File::open(file).map_err(|e| Error::io_at(file, e))?;
+    mrpack::read(std::io::BufReader::new(f))
+}
+
+/// Items for the client files of a modpack; Modrinth project data looked up by sha1 (files Modrinth does not
+/// know stay plain files: kept, never updated, not shared).
+async fn mrpack_items(api: &impl Api, files: &[&mrpack::PackFile]) -> Result<Vec<Item>> {
+    let sha1s: Vec<String> = files.iter().map(|f| f.sha1.clone()).collect();
+    let versions = if sha1s.is_empty() {
+        BTreeMap::new()
+    } else {
+        api.versions_by_sha1(&sha1s).await?
+    };
+    let mut ids: Vec<String> = versions.values().map(|v| v.project_id.clone()).collect();
+    ids.sort();
+    ids.dedup();
+    let projects: BTreeMap<String, modrinth::Project> = if ids.is_empty() {
+        BTreeMap::new()
+    } else {
+        api.projects(&ids)
+            .await?
+            .into_iter()
+            .map(|p| (p.id.clone(), p))
+            .collect()
+    };
+    Ok(files
+        .iter()
+        .map(|f| {
+            let v = versions.get(&f.sha1);
+            let p = v.and_then(|v| projects.get(&v.project_id));
+            let file_stem = f
+                .file_name()
+                .rsplit_once('.')
+                .map_or(f.file_name(), |(s, _)| s)
+                .to_string();
+            Item {
+                kind: f.kind,
+                path: f.path.clone(),
+                name: p.map_or(file_stem, |p| p.title.clone()),
+                source: match (v, p) {
+                    (Some(v), Some(p)) => ItemSource::Modrinth {
+                        project_id: p.id.clone(),
+                        version_id: v.id.clone(),
+                        version_number: Some(v.version_number.clone()),
+                        slug: Some(p.slug.clone()),
+                        icon_url: p.icon_url.clone(),
+                    },
+                    _ => ItemSource::File,
+                },
+                url: Some(f.url.clone()),
+                hashes: Hashes {
+                    sha1: f.sha1.clone(),
+                    sha512: f.sha512.clone(),
+                },
+                size: f.size,
+                enabled: true,
+                required_by: vec![],
+                own: false,
+            }
+        })
+        .collect())
+}
+
+/// A new local pack from a `.mrpack`: only files from Modrinth, overrides without jars (ADR-0018 points 2–4).
+/// `project_id` = the modpack's Modrinth project when it came from the search. On any error the pack is removed.
+pub async fn import_mrpack(
+    dl: &Downloader<'_>,
+    api: &impl Api,
+    paths: &Paths,
+    file: &Path,
+    name: Option<&str>,
+    icon: Icon,
+    project_id: Option<String>,
+) -> Result<MrpackImport> {
+    let info = inspect_mrpack(file)?;
+    let (files, mut skipped) = info.for_side(true);
+    skipped.splice(0..0, info.skipped.iter().cloned());
+    let items = mrpack_items(api, &files).await?;
+    let mut pack = create(
+        paths,
+        name.unwrap_or(&info.name),
+        icon,
+        &info.minecraft,
+        info.loader.clone(),
+    )?;
+    let id = pack.id.clone();
+    let res = async {
+        fetch_into_place(dl, paths, &id, &items).await?;
+        let f = std::fs::File::open(file).map_err(|e| Error::io_at(file, e))?;
+        let n = mrpack::unpack_overrides(
+            std::io::BufReader::new(f),
+            mrpack::Target::Client,
+            &game_dir(paths, &id),
+            None,
+        )?;
+        pack.content = items;
+        pack.origin = Some(Origin::Modpack {
+            modpack: info.name.clone(),
+            modpack_version: info.version.chars().take(64).collect(),
+            project_id,
+        });
+        save(paths, &pack)?;
+        Ok::<u32, Error>(n.files)
+    }
+    .await;
+    match res {
+        Ok(overrides) => Ok(MrpackImport {
+            pack,
+            skipped,
+            overrides,
+        }),
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(pack_dir(paths, &id));
+            Err(e)
+        }
+    }
+}
+
+/// Downloads a modpack version's `.mrpack` from Modrinth into `dir` (checked against its sha1) and returns the path.
+pub async fn download_mrpack(
+    dl: &Downloader<'_>,
+    m: &Modrinth,
+    version_id: &str,
+    dir: &Path,
+) -> Result<(PathBuf, Version)> {
+    let v = m.version(version_id).await?;
+    let f = v
+        .files
+        .iter()
+        .filter(|f| f.filename.ends_with(".mrpack") && f.url.starts_with(mrpack::CDN))
+        .max_by_key(|f| f.primary)
+        .ok_or_else(|| Error::local("local.badMrpack", "no .mrpack file"))?;
+    std::fs::create_dir_all(dir).map_err(|e| Error::io_at(dir, e))?;
+    let path = dir.join(format!("{}.mrpack", v.id));
+    dl.run(
+        Phase::Mods,
+        vec![Download::new(
+            f.url.clone(),
+            path.clone(),
+            Some(f.hashes.sha1.clone()),
+            Some(f.size),
+        )],
+    )
+    .await?;
+    if dl.cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
+    Ok((path, v))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2236,5 +2407,161 @@ mod tests {
             ))
             .is_err()
         );
+    }
+
+    // --- Modpacks ---------------------------------------------------------------------------------------------
+
+    /// Modrinth that knows one file by sha1.
+    struct ByHash(Version, Project);
+
+    impl Api for ByHash {
+        async fn project(&self, id: &str) -> Result<Project> {
+            (id == self.1.id)
+                .then(|| self.1.clone())
+                .ok_or_else(|| Error::Network(format!("404 {id}")))
+        }
+        async fn versions(&self, _: &str, _: &[String], _: &str) -> Result<Vec<Version>> {
+            Ok(vec![])
+        }
+        async fn version(&self, id: &str) -> Result<Version> {
+            Err(Error::Network(format!("404 {id}")))
+        }
+        async fn versions_by_sha1(&self, sha1s: &[String]) -> Result<BTreeMap<String, Version>> {
+            let h = &self.0.files[0].hashes.sha1;
+            Ok(sha1s
+                .iter()
+                .filter(|s| *s == h)
+                .map(|s| (s.clone(), self.0.clone()))
+                .collect())
+        }
+    }
+
+    fn by_hash() -> ByHash {
+        let v = mr_version("AANobbMI", "sodium01", b"sodium");
+        let p: Project = serde_json::from_value(serde_json::json!({
+            "id": "AANobbMI", "slug": "sodium", "title": "Sodium", "project_type": "mod",
+            "icon_url": "https://cdn.modrinth.com/i.png"
+        }))
+        .unwrap();
+        ByHash(v, p)
+    }
+
+    #[test]
+    fn modpack_items_from_modrinth_or_plain_files() {
+        use crate::mrpack::tests::{file_json, index_json};
+        let known = hash::sha1_hex(b"sodium");
+        let files = [
+            file_json(
+                "mods/sodium.jar",
+                "https://cdn.modrinth.com/a/sodium.jar",
+                &known,
+                "",
+            ),
+            file_json(
+                "mods/other.jar",
+                "https://cdn.modrinth.com/b/other.jar",
+                &"1".repeat(40),
+                "",
+            ),
+        ]
+        .join(",");
+        let info = mrpack::parse_index(
+            index_json(&files, r#""minecraft":"1.21.1","fabric-loader":"0.16.9""#).as_bytes(),
+        )
+        .unwrap();
+        let (files, _) = info.for_side(true);
+        let items = run(mrpack_items(&by_hash(), &files)).unwrap();
+        assert_eq!(items[0].name, "Sodium");
+        assert_eq!(items[0].project_id(), Some("AANobbMI"));
+        assert_eq!(
+            items[0].url.as_deref(),
+            Some("https://cdn.modrinth.com/a/sodium.jar")
+        );
+        assert_eq!(items[1].name, "other");
+        assert_eq!(items[1].source, ItemSource::File);
+    }
+
+    #[test]
+    fn imports_a_modpack_and_cleans_up_on_error() {
+        use crate::mrpack::tests::{file_json, index_json, zip_of};
+        let (t, paths) = paths();
+        let http = Http::new(None).unwrap();
+        let dl = Downloader {
+            http: &http,
+            sink: &NullSink,
+            cancel: CancellationToken::new(),
+            job_id: 1,
+            concurrency: 2,
+            limit: None,
+        };
+        let gh = file_json(
+            "mods/gh.jar",
+            "https://github.com/x/gh.jar",
+            &"2".repeat(40),
+            "",
+        );
+        let index = index_json(&gh, r#""minecraft":"1.21.1","neoforge":"21.1.77""#);
+        let file = t.path().join("p.mrpack");
+        std::fs::write(
+            &file,
+            zip_of(&[
+                (mrpack::INDEX, index.as_bytes()),
+                ("overrides/config/a.toml", b"a=1"),
+                ("overrides/mods/own.jar", b"PK"),
+            ]),
+        )
+        .unwrap();
+        let icon = Icon::Item {
+            item: "apple".into(),
+        };
+        let r = run(import_mrpack(
+            &dl,
+            &by_hash(),
+            &paths,
+            &file,
+            None,
+            icon.clone(),
+            Some("p1".into()),
+        ))
+        .unwrap();
+        assert_eq!(r.pack.name, "Test Pack");
+        assert_eq!(r.pack.minecraft, "1.21.1");
+        assert_eq!(r.pack.loader_type(), Some(LoaderType::Neoforge));
+        assert!(r.pack.content.is_empty());
+        assert_eq!(r.overrides, 1);
+        let names: Vec<&str> = r.skipped.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["gh.jar", "own.jar"]);
+        let gd = game_dir(&paths, &r.pack.id);
+        assert!(gd.join("config/a.toml").exists());
+        assert!(!gd.join("mods/own.jar").exists());
+        assert_eq!(
+            load(&paths, &r.pack.id).unwrap().origin,
+            Some(Origin::Modpack {
+                modpack: "Test Pack".into(),
+                modpack_version: "2.0".into(),
+                project_id: Some("p1".into())
+            })
+        );
+
+        // Unsafe override: the half-made pack is removed.
+        let evil = t.path().join("e.mrpack");
+        std::fs::write(
+            &evil,
+            zip_of(&[(mrpack::INDEX, index.as_bytes()), ("overrides/../x", b"x")]),
+        )
+        .unwrap();
+        assert!(
+            run(import_mrpack(
+                &dl,
+                &by_hash(),
+                &paths,
+                &evil,
+                Some("E"),
+                icon,
+                None
+            ))
+            .is_err()
+        );
+        assert_eq!(list(&paths).len(), 1);
     }
 }

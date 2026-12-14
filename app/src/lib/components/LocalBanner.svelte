@@ -50,7 +50,7 @@
       </div>
       <h1 class="t-display-xl">{details.pack.name}</h1>
       <p class="sub">
-        {#if details.sharedBy}{t("local.sharedFrom", { name: details.sharedBy, date: details.sharedAt ? formatDate(details.sharedAt) : "" })}{:else if origin}{t(
+        {#if details.sharedBy}{t("local.sharedFrom", { name: details.sharedBy, date: details.sharedAt ? formatDate(details.sharedAt) : "" })}{:else if details.modpack}{t("local.fromModpackOrigin", { name: details.modpack })}{:else if origin}{t(
             "local.copyOf",
             { name: origin },
           )}{:else}{t("local.ownPackLong")}{/if}

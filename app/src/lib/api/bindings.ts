@@ -68,6 +68,15 @@ export const commands = {
 	localUpdates: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<UpdateView_Serialize[]>("local_updates", { id }, options),
 	/** Installs the updates for the items in `only` (all available when empty). */
 	localUpdateApply: (id: string, only: string[], options?: InvokeOptions) => __TAURI_INVOKE<AddResult>("local_update_apply", { id, only }, options),
+	/** Native file picker for a `.mrpack` and its preview; None when cancelled. */
+	modpackPick: (options?: InvokeOptions) => __TAURI_INVOKE<ModpackPreview_Serialize | null>("modpack_pick", undefined, options),
+	modpackSearch: (query: string, sort: string, offset: number, options?: InvokeOptions) => __TAURI_INVOKE<SearchView_Serialize>("modpack_search", { query, sort, offset }, options),
+	/** Versions of a modpack the launcher can import (Fabric, NeoForge, Forge), newest first. */
+	modpackVersions: (project: string, options?: InvokeOptions) => __TAURI_INVOKE<ModpackVersionView[]>("modpack_versions", { project }, options),
+	/** F-47 "Z pliku .mrpack". */
+	modpackImportFile: (path: string, name: string, iconSeed: string, options?: InvokeOptions) => __TAURI_INVOKE<ModpackResult_Serialize>("modpack_import_file", { path, name, iconSeed }, options),
+	/** F-47 "Modpack z Modrinth": downloads the version's `.mrpack`, imports it, removes the file. */
+	modpackImportModrinth: (versionId: string, name: string, iconSeed: string, options?: InvokeOptions) => __TAURI_INVOKE<ModpackResult_Serialize>("modpack_import_modrinth", { versionId, name, iconSeed }, options),
 	localShareInfo: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<ShareInfo_Serialize>("local_share_info", { id }, options),
 	/** F-37: sends the pack to the chosen friends; returns how many got it. */
 	localShare: (id: string, to: string[], options?: InvokeOptions) => __TAURI_INVOKE<number>("local_share", { id, to }, options),
@@ -594,6 +603,8 @@ export type LocalDetails_Deserialize = {
 	/**  From a friend (F-46): their name and the date of the accepted version. */
 	sharedBy?: string | null,
 	sharedAt?: string | null,
+	/**  Imported from a modpack (F-47): its name and version. */
+	modpack?: string | null,
 	serverHost?: string | null,
 	serverPort?: number | null,
 	autoConnect: boolean,
@@ -613,6 +624,8 @@ export type LocalDetails_Serialize = {
 	/**  From a friend (F-46): their name and the date of the accepted version. */
 	sharedBy: string | null,
 	sharedAt: string | null,
+	/**  Imported from a modpack (F-47): its name and version. */
+	modpack: string | null,
 	serverHost: string | null,
 	serverPort: number | null,
 	autoConnect: boolean,
@@ -698,6 +711,69 @@ export type ModView_Serialize = {
 	size: number | null,
 	optional: boolean,
 	enabled: boolean,
+};
+
+/**  What a `.mrpack` file holds, shown before importing it. */
+export type ModpackPreview = ModpackPreview_Serialize | ModpackPreview_Deserialize;
+
+/**  What a `.mrpack` file holds, shown before importing it. */
+export type ModpackPreview_Deserialize = {
+	path: string,
+	name: string,
+	version: string,
+	summary?: string | null,
+	minecraft: string,
+	/**  fabric | neoforge | forge; None = vanilla. */
+	loader?: string | null,
+	loaderVersion?: string | null,
+	mods: number,
+	/**  Resource packs and shaders. */
+	others: number,
+	size: number | null,
+	skipped: SkippedView[],
+};
+
+/**  What a `.mrpack` file holds, shown before importing it. */
+export type ModpackPreview_Serialize = {
+	path: string,
+	name: string,
+	version: string,
+	summary: string | null,
+	minecraft: string,
+	/**  fabric | neoforge | forge; None = vanilla. */
+	loader: string | null,
+	loaderVersion: string | null,
+	mods: number,
+	/**  Resource packs and shaders. */
+	others: number,
+	size: number | null,
+	skipped: SkippedView[],
+};
+
+export type ModpackResult = ModpackResult_Serialize | ModpackResult_Deserialize;
+
+export type ModpackResult_Deserialize = {
+	pack: LocalSummary_Deserialize,
+	skipped: SkippedView[],
+	overrides: number,
+};
+
+export type ModpackResult_Serialize = {
+	pack: LocalSummary_Serialize,
+	skipped: SkippedView[],
+	overrides: number,
+};
+
+export type ModpackVersionView = {
+	id: string,
+	name: string,
+	versionNumber: string,
+	minecraft: string[],
+	loaders: string[],
+	date: string,
+	size: number | null,
+	/**  release | beta | alpha */
+	kind: string,
 };
 
 export type OnlineView = OnlineView_Serialize | OnlineView_Deserialize;
@@ -1098,6 +1174,12 @@ export type SkinView_Serialize = {
 	slim: boolean,
 	/**  Cape PNG (64×32) data URL; None = no cape. */
 	cape: string | null,
+};
+
+export type SkippedView = {
+	name: string,
+	/**  notModrinth | jar | folder | notAllowed | otherSide */
+	reason: string,
 };
 
 export type Social = Social_Serialize | Social_Deserialize;

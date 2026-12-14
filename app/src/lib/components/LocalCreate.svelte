@@ -1,5 +1,5 @@
-<!-- V-12 "Nowa paczka" (mockup LocalCreate): from scratch (name, icon, loader, Minecraft) or a copy of an installed
-     server pack (F-33). Loader and version are fixed afterwards (ADR-0010 point 15). -->
+<!-- V-12 "Nowa paczka" (mockup LocalCreate): from scratch (name, icon, loader, Minecraft), a copy of an installed
+     server pack (F-33) or a modpack from Modrinth / a .mrpack file (F-47, ModpackImport). Loader and version are fixed afterwards (ADR-0010 point 15). -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { local, type LocalStats } from "../api/client";
@@ -7,6 +7,7 @@
   import { iconFromFile, randomIconSeed } from "../design/packIcon";
   import { formatBytes, t } from "../i18n";
   import { app, type CreateAsk, describeLocal } from "../state/app.svelte";
+  import ModpackImport from "./ModpackImport.svelte";
   import PackIcon from "./PackIcon.svelte";
 
   let { ask }: { ask: CreateAsk } = $props();
@@ -71,7 +72,7 @@
   });
 
   function close() {
-    if (!busy) app.creating = null;
+    if (!busy && !app.job) app.creating = null;
   }
 
   function onKey(e: KeyboardEvent) {
@@ -122,9 +123,12 @@
     <div class="tabs" role="tablist" aria-label={t("local.howToCreate")}>
       <button role="tab" aria-selected={mode === "zero"} onclick={() => (mode = "zero")}>{t("local.fromScratch")}</button>
       <button role="tab" aria-selected={mode === "copy"} onclick={() => (mode = "copy")}>{t("local.fromServer")}</button>
+      <button role="tab" aria-selected={mode === "modpack"} onclick={() => (mode = "modpack")} disabled={busy || !!app.job}>{t("local.fromModpack")}</button>
     </div>
 
-    {#if mode === "zero"}
+    {#if mode === "modpack"}
+      <ModpackImport onClose={() => (app.creating = null)} />
+    {:else if mode === "zero"}
       <div class="row2">
         <div class="field grow">
           <label for="nm">{t("local.name")}</label>
@@ -201,6 +205,7 @@
       <p class="hint">{t("local.copyHint")}</p>
     {/if}
 
+    {#if mode !== "modpack"}
     {#if error}<p class="alert" role="alert">{error}</p>{/if}
 
     <div class="actions">
@@ -209,6 +214,7 @@
         {busy ? t("local.creating") : mode === "zero" ? t("local.create") : t("local.createCopy")}
       </button>
     </div>
+    {/if}
   </div>
 </div>
 

@@ -95,6 +95,10 @@ export type {
   ShareView_Serialize as ShareView,
   SharePreview_Serialize as SharePreview,
   DiffView_Serialize as DiffView,
+  ModpackPreview_Serialize as ModpackPreview,
+  ModpackResult_Serialize as ModpackResult,
+  ModpackVersionView,
+  SkippedView,
 } from "./bindings";
 
 export const packs = {
@@ -150,6 +154,14 @@ export const shares = {
   accept: (shareId: string, name: string) => call(commands.shareAccept(shareId, name)),
   update: (shareId: string, keepOwn: boolean, takeConfigs: boolean) => call(commands.shareUpdate(shareId, keepOwn, takeConfigs)),
   decline: (shareId: string) => call(commands.shareDecline(shareId)),
+};
+
+export const modpacks = {
+  pick: () => call(commands.modpackPick()),
+  search: (query: string, sort: string, offset: number) => call(commands.modpackSearch(query, sort, offset)),
+  versions: (project: string) => call(commands.modpackVersions(project)),
+  importFile: (path: string, name: string, iconSeed: string) => call(commands.modpackImportFile(path, name, iconSeed)),
+  importModrinth: (versionId: string, name: string, iconSeed: string) => call(commands.modpackImportModrinth(versionId, name, iconSeed)),
 };
 
 export const launcher = {

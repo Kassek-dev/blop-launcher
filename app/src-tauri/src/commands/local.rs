@@ -78,6 +78,8 @@ pub struct LocalDetails {
     /// From a friend (F-46): their name and the date of the accepted version.
     pub shared_by: Option<String>,
     pub shared_at: Option<String>,
+    /// Imported from a modpack (F-47): its name and version.
+    pub modpack: Option<String>,
     pub server_host: Option<String>,
     pub server_port: Option<u16>,
     pub auto_connect: bool,
@@ -258,7 +260,7 @@ fn details(paths: &Paths, p: &LocalPack) -> LocalDetails {
             (None, local::load(paths, local_id).ok().map(|o| o.name))
         }
         Some(Origin::Server { pack_id, .. }) => (Some(pack_id.clone()), None),
-        Some(Origin::Shared { .. }) | None => (None, None),
+        Some(Origin::Shared { .. } | Origin::Modpack { .. }) | None => (None, None),
     };
     let (shared_by, shared_at) = match &p.origin {
         Some(Origin::Shared {
@@ -272,6 +274,19 @@ fn details(paths: &Paths, p: &LocalPack) -> LocalDetails {
         origin_name,
         shared_by,
         shared_at,
+        modpack: match &p.origin {
+            Some(Origin::Modpack {
+                modpack,
+                modpack_version,
+                ..
+            }) if modpack_version.is_empty() => Some(modpack.clone()),
+            Some(Origin::Modpack {
+                modpack,
+                modpack_version,
+                ..
+            }) => Some(format!("{modpack} {modpack_version}")),
+            _ => None,
+        },
         server_host: p.server.as_ref().map(|s| s.host.clone()),
         server_port: p.server.as_ref().and_then(|s| s.port),
         auto_connect: p
