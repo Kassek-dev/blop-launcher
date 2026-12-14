@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · 0.7.0 (c): `blopctl pack proposals|import`
+- `blopctl pack proposals` — lista propozycji od graczy (numer, gracz, nazwa, MC, loader, liczba pozycji, configi,
+  komentarz; tekst gracza oczyszczony ze znaków sterujących); `--remove <nr>` usuwa propozycję.
+- `blopctl pack import <nr> <id>` — proces główny czyta propozycję z CLI huba, a tworzenie `packs-src/<id>` idzie jak inne
+  komendy paczek w procesie użytkownika aplikacji (propozycja na stdin). Powstaje `pack.toml` z nazwą, MC, wersją loadera
+  i serwerem gracza (pierwsza linia: komentarz „Proposal #N from …”), mody dodane przez `pack add` przypięte do wersji
+  gracza (najpierw zależności; nowa opcja `skip_present`), configi rozpakowane przez `blop_core::share::unpack_configs`
+  do `overrides/config/` (te same kontrole co w launcherze; zły zip = nic nie zostaje). Pozycje, których nie da się dodać,
+  są wypisane jako pominięte.
+- Testy: 3 nowe (import, zły zip/id, lista); blopctl 41/41, clippy czysto; `Komendy-blopctl.md` zregenerowana.
+
 ## 2026-12-14 · 0.7.0 (b): rdzeń launchera — paczki od znajomych
 - `blop-core::share`: opis paczki (`describe`: włączone pozycje z Modrinth, pominięte pliki spoza Modrinth, ikona-przedmiot
   zamiast własnego obrazka, adres serwera), `export` z deterministycznym zipem `config/` (tylko zwykłe pliki, bez dowiązań;

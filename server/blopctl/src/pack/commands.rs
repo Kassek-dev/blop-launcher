@@ -80,6 +80,8 @@ pub struct AddOptions {
     pub allow_beta: bool,
     /// Explicit side (written to pack.toml); otherwise Modrinth's, kept in the lockfile.
     pub side: Option<String>,
+    /// A project already in the pack is not an error (import of a proposal: dependencies come first).
+    pub skip_present: bool,
 }
 
 /// `add modrinth:<slug|id>[@version]` (with required dependencies) or `add direct:<files/x.jar>`.
@@ -180,7 +182,7 @@ pub fn add(
     while let Some(item) = queue.pop_front() {
         let project = mr.project(&item.slug)?;
         if present.contains(&project.id) {
-            if item.top {
+            if item.top && !o.skip_present {
                 bail!("{} już jest w paczce", project.slug);
             }
             continue;

@@ -108,6 +108,15 @@ pub fn hub_cli(paths: &Paths, args: &[&str]) -> Result<()> {
     )
 }
 
+/// The hub's admin CLI, output captured (JSON for `pack proposals|import`).
+pub fn hub_cli_output(paths: &Paths, args: &[&str]) -> Result<String> {
+    fsx::output(
+        compose(paths)
+            .args(["exec", "-T", "hub", "node", "src/cli.ts"])
+            .args(args),
+    )
+}
+
 /// Run a shell command in a throwaway Alpine container with the data folder at /d and the backups at /b:
 /// files written by Drasl belong to root, so archives are made where that never matters.
 pub fn in_box(paths: &Paths, script: &str) -> Result<()> {

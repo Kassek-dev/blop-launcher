@@ -612,6 +612,35 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
                     need_root(paths)?;
                     packimg::run(paths, packimg::Kind::Banner, &args)?;
                 }
+                pack::PackCmd::Proposals { remove } => {
+                    need_root(paths)?;
+                    match remove {
+                        Some(nr) => {
+                            docker::hub_cli(paths, &["proposal-remove", &nr.to_string()])?;
+                            ui::ok(&format!("usunięto propozycję #{nr}"));
+                        }
+                        None => {
+                            pack::print_proposals(&docker::hub_cli_output(paths, &["proposals"])?)?
+                        }
+                    }
+                }
+                pack::PackCmd::Import { nr, .. } => {
+                    need_root(paths)?;
+                    let json = docker::hub_cli_output(paths, &["proposal", &nr.to_string()])
+                        .map_err(|_| {
+                            anyhow::anyhow!(
+                                "nie ma propozycji #{nr} (lista: blopctl pack proposals)"
+                            )
+                        })?;
+                    let argv: Vec<String> = std::env::args().skip(1).collect();
+                    pack::exec_with(
+                        &cfg,
+                        paths,
+                        &argv,
+                        pack::Run::Pack(c.clone()),
+                        Some(json.into_bytes()),
+                    )?;
+                }
                 c => {
                     let released = match &c {
                         pack::PackCmd::Release { id, .. } => Some(id.clone()),

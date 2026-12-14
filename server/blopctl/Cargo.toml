@@ -29,6 +29,10 @@ flate2 = "1"
 tar = "0.4"
 jsonschema = { version = "0.66.0", default-features = false }
 
+[dev-dependencies]
+tempfile = "3.27.0"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
 [profile.release]
 codegen-units = 1
 lto = true

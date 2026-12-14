@@ -8,6 +8,7 @@ mod commands;
 mod lock;
 mod minecraft;
 mod modrinth;
+mod proposal;
 mod release;
 mod schema;
 mod sign;
@@ -131,6 +132,19 @@ pub enum PackCmd {
         #[arg(long)]
         force: bool,
     },
+    /// Propozycje paczek od graczy (z launchera); --remove <nr> usuwa propozycję
+    Proposals {
+        /// Usuń propozycję o tym numerze
+        #[arg(long, value_name = "NR")]
+        remove: Option<u32>,
+    },
+    /// Nowa paczka w packs-src z propozycji gracza: mody w jego wersjach, configi w overrides/config
+    Import {
+        /// Numer z `pack proposals`
+        nr: u32,
+        /// Id nowej paczki (nazwa folderu w packs-src)
+        id: String,
+    },
     /// Własna ikona: <paczka> <plik.png> | <paczka> --remove (bez niej launcher rysuje ją z id)
     Icon {
         #[arg(
@@ -213,22 +227,43 @@ pub fn child_env() -> Option<Env> {
 
 /// Runs `cmd` as the app user. `argv` re-creates it for the child (blopctl arguments without the program name).
 pub fn exec(cfg: &Config, paths: &Paths, argv: &[String], cmd: Run) -> Result<()> {
+    exec_with(cfg, paths, argv, cmd, None)
+}
+
+/// Like [`exec`]; `input` goes to the child's stdin (`pack import`: the proposal the root process read).
+pub fn exec_with(
+    cfg: &Config,
+    paths: &Paths,
+    argv: &[String],
+    cmd: Run,
+    input: Option<Vec<u8>>,
+) -> Result<()> {
     let env = env_for(cfg, paths);
     if paths.sandbox || !fsx::is_root() {
         if !paths.sandbox {
             bail!("paczki zmieniają pliki serwera — uruchom przez sudo");
         }
-        return run_native(&env, cmd);
+        return run_with(&env, cmd, input);
     }
     let exe = std::env::current_exe().context("ścieżka do blopctl")?;
-    let status = Command::new(exe)
+    let mut child = Command::new(exe)
         .args(argv)
         .uid(APP_UID)
         .gid(APP_UID)
         .current_dir(&env.src)
         .env(CHILD_ENV, serde_json::to_string(&env)?)
-        .status()
+        .stdin(if input.is_some() {
+            std::process::Stdio::piped()
+        } else {
+            std::process::Stdio::inherit()
+        })
+        .spawn()
         .context("uruchomienie blopctl jako użytkownik aplikacji")?;
+    if let (Some(data), Some(mut stdin)) = (input, child.stdin.take()) {
+        use std::io::Write;
+        stdin.write_all(&data).context("przekazanie propozycji")?;
+    }
+    let status = child.wait()?;
     if !status.success() {
         // The child printed its own error.
         std::process::exit(status.code().unwrap_or(1));
@@ -241,14 +276,29 @@ fn log(msg: &str) {
 }
 
 pub fn run_native(env: &Env, cmd: Run) -> Result<()> {
+    run_with(env, cmd, None)
+}
+
+fn run_with(env: &Env, cmd: Run, input: Option<Vec<u8>>) -> Result<()> {
     let now = chrono::Utc::now();
     match cmd {
-        Run::Pack(c) => pack(env, c, now),
+        Run::Pack(c) => pack(env, c, now, input),
         Run::Announce(c) => announce_cmd(env, c, now),
     }
 }
 
-fn pack(env: &Env, c: PackCmd, now: chrono::DateTime<chrono::Utc>) -> Result<()> {
+/// `pack proposals`: the hub's list, printed for the admin.
+pub fn print_proposals(json: &str) -> Result<()> {
+    proposal::print_list(&proposal::parse_list(json)?);
+    Ok(())
+}
+
+fn pack(
+    env: &Env,
+    c: PackCmd,
+    now: chrono::DateTime<chrono::Utc>,
+    input: Option<Vec<u8>>,
+) -> Result<()> {
     let schemas = || schema::Schemas::load();
     match c {
         PackCmd::List => {
@@ -301,6 +351,7 @@ fn pack(env: &Env, c: PackCmd, now: chrono::DateTime<chrono::Utc>) -> Result<()>
                 name,
                 allow_beta,
                 side,
+                skip_present: false,
             };
             let added = commands::add(env, &schemas()?, &net, &id, &reference, o, &log)?;
             ui::ok(&format!("dodano do pack.toml: {}", added.join(", ")));
@@ -405,8 +456,43 @@ fn pack(env: &Env, c: PackCmd, now: chrono::DateTime<chrono::Utc>) -> Result<()>
                 k.public, k.key_id
             );
         }
-        PackCmd::Icon { .. } | PackCmd::Banner { .. } => {
-            bail!("icon/banner działają w procesie głównym")
+        PackCmd::Import { nr, id } => {
+            let data = match input {
+                Some(d) => d,
+                None => {
+                    // The unprivileged child: the root process sends the proposal on stdin.
+                    let mut d = vec![];
+                    use std::io::Read;
+                    std::io::stdin()
+                        .take(32 << 20)
+                        .read_to_end(&mut d)
+                        .context("propozycja na wejściu")?;
+                    d
+                }
+            };
+            let net = util::Net::new()?;
+            let r = proposal::import(env, &schemas()?, &net, &id, &data, &log)?;
+            for (name, why) in &r.failed {
+                ui::warn(&format!("pominięto {name}: {why}"));
+            }
+            ui::ok(&format!(
+                "propozycja #{nr} → packs-src/{id}: {} pozycji{}",
+                r.added.len(),
+                if r.configs > 0 {
+                    format!(", {} plików configu w overrides/config", r.configs)
+                } else {
+                    String::new()
+                }
+            ));
+            ui::hint(&format!(
+                "mody są przypięte do wersji gracza (version = … w pack.toml); sprawdź opis i ustawienia, potem: blopctl pack release {id}"
+            ));
+            ui::hint(&format!(
+                "usunięcie propozycji: blopctl pack proposals --remove {nr}"
+            ));
+        }
+        PackCmd::Icon { .. } | PackCmd::Banner { .. } | PackCmd::Proposals { .. } => {
+            bail!("icon/banner/proposals działają w procesie głównym")
         }
     }
     Ok(())

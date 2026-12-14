@@ -373,6 +373,9 @@ Commands:
   release     Wydaj paczkę: nowa wersja, manifest, changelog, podpisany katalog
   verify      Sprawdź public/: podpis, schematy, sumy manifestów, zasobów i plików
   keygen      Klucz podpisu katalogu (tworzy go setup; --force = rotacja klucza!)
+  proposals   Propozycje paczek od graczy (z launchera); --remove <nr> usuwa propozycję
+  import      Nowa paczka w packs-src z propozycji gracza: mody w jego wersjach, configi w
+              overrides/config
   icon        Własna ikona: <paczka> <plik.png> | <paczka> --remove (bez niej launcher rysuje ją z
               id)
   banner      Baner: <paczka> <plik> | <paczka> --remove (PNG/WebP, ok. 2256×640)
@@ -522,6 +525,33 @@ Usage: blopctl pack keygen [OPTIONS]
 
 Options:
       --force
+  -h, --help     Print help
+```
+
+### `blopctl pack proposals`
+
+```
+Propozycje paczek od graczy (z launchera); --remove <nr> usuwa propozycję
+
+Usage: blopctl pack proposals [OPTIONS]
+
+Options:
+      --remove <NR>  Usuń propozycję o tym numerze
+  -h, --help         Print help
+```
+
+### `blopctl pack import`
+
+```
+Nowa paczka w packs-src z propozycji gracza: mody w jego wersjach, configi w overrides/config
+
+Usage: blopctl pack import <NR> <ID>
+
+Arguments:
+  <NR>  Numer z `pack proposals`
+  <ID>  Id nowej paczki (nazwa folderu w packs-src)
+
+Options:
   -h, --help     Print help
 ```
 
