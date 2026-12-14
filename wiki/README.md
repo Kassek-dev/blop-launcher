@@ -57,7 +57,7 @@ _Sekcja generowana przez `python3 tools/wiki.py index` — nie edytuj ręcznie._
 | [Peleryny: hasło przy zmianie i galeria admina](01-project/decisions/ADR-0014.md) | 🟢 accepted | [ADR-0003](01-project/decisions/ADR-0003.md), [ADR-0009](01-project/decisions/ADR-0009.md) | — |
 | [Architektura paczek lokalnych (0.6.0)](01-project/decisions/ADR-0015.md) | 🟢 accepted | [ADR-0010](01-project/decisions/ADR-0010.md), [modrinth-api](03-modding/modrinth-api.md), [mod-sync](04-launcher/mod-sync.md) | [ADR-0016](01-project/decisions/ADR-0016.md), [ADR-0017](01-project/decisions/ADR-0017.md) |
 | [Paczki ze znajomymi (0.7.0)](01-project/decisions/ADR-0016.md) | 🟢 accepted | [ADR-0010](01-project/decisions/ADR-0010.md), [ADR-0015](01-project/decisions/ADR-0015.md) | [ADR-0017](01-project/decisions/ADR-0017.md) |
-| [Architektura paczek ze znajomymi (0.7.0)](01-project/decisions/ADR-0017.md) | 🟡 proposed | [ADR-0016](01-project/decisions/ADR-0016.md), [ADR-0015](01-project/decisions/ADR-0015.md), [ADR-0009](01-project/decisions/ADR-0009.md) | — |
+| [Architektura paczek ze znajomymi (0.7.0)](01-project/decisions/ADR-0017.md) | 🟢 accepted | [ADR-0016](01-project/decisions/ADR-0016.md), [ADR-0015](01-project/decisions/ADR-0015.md), [ADR-0009](01-project/decisions/ADR-0009.md) | — |
 
 ### `02-minecraft/` — minecraft
 
