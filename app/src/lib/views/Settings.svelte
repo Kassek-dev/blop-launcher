@@ -1,5 +1,6 @@
 <!-- V-07 launcher settings: language, after launch, downloads, default RAM, Java, about, account. -->
 <script lang="ts">
+  import Licenses from "../components/Licenses.svelte";
   import { appInfo, type DataDirInfo, type LauncherSettings, launcher, onDataMoveProgress, openUrl, type SystemInfo, updates } from "../api/client";
   import Avatar from "../components/Avatar.svelte";
   import { setLang, t } from "../i18n";
@@ -272,6 +273,7 @@
             </div>
           {/if}
         {/await}
+        <Licenses />
       </section>
     </div>
   </div>

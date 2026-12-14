@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Kassek-dev/blop-launcher/main/brand/wordmark-dark.svg">
+    <img alt="Blop" src="https://raw.githubusercontent.com/Kassek-dev/blop-launcher/main/brand/wordmark-light.svg" height="64">
+  </picture>
+</p>
+
 # Blop Launcher
 
 Launcher do **Minecraft: Java Edition** dla paczki znajomych. Gracz instaluje launcher, zakłada konto Blop z

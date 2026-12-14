@@ -599,5 +599,9 @@
   "modpack.open": "Open pack",
   "local.fromModpackOrigin": "From modpack {name}",
   "error.local.badMrpack": "This file is not a valid .mrpack modpack ({name}).",
-  "error.local.mrpackLoader": "This modpack uses the “{name}” loader, which the launcher does not support (only Fabric, NeoForge, Forge)."
+  "error.local.mrpackLoader": "This modpack uses the “{name}” loader, which the launcher does not support (only Fabric, NeoForge, Forge).",
+  "settings.licenses": "Licences",
+  "settings.licensesApp": "Blop Launcher is MIT-licensed. It uses libraries and fonts under their authors' licences:",
+  "settings.licensesAuthlib": "The launcher downloads authlib-injector before the first game (Blop account sign-in); it is not part of the installer.",
+  "settings.licensesFonts": "Font licence (SIL OFL 1.1)"
 }

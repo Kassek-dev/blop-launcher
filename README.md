@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/wordmark-dark.svg">
+    <img alt="Blop" src="brand/wordmark-light.svg" height="72">
+  </picture>
+</p>
+
 # Blop Launcher
 
 Launcher do **Minecraft: Java Edition** dla paczki znajomych. Instalujesz go, zakładasz konto Blop z zaproszenia,
