@@ -69,7 +69,10 @@ pub fn hint(text: &str) -> Option<Hint> {
                 "net.minecraftforge.fml.common.MissingModsException",
                 "Mod resolution failed",
                 "DuplicateModsFoundException",
-                "Mixin apply failed",
+                // Mixin: "Mixin [x.mixins.json:Foo] from mod x FAILED during APPLY", MixinApplyError.
+                "FAILED during APPLY",
+                "MixinApplyError",
+                "MixinTransformerError",
             ],
         ),
         (
@@ -166,6 +169,18 @@ mod tests {
         assert_eq!(
             hint("GLFW error 65542: WGL: The driver does not appear to support OpenGL"),
             Some(Hint::Graphics)
+        );
+        assert_eq!(
+            hint(
+                "Mixin [sodium.mixins.json:core.MinecraftMixin] from mod sodium FAILED during APPLY"
+            ),
+            Some(Hint::Mods)
+        );
+        assert_eq!(
+            hint(
+                "org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected issue"
+            ),
+            Some(Hint::Mods)
         );
         assert_eq!(hint("[Render thread/INFO]: Stopping!"), None);
         // OOM wins over a generic native crash mentioning OpenGL.
