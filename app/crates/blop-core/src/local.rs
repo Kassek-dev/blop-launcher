@@ -1906,9 +1906,22 @@ mod tests {
     }
     #[test]
     fn friend_server_addresses() {
-        assert_eq!(LocalServer::parse("MC.Kumpel.pl:25570").unwrap().address(), "mc.kumpel.pl:25570");
-        assert_eq!(LocalServer::parse("mc.kumpel.pl").unwrap().address(), "mc.kumpel.pl:25565");
-        for bad in ["", "mc.pl:0", "mc.pl:x", "a b", "mc.pl:25565 --demo", "[::1]:25565"] {
+        assert_eq!(
+            LocalServer::parse("MC.Kumpel.pl:25570").unwrap().address(),
+            "mc.kumpel.pl:25570"
+        );
+        assert_eq!(
+            LocalServer::parse("mc.kumpel.pl").unwrap().address(),
+            "mc.kumpel.pl:25565"
+        );
+        for bad in [
+            "",
+            "mc.pl:0",
+            "mc.pl:x",
+            "a b",
+            "mc.pl:25565 --demo",
+            "[::1]:25565",
+        ] {
             assert!(LocalServer::parse(bad).is_none(), "{bad}");
         }
     }
