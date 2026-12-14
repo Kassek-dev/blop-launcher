@@ -351,6 +351,9 @@ jobs:
           systemctl is-active blop-panel.service
           sudo ls /var/lib/blop/audit/ | grep -q jsonl
           sudo blopctl panel reset-2fa blopadmin
+          # Caddy's local CA is not in the backup: the reinstalled server made a new one.
+          for i in $(seq 30); do sudo test -f /var/lib/blop/caddy/data/caddy/pki/authorities/local/root.crt && break; sleep 2; done
+          sudo cp /var/lib/blop/caddy/data/caddy/pki/authorities/local/root.crt /tmp/caddy-ca.crt && sudo chmod 644 /tmp/caddy-ca.crt
           python3 server/scripts/panel-smoke.py ci.localhost blopadmin /tmp/pw /tmp/caddy-ca.crt
       - if: failure()
         run: |
