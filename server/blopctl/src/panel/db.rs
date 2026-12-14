@@ -143,8 +143,11 @@ pub fn clear_sessions(path: &std::path::Path) -> Result<()> {
 }
 
 /// Root (`blopctl` from a terminal) touched the database: the file and any WAL/SHM files it made go back to the app
-/// user, or blop-panel could no longer write. lchown: never follows a link.
+/// user, or blop-panel could no longer write. The folder belongs to the app user, so a name there may be a link
+/// planted to some other file: opened without following links, and changed only if it is a plain file with one name
+/// owned by root or the app user (fchown on that very file).
 pub fn give_to_app_user(path: &std::path::Path) -> Result<()> {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     if !crate::fsx::is_root() {
         return Ok(());
     }
@@ -152,9 +155,23 @@ pub fn give_to_app_user(path: &std::path::Path) -> Result<()> {
     for suffix in ["", "-wal", "-shm"] {
         let mut p = path.as_os_str().to_owned();
         p.push(suffix);
-        let p = std::path::PathBuf::from(p);
-        if p.symlink_metadata().is_ok() {
-            std::os::unix::fs::lchown(&p, Some(uid), Some(uid))?;
+        let f = match std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(&p)
+        {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e.into()),
+        };
+        let m = f.metadata()?;
+        if m.is_file() && m.nlink() == 1 && (m.uid() == 0 || m.uid() == uid) {
+            std::os::unix::fs::fchown(&f, Some(uid), Some(uid))?;
+        } else {
+            anyhow::bail!(
+                "{} nie jest zwykłym plikiem bazy panelu",
+                std::path::Path::new(&p).display()
+            );
         }
     }
     Ok(())
