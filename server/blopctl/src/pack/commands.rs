@@ -297,6 +297,54 @@ pub fn remove(env: &Env, schemas: &Schemas, id: &str, reference: &str) -> Result
     Ok(key)
 }
 
+pub struct Deleted {
+    /// Was in the signed catalog (players saw it) — now withdrawn.
+    pub withdrawn: bool,
+    /// Where the sources and published files went (`packs-src/.removed/<id>-<time>/`).
+    pub archive: std::path::PathBuf,
+}
+
+/// Deletes a pack: first out of the signed catalog (launchers stop showing it; players' copies and worlds stay
+/// on their disks), then its sources (`src/`) and published files (`public/`) move to `packs-src/.removed/`,
+/// so it can be brought back (`mv … packs-src/<id>` + `pack release`). The game server check is the caller's.
+pub fn delete(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<Deleted> {
+    if !valid_pack_id(id) {
+        bail!("zły identyfikator paczki: {id}");
+    }
+    let src = env.src.join(id);
+    let public = env.public.join("packs").join(id);
+    let in_catalog = super::announce::read_catalog(env)?
+        .and_then(|c| c["packs"].as_array().cloned())
+        .is_some_and(|l| l.iter().any(|p| p["id"] == id));
+    if !src.join("pack.toml").is_file() && !in_catalog {
+        bail!("nie ma paczki {id}");
+    }
+    for d in [&src, &public] {
+        if d.is_symlink() {
+            bail!("{} jest dowiązaniem — nie ruszam", d.display());
+        }
+    }
+    let withdrawn = super::announce::withdraw_pack(env, schemas, id, now)?;
+    let archive = env
+        .src
+        .join(".removed")
+        .join(format!("{id}-{}", now.format("%Y%m%d-%H%M%S")));
+    std::fs::create_dir_all(&archive)?;
+    for (from, to) in [(&src, "src"), (&public, "public")] {
+        if from.exists() {
+            std::fs::rename(from, archive.join(to)).map_err(|e| {
+                anyhow::anyhow!("przeniesienie {} do archiwum: {e}", from.display())
+            })?;
+        }
+    }
+    Ok(Deleted { withdrawn, archive })
+}
+
 /// Game server address shown in the launcher (host or host:port).
 pub fn set_server(env: &Env, schemas: &Schemas, id: &str, address: &str) -> Result<String> {
     let (host, port) = match address.rsplit_once(':') {
@@ -366,4 +414,38 @@ pub fn update(
     )?;
     lock::write(&pack.dir, &l)?;
     Ok(l)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn delete_moves_an_unreleased_pack_to_the_archive() {
+        let d = std::env::temp_dir().join(format!("blopctl-del-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let env = Env {
+            src: d.join("src"),
+            public: d.join("public"),
+            secrets: d.join("s"),
+            public_url: "https://p".into(),
+            auth_url: "https://a".into(),
+            hub_url: None,
+        };
+        std::fs::create_dir_all(&env.src).unwrap();
+        let schemas = Schemas::load().unwrap();
+        init(&env, "demo", "1.21.4", "fabric").unwrap();
+        let now = chrono::Utc::now();
+        assert!(delete(&env, &schemas, "../x", now).is_err());
+        assert!(delete(&env, &schemas, "missing", now).is_err());
+        let r = delete(&env, &schemas, "demo", now).unwrap();
+        assert!(!r.withdrawn);
+        assert!(!env.src.join("demo").exists());
+        assert!(r.archive.join("src/pack.toml").is_file());
+        assert!(r.archive.starts_with(env.src.join(".removed")));
+        // The archive is not a pack.
+        assert!(super::super::verify::list_packs(&env).is_empty());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 }

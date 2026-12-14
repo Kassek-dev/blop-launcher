@@ -19,9 +19,13 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   `catalog`, `blop-core`) → launcher rysuje animowany przedmiot (`packIcon.ts` rozpoznaje `przedmiot-kolor`);
   panel: siatka 12 przedmiotów × 8 kolorów; `blopctl pack icon <id> --item <przedmiot-kolor>`.
 - **Główki graczy** (gracze, serwery gry, pulpit, menu): `GET /api/head/{nick}` — skin z Drasla przez loopback.
+- **Usuwanie paczki** (uwaga właściciela po przeglądzie): `blopctl pack delete <id>` i w panelu Ustawienia →
+  „Usuń paczkę…” (wpisanie id + hasło). Katalog podpisany bez paczki i bez przypiętych ogłoszeń → znika graczom;
+  pliki do `packs-src/.removed/<id>-<czas>/` (przywrócenie: `mv …/src packs-src/<id>` + `pack release`); odmowa,
+  gdy paczka ma serwer gry na tej maszynie. Sprawdzone: panel (złe hasło, usunięcie), terminal, przywrócenie.
 - Poprawka: lista wydań przy równym czasie plików sortowana po wersji (pokazywała najstarszą jako ostatnią).
 - Sprawdzone w przeglądarce na piaskownicy (komputer + telefon), wydanie z `iconItem` w podpisanym katalogu.
-- Testy: `cargo test` blopctl 66 ✓, `blop-core` contract 9 ✓ (nowy `catalog_icon_item`), launcher vitest ✓ (ikona
+- Testy: `cargo test` blopctl 67 ✓, `blop-core` contract 9 ✓ (nowy `catalog_icon_item`), launcher vitest ✓ (ikona
   `przedmiot-kolor`), panel svelte-check 0 / vitest ✓, `schemas.py check` ✓.
 
 ## 2026-12-14 · Wydanie 0.9.0

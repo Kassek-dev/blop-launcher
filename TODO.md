@@ -61,7 +61,7 @@ do usunięcia.
    - [x] F-25: zakładka „Serwer” zamknięta — dane serwera zostają w Przeglądzie (właściciel, 2026-12-14).
 11. [~] **0.10.0 — poprawki panelu (uwagi właściciela 2026-12-14) + F-49 ikona paczki**:
    - [x] kafelki paczek + strona paczki z górnymi zakładkami, przeglądarka Modrinth, wersje MC z listy, główki graczy,
-     wybór animowanej ikony (`icon_item` → katalog `iconItem` → launcher) — commity lokalne;
+     wybór animowanej ikony (`icon_item` → katalog `iconItem` → launcher), usuwanie paczki (`pack delete`) — commity lokalne;
    - [ ] 🧑 przegląd przez właściciela → push → CI → wydanie 0.10.0 (launcher + `blopctl`), `gh_wiki.py publish`.
 12. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 

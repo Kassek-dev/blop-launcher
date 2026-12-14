@@ -72,6 +72,24 @@ je z podglądem (Paczki → paczka → Ustawienia). Launchery starsze niż 0.10.
 
 Nazwę, opis (PL/EN), zalecany RAM i argumenty JVM ustawiasz w `pack.toml` (sekcje `[pack]`, `[memory]`, `[jvm]`).
 
+## Usuwanie paczki
+
+```bash
+sudo blopctl pack delete <id>
+```
+
+Paczka od razu znika z katalogu, więc gracze przestają ją widzieć w launcherze; ich zainstalowane kopie i światy
+zostają u nich na dysku. Pliki paczki nie są kasowane — trafiają do `/var/lib/blop/packs-src/.removed/<id>-<data>/`
+(są też w kopii zapasowej). Jeśli paczka ma serwer gry na tej maszynie, najpierw `sudo blopctl game remove <id>`
+(świat zostaje). To samo zrobisz w panelu www: paczka → Ustawienia → „Usuń paczkę…” (z hasłem).
+
+Przywrócenie:
+
+```bash
+sudo mv /var/lib/blop/packs-src/.removed/<id>-<data>/src /var/lib/blop/packs-src/<id>
+sudo blopctl pack release <id>
+```
+
 ## Configi i pliki gry (`overrides/`)
 
 Pliki z `packs-src/<id>/overrides/` trafiają do folderu gry gracza (np. `overrides/config/sodium-options.json`).

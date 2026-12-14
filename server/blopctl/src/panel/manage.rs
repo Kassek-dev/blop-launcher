@@ -32,6 +32,7 @@ pub fn routes() -> Router<Shared> {
         .route("/packs/{id}/mods", post(mod_add).delete(mod_remove))
         .route("/packs/{id}/search", get(mod_search))
         .route("/packs/{id}/icon-item", put(icon_item_set))
+        .route("/packs/{id}/delete", post(pack_delete))
         .route("/modrinth/categories", get(modrinth_categories))
         .route("/versions", get(mc_versions))
         .route(
@@ -380,6 +381,33 @@ async fn icon_item_set(
     })
     .await?;
     Ok(Json(Value::Null))
+}
+
+#[derive(Deserialize)]
+struct PasswordBody {
+    password: String,
+}
+
+/// "Usuń paczkę": the admin's password again, like a release; refused while this machine has its game server.
+async fn pack_delete(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+    Json(b): Json<PasswordBody>,
+) -> ApiResult<Json<Value>> {
+    confirm_password(&app, &a, &b.password).await?;
+    if Config::load(&app.paths).is_ok_and(|c| c.games.iter().any(|g| g.pack == id)) {
+        return Err(anyhow::anyhow!(
+            "paczka {id} ma serwer gry — najpierw na serwerze: sudo blopctl game remove {id} (świat zostaje)"
+        )
+        .into());
+    }
+    let what = format!("Usunięto paczkę {id}");
+    pack_op(&app, &a, Some(what), move |env, s| {
+        packs::delete_pack(env, s, &id)
+    })
+    .await
+    .map(Json)
 }
 
 #[derive(Deserialize, Default)]

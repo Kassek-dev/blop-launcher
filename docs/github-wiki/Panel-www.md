@@ -59,6 +59,8 @@ Wszystkie sesje się kończą, a przy następnym logowaniu ustawisz kod od nowa.
   mody, resourcepacki, shadery, datapacki; kategorie, sortowanie, od razu dla wersji i loadera paczki),
   **Configi**, **Wydania**, **Ustawienia** (ikona — wbudowana animowana albo własny PNG, baner, `pack.toml`).
 - **Wydaj…** zawsze pokazuje podgląd zmian i prosi o hasło.
+- **Usuń paczkę…** (Ustawienia) — wpisujesz id paczki i hasło; paczka znika graczom z launchera, a jej pliki trafiają
+  do archiwum na serwerze (przywrócenie: [Paczki modów](Paczki-modow#usuwanie-paczki)).
 
 ## Dziennik działań
 

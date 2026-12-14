@@ -701,6 +701,24 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
                         Some(json.into_bytes()),
                     )?;
                 }
+                pack::PackCmd::Delete { ref id, yes } => {
+                    if cfg.games.iter().any(|g| &g.pack == id) {
+                        bail!(
+                            "paczka {id} ma serwer gry na tej maszynie — najpierw: blopctl game remove {id} (świat zostaje)"
+                        );
+                    }
+                    if !ui::confirm(
+                        &format!(
+                            "Usunąć paczkę {id}? Zniknie graczom z launchera (ich kopie i światy zostają), pliki trafią do packs-src/.removed/"
+                        ),
+                        false,
+                        yes,
+                    ) {
+                        bail!("przerwano");
+                    }
+                    let argv: Vec<String> = std::env::args().skip(1).collect();
+                    pack::exec(&cfg, paths, &argv, pack::Run::Pack(c.clone()))?;
+                }
                 c => {
                     let released = match &c {
                         pack::PackCmd::Release {

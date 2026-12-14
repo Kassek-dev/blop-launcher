@@ -87,6 +87,14 @@ pub enum PackCmd {
         #[arg(value_name = "MOD")]
         reference: String,
     },
+    /// Usuń paczkę: znika z katalogu (graczom z launchera), pliki idą do packs-src/.removed/ (do przywrócenia)
+    Delete {
+        /// Id paczki (nazwa folderu w packs-src)
+        id: String,
+        /// Bez pytania o potwierdzenie
+        #[arg(short, long)]
+        yes: bool,
+    },
     /// Adres serwera gry pokazywany w launcherze (host albo host:port); publikacja: release
     SetServer {
         /// Id paczki
@@ -417,6 +425,23 @@ fn pack(
             let key = commands::remove(env, &schemas()?, &id, &reference)?;
             ui::ok(&format!(
                 "usunięto {key}; publikacja: blopctl pack release {id}"
+            ));
+        }
+        PackCmd::Delete { id, .. } => {
+            let d = commands::delete(env, &schemas()?, &id, now)?;
+            if d.withdrawn {
+                ui::ok(&format!(
+                    "{id} wycofana z katalogu — launchery już jej nie pokażą"
+                ));
+            }
+            ui::ok(&format!(
+                "pliki paczki przeniesione do {}",
+                d.archive.display()
+            ));
+            ui::hint(&format!(
+                "przywrócenie: mv {}/src {}/{id} i blopctl pack release {id}",
+                d.archive.display(),
+                env.src.display()
             ));
         }
         PackCmd::SetServer { id, address } => {

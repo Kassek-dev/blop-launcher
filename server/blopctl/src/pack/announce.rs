@@ -148,6 +148,30 @@ pub fn republish(env: &Env, schemas: &Schemas, now: DateTime<Utc>) -> Result<Opt
     write_catalog(env, schemas, packs, serial, now, || Ok(())).map(Some)
 }
 
+/// Takes a pack out of the signed catalog (and drops announcements pinned to it). Not in the catalog = false.
+pub fn withdraw_pack(env: &Env, schemas: &Schemas, id: &str, now: DateTime<Utc>) -> Result<bool> {
+    let Some(prev) = read_catalog(env)? else {
+        return Ok(false);
+    };
+    let all = prev["packs"].as_array().cloned().unwrap_or_default();
+    let packs: Vec<Value> = all.iter().filter(|p| p["id"] != id).cloned().collect();
+    if packs.len() == all.len() {
+        return Ok(false);
+    }
+    let list = read(env)?;
+    let kept: Vec<Announcement> = list
+        .iter()
+        .filter(|a| a.pack_id.as_deref() != Some(id))
+        .cloned()
+        .collect();
+    if kept.len() != list.len() {
+        save(env, &kept)?;
+    }
+    let serial = prev["serial"].as_u64().unwrap_or(0);
+    write_catalog(env, schemas, packs, serial, now, || Ok(()))?;
+    Ok(true)
+}
+
 #[derive(Default)]
 pub struct AddOptions {
     pub en: Option<String>,

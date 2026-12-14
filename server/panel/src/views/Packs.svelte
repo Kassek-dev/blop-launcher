@@ -4,6 +4,7 @@
   import { del, enc, get, post, put, upload } from "../lib/api";
   import { date, plural } from "../lib/format";
   import { act, go, toast } from "../lib/ui.svelte";
+  import Dialog from "../lib/Dialog.svelte";
   import Configs from "./Configs.svelte";
   import ModBrowser from "./ModBrowser.svelte";
 
@@ -30,6 +31,25 @@
   });
   const reload = loadPack;
   const setTab = (t: string) => go(`/paczki/${enc(id ?? "")}/${t}`);
+
+  // ---- Delete the pack ----
+  let delOpen = $state(false);
+  let delConfirm = $state("");
+  let delPassword = $state("");
+  let delError = $state("");
+  async function deletePack(e: SubmitEvent) {
+    e.preventDefault();
+    delError = "";
+    try {
+      await post(`/packs/${enc(id!)}/delete`, { password: delPassword });
+      delOpen = false;
+      toast(`Paczka ${id} usunięta`);
+      go("/paczki");
+    } catch (err) {
+      delError = (err as Error).message;
+    }
+    delPassword = "";
+  }
 
   async function remove(m: any) {
     if (!confirm(`Usunąć ${m.name} z paczki? Gracze stracą go po następnym wydaniu.`)) return;
@@ -232,6 +252,11 @@
               {#if p.banner}<button class="btn sm" onclick={() => removeImage("banner")}>Usuń baner</button>{/if}
             </div>
           </div>
+          <div class="card dangerzone">
+            <h2>Usuń paczkę</h2>
+            <p class="small muted">Paczka od razu zniknie graczom z launchera (ich kopie i światy zostają u nich). Pliki trafią do archiwum na serwerze (<code>packs-src/.removed/</code>), skąd da się ją przywrócić.</p>
+            <button class="btn danger sm" onclick={() => { delConfirm = ""; delError = ""; delOpen = true; }}>Usuń paczkę…</button>
+          </div>
           <div class="card">
             <h2>Pomoc</h2>
             <p class="small muted">Tu zmienisz nazwę, opis, RAM (<code>[memory]</code>), adres serwera (<code>[server]</code>), argumenty JVM i reguły configów. Plik jest sprawdzany przed zapisem; <code>id</code> paczki musi zostać. Zmiany trafią do graczy z następnym wydaniem.</p>
@@ -244,7 +269,26 @@
   {/if}
 </div>
 
+<Dialog bind:open={delOpen} title="Usuń paczkę {id}">
+  <form class="stack" onsubmit={deletePack}>
+    <p style="margin: 0">{p?.version ? "Paczka zniknie graczom z launchera przy następnym odświeżeniu." : "Paczka nie była wydana — gracze jej nie widzą."} Serwer gry tej paczki trzeba najpierw usunąć.</p>
+    <div class="field">
+      <label for="dc">Wpisz <code>{id}</code>, żeby potwierdzić</label>
+      <input id="dc" class="input" autocomplete="off" bind:value={delConfirm} required />
+    </div>
+    <div class="field">
+      <label for="dpw">Twoje hasło</label>
+      <input id="dpw" class="input" type="password" autocomplete="current-password" bind:value={delPassword} required />
+    </div>
+    {#if delError}<div class="err">{delError}</div>{/if}
+    <div class="row"><button class="btn danger" disabled={delConfirm !== id}>Usuń paczkę</button><button type="button" class="btn" onclick={() => (delOpen = false)}>Anuluj</button></div>
+  </form>
+</Dialog>
+
 <style>
+  .dangerzone {
+    border-color: #5a2a2a;
+  }
   .back {
     display: inline-block;
     margin-bottom: 12px;

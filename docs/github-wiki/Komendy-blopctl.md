@@ -372,6 +372,8 @@ Commands:
   add            Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo
                  direct:files/<nazwa>.jar
   remove         Usuń mod po kluczu (np. sodium, modrinth:sodium, direct:files/x.jar)
+  delete         Usuń paczkę: znika z katalogu (graczom z launchera), pliki idą do
+                 packs-src/.removed/ (do przywrócenia)
   set-server     Adres serwera gry pokazywany w launcherze (host albo host:port); publikacja:
                  release
   update         Odśwież wersje modów w pack.lock.json (wszystkie, gdy nie podano); publikacja:
@@ -459,6 +461,22 @@ Arguments:
   <MOD>  Klucz moda, np. sodium, modrinth:sodium, direct:files/x.jar
 
 Options:
+  -h, --help     Print help
+```
+
+### `blopctl pack delete`
+
+```
+Usuń paczkę: znika z katalogu (graczom z launchera), pliki idą do packs-src/.removed/ (do
+przywrócenia)
+
+Usage: blopctl pack delete [OPTIONS] <ID>
+
+Arguments:
+  <ID>  Id paczki (nazwa folderu w packs-src)
+
+Options:
+  -y, --yes      Bez pytania o potwierdzenie
   -h, --help     Print help
 ```
 
