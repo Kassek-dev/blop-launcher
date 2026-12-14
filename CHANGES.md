@@ -4,6 +4,10 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Wersja 0.9.1 (przed tagiem)
+- `bump_version.py 0.9.1`: poprawki panelu www (uwagi właściciela), F-49 ikona paczki (launcher), usuwanie paczek
+  z archiwum 30 dni. Właściciel zgodził się na push i publikację. Tag `v0.9.1` po zielonym CI.
+
 ## 2026-12-14 · Panel www: uwagi właściciela (0.9.1, lokalnie)
 - Właściciel (5 uwag): wybór paczki nieintuicyjny, brak przeglądarki modów, brak wyboru animowanej ikony, wersja MC
   jako pole tekstowe, kolorowe kwadraty zamiast główek. Decyzje (AskUserQuestion): **kafelki + strona paczki**
