@@ -372,8 +372,10 @@ Commands:
   add            Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo
                  direct:files/<nazwa>.jar
   remove         Usuń mod po kluczu (np. sodium, modrinth:sodium, direct:files/x.jar)
-  delete         Usuń paczkę: znika z katalogu (graczom z launchera), pliki idą do
-                 packs-src/.removed/ (do przywrócenia)
+  delete         Usuń paczkę: znika z katalogu (graczom z launchera), pliki 30 dni w archiwum (pack
+                 removed / pack restore)
+  removed        Usunięte paczki (archiwum 30 dni, poza kopią zapasową)
+  restore        Przywróć usuniętą paczkę z archiwum (z wpisem w katalogu, jak przed usunięciem)
   set-server     Adres serwera gry pokazywany w launcherze (host albo host:port); publikacja:
                  release
   update         Odśwież wersje modów w pack.lock.json (wszystkie, gdy nie podano); publikacja:
@@ -467,8 +469,8 @@ Options:
 ### `blopctl pack delete`
 
 ```
-Usuń paczkę: znika z katalogu (graczom z launchera), pliki idą do packs-src/.removed/ (do
-przywrócenia)
+Usuń paczkę: znika z katalogu (graczom z launchera), pliki 30 dni w archiwum (pack removed / pack
+restore)
 
 Usage: blopctl pack delete [OPTIONS] <ID>
 
@@ -477,6 +479,31 @@ Arguments:
 
 Options:
   -y, --yes      Bez pytania o potwierdzenie
+  -h, --help     Print help
+```
+
+### `blopctl pack removed`
+
+```
+Usunięte paczki (archiwum 30 dni, poza kopią zapasową)
+
+Usage: blopctl pack removed
+
+Options:
+  -h, --help     Print help
+```
+
+### `blopctl pack restore`
+
+```
+Przywróć usuniętą paczkę z archiwum (z wpisem w katalogu, jak przed usunięciem)
+
+Usage: blopctl pack restore <NAME>
+
+Arguments:
+  <NAME>  Nazwa z listy: blopctl pack removed (np. survival-20261214-221500)
+
+Options:
   -h, --help     Print help
 ```
 

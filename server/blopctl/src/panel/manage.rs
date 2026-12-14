@@ -33,6 +33,9 @@ pub fn routes() -> Router<Shared> {
         .route("/packs/{id}/search", get(mod_search))
         .route("/packs/{id}/icon-item", put(icon_item_set))
         .route("/packs/{id}/delete", post(pack_delete))
+        .route("/removed-packs", get(removed_list))
+        .route("/removed-packs/{name}/restore", post(removed_restore))
+        .route("/removed-packs/{name}/zip", get(removed_zip))
         .route("/modrinth/categories", get(modrinth_categories))
         .route("/versions", get(mc_versions))
         .route(
@@ -408,6 +411,50 @@ async fn pack_delete(
     })
     .await
     .map(Json)
+}
+
+async fn removed_list(State(app): State<Shared>, a: Admin) -> ApiResult<Json<Value>> {
+    pack_op(&app, &a, None, |env, _| packs::removed_list(env))
+        .await
+        .map(Json)
+}
+
+async fn removed_restore(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(name): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let what = format!("Przywrócono usuniętą paczkę {name}");
+    pack_op(&app, &a, Some(what), move |env, s| {
+        packs::removed_restore(env, s, &name)
+    })
+    .await
+    .map(Json)
+}
+
+async fn removed_zip(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(name): Path<String>,
+) -> ApiResult<axum::response::Response> {
+    use axum::response::IntoResponse;
+    let n = name.clone();
+    let data = pack_op(&app, &a, None, move |env, _| packs::removed_zip(env, &n)).await?;
+    // The name passed removed::valid_name (letters, digits, dashes): safe in the header.
+    Ok((
+        [
+            (
+                axum::http::header::CONTENT_TYPE,
+                "application/zip".to_string(),
+            ),
+            (
+                axum::http::header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}.zip\""),
+            ),
+        ],
+        data,
+    )
+        .into_response())
 }
 
 #[derive(Deserialize, Default)]

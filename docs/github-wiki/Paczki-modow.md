@@ -60,7 +60,7 @@ oraz `server-overrides/`, które doszły, zmieniły się albo zniknęły względ
 ## Wygląd w launcherze
 
 ```bash
-sudo blopctl pack icon <id> --item sword-gold   # wbudowana animowana ikona: przedmiot-kolor (od 0.10.0)
+sudo blopctl pack icon <id> --item sword-gold   # wbudowana animowana ikona: przedmiot-kolor (od 0.9.1)
 sudo blopctl pack icon <id> ikona.png        # własny kwadratowy PNG 16–1024 px (ma pierwszeństwo)
 sudo blopctl pack banner <id> baner.webp     # PNG/WebP ok. 2256×640
 sudo blopctl pack icon <id> --remove         # ikona wybrana z id paczki
@@ -68,7 +68,7 @@ sudo blopctl pack icon <id> --remove         # ikona wybrana z id paczki
 
 Przedmioty: `sword`, `pickaxe`, `potion`, `gem`, `apple`, `key`, `book`, `shield`, `axe`, `torch`, `bow`, `flower`;
 kolory: `emerald`, `diamond`, `gold`, `redstone`, `lapis`, `amethyst`, `copper`, `quartz`. W panelu www wybierzesz
-je z podglądem (Paczki → paczka → Ustawienia). Launchery starsze niż 0.10.0 pokażą ikonę wybraną z id.
+je z podglądem (Paczki → paczka → Ustawienia). Launchery starsze niż 0.9.1 pokażą ikonę wybraną z id.
 
 Nazwę, opis (PL/EN), zalecany RAM i argumenty JVM ustawiasz w `pack.toml` (sekcje `[pack]`, `[memory]`, `[jvm]`).
 
@@ -79,16 +79,16 @@ sudo blopctl pack delete <id>
 ```
 
 Paczka od razu znika z katalogu, więc gracze przestają ją widzieć w launcherze; ich zainstalowane kopie i światy
-zostają u nich na dysku. Pliki paczki nie są kasowane — trafiają do `/var/lib/blop/packs-src/.removed/<id>-<data>/`
-(są też w kopii zapasowej). Jeśli paczka ma serwer gry na tej maszynie, najpierw `sudo blopctl game remove <id>`
-(świat zostaje). To samo zrobisz w panelu www: paczka → Ustawienia → „Usuń paczkę…” (z hasłem).
-
-Przywrócenie:
+zostają u nich na dysku. Pliki paczki przez **30 dni** leżą w archiwum (`/var/lib/blop/packs-src/.removed/`), potem
+znikają na dobre. Archiwum nie trafia do kopii zapasowych. Jeśli paczka ma serwer gry na tej maszynie, najpierw
+`sudo blopctl game remove <id>` (świat zostaje). W panelu www: paczka → Ustawienia → „Usuń paczkę…” (z hasłem).
 
 ```bash
-sudo mv /var/lib/blop/packs-src/.removed/<id>-<data>/src /var/lib/blop/packs-src/<id>
-sudo blopctl pack release <id>
+sudo blopctl pack removed                    # usunięte paczki i do kiedy są trzymane
+sudo blopctl pack restore <id>-<data>-<czas> # przywróć — wraca też do katalogu, bez nowego wydania
 ```
+
+W panelu: Paczki → „Usunięte paczki” → **Przywróć** albo **Pobierz .zip** (pack.toml, configi, historia wydań).
 
 ## Configi i pliki gry (`overrides/`)
 

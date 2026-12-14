@@ -8,6 +8,7 @@
   import { act, go, toast } from "../lib/ui.svelte";
 
   let packs: any[] = $state([]);
+  let removed: any[] = $state([]);
   let proposals: any[] = $state([]);
   let loaded = $state(false);
   let error = $state("");
@@ -17,12 +18,20 @@
       packs = await get("/packs");
       const pr = await get("/proposals").catch(() => ({ proposals: [] }));
       proposals = pr.proposals ?? [];
+      removed = await get("/removed-packs").catch(() => []);
     } catch (e) {
       error = (e as Error).message;
     }
     loaded = true;
   }
   onMount(load);
+
+  // ---- Deleted packs (30 days) ----
+  const daysLeft = (iso: string) => Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000));
+  async function restore(r: any) {
+    if (!confirm(`Przywrócić paczkę ${r.title}?${r.catalogEntry ? " Gracze znów ją zobaczą w launcherze." : ""}`)) return;
+    if (await act(() => post(`/removed-packs/${enc(r.name)}/restore`), `Przywrócono ${r.title}`)) load();
+  }
 
   const loaderName = (t: string) => ({ fabric: "Fabric", neoforge: "NeoForge", forge: "Forge" })[t] ?? t;
 
@@ -156,6 +165,27 @@
     </button>
   </div>
   {#if loaded && !packs.length && !error}<p class="muted">Nie ma jeszcze paczek — utwórz pierwszą.</p>{/if}
+
+  {#if removed.length}
+    <h2 class="removed-h">Usunięte paczki</h2>
+    <p class="small muted" style="margin: 0 0 10px">Trzymane 30 dni (poza kopią zapasową), potem znikają na dobre.</p>
+    <div class="card" style="padding: 0; overflow: hidden">
+      <table class="t">
+        <tbody>
+          {#each removed as r (r.name)}
+            <tr>
+              <td><b>{r.title}</b>{#if r.title !== r.id} <span class="faint small">{r.id}</span>{/if}<div class="small muted">{r.version ? `v${r.version}` : "niewydana"}{r.minecraft ? ` · ${loaderName(r.loader ?? "")} ${r.minecraft}` : ""}</div></td>
+              <td class="small muted">usunięta {date(Date.parse(r.deletedAt))}<div>zniknie za {plural(daysLeft(r.expiresAt), "dzień", "dni", "dni")}</div></td>
+              <td style="text-align: right; white-space: nowrap">
+                <a class="btn sm" href={`/api/removed-packs/${enc(r.name)}/zip`} download>Pobierz .zip</a>
+                <button class="btn sm" onclick={() => restore(r)}>Przywróć</button>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {/if}
 </div>
 
 <Dialog bind:open={newOpen} title="Nowa paczka">
@@ -219,6 +249,10 @@
 </Dialog>
 
 <style>
+  .removed-h {
+    margin: 32px 0 4px;
+    font-size: 18px;
+  }
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

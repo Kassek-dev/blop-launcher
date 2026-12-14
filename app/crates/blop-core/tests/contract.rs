@@ -139,7 +139,7 @@ fn catalog_with_announcements_parses() {
     assert!(old.announcements.is_empty());
 }
 
-/// F-49: the built-in icon `iconItem` is read (0.10.0) and survives a round trip; old catalogs have none.
+/// F-49: the built-in icon `iconItem` is read (0.9.1) and survives a round trip; old catalogs have none.
 #[test]
 fn catalog_icon_item() {
     let mut v: serde_json::Value = serde_json::from_slice(&example("catalog.json")).unwrap();

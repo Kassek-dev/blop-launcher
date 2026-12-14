@@ -293,11 +293,25 @@ pub fn add(env: &Env, schemas: &Schemas, id: &str, r: AddRequest) -> Result<Vec<
     })
 }
 
-/// "Usuń paczkę": out of the catalog, files to `packs-src/.removed/` (see `commands::delete`).
+/// "Usuń paczkę": out of the catalog, files to the 30-day archive (see `removed::delete`).
 pub fn delete_pack(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
     // Same lock as every other pack change here: a release or mod edit cannot interleave with the catalog rewrite.
-    let d = locked(|| super::commands::delete(env, schemas, id, chrono::Utc::now()))?;
-    Ok(json!({ "withdrawn": d.withdrawn, "archive": d.archive.display().to_string() }))
+    let d = locked(|| super::removed::delete(env, schemas, id, chrono::Utc::now()))?;
+    Ok(json!({ "withdrawn": d.withdrawn, "name": d.name, "keepDays": super::removed::KEEP_DAYS }))
+}
+
+pub fn removed_list(env: &Env) -> Result<Value> {
+    let l = locked(|| super::removed::list(env, chrono::Utc::now()))?;
+    Ok(json!(l))
+}
+
+pub fn removed_restore(env: &Env, schemas: &Schemas, name: &str) -> Result<Value> {
+    let r = locked(|| super::removed::restore(env, schemas, name, chrono::Utc::now()))?;
+    Ok(json!({ "id": r.id, "inCatalog": r.catalog_entry.is_some() }))
+}
+
+pub fn removed_zip(env: &Env, name: &str) -> Result<Vec<u8>> {
+    super::removed::zip(env, name)
 }
 
 pub fn remove(env: &Env, schemas: &Schemas, id: &str, key: &str) -> Result<String> {

@@ -12,6 +12,7 @@ mod mrpack;
 pub mod panel;
 mod proposal;
 mod release;
+pub mod removed;
 mod schema;
 mod sign;
 mod source;
@@ -87,13 +88,20 @@ pub enum PackCmd {
         #[arg(value_name = "MOD")]
         reference: String,
     },
-    /// Usuń paczkę: znika z katalogu (graczom z launchera), pliki idą do packs-src/.removed/ (do przywrócenia)
+    /// Usuń paczkę: znika z katalogu (graczom z launchera), pliki 30 dni w archiwum (pack removed / pack restore)
     Delete {
         /// Id paczki (nazwa folderu w packs-src)
         id: String,
         /// Bez pytania o potwierdzenie
         #[arg(short, long)]
         yes: bool,
+    },
+    /// Usunięte paczki (archiwum 30 dni, poza kopią zapasową)
+    Removed,
+    /// Przywróć usuniętą paczkę z archiwum (z wpisem w katalogu, jak przed usunięciem)
+    Restore {
+        /// Nazwa z listy: blopctl pack removed (np. survival-20261214-221500)
+        name: String,
     },
     /// Adres serwera gry pokazywany w launcherze (host albo host:port); publikacja: release
     SetServer {
@@ -428,20 +436,45 @@ fn pack(
             ));
         }
         PackCmd::Delete { id, .. } => {
-            let d = commands::delete(env, &schemas()?, &id, now)?;
+            let d = removed::delete(env, &schemas()?, &id, now)?;
             if d.withdrawn {
                 ui::ok(&format!(
                     "{id} wycofana z katalogu — launchery już jej nie pokażą"
                 ));
             }
             ui::ok(&format!(
-                "pliki paczki przeniesione do {}",
+                "pliki w archiwum przez {} dni: {}",
+                removed::KEEP_DAYS,
                 d.archive.display()
             ));
-            ui::hint(&format!(
-                "przywrócenie: mv {}/src {}/{id} i blopctl pack release {id}",
-                d.archive.display(),
-                env.src.display()
+            ui::hint(&format!("przywrócenie: blopctl pack restore {}", d.name));
+        }
+        PackCmd::Removed => {
+            let l = removed::list(env, now)?;
+            if l.is_empty() {
+                println!("(brak usuniętych paczek)");
+            }
+            for r in l {
+                println!(
+                    "{}  {} {}  usunięta {}, do {}",
+                    r.name,
+                    r.title,
+                    r.version.as_deref().unwrap_or("(niewydana)"),
+                    &r.deleted_at[..10.min(r.deleted_at.len())],
+                    &r.expires_at[..10.min(r.expires_at.len())]
+                );
+            }
+        }
+        PackCmd::Restore { name } => {
+            let r = removed::restore(env, &schemas()?, &name, now)?;
+            ui::ok(&format!(
+                "przywrócono {}{}",
+                r.id,
+                if r.catalog_entry.is_some() {
+                    " — z powrotem w katalogu"
+                } else {
+                    ""
+                }
             ));
         }
         PackCmd::SetServer { id, address } => {

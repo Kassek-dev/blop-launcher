@@ -4,7 +4,7 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-14 · Panel www: uwagi właściciela (0.10.0, lokalnie)
+## 2026-12-14 · Panel www: uwagi właściciela (0.9.1, lokalnie)
 - Właściciel (5 uwag): wybór paczki nieintuicyjny, brak przeglądarki modów, brak wyboru animowanej ikony, wersja MC
   jako pole tekstowe, kolorowe kwadraty zamiast główek. Decyzje (AskUserQuestion): **kafelki + strona paczki**
   z górnymi zakładkami; ikona jako **nowe pole w katalogu** (F-49).
@@ -19,10 +19,14 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   `catalog`, `blop-core`) → launcher rysuje animowany przedmiot (`packIcon.ts` rozpoznaje `przedmiot-kolor`);
   panel: siatka 12 przedmiotów × 8 kolorów; `blopctl pack icon <id> --item <przedmiot-kolor>`.
 - **Główki graczy** (gracze, serwery gry, pulpit, menu): `GET /api/head/{nick}` — skin z Drasla przez loopback.
-- **Usuwanie paczki** (uwaga właściciela po przeglądzie): `blopctl pack delete <id>` i w panelu Ustawienia →
+- **Usuwanie paczki** (uwagi właściciela po przeglądzie): `blopctl pack delete <id>` i w panelu Ustawienia →
   „Usuń paczkę…” (wpisanie id + hasło). Katalog podpisany bez paczki i bez przypiętych ogłoszeń → znika graczom;
-  pliki do `packs-src/.removed/<id>-<czas>/` (przywrócenie: `mv …/src packs-src/<id>` + `pack release`); odmowa,
-  gdy paczka ma serwer gry na tej maszynie. Sprawdzone: panel (złe hasło, usunięcie), terminal, przywrócenie.
+  odmowa, gdy paczka ma serwer gry na tej maszynie. Pliki do archiwum `packs-src/.removed/` na **30 dni** (właściciel:
+  „archiwum, które się czyści po X dniach… z możliwością przywrócenia albo pobrania”), **poza kopią zapasową**;
+  panel: sekcja „Usunięte paczki” (Przywróć — z wpisem katalogu, bez nowego wydania; Pobierz .zip), CLI
+  `pack removed` / `pack restore`. Sprawdzone w piaskownicy: usunięcie, zip, przywrócenie, `pack verify`,
+  `tar --exclude` w obrazie kopii.
+- **Wersja**: właściciel nie chce 0.10.0 dla tych poprawek — wydanie jako **0.9.1** (kolejne paczki poprawek: 0.9.2, …).
 - Poprawka: lista wydań przy równym czasie plików sortowana po wersji (pokazywała najstarszą jako ostatnią).
 - Sprawdzone w przeglądarce na piaskownicy (komputer + telefon), wydanie z `iconItem` w podpisanym katalogu.
 - Testy: `cargo test` blopctl 67 ✓, `blop-core` contract 9 ✓ (nowy `catalog_icon_item`), launcher vitest ✓ (ikona

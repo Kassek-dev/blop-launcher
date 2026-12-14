@@ -59,10 +59,10 @@ do usunięcia.
    - [x] CI zielone, **wydanie 0.9.0** (2026-12-14, latest), wiki GitHuba opublikowana;
    - [x] 🧑 DNS `admin.bloppo.pl`, `update`, `panel enable`, systemowy Caddy, pierwsze logowanie z kodem (2026-12-14, działa);
    - [x] F-25: zakładka „Serwer” zamknięta — dane serwera zostają w Przeglądzie (właściciel, 2026-12-14).
-11. [~] **0.10.0 — poprawki panelu (uwagi właściciela 2026-12-14) + F-49 ikona paczki**:
+11. [~] **0.9.1 — poprawki panelu (uwagi właściciela 2026-12-14) + F-49 ikona paczki**:
    - [x] kafelki paczek + strona paczki z górnymi zakładkami, przeglądarka Modrinth, wersje MC z listy, główki graczy,
-     wybór animowanej ikony (`icon_item` → katalog `iconItem` → launcher), usuwanie paczki (`pack delete`) — commity lokalne;
-   - [ ] 🧑 przegląd przez właściciela → push → CI → wydanie 0.10.0 (launcher + `blopctl`), `gh_wiki.py publish`.
+     wybór animowanej ikony (`icon_item` → katalog `iconItem` → launcher), usuwanie paczki z archiwum 30 dni (`pack delete/removed/restore`) — commity lokalne;
+   - [ ] 🧑 przegląd przez właściciela → push → CI → wydanie 0.9.1 (launcher + `blopctl`), `gh_wiki.py publish`.
 12. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

@@ -78,7 +78,7 @@ przeglądarka ──HTTPS──▶ Caddy (kontener, sites/admin.caddy)
 `#/paczki/<id>/<zakładka>` (zawartosc, dodaj, configi, wydania, ustawienia) i `…/wydanie`, treści, serwery gry, serwer,
 dziennik.
 
-Od 0.10.0 (uwagi właściciela 2026-12-14):
+Od 0.9.1 (uwagi właściciela 2026-12-14):
 - **Dodaj mody** — przeglądarka Modrinth: `GET /api/packs/{id}/search?type=&categories=&sort=&offset=&q=` (pusta fraza =
   najpopularniejsze; loader w filtrze tylko dla modów — resourcepacki i shadery go nie mają) i `GET /api/modrinth/categories`
   (kategorie Modrinth wg typu i grupy, pamiętane 1 h).
@@ -86,7 +86,10 @@ Od 0.10.0 (uwagi właściciela 2026-12-14):
   te, które loader ma (pamiętane 1 h); strona pokazuje tylko loadery dla wybranej wersji.
 - **Usuń paczkę** — `POST /api/packs/{id}/delete` z hasłem (jak wydanie), odmowa przy serwerze gry paczki na tej
   maszynie; to samo co `blopctl pack delete`: katalog podpisany bez paczki (i bez przypiętych do niej ogłoszeń),
-  `packs-src/<id>` i `public/packs/<id>` przeniesione do `packs-src/.removed/<id>-<czas>/` (w kopii zapasowej).
+  `packs-src/<id>` i `public/packs/<id>` przeniesione do `packs-src/.removed/<id>-<czas>/` z `removed.json` (wpis katalogu,
+  data). Archiwum 30 dni (`removed::KEEP_DAYS`, czyszczone przy liście/usuwaniu/przywracaniu), **poza kopią zapasową**
+  (`tar --exclude`). `GET /api/removed-packs`, `POST …/{name}/restore` (pliki + wpis katalogu z powrotem, bez wydania),
+  `GET …/{name}/zip` (źródła). CLI: `pack removed`, `pack restore`.
 - **Ikona** (F-49) — `PUT /api/packs/{id}/icon-item` → `pack.toml` `icon_item` → katalog `iconItem`.
 - **Główki** — `GET /api/head/{nick}`: nick → id → tekstury z Drasla przez loopback (`network.api`), z adresu tekstury
   brana tylko ścieżka `…/texture/skin/…`; PNG 64×64/64×32, pamiętane 10 min; bez skina 204 i domyślna główka. PWA (manifest + service worker

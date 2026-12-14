@@ -46,7 +46,7 @@ w katalogu ([ADR-0009](../01-project/decisions/ADR-0009.md), F-34).
   (`id`, `level`: `info`/`important`, `text`, `published` wymagane; `packId`, `url`, `until` opcjonalne).
 - Wpis paczki — wymagane: `id` (`^[a-z0-9][a-z0-9-]{1,47}$` — staje się nazwą folderu), `name`, `version` (semver),
   `minecraft`, `loader`, `manifest`; opcjonalne: `summary`, `server` (`host`, `port`), `icon`, `iconItem`,
-  `banner`, `installSize`, `order`. `iconItem` (od 0.10.0, F-49): wbudowana animowana ikona `przedmiot-kolor`
+  `banner`, `installSize`, `order`. `iconItem` (od 0.9.1, F-49): wbudowana animowana ikona `przedmiot-kolor`
   (np. `sword-gold`), rysowana, gdy nie ma `icon`; starsze launchery ją pomijają (pola nieznane są ignorowane).
 - **Asset** (`manifest`, `icon`, `banner`): `url` (absolutny `https://` albo względny wobec `catalog.json`),
   `sha256`, `size`. Launcher sprawdza sha256 + rozmiar i cache'uje w `<data>/cache/assets/<sha256>`.

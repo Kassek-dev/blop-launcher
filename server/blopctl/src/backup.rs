@@ -36,12 +36,14 @@ pub fn create(cfg: &Config, paths: &Paths, quiet: bool) -> Result<PathBuf> {
         }
     }
     let dirs = Paths::DATA_DIRS.join(" ");
+    // Deleted packs (30 days, owner 2026-12-14) stay out of the backups.
+    let removed = crate::pack::removed::DIR;
     // SAFETY: getuid has no preconditions and cannot fail.
     let uid = unsafe { libc::getuid() };
     let result = docker::in_box(
         paths,
         &format!(
-            "tar czf /b/{name} -C /d {SETTINGS} {dirs} && chown {uid} /b/{name} && chmod 600 /b/{name}"
+            "tar czf /b/{name} --exclude=packs-src/{removed} -C /d {SETTINGS} {dirs} && chown {uid} /b/{name} && chmod 600 /b/{name}"
         ),
     );
     if stopped {

@@ -43,7 +43,7 @@
     try {
       await post(`/packs/${enc(id!)}/delete`, { password: delPassword });
       delOpen = false;
-      toast(`Paczka ${id} usunięta`);
+      toast(`Paczka ${id} usunięta — 30 dni w „Usunięte paczki”`);
       go("/paczki");
     } catch (err) {
       delError = (err as Error).message;
@@ -224,7 +224,7 @@
             <h2>Ikona</h2>
             <div class="row" style="gap: 14px; flex-wrap: nowrap; margin-bottom: 12px">
               <div class="preview"><PackIcon id={chosen} size={72} /></div>
-              <p class="small muted" style="margin: 0">Wybierz przedmiot i kolor — w launcherze ikona podskakuje i błyszczy po najechaniu. Własny PNG ma pierwszeństwo. Zmiana widoczna po wydaniu (launcher 0.10.0+).</p>
+              <p class="small muted" style="margin: 0">Wybierz przedmiot i kolor — w launcherze ikona podskakuje i błyszczy po najechaniu. Własny PNG ma pierwszeństwo. Zmiana widoczna po wydaniu (launcher 0.9.1+).</p>
             </div>
             <div class="items" role="group" aria-label="Przedmiot">
               {#each ITEM_NAMES as it}
@@ -254,7 +254,7 @@
           </div>
           <div class="card dangerzone">
             <h2>Usuń paczkę</h2>
-            <p class="small muted">Paczka od razu zniknie graczom z launchera (ich kopie i światy zostają u nich). Pliki trafią do archiwum na serwerze (<code>packs-src/.removed/</code>), skąd da się ją przywrócić.</p>
+            <p class="small muted">Paczka od razu zniknie graczom z launchera (ich kopie i światy zostają u nich). Przez 30 dni da się ją przywrócić albo pobrać (Paczki → Usunięte paczki), potem znika na dobre.</p>
             <button class="btn danger sm" onclick={() => { delConfirm = ""; delError = ""; delOpen = true; }}>Usuń paczkę…</button>
           </div>
           <div class="card">

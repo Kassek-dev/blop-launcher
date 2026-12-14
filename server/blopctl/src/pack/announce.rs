@@ -148,16 +148,21 @@ pub fn republish(env: &Env, schemas: &Schemas, now: DateTime<Utc>) -> Result<Opt
     write_catalog(env, schemas, packs, serial, now, || Ok(())).map(Some)
 }
 
-/// Takes a pack out of the signed catalog (and drops announcements pinned to it). Not in the catalog = false.
-pub fn withdraw_pack(env: &Env, schemas: &Schemas, id: &str, now: DateTime<Utc>) -> Result<bool> {
+/// Takes a pack out of the signed catalog (and drops announcements pinned to it); returns its entry.
+pub fn withdraw_pack(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    now: DateTime<Utc>,
+) -> Result<Option<Value>> {
     let Some(prev) = read_catalog(env)? else {
-        return Ok(false);
+        return Ok(None);
     };
     let all = prev["packs"].as_array().cloned().unwrap_or_default();
+    let Some(entry) = all.iter().find(|p| p["id"] == id).cloned() else {
+        return Ok(None);
+    };
     let packs: Vec<Value> = all.iter().filter(|p| p["id"] != id).cloned().collect();
-    if packs.len() == all.len() {
-        return Ok(false);
-    }
     let list = read(env)?;
     let kept: Vec<Announcement> = list
         .iter()
@@ -169,7 +174,29 @@ pub fn withdraw_pack(env: &Env, schemas: &Schemas, id: &str, now: DateTime<Utc>)
     }
     let serial = prev["serial"].as_u64().unwrap_or(0);
     write_catalog(env, schemas, packs, serial, now, || Ok(()))?;
-    Ok(true)
+    Ok(Some(entry))
+}
+
+/// Puts a pack entry (back) into the signed catalog, in release order (order, then name).
+pub fn put_pack(env: &Env, schemas: &Schemas, entry: Value, now: DateTime<Utc>) -> Result<u64> {
+    let prev = read_catalog(env)?;
+    let mut packs: Vec<Value> = prev
+        .as_ref()
+        .and_then(|c| c["packs"].as_array().cloned())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|e| e["id"] != entry["id"])
+        .collect();
+    packs.push(entry);
+    let order = |e: &Value| e["order"].as_f64().unwrap_or(1e9);
+    let name = |e: &Value| e["name"].as_str().unwrap_or_default().to_lowercase();
+    packs.sort_by(|a, b| {
+        order(a)
+            .total_cmp(&order(b))
+            .then_with(|| name(a).cmp(&name(b)))
+    });
+    let serial = prev.and_then(|c| c["serial"].as_u64()).unwrap_or(0);
+    write_catalog(env, schemas, packs, serial, now, || Ok(()))
 }
 
 #[derive(Default)]
