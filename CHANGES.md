@@ -8,6 +8,9 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - `bump_version.py 0.7.0`, tag `v0.7.0`: paczki ze znajomymi — udostępnianie paczek lokalnych przez hub (F-37, F-45,
   F-46), aktualizacja kopii, propozycje dla admina i `blopctl pack proposals|import` (F-31), „Zagraj ze mną” z paczki
   lokalnej, poprawiony tekst paska zaproszenia.
+- `release.yml` zielone (run 49249527084): NSIS, AppImage, .deb, blopctl x86_64/aarch64, obraz huba `0.7.0`; sprawdzone
+  `latest.json` 0.7.0 (Windows + Linux), `SHA256SUMS` (blopctl, `install.sh`), `install-launcher.sh` = plik z repo.
+  Opublikowane jako „latest” 2026-12-14 z opisem; wiki GitHuba opublikowana.
 - 🧑 Na serwerze: `sudo blopctl update` (nowy hub: tabele udostępnień i propozycji, zaproszenia z paczek lokalnych).
 
 ## 2026-12-14 · 0.7.0: „Zagraj ze mną” z paczki lokalnej
