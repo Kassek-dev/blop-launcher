@@ -4,6 +4,26 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-14 · Panel www: uwagi właściciela (0.10.0, lokalnie)
+- Właściciel (5 uwag): wybór paczki nieintuicyjny, brak przeglądarki modów, brak wyboru animowanej ikony, wersja MC
+  jako pole tekstowe, kolorowe kwadraty zamiast główek. Decyzje (AskUserQuestion): **kafelki + strona paczki**
+  z górnymi zakładkami; ikona jako **nowe pole w katalogu** (F-49).
+- **Paczki**: `#/paczki` = kafelki (ikona, loader, wersja, wydanie, niewydane zmiany) + „Nowa paczka”; strona paczki
+  z „← Paczki” i zakładkami Zawartość · Dodaj mody · Configi · Wydania · Ustawienia.
+- **Dodaj mody**: przeglądarka Modrinth jak w launcherze — mody/resourcepacki/shadery/datapacki, kategorie z Modrinth
+  w grupach (po polsku), sortowanie, „Pokaż więcej”; na telefonie filtry zwinięte. Poprawka: wyszukiwanie
+  resourcepacków i shaderów filtrowało po loaderze i nic nie znajdowało.
+- **Nowa paczka**: Minecraft z listy (Mojang), loadery tylko te, które mają wybraną wersję (1.20.1 → bez NeoForge,
+  1.12.2 → tylko Forge).
+- **F-49 ikona**: `pack.toml` `icon_item = "przedmiot-kolor"` → katalog `iconItem` (schematy `pack-source`,
+  `catalog`, `blop-core`) → launcher rysuje animowany przedmiot (`packIcon.ts` rozpoznaje `przedmiot-kolor`);
+  panel: siatka 12 przedmiotów × 8 kolorów; `blopctl pack icon <id> --item <przedmiot-kolor>`.
+- **Główki graczy** (gracze, serwery gry, pulpit, menu): `GET /api/head/{nick}` — skin z Drasla przez loopback.
+- Poprawka: lista wydań przy równym czasie plików sortowana po wersji (pokazywała najstarszą jako ostatnią).
+- Sprawdzone w przeglądarce na piaskownicy (komputer + telefon), wydanie z `iconItem` w podpisanym katalogu.
+- Testy: `cargo test` blopctl 66 ✓, `blop-core` contract 9 ✓ (nowy `catalog_icon_item`), launcher vitest ✓ (ikona
+  `przedmiot-kolor`), panel svelte-check 0 / vitest ✓, `schemas.py check` ✓.
+
 ## 2026-12-14 · Wydanie 0.9.0
 - `bump_version.py 0.9.0`: panel www admina `admin.<domena>` (F-48, ADR-0019/0020). Launcher bez zmian funkcji.
 - CI zielone (5. przebieg, run 49396497934; `app`/`core` z 1. przebiegu, bez zmian potem) → tag `v0.9.0`,

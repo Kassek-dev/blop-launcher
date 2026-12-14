@@ -385,8 +385,8 @@ Commands:
   proposal       Szczegóły propozycji: mody z wersjami, configi, komentarz gracza
   import-mrpack  Nowa paczka w packs-src z modpacka: plik .mrpack albo modpack z Modrinth
                  (<slug>[@wersja])
-  icon           Własna ikona: <paczka> <plik.png> | <paczka> --remove (bez niej launcher rysuje ją
-                 z id)
+  icon           Ikona: <paczka> <plik.png> | <paczka> --item <przedmiot-kolor> (wbudowana,
+                 animowana, np. sword-gold) | <paczka> --remove (z id)
   banner         Baner: <paczka> <plik> | <paczka> --remove (PNG/WebP, ok. 2256×640)
   help           Print this message or the help of the given subcommand(s)
 
@@ -597,7 +597,8 @@ Options:
 ### `blopctl pack icon`
 
 ```
-Własna ikona: <paczka> <plik.png> | <paczka> --remove (bez niej launcher rysuje ją z id)
+Ikona: <paczka> <plik.png> | <paczka> --item <przedmiot-kolor> (wbudowana, animowana, np.
+sword-gold) | <paczka> --remove (z id)
 
 Usage: blopctl pack icon [ARGS]...
 

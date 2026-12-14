@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-14
 depends_on: [ADR-0019, ADR-0020, blopctl]
 related: [vps-server, game-server, ci-release, deployment, design-system]
-sources: [server/blopctl/src/panel/mod.rs, server/blopctl/src/agent.rs, server/blopctl/src/audit.rs, server/blopctl/src/service.rs, server/blopctl/src/render.rs, server/panel/src/App.svelte, server/scripts/panel-smoke.py]
+sources: [server/blopctl/src/panel/mod.rs, server/blopctl/src/panel/heads.rs, server/panel/src/views/ModBrowser.svelte, server/blopctl/src/agent.rs, server/blopctl/src/audit.rs, server/blopctl/src/service.rs, server/blopctl/src/render.rs, server/panel/src/App.svelte, server/scripts/panel-smoke.py]
 ---
 
 # Panel www admina (blop-panel, blop-agent)
@@ -73,8 +73,20 @@ przeglądarka ──HTTPS──▶ Caddy (kontener, sites/admin.caddy)
 
 ### Strona
 
-`server/panel/` — Svelte 5 + Vite, tokeny i komponenty launchera (`app/src/lib/design/`), trasy w `#/…`
-(pulpit, gracze, paczki → mody/configi/wydanie, treści, serwery gry, serwer, dziennik). PWA (manifest + service worker
+`server/panel/` — Svelte 5 + Vite, tokeny i komponenty launchera (`app/src/lib/design/`, ikona paczki
+`app/src/lib/components/PackIcon.svelte` wprost z launchera), trasy w `#/…`: pulpit, gracze, `#/paczki` (kafelki) →
+`#/paczki/<id>/<zakładka>` (zawartosc, dodaj, configi, wydania, ustawienia) i `…/wydanie`, treści, serwery gry, serwer,
+dziennik.
+
+Od 0.10.0 (uwagi właściciela 2026-12-14):
+- **Dodaj mody** — przeglądarka Modrinth: `GET /api/packs/{id}/search?type=&categories=&sort=&offset=&q=` (pusta fraza =
+  najpopularniejsze; loader w filtrze tylko dla modów — resourcepacki i shadery go nie mają) i `GET /api/modrinth/categories`
+  (kategorie Modrinth wg typu i grupy, pamiętane 1 h).
+- **Nowa paczka** — `GET /api/versions`: wydania Minecrafta z manifestu Mojanga i, osobno dla Fabric/NeoForge/Forge,
+  te, które loader ma (pamiętane 1 h); strona pokazuje tylko loadery dla wybranej wersji.
+- **Ikona** (F-49) — `PUT /api/packs/{id}/icon-item` → `pack.toml` `icon_item` → katalog `iconItem`.
+- **Główki** — `GET /api/head/{nick}`: nick → id → tekstury z Drasla przez loopback (`network.api`), z adresu tekstury
+  brana tylko ścieżka `…/texture/skin/…`; PNG 64×64/64×32, pamiętane 10 min; bez skina 204 i domyślna główka. PWA (manifest + service worker
 bez cache dla `/api`). `build.rs` w `blopctl` wbudowuje `server/panel/dist` (`include_dir`, cfg `panel_dist`);
 z `BLOPCTL_REQUIRE_PANEL=1` (CI, wydanie) brak `dist` przerywa budowę.
 
