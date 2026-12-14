@@ -99,20 +99,26 @@ fn append(paths: &Paths, e: &Entry) -> Result<()> {
         fsx::ensure_dir(&dir, 0o750, Some(APP_UID))?;
     }
     let file = file_for(paths, e.at);
-    let new = !file.exists();
-    // The folder belongs to the app user: never follow a link planted there (root would write or chown its target).
-    let mut f = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .mode(0o640)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(&file)?;
+    // The folder belongs to the app user: never follow a link planted there, and chown only a file this call
+    // created (a hard link to a root file must not change owner).
+    let open = |create_new: bool| {
+        let mut o = OpenOptions::new();
+        o.append(true).mode(0o640).custom_flags(libc::O_NOFOLLOW);
+        if create_new {
+            o.create_new(true);
+        }
+        o.open(&file)
+    };
+    let (mut f, new) = match open(true) {
+        Ok(f) => (f, true),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (open(false)?, false),
+        Err(e) => return Err(e.into()),
+    };
     let meta = f.metadata()?;
-    if !meta.is_file() {
-        anyhow::bail!("{} nie jest zwykłym plikiem", file.display());
+    if !meta.is_file() || meta.nlink() != 1 || (meta.uid() != APP_UID && meta.uid() != 0) {
+        anyhow::bail!("{} nie jest zwykłym plikiem dziennika", file.display());
     }
-    if fsx::is_root() && meta.uid() != APP_UID {
-        // fchown on the open descriptor, not the path.
+    if new && fsx::is_root() {
         std::os::unix::fs::fchown(&f, Some(APP_UID), Some(APP_UID))?;
     }
     let mut line = serde_json::to_vec(e)?;
@@ -292,5 +298,32 @@ mod link_tests {
         };
         assert!(append(&paths, &e).is_err());
         assert_eq!(fs::read_to_string(&target).unwrap(), "secret");
+    }
+}
+
+#[cfg(test)]
+mod hardlink_tests {
+    use super::*;
+
+    #[test]
+    fn refuses_a_hard_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::at(dir.path());
+        fs::create_dir_all(paths.audit()).unwrap();
+        let target = dir.path().join("other");
+        fs::write(&target, "").unwrap();
+        let at = chrono::Utc::now().timestamp_millis();
+        fs::hard_link(&target, file_for(&paths, at)).unwrap();
+        let e = Entry {
+            at,
+            source: "terminal".into(),
+            actor: "root".into(),
+            ip: String::new(),
+            kind: "server".into(),
+            text: "x".into(),
+            ok: true,
+        };
+        assert!(append(&paths, &e).is_err());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "");
     }
 }
