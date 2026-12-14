@@ -109,6 +109,21 @@ pub fn hub_cli(paths: &Paths, args: &[&str]) -> Result<()> {
 }
 
 /// The hub's admin CLI, output captured (JSON for `pack proposals|import`).
+/// Re-read the Caddyfile and sites/*.caddy without dropping connections.
+pub fn caddy_reload(paths: &Paths) -> Result<()> {
+    fsx::run(compose(paths).args([
+        "exec",
+        "-T",
+        "caddy",
+        "caddy",
+        "reload",
+        "--config",
+        "/etc/caddy/Caddyfile",
+        "--adapter",
+        "caddyfile",
+    ]))
+}
+
 pub fn hub_cli_output(paths: &Paths, args: &[&str]) -> Result<String> {
     fsx::output(
         compose(paths)

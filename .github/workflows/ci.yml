@@ -191,8 +191,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: server/blopctl }
       - uses: actions/setup-node@v5
-        with: { node-version: "24" }
+        with: { node-version: "24", cache: npm, cache-dependency-path: server/panel/package-lock.json }
+      # Admin panel page (ADR-0020): checked, tested and built first, so blopctl below embeds it.
+      - working-directory: server/panel
+        run: npm ci && npm run check && npm test && npm run build
       - working-directory: server/blopctl
+        env: { BLOPCTL_REQUIRE_PANEL: "1" }
         run: |
           cargo fmt --check
           cargo clippy --locked --all-targets -- -D warnings
@@ -204,7 +208,7 @@ jobs:
           keys=$(node tools/release_sign.mjs keygen)
           echo "BLOPCTL_SIGNING_KEY=$(echo "$keys" | awk '/SECRET/{print $2}')" >> "$GITHUB_ENV"
           pub=$(echo "$keys" | awk '/PUBLIC/{print $2}')
-          (cd server/blopctl && BLOPCTL_RELEASE_PUBKEY=$pub cargo build --locked)
+          (cd server/blopctl && BLOPCTL_REQUIRE_PANEL=1 BLOPCTL_RELEASE_PUBKEY=$pub cargo build --locked)
           mkdir -p rel && cp server/blopctl/target/debug/blopctl rel/blopctl-x86_64-linux
           cd rel && sha256sum blopctl-x86_64-linux > SHA256SUMS && BLOPCTL_SIGNING_KEY=$(echo "$keys" | awk '/SECRET/{print $2}') node ../tools/release_sign.mjs sign SHA256SUMS
       - run: docker build -q -f server/hub/Dockerfile -t blop-hub:ci .
@@ -316,6 +320,20 @@ jobs:
           hub game-servers | tee /dev/stderr | grep -q '"players":\["CiPlayer"\]'
           wait
           sudo blopctl doctor || true
+      - name: Admin panel (ADR-0020) through Caddy at admin.ci.localhost
+        run: |
+          set -x
+          ! sudo blopctl panel serve
+          sudo blopctl panel enable
+          systemctl is-active blop-panel.service blop-agent.service
+          sudo blopctl panel status | grep -q 'blop-panel: działa'
+          sudo test -S /var/lib/blop/panel-sock/panel.sock && sudo test -S /run/blop/agent.sock
+          sudo cp /var/lib/blop/caddy/data/caddy/pki/authorities/local/root.crt /tmp/caddy-ca.crt && sudo chmod 644 /tmp/caddy-ca.crt
+          python3 server/scripts/panel-smoke.py ci.localhost blopadmin /tmp/pw /tmp/caddy-ca.crt
+          sudo grep -q '"kind":"login"' /var/lib/blop/audit/*.jsonl
+          sudo grep -q 'blopctl panel enable' /var/lib/blop/audit/*.jsonl
+          sudo blopctl doctor | tee doctor.txt || true
+          grep -q 'panel działa' doctor.txt
       - name: Backup → uninstall --purge → setup --restore
         run: |
           set -x
@@ -329,9 +347,15 @@ jobs:
           sudo blopctl user list | grep -q CiPlayer
           sudo test -d /var/lib/blop/packs-src/demo
           test "$(sudo blopctl config get backup.keep)" = 5
+          # The panel comes back with the backup (2FA kept, sessions cleared); a reset lets the smoke test set it up again.
+          systemctl is-active blop-panel.service
+          sudo ls /var/lib/blop/audit/ | grep -q jsonl
+          sudo blopctl panel reset-2fa blopadmin
+          python3 server/scripts/panel-smoke.py ci.localhost blopadmin /tmp/pw /tmp/caddy-ca.crt
       - if: failure()
         run: |
           sudo blopctl logs -n 80 || true
           sudo blopctl game logs demo -n 120 || true
           sudo journalctl -u blop-game-watch.service --no-pager -n 80 || true
           sudo cat /var/lib/blop/game/demo/state.json || true
+          sudo journalctl -u blop-panel.service -u blop-agent.service --no-pager -n 80 || true

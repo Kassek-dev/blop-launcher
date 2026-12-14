@@ -206,6 +206,12 @@ enum PanelCmd {
     /// Serwer panelu (uruchamia go blop-panel.service jako użytkownik aplikacji)
     #[command(hide = true)]
     Serve,
+    /// Włącz panel pod https://admin.<domena> (najpierw rekord DNS admin.<domena> → ten serwer)
+    Enable,
+    /// Wyłącz panel (sesje i dziennik zostają)
+    Disable,
+    /// Czy panel działa i gdzie
+    Status,
     /// Wyłącz kod z aplikacji dla konta (zgubiony telefon); przy następnym logowaniu ustawisz go od nowa
     #[command(name = "reset-2fa")]
     Reset2fa {
@@ -1462,8 +1468,60 @@ fn game_cmd(mut cfg: Config, paths: &Paths, c: GameCmd) -> Result<()> {
 }
 
 fn panel_cmd(cfg: &Config, paths: &Paths, c: PanelCmd) -> Result<()> {
+    let url = format!("https://admin.{}", cfg.domain);
     match c {
         PanelCmd::Serve => panel::serve(cfg, paths)?,
+        PanelCmd::Enable | PanelCmd::Disable => {
+            need_root(paths)?;
+            if !cfg.has_services() {
+                bail!(
+                    "panel działa na maszynie z usługami (rola services) — tu jest tylko serwer gry"
+                );
+            }
+            let on = matches!(c, PanelCmd::Enable);
+            let mut new = cfg.clone();
+            new.panel.enabled = on;
+            new.validate()?;
+            new.save(paths)?;
+            apply(&new, paths, false)?;
+            if on {
+                ui::ok(&format!("panel włączony: {url}"));
+                println!(
+                    "  Zaloguj się kontem admina ({}); przy pierwszym logowaniu ustawisz kod z aplikacji (np. Aegis).",
+                    cfg.admin
+                );
+                println!(
+                    "  DNS: rekord admin.{} musi wskazywać na ten serwer (jak auth. i packs.).",
+                    cfg.domain
+                );
+                if cfg.network.mode == config::Mode::Proxy {
+                    println!(
+                        "  Tryb proxy: dopisz admin.{d} do bloku auth.{d}, packs.{d}, hub.{d} w konfiguracji drugiego proxy\n  (np. /etc/caddy/Caddyfile) i przeładuj je.",
+                        d = cfg.domain
+                    );
+                }
+                ui::hint("sprawdzenie: sudo blopctl doctor");
+            } else {
+                ui::ok("panel wyłączony (konta 2FA, sesje i dziennik zostają)");
+            }
+        }
+        PanelCmd::Status => {
+            let state = |u: &str| match service::unit_active(paths, u) {
+                Some(true) => ui::green("działa"),
+                Some(false) => ui::red("nie działa"),
+                None => "brak systemd".into(),
+            };
+            if cfg.panel.enabled {
+                println!("panel:  włączony — {url}");
+                println!(
+                    "        blop-panel: {}, blop-agent: {}",
+                    state("blop-panel.service"),
+                    state("blop-agent.service")
+                );
+            } else {
+                println!("panel:  wyłączony (włączenie: sudo blopctl panel enable)");
+            }
+        }
         PanelCmd::Reset2fa { nick } => {
             if panel::reset_totp(paths, &nick)? {
                 audit::terminal(
@@ -1721,7 +1779,12 @@ fn apply(cfg: &Config, paths: &Paths, pull: bool) -> Result<()> {
         ui::step("pobieram obrazy…");
         docker::pull(paths)?;
     }
-    service::start_all(paths)
+    service::start_all(paths)?;
+    if cfg.has_services() {
+        // sites/*.caddy (admin.<domain>) changes do not change compose.yaml, so `up` alone would not reload them.
+        let _ = docker::caddy_reload(paths);
+    }
+    Ok(())
 }
 
 fn update(

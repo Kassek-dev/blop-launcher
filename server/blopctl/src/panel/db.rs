@@ -133,6 +133,13 @@ pub fn delete_user_sessions(db: &Connection, user: &str) -> Result<()> {
     Ok(())
 }
 
+/// After a restore: every session from the backup ends; pending logins too.
+pub fn clear_sessions(path: &std::path::Path) -> Result<()> {
+    let db = open(path)?;
+    db.execute("DELETE FROM sessions", [])?;
+    Ok(())
+}
+
 pub fn record_attempt(db: &Connection, ip: &str, user: &str, ok: bool, now: i64) -> Result<()> {
     db.execute(
         "INSERT INTO attempts (at, ip, user, ok) VALUES (?1, ?2, ?3, ?4)",

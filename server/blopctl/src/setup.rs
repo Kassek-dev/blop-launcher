@@ -414,6 +414,14 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
     ui::heading("Gotowe");
     println!("  logowanie:   https://auth.{}", cfg.domain);
     println!("  paczki:      https://packs.{}/catalog.json", cfg.domain);
+    if cfg.panel.enabled {
+        println!("  panel:       https://admin.{}", cfg.domain);
+    } else {
+        println!(
+            "  panel www:   {}",
+            ui::dim("sudo blopctl panel enable (najpierw rekord DNS admin.<domena>)")
+        );
+    }
     if cfg.network.mode == Mode::Proxy {
         println!(
             "\n  Dodaj do konfiguracji drugiego proxy (np. systemowy Caddy, /etc/caddy/Caddyfile):"
@@ -421,7 +429,7 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
         println!(
             "{}",
             ui::dim(&format!(
-                "    auth.{d}, packs.{d}, hub.{d} {{\n        reverse_proxy {l}\n    }}",
+                "    auth.{d}, packs.{d}, hub.{d}, admin.{d} {{\n        reverse_proxy {l}\n    }}",
                 d = cfg.domain,
                 l = cfg.network.listen
             ))
@@ -429,7 +437,7 @@ pub fn run(paths: &Paths, args: SetupArgs) -> Result<()> {
         println!(
             "  {}",
             ui::dim(
-                "nginx: server_name auth./packs./hub.…; proxy_pass http://…; proxy_set_header Host $host;"
+                "nginx: server_name auth./packs./hub./admin.…; proxy_pass http://…; proxy_set_header Host $host;"
             )
         );
     }

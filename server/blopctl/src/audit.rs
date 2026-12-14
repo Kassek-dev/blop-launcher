@@ -95,7 +95,9 @@ pub fn describe_cli(args: &[String]) -> Option<(&'static str, String)> {
         ] => {
             return None;
         }
-        ["panel", "serve", ..] | ["admin", ..] | ["config", "show" | "get", ..] => return None,
+        ["panel", "serve" | "status", ..] | ["admin", ..] | ["config", "show" | "get", ..] => {
+            return None;
+        }
         [_, "list", ..] => return None,
         ["game", "status" | "logs" | "console" | "token", ..] => return None,
         ["pack", "verify" | "keygen", ..] => return None,

@@ -28,6 +28,13 @@ pub fn create(cfg: &Config, paths: &Paths, quiet: bool) -> Result<PathBuf> {
         ui::step("zatrzymuję Drasla i hub na czas kopii…");
     }
     let stopped = docker::stop(paths, &["drasl", "hub"]).is_ok();
+    // Folders that appeared in later versions (panel, audit log) may not exist yet; tar needs every one.
+    for d in Paths::DATA_DIRS {
+        let p = paths.lib().join(d);
+        if !p.exists() {
+            fsx::ensure_dir(&p, 0o750, Some(APP_UID))?;
+        }
+    }
     let dirs = Paths::DATA_DIRS.join(" ");
     // SAFETY: getuid has no preconditions and cannot fail.
     let uid = unsafe { libc::getuid() };
@@ -262,6 +269,11 @@ pub fn unpack(cfg: &Config, paths: &Paths, file: &Path) -> Result<()> {
         chown_tree(&lib.join(d), APP_UID)?;
     }
     fsx::ensure_dir(&paths.secrets(), 0o700, Some(APP_UID))?;
+    // Panel sessions from the backup's time must not come back (ADR-0020); 2FA settings stay.
+    let db = crate::panel::db_path(paths);
+    if db.exists() {
+        crate::panel::db::clear_sessions(&db)?;
+    }
     render::apply_files(cfg, paths)
 }
 
@@ -305,10 +317,19 @@ pub fn restore(cfg: &Config, paths: &Paths, file: &Path) -> Result<()> {
         ));
     }
     ui::step("zatrzymuję usługi…");
+    // The panel holds its SQLite file open; stopped first, started again with the rest.
+    let panel = service::unit_active(paths, "blop-panel.service") == Some(true);
+    if panel {
+        let _ = fsx::run(Command::new("systemctl").args(["stop", "blop-panel.service"]));
+    }
     docker::down(paths)?;
     unpack(cfg, paths, file)?;
     ui::step("uruchamiam usługi…");
-    service::start_all(paths)
+    service::start_all(paths)?;
+    if panel {
+        fsx::run(Command::new("systemctl").args(["start", "blop-panel.service"]))?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -18,7 +18,11 @@ fn main() {
     println!("cargo::rustc-check-cfg=cfg(panel_dist)");
     let dist = Path::new("../panel/dist");
     watch(dist);
+    println!("cargo::rerun-if-env-changed=BLOPCTL_REQUIRE_PANEL");
     if dist.join("index.html").exists() {
         println!("cargo::rustc-cfg=panel_dist");
+    } else if std::env::var_os("BLOPCTL_REQUIRE_PANEL").is_some() {
+        // Release builds: a blopctl without its panel page must not ship.
+        panic!("server/panel/dist is missing: run `npm ci && npm run build` in server/panel first");
     }
 }

@@ -196,10 +196,12 @@ pub struct Updates {
 /// Admin web panel at admin.<domain> (ADR-0019, ADR-0020).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[derive(Default)]
 pub struct Panel {
     pub enabled: bool,
-    /// Where blop-panel listens; Caddy forwards admin.<domain> here (loopback only).
-    #[serde(default = "default_panel_listen")]
+    /// Empty (normal): a Unix socket in /var/lib/blop/panel/sock, mounted into our Caddy, which serves
+    /// admin.<domain>. A loopback address only for development (`npm run dev` in server/panel).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub listen: String,
 }
 
@@ -207,19 +209,6 @@ impl Panel {
     fn is_default(&self) -> bool {
         *self == Self::default()
     }
-}
-
-impl Default for Panel {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            listen: default_panel_listen(),
-        }
-    }
-}
-
-fn default_panel_listen() -> String {
-    "127.0.0.1:8490".into()
 }
 
 /// Image overrides (tests and trials with locally built images). Empty = the images of this blopctl version.
@@ -425,7 +414,9 @@ impl Config {
             check_loopback(&self.network.listen, "network.listen")?;
         }
         check_loopback(&self.network.api, "network.api")?;
-        check_loopback(&self.panel.listen, "panel.listen")?;
+        if !self.panel.listen.is_empty() {
+            check_loopback(&self.panel.listen, "panel.listen")?;
+        }
         if self.backup.keep == 0 {
             bail!("backup.keep musi być ≥ 1");
         }

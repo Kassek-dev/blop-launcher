@@ -153,9 +153,36 @@ pub fn containers(cfg: &Config, paths: &Paths, r: &mut Report) {
     }
 }
 
+/// blop-panel and blop-agent running, the socket our Caddy forwards admin.<domain> to (ADR-0020).
+fn panel(_cfg: &Config, paths: &Paths, r: &mut Report) {
+    for (unit, what) in [
+        ("blop-panel.service", "panel"),
+        ("blop-agent.service", "agent panelu (root)"),
+    ] {
+        match crate::service::unit_active(paths, unit) {
+            Some(true) => r.ok(format!("{what} działa ({unit})")),
+            Some(false) => r.fail(
+                format!("{what} nie działa ({unit})"),
+                format!("sudo systemctl restart {unit}; journalctl -u {unit} -n 50"),
+            ),
+            None => {}
+        }
+    }
+    if !paths.panel_socket().exists() {
+        r.fail(
+            "brak gniazda panelu (Caddy nie ma dokąd przekazać admin.)",
+            "sudo systemctl restart blop-panel.service",
+        );
+    }
+}
+
 fn dns(cfg: &Config, r: &mut Report) {
     let public = net::public_ipv4();
-    for sub in ["auth", "packs", "hub"] {
+    let mut subs = vec!["auth", "packs", "hub"];
+    if cfg.panel.enabled {
+        subs.push("admin");
+    }
+    for sub in subs {
         let host = format!("{sub}.{}", cfg.domain);
         if cfg.domain.ends_with(".localhost") {
             continue;
@@ -221,13 +248,17 @@ fn https(cfg: &Config, paths: &Paths, r: &mut Report) {
         }
     }
     let get = |url: &str| client.get(url).timeout(Duration::from_secs(15)).send();
-    for (url, what) in [
+    let mut sites = vec![
         (format!("https://auth.{d}/"), "logowanie (Drasl)"),
         (
             format!("https://hub.{d}/healthz"),
             "hub (znajomi, zgłoszenia)",
         ),
-    ] {
+    ];
+    if cfg.panel.enabled {
+        sites.push((format!("https://admin.{d}/"), "panel admina"));
+    }
+    for (url, what) in sites {
         match get(&url) {
             Ok(resp) if resp.status().is_success() || resp.status().is_redirection() => {
                 r.ok(format!("{url} — {what}"))
@@ -466,6 +497,9 @@ pub fn sections(cfg: &Config, paths: &Paths, print: bool) -> Vec<(&'static str, 
             dns(c, r);
             https(c, p, r);
         }));
+        if cfg.panel.enabled {
+            checks.push(("Panel www", panel));
+        }
         checks.push(("Dane i kopie", |c, p, r| {
             disk(p, r);
             backups(c, p, r);

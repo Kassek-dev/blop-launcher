@@ -100,6 +100,11 @@ impl Paths {
     pub fn public(&self) -> PathBuf {
         self.lib().join("public")
     }
+    /// The panel's Unix socket; its folder is mounted into the Caddy container.
+    pub fn panel_socket(&self) -> PathBuf {
+        // Outside panel/: the backup archives panel/ and tar should never meet a socket.
+        self.lib().join("panel-sock").join("panel.sock")
+    }
     /// Admin web panel data (ADR-0020): `panel.sqlite` (sessions, 2FA, samples); owned by the app user.
     pub fn panel(&self) -> PathBuf {
         self.lib().join("panel")
@@ -117,8 +122,17 @@ impl Paths {
     }
 
     /// Folders that hold the service data; the same names as server/data/ of prod.sh, so its backups restore as they are.
-    pub const DATA_DIRS: [&'static str; 5] = ["drasl", "hub", "secrets", "packs-src", "public"];
+    pub const DATA_DIRS: [&'static str; 7] = [
+        "drasl",
+        "hub",
+        "secrets",
+        "packs-src",
+        "public",
+        "panel",
+        "audit",
+    ];
 
     /// Data folders owned by the containers' app user (the hub and `blopctl pack` write there).
-    pub const APP_DIRS: [&'static str; 4] = ["hub", "secrets", "packs-src", "public"];
+    pub const APP_DIRS: [&'static str; 6] =
+        ["hub", "secrets", "packs-src", "public", "panel", "audit"];
 }

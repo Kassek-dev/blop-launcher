@@ -39,3 +39,7 @@
 	}
 	reverse_proxy hub:8080
 }
+
+# Sites blopctl adds when they are switched on (admin.<DOMAIN> for the web panel, ADR-0020).
+# The dev stack mounts nothing here: a glob that matches no file imports nothing.
+import /etc/caddy/sites/*.caddy

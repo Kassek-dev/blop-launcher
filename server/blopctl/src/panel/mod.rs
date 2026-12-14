@@ -89,25 +89,49 @@ pub fn serve(cfg: &Config, paths: &Paths) -> Result<()> {
         db: Mutex::new(db::open(&db_path(paths))?),
         pending: Mutex::default(),
     });
-    let addr: SocketAddr = cfg.panel.listen.parse().context("panel.listen")?;
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
+    let listen = cfg.panel.listen.clone();
+    let sock = paths.panel_socket();
     rt.block_on(async move {
         tokio::spawn(api::sampler(app.clone()));
         let router = router(app);
-        let listener = tokio::net::TcpListener::bind(addr)
-            .await
-            .with_context(|| format!("nasłuch {addr}"))?;
-        eprintln!("blop-panel: http://{addr}");
-        axum::serve(
-            listener,
-            router.into_make_service_with_connect_info::<SocketAddr>(),
-        )
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
-        .await?;
+        let stop = async {
+            let mut term =
+                tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+                    .expect("SIGTERM");
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = term.recv() => {}
+            }
+        };
+        if listen.is_empty() {
+            let dir = sock.parent().context("gniazdo")?;
+            std::fs::create_dir_all(dir)?;
+            let _ = std::fs::remove_file(&sock);
+            let listener = tokio::net::UnixListener::bind(&sock)
+                .with_context(|| format!("gniazdo {}", sock.display()))?;
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&sock, std::fs::Permissions::from_mode(0o660))?;
+            eprintln!("blop-panel: {}", sock.display());
+            axum::serve(listener, router.into_make_service())
+                .with_graceful_shutdown(stop)
+                .await?;
+            let _ = std::fs::remove_file(&sock);
+        } else {
+            let addr: SocketAddr = listen.parse().context("panel.listen")?;
+            let listener = tokio::net::TcpListener::bind(addr)
+                .await
+                .with_context(|| format!("nasłuch {addr}"))?;
+            eprintln!("blop-panel: http://{addr}");
+            axum::serve(
+                listener,
+                router.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .with_graceful_shutdown(stop)
+            .await?;
+        }
         Ok(())
     })
 }
@@ -156,11 +180,15 @@ fn same_origin(h: &HeaderMap) -> bool {
     }
 }
 
-/// Client address: our Caddy (the only thing on loopback) sets `X-Real-IP` to the client it saw, replacing any
-/// such header from outside (`header_up X-Real-IP {client_ip}` in the Caddyfile). X-Forwarded-For is not read:
-/// its left part comes from the client.
-pub fn client_ip(peer: &SocketAddr, h: &HeaderMap) -> String {
-    if peer.ip().is_loopback()
+/// Client address. The page is reached only through our Caddy: on the Unix socket (no peer address) or, in
+/// development, on loopback TCP. Caddy sets `X-Real-IP` to the client it saw, replacing any such header from outside
+/// (`header_up X-Real-IP {client_ip}`, `admin.caddy`). X-Forwarded-For is not read: its left part comes from the client.
+pub fn client_ip(ext: &axum::http::Extensions, h: &HeaderMap) -> String {
+    let peer = ext
+        .get::<axum::extract::ConnectInfo<SocketAddr>>()
+        .map(|c| c.0);
+    let trusted = peer.is_none_or(|p| p.ip().is_loopback());
+    if trusted
         && let Some(ip) = h
             .get("x-real-ip")
             .and_then(|v| v.to_str().ok())
@@ -168,7 +196,20 @@ pub fn client_ip(peer: &SocketAddr, h: &HeaderMap) -> String {
     {
         return ip.to_string();
     }
-    peer.ip().to_string()
+    peer.map_or_else(|| "unix".into(), |p| p.ip().to_string())
+}
+
+/// The client address as an extractor (see `client_ip`).
+pub struct ClientIp(pub String);
+
+impl<S: Send + Sync> axum::extract::FromRequestParts<S> for ClientIp {
+    type Rejection = std::convert::Infallible;
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        _: &S,
+    ) -> Result<Self, Self::Rejection> {
+        Ok(ClientIp(client_ip(&parts.extensions, &parts.headers)))
+    }
 }
 
 #[cfg(panel_dist)]

@@ -2,7 +2,7 @@
 //! with a QR code, eight backup codes) → session cookie. Five failures per address or nick lock for 15 minutes.
 //! The cookie is `__Host-`, Secure, HttpOnly, SameSite=Strict; the database keeps only its hash.
 
-use axum::extract::{ConnectInfo, FromRequestParts, State};
+use axum::extract::{FromRequestParts, State};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -10,9 +10,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::net::SocketAddr;
 
-use super::{ApiError, ApiResult, Shared, blocking, client_ip, db, now, totp};
+use super::{ApiError, ApiResult, ClientIp, Shared, blocking, client_ip, db, now, totp};
 use crate::agent::{self, Request};
 use crate::config::Config;
 use crate::paths::Paths;
@@ -95,11 +94,9 @@ async fn check_password(
 
 async fn login(
     State(app): State<Shared>,
-    ConnectInfo(peer): ConnectInfo<SocketAddr>,
-    headers: HeaderMap,
+    ClientIp(ip): ClientIp,
     Json(b): Json<LoginBody>,
 ) -> ApiResult<Json<Value>> {
-    let ip = client_ip(&peer, &headers);
     let user = b.username.trim().to_string();
     if user.is_empty() || user.len() > 64 || b.password.len() > 256 {
         return Err(ApiError::bad("Podaj nick i hasło."));
@@ -166,11 +163,10 @@ struct CodeBody {
 
 async fn login_code(
     State(app): State<Shared>,
-    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    ClientIp(ip): ClientIp,
     headers: HeaderMap,
     Json(b): Json<CodeBody>,
 ) -> ApiResult<Response> {
-    let ip = client_ip(&peer, &headers);
     let t = now();
     let (user, setup) = {
         let p = app.pending.lock().unwrap();
@@ -313,12 +309,7 @@ impl FromRequestParts<Shared> for Admin {
     async fn from_request_parts(parts: &mut Parts, app: &Shared) -> Result<Self, Self::Rejection> {
         let unauth = || ApiError(StatusCode::UNAUTHORIZED, "Zaloguj się.".into());
         let token = cookie(&parts.headers).ok_or_else(unauth)?;
-        let peer = parts
-            .extensions
-            .get::<ConnectInfo<SocketAddr>>()
-            .map(|c| c.0)
-            .unwrap_or_else(|| SocketAddr::from(([127, 0, 0, 1], 0)));
-        let ip = client_ip(&peer, &parts.headers);
+        let ip = client_ip(&parts.extensions, &parts.headers);
         let t = now();
         let session = db::touch_session(&app.db.lock().unwrap(), &token, t)?.ok_or_else(unauth)?;
         if t - session.checked > RECHECK_MS {
