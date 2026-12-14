@@ -34,7 +34,8 @@
 
 <style>
   .lic {
-    padding: 4px 0;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--color-border-subtle);
   }
   summary {
     cursor: pointer;

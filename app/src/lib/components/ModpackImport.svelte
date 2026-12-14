@@ -119,6 +119,9 @@
   const reasonKey = (r: string) => REASONS[r as keyof typeof REASONS] ?? REASONS.folder;
   const nameOk = $derived(name.trim().length > 0 && name.trim().length <= 64);
   const ready = $derived(nameOk && (!!file || (!!picked && !!versionId)));
+
+  // A missing icon shows as the empty tile, not a broken-image glyph.
+  const hideImg = (e: Event) => ((e.currentTarget as HTMLImageElement).style.visibility = "hidden");
 </script>
 
 {#snippet skippedList(list: SkippedView[])}
@@ -136,7 +139,7 @@
 {/snippet}
 
 {#if done}
-  <p class="alert success" role="status">{t("modpack.done", { name: done.name })}</p>
+  <p class="alert info" role="status">{t("modpack.done", { name: done.name })}</p>
   {@render skippedList(done.skipped)}
   <div class="actions">
     <button class="btn" onclick={onClose}>{t("common.close")}</button>
@@ -145,7 +148,7 @@
 {:else if picked || file}
   <div class="chosen">
     {#if picked}
-      {#if picked.iconUrl}<img src={picked.iconUrl} alt="" width="40" height="40" />{/if}
+      {#if picked.iconUrl}<img src={picked.iconUrl} alt="" width="40" height="40" onerror={hideImg} />{/if}
       <div class="grow">
         <div class="title">{picked.title}</div>
         <div class="muted small">{picked.author}</div>
@@ -217,7 +220,7 @@
     {#each hits ?? [] as h (h.projectId)}
       <li>
         <button class="hit" onclick={() => choose(h)}>
-          {#if h.iconUrl}<img src={h.iconUrl} alt="" width="36" height="36" loading="lazy" />{:else}<span class="noicon"></span>{/if}
+          {#if h.iconUrl}<img src={h.iconUrl} alt="" width="36" height="36" loading="lazy" onerror={hideImg} />{:else}<span class="noicon"></span>{/if}
           <span class="grow">
             <span class="title">{h.title}</span>
             <span class="muted small desc">{h.description}</span>
