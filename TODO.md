@@ -7,7 +7,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-13):** wydane **0.5.0** (launcher + `blopctl`), wiki na GitHubie opublikowana. Produkcja `bloppo.pl` działa na `blopctl` (przeprowadzka z
+**Stan (2026-12-14):** wydane **0.6.0** (paczki lokalne graczy), wiki na GitHubie opublikowana (strona „Własne paczki”). Produkcja `bloppo.pl` działa na `blopctl` (przeprowadzka z
 `prod.sh` przez `setup --restore`, VPS aarch64 za systemowym Caddy, tryb proxy `127.0.0.1:8480`) — hub 0.4.0, serwer gry
 `initial-pack` (NeoForge 1.21.1, port 25565, `auto_connect = true`). Stary `~/blop-launcher` na VPS zostaje jako plan awaryjny
 (do usunięcia po tygodniu bez problemów).
@@ -23,7 +23,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
    - [x] loader **Forge** od 1.12.2 (2026-12-13): wspólny instalator z NeoForge (`loaders::forge`), natywne biblioteki LWJGL < 1.19, pack-builder `--loader forge`; sprawdzone 1.12.2 / 1.16.5 / 1.20.1 do menu na Linuksie, instalacja na Windows (`spike-install`, run 49107863904); 🧑 test paczki Forge w launcherze;
    - [x] ~~pakiet AUR~~ → odrzucony przez właściciela; zamiast niego **skrypt `install-launcher.sh`** (2026-12-13, ADR-0008): AppImage + skrót w menu + ikony, aktualizuje się sam; test w CI (job `installer`);
    - [x] `blopctl pack`/`announce` natywnie w Rust (2026-12-13): `server/blopctl/src/pack/`, jako uid 1000, zgodność z TS sprawdzona w obie strony; wersja TS usunięta, dev-stack przez `./dev.sh pack` (decyzja właściciela);
-6. [~] **0.6.0 lokalne paczki gracza** — ustalenia ✅ (pętla 2026-12-13, ADR-0010 pkt 9–19): F-30 (Fabric/NeoForge/Forge/vanilla,
+6. [x] **0.6.0 lokalne paczki gracza** (wydane 2026-12-14, latest; 🧑 `sudo blopctl update` na serwerze) — ustalenia ✅ (pętla 2026-12-13, ADR-0010 pkt 9–19): F-30 (Fabric/NeoForge/Forge/vanilla,
    mody + resourcepacki + shadery z Modrinth, singiel + dowolny serwer, aktualizacje ręczne, wersja stała), F-33 (kopia, światy
    opcjonalnie), F-32 („własna”), F-42 Duplikuj, F-43 wyłączanie modów, F-44 nazwa/ikona; F-31, F-37 → 0.7.0. Dalej:
    - [x] makieta V-12 (kreator, Przegląd z menu, zakładka Mody z panelem „Dodaj zawartość”, okna, pasek boczny) → strona „v3” kanwy + `wiki/05-design/mockups/v3-local-packs/` (2026-12-13);
@@ -33,7 +33,10 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
      i loadery, Quick Play); (d) ✅ hub: obecność `local`/`server`/`fingerprint` + zgłoszenia; (e) ✅ UI: pasek boczny, kreator,
      Przegląd, Zawartość z panelem i kartą moda, ustawienia, okna, „Dołącz” do paczki lokalnej; (f) wiki GitHuba ✅ (strona `Wlasne-paczki`, do publikacji po wydaniu); testy ręczne właściciela ✅; wydanie 0.6.0 ✅ (2026-12-13); 🧑 `sudo blopctl update` na serwerze.
 7. [x] Przegląd PR-ów Dependabota (2026-12-13): #1–#5 do scalenia przez właściciela; #4 (tauri-action 1.0) poprawiony (`uploadUpdaterJson`) i zaktualizowany z `main`; 🧑 scalić, potem próbne wydanie sprawdzi `latest.json`.
-8. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
+8. [ ] **0.7.0 — paczki ze znajomymi** (propozycja, do ustalenia z właścicielem): F-37 wysyłanie paczki lokalnej znajomemu
+   (i „Dołącz” bez pasującej paczki → propozycja kopii), „Zagraj ze mną” z paczki lokalnej (zaproszenia w hubie bez `packId`),
+   F-31 (z ADR-0010), import `.mrpack` / własne pliki jar, „kopia na nowszą wersję MC”.
+9. [ ] Później: panel www, F-15/F-16 Microsoft (OIDC), weryfikacja stron `draft` wiki (`wiki-researcher`).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
 

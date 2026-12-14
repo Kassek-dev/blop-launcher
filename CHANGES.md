@@ -9,6 +9,9 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
   i z paczki serwera, Modrinth (wyszukiwarka, karta moda, zależności, kontrola jarów), włącz/wyłącz, aktualizacje,
   duplikat, nazwa i ikona, usuwanie, „Dołącz” do paczki lokalnej znajomego; hub z obecnością i zgłoszeniami
   z paczek lokalnych.
+- `release.yml` zielone (run 49164290638): NSIS, AppImage, .deb, blopctl x86_64/aarch64, obraz huba; sprawdzone `latest.json`
+  0.6.0 (Windows + Linux), `SHA256SUMS`, `install-launcher.sh` = plik z repo. Opublikowane jako „latest” 2026-12-14 z opisem;
+  wiki GitHuba opublikowana (nowa strona `Wlasne-paczki`).
 - 🧑 Na serwerze: `sudo blopctl update` (nowy hub — migracja bazy sama dopisuje kolumny).
 
 ## 2026-12-13 · 0.6.0: poprawki przed wydaniem (po teście właściciela)
