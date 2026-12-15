@@ -233,8 +233,9 @@ pub async fn prepare_pack(
             installed_at: prev
                 .as_ref()
                 .and_then(|p| p.installed_at.clone())
-                .or(Some(now.clone())),
-            last_played: Some(now),
+                .or(Some(now)),
+            // Installing is not playing: the caller marks it once the game has started.
+            last_played: prev.as_ref().and_then(|p| p.last_played.clone()),
             managed_files: plan.managed,
             optional: choices,
             settings: prev

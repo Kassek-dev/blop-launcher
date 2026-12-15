@@ -112,6 +112,60 @@ impl InstanceState {
     }
 }
 
+/// The game of this pack has just been started.
+pub fn mark_played(paths: &Paths, pack_id: &str) -> Result<()> {
+    if let Some(mut s) = InstanceState::load(paths, pack_id)? {
+        s.last_played = Some(now_rfc3339());
+        s.save(paths)?;
+    }
+    Ok(())
+}
+
+/// Left by [`uninstall`] when the player keeps their worlds.
+const PLAYER_FOLDERS: [&str; 2] = ["saves", "screenshots"];
+
+/// Removes an installed server pack from this computer; Minecraft versions and Java are shared and stay.
+/// `keep_worlds` leaves worlds, screenshots and the play time, which a later install picks up again.
+pub fn uninstall(paths: &Paths, pack_id: &str, keep_worlds: bool) -> Result<()> {
+    crate::packs::check_pack_id(pack_id)?;
+    let dir = paths.instance(pack_id);
+    // First, so that an interrupted removal counts as "not installed" and not as a broken pack.
+    remove(&state_path(paths, pack_id))?;
+    if !keep_worlds {
+        return remove(&dir);
+    }
+    remove_except(&dir, &[".minecraft", "playtime.json"])?;
+    remove_except(&game_dir(paths, pack_id), &PLAYER_FOLDERS)
+}
+
+fn remove_except(dir: &Path, keep: &[&str]) -> Result<()> {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(d) => d,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(Error::io_at(dir, e)),
+    };
+    for e in entries {
+        let e = e.map_err(|e| Error::io_at(dir, e))?;
+        if !e.file_name().to_str().is_some_and(|n| keep.contains(&n)) {
+            remove(&e.path())?;
+        }
+    }
+    Ok(())
+}
+
+/// A file, a folder or a link (never what the link points to); missing = done.
+fn remove(path: &Path) -> Result<()> {
+    let r = match std::fs::symlink_metadata(path) {
+        Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
+        Ok(_) => std::fs::remove_file(path),
+        Err(e) => Err(e),
+    };
+    match r {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(Error::io_at(path, e)),
+        _ => Ok(()),
+    }
+}
+
 /// Writes `<path>.tmp` then renames it over `path`.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     if let Some(dir) = path.parent() {
@@ -173,6 +227,52 @@ mod tests {
             back,
             serde_json::from_str::<serde_json::Value>(text).unwrap()
         );
+    }
+
+    #[test]
+    fn uninstall_keeps_worlds_when_asked() {
+        let tmp = std::env::temp_dir().join(format!("blop-uninstall-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let paths = Paths::new(&tmp);
+        let dir = paths.instance("blop");
+        let fill = || {
+            for f in [
+                "instance.json",
+                "manifest.json",
+                "playtime.json",
+                ".minecraft/mods/a.jar",
+                ".minecraft/options.txt",
+                ".minecraft/saves/World/level.dat",
+                ".minecraft/screenshots/1.png",
+            ] {
+                std::fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
+                std::fs::write(dir.join(f), b"x").unwrap();
+            }
+        };
+        fill();
+        uninstall(&paths, "blop", true).unwrap();
+        for gone in [
+            "instance.json",
+            "manifest.json",
+            ".minecraft/mods",
+            ".minecraft/options.txt",
+        ] {
+            assert!(!dir.join(gone).exists(), "{gone}");
+        }
+        for kept in [
+            "playtime.json",
+            ".minecraft/saves/World/level.dat",
+            ".minecraft/screenshots/1.png",
+        ] {
+            assert!(dir.join(kept).exists(), "{kept}");
+        }
+        assert!(InstanceState::load(&paths, "blop").unwrap().is_none());
+        fill();
+        uninstall(&paths, "blop", false).unwrap();
+        assert!(!dir.exists());
+        uninstall(&paths, "blop", true).unwrap();
+        assert!(uninstall(&paths, "../blop", false).is_err());
+        std::fs::remove_dir_all(&tmp).unwrap();
     }
 
     #[test]

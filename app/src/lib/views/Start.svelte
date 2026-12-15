@@ -44,7 +44,7 @@
     <p>
       {t("start.hello", { name: app.session?.playerName ?? "" })}
       {#if app.catalog}
-        {updates ? t("start.updates", { n: updates }) : t("start.allReady")}
+        {updates ? t("start.updates", { n: updates }) : app.catalog.packs.every((p) => p.installedVersion) ? t("start.allReady") : ""}
       {/if}
     </p>
   </header>
@@ -82,8 +82,8 @@
           <button class="name t-display-md" onclick={() => open(recent)}>{recent.name}</button>
         </div>
         <div class="row">
-          <button class="play go" disabled={!!app.job || !!app.running} onclick={() => app.play(recent.id)}>
-            {app.running === recent.id ? t("packs.running") : app.job?.packId === recent.id ? t("common.wait") : t("server.play")}
+          <button class="play go" class:words={app.packAction(recent) !== "play"} disabled={!!app.job || !!app.running} onclick={() => app.runPack(recent)}>
+            {app.running === recent.id ? t("packs.running") : app.job?.packId === recent.id ? t("common.wait") : app.packActionLabel(recent)}
           </button>
           <span class="meta">
             {#if !recent.installedVersion}
@@ -182,6 +182,12 @@
 </div>
 
 <style>
+  .go.words {
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-md);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
   .start {
     flex: 1;
     padding: 28px 40px;

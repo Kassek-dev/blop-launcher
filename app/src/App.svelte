@@ -8,6 +8,7 @@
   import LocalCreate from "./lib/components/LocalCreate.svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
+  import UninstallDialog from "./lib/components/UninstallDialog.svelte";
   import UpdateBar from "./lib/components/UpdateBar.svelte";
   import UpdateNotes from "./lib/components/UpdateNotes.svelte";
   import { t } from "./lib/i18n";
@@ -107,6 +108,7 @@
   {#if app.crash && signedIn}<CrashDialog exit={app.crash} />{/if}
   {#if app.joinAsk && signedIn}<JoinDialog ask={app.joinAsk} />{/if}
   {#if app.updateNotes && app.update?.available && signedIn}<UpdateNotes update={app.update} onClose={() => (app.updateNotes = false)} />{/if}
+  {#if app.uninstalling && signedIn}<UninstallDialog pack={app.uninstalling} />{/if}
   {#if app.creating && signedIn}<LocalCreate ask={app.creating} />{/if}
   <ContextMenu {signedIn} />
   {#if !inTauri}<p class="preview">{t("m0.browser")}</p>{/if}

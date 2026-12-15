@@ -37,6 +37,7 @@ export const commands = {
 	/** F-19: pings the server from the catalog (`None` = the server has no game server address). */
 	serverStatus: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<ServerStatusView | null>("server_status", { packId }, options),
 	/** F-29: opens the server's `.minecraft` folder in the file manager. */
+	packUninstall: (packId: string, keepWorlds: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_uninstall", { packId, keepWorlds }, options),
 	packOpenFolder: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_open_folder", { packId }, options),
 	/** V-09: opens `crash-reports` (or the game folder when there is none yet). */
 	packOpenCrashReports: (packId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("pack_open_crash_reports", { packId }, options),

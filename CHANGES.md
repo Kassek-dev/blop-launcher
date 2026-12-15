@@ -4,6 +4,13 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · Usuwanie paczek serwera, przycisk Zainstaluj / Zaktualizuj (lokalnie, do 1.0.1)
+- **F-53**: `instance::uninstall` + `pack_uninstall`; najpierw znika `instance.json`, więc przerwane usuwanie = „nie zainstalowano”.
+  Domyślnie zostają `saves/`, `screenshots/` i `playtime.json`. Wejście: Ustawienia paczki, menu pod prawym przyciskiem.
+- **F-54**: główny przycisk instaluje lub aktualizuje bez uruchamiania gry; przy liście offline zostaje „Graj”.
+  `last_played` zapisuje się dopiero po starcie gry (wcześniej także po „Napraw pliki”).
+- „Zainstaluj”/„Zaktualizuj” czcionką Inter: „Z” w Pixelify Sans wygląda jak „2”.
+
 ## 2026-12-15 · Własne menu pod prawym przyciskiem (lokalnie, do 1.0.1)
 - **F-52**: `ContextMenu.svelte` blokuje menu WebView (Wstecz, Odśwież, Zbadaj) i pokazuje własne, zależne od miejsca
   (`data-ctx="server:<id>" | "local:<id>"` na kartach, w pasku bocznym i widoku paczki). Klawiatura: strzałki, Esc, klawisz Menu.

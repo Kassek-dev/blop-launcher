@@ -1,5 +1,6 @@
 <!-- V-03/V-04 server view: banner + tabs Przegląd / Zmiany / Ustawienia; V-05 install progress replaces the tab while preparing. -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import Announcements from "../components/Announcements.svelte";
   import { type OptionalFile, type PackDetails, packs, type SystemInfo, launcher } from "../api/client";
   import Changelog from "../components/Changelog.svelte";
@@ -50,6 +51,9 @@
   // Reload after a play (installed version, optional mods, last played change).
   $effect(() => {
     if (app.lastStart?.packId === id && !app.job) void load(id);
+  });
+  $effect(() => {
+    if (app.packTick) void load(untrack(() => id));
   });
   // Only the play time after a game ends: settings being edited stay.
   $effect(() => {
@@ -307,6 +311,14 @@
             </div>
           {/if}
         </section>
+        {#if installed}
+          <section class="panel wide">
+            <div class="row">
+              <div class="hint">{t("uninstall.hint")}</div>
+              <button class="btn sm danger" disabled={!!app.job || !!app.running} onclick={() => (app.uninstalling = { id, name: details!.name })}>{t("uninstall.menu")}</button>
+            </div>
+          </section>
+        {/if}
       </div>
     {/if}
   </div>

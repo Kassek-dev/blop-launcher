@@ -6,9 +6,10 @@
 
   let { details }: { details: PackDetails } = $props();
 
-  const phases = ["catalog", "java", "game", "loader", "mods", "launch"] as const;
+  const all = ["catalog", "java", "game", "loader", "mods", "launch"] as const;
+  const phases = $derived(app.job?.filesOnly ? all.slice(0, -1) : all);
   const progress = $derived(app.job?.progress ?? null);
-  const current = $derived(progress ? phases.indexOf(progress.phase as (typeof phases)[number]) : 0);
+  const current = $derived(progress ? all.indexOf(progress.phase as (typeof all)[number]) : 0);
   const title = $derived(
     !details.installedVersion
       ? t("install.installing", { version: details.version })

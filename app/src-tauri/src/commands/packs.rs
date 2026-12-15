@@ -324,6 +324,9 @@ pub async fn pack_play(
         )
         .await?;
 
+        if let Err(e) = instance::mark_played(&paths, &pack_id) {
+            tracing::warn!("last played not saved: {e}");
+        }
         let pack_name = catalog
             .packs
             .iter()
@@ -910,6 +913,38 @@ pub async fn server_status(
 }
 
 /// F-29: opens the server's `.minecraft` folder in the file manager.
+#[tauri::command]
+pub async fn pack_uninstall(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    pack_id: String,
+    keep_worlds: bool,
+) -> Result<(), AppError> {
+    let (paths, _) = deps(&state)?;
+    let running = matches!(
+        &*app.state::<super::social::SocialState>().playing.lock().unwrap(),
+        Some(Presence::Playing { pack_id: p, .. }) if *p == pack_id
+    );
+    if running {
+        return Err(AppError::new("busy", "the game of this pack is running"));
+    }
+    {
+        let mut job = state.job.lock().unwrap();
+        if job.is_some() {
+            return Err(AppError::new("busy", "another job is running"));
+        }
+        let id = NEXT_JOB.fetch_add(1, Ordering::Relaxed);
+        *job = Some((id, CancellationToken::new()));
+    }
+    let r = tauri::async_runtime::spawn_blocking(move || {
+        instance::uninstall(&paths, &pack_id, keep_worlds)
+    })
+    .await;
+    *state.job.lock().unwrap() = None;
+    r.map_err(|e| AppError::new("io", e.to_string()))?
+        .map_err(AppError::from)
+}
+
 #[tauri::command]
 pub fn pack_open_folder(
     app: AppHandle,

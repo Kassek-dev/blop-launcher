@@ -52,13 +52,16 @@
     const busy = !!app.job || !!app.running;
     const go = (tab: "overview" | "settings") => (app.route = { name: "server", id, tab });
     return [
-      { label: t("ctx.play"), disabled: busy, run: () => app.play(id) },
+      { label: t(`ctx.${app.packAction(p)}`), disabled: busy, run: () => app.runPack(p) },
       { label: t("ctx.open"), run: () => go("overview") },
       null,
       ...(p.server ? [{ label: t("server.copy"), run: () => navigator.clipboard.writeText(p.server!.replace(/:25565$/, "")) }] : []),
       { label: t("server.openFolder"), disabled: !p.installedVersion, run: () => packs.openFolder(id) },
       { label: t("packs.repair"), disabled: busy || !p.installedVersion, run: () => app.repair(id) },
       { label: t("server.tabSettings"), run: () => go("settings") },
+      ...(p.installedVersion
+        ? [null, { label: t("uninstall.menu"), disabled: busy, danger: true, run: () => (app.uninstalling = { id, name: p.name }) }]
+        : []),
     ];
   }
 

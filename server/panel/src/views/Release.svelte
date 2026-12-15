@@ -116,7 +116,7 @@
 
 <Dialog bind:open={confirmOpen} title="Wydać {id} {pv?.version ?? ''}?">
   <form class="stack" onsubmit={release}>
-    <p class="muted" style="margin: 0">Gracze dostaną aktualizację przy następnym „Graj”. Potwierdź hasłem.</p>
+    <p class="muted" style="margin: 0">Gracze zobaczą w launcherze przycisk „Zaktualizuj”. Potwierdź hasłem.</p>
     <input class="input" type="password" autocomplete="current-password" placeholder="Twoje hasło" bind:value={password} required aria-label="Twoje hasło" />
     <div class="row"><button class="btn primary" disabled={busy}>{busy ? "Wydaję…" : "Wydaj"}</button><button type="button" class="btn" onclick={() => (confirmOpen = false)}>Anuluj</button></div>
   </form>

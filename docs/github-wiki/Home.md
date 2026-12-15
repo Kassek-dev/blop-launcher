@@ -8,7 +8,7 @@
 # Blop Launcher
 
 Launcher do **Minecraft: Java Edition** dla paczki znajomych. Gracz instaluje launcher, zakłada konto Blop z
-zaproszenia, wybiera serwer (paczkę modów) i klika **Graj** — launcher sam pobiera Minecrafta, loader (Fabric,
+zaproszenia, wybiera serwer (paczkę modów) i klika **Zainstaluj**, a potem **Graj** — launcher sam pobiera Minecrafta, loader (Fabric,
 NeoForge, Forge), Javę i mody, a przy każdym wydaniu paczki aktualizuje je z listą zmian.
 
 Admin prowadzi wszystko na swoim serwerze programem **`blopctl`**: konta graczy, paczki modów, ogłoszenia,

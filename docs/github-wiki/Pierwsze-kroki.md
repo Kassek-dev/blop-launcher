@@ -12,10 +12,11 @@ Zaproszenie jest jednorazowe. Następnym razem logujesz się nazwą i hasłem; l
 
 ## 2. Gra
 
-- Na ekranie **Start** są serwery (paczki modów) udostępnione przez admina. Wybierz jeden i kliknij **Graj**.
-- Za pierwszym razem launcher pobiera Minecrafta, loader modów, właściwą Javę i mody — pasek pokazuje postęp.
-  Później startuje od razu, a gdy admin wyda nową wersję paczki, przed grą pobierze tylko zmiany i pokaże
-  **listę zmian**.
+- Na ekranie **Start** są serwery (paczki modów) udostępnione przez admina. Wybierz jeden i kliknij **Zainstaluj**: launcher
+  pobierze Minecrafta, loader modów, właściwą Javę i mody (pasek pokazuje postęp). Potem przycisk zmieni się w **Graj**.
+- Gdy admin wyda nową wersję paczki, zobaczysz **Zaktualizuj**: launcher pobierze tylko zmiany. Ich lista jest w
+  zakładce **Zmiany**.
+- Do wersji 1.0.0 był tylko przycisk **Graj**, który instalował, aktualizował i od razu uruchamiał grę.
 - Jeśli paczka ma serwer gry, launcher łączy się z nim sam po starcie (można to wyłączyć w ustawieniach paczki).
   Na banerze paczki widać, czy serwer działa i ile osób gra.
 
@@ -27,7 +28,11 @@ Zakładki paczki: **Przegląd**, **Mody**, **Zmiany**, **Ustawienia**. W ustawie
 - argumenty JVM i rozdzielczość,
 - **mody opcjonalne** — włącz lub wyłącz dodatki, które admin oznaczył jako opcjonalne (np. shadery, minimapa),
 - **Napraw pliki** — sprawdza wszystkie pliki paczki i pobiera uszkodzone,
-- **Otwórz folder paczki** — światy, zrzuty ekranu, własne resourcepacki.
+- **Otwórz folder paczki** — światy, zrzuty ekranu, własne resourcepacki,
+- **Usuń z tego komputera** (od 1.0.1) — zwalnia miejsce; światy jednoosobowe i zrzuty ekranu zostają, chyba że odznaczysz
+  tę opcję. Paczkę możesz zainstalować ponownie.
+
+Te same działania są w menu pod **prawym przyciskiem myszy** na paczce (od 1.0.1).
 
 Pliki w folderze `mods/`, których nie ma w paczce, launcher usuwa — paczka zawsze jest taka, jak ustawił admin.
 

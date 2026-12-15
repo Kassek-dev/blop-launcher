@@ -104,6 +104,9 @@ export type {
 export const packs = {
   catalog: () => call(commands.catalogGet()),
   play: (packId: string, repair = false, join = false) => call(commands.packPlay(packId, repair, true, join)),
+  /** Install or update without starting the game. */
+  install: (packId: string) => call(commands.packPlay(packId, false, false, false)),
+  uninstall: (packId: string, keepWorlds: boolean) => call(commands.packUninstall(packId, keepWorlds)),
   /** Hash every file and fix what differs, without starting the game (F-09 "Napraw"). */
   repair: (packId: string) => call(commands.packPlay(packId, true, false, false)),
   optional: (packId: string) => call(commands.packOptionalGet(packId)),

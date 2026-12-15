@@ -223,7 +223,7 @@ pub fn catalog(app: &AppHandle, catalog: &Catalog, installed: &HashMap<String, S
         notes.push(if pl {
             Note {
                 title: format!("Nowa wersja: {} {}", p.name, p.version),
-                body: "Pobierze się przy następnym „Graj”".into(),
+                body: "Otwórz launcher i kliknij „Zaktualizuj”".into(),
             }
         } else {
             Note {

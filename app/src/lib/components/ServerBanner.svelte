@@ -73,11 +73,14 @@
     {:else if app.running === id}
       <div class="running"><span class="dot on"></span>{t("packs.running")}</div>
     {:else}
-      <button class="play big" disabled={!!app.job || !!app.running} onclick={() => app.play(id)}>
+      <button class="play big" class:words={app.packAction(details) !== "play"} disabled={!!app.job || !!app.running} onclick={() => app.runPack(details)}>
         <svg width="24" height="24" viewBox="0 0 8 8" class="pixel" aria-hidden="true"
-          ><path fill="currentColor" d="M1 0h2v8H1zM3 1h2v6H3zM5 2h1v4H5zM6 3h1v2H6z" /></svg
+          ><path
+            fill="currentColor"
+            d={app.packAction(details) === "play" ? "M1 0h2v8H1zM3 1h2v6H3zM5 2h1v4H5zM6 3h1v2H6z" : "M3 0h2v3h2v1H6v1H5v1H3V5H2V4H1V3h2zM0 7h8v1H0z"}
+          /></svg
         >
-        {t("server.play")}
+        {app.packActionLabel(details)}
       </button>
     {/if}
     <button class="gear" aria-label={t("server.tabSettings")} title={t("server.tabSettings")} onclick={() => onTab("settings")}>
@@ -177,6 +180,13 @@
     font-size: 32px;
     line-height: 36px;
     box-shadow: var(--shadow-play-glow);
+  }
+  /* The display font's Z reads like a 2: "Zainstaluj" and "Zaktualizuj" use the interface font. */
+  .big.words {
+    font-family: var(--font-family-body);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0;
   }
   .progress {
     width: 320px;

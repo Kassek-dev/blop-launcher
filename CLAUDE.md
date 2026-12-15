@@ -129,7 +129,7 @@ python3 tools/wiki.py new 01-project/decisions ADR-0002 "Wybór stosu technologi
 - **MVP** (ADR-0005): Windows + Linux, Fabric + NeoForge, kamienie M0–M6 w `wiki/07-product/mvp.md`; serwer = Caddy + Drasl + blop-hub + `blopctl pack` (do 0.4.x pack-builder w TS) + testowy MC, lokalnie w docker-compose (R-19).
 - Paczki modów definiowane na VPS: manifest JSON z listą modów (źródło: Modrinth / CurseForge / URL z VPS),
   wersjami, hashami, loaderem i domyślnymi ustawieniami (RAM, argumenty JVM).
-- Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe — automatycznie przy „Graj”, z changelogiem.
+- Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe — przycisk „Zainstaluj” / „Zaktualizuj” / „Graj” (F-54), z changelogiem.
 - Ustawienia per paczka: RAM, argumenty JVM, Java, rozdzielczość itd.
 - Self-update z GitHub Releases (Windows NSIS, Linux AppImage, też przez skrypt `install-launcher.sh`; .deb bez auto-update; AUR odrzucony) — ADR-0008.
 - Kontrakt serwer → launcher: podpisany Ed25519 `catalog.json` + manifesty po sha256; schematy w `schemas/` (ADR-0006).

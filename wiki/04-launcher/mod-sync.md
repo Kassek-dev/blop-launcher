@@ -114,7 +114,8 @@ cache zasobów katalogu (ikony, banery, manifesty) w `<data>/cache/assets/<sha25
 
 ## Otwarte pytania
 
-- [x] Aktualizacja automatyczna czy z potwierdzeniem? → **automatycznie przy „Graj” + changelog** ([R-15](../01-project/requirements.md), 2026-12-11).
+- [x] Aktualizacja automatyczna czy z potwierdzeniem? → **automatycznie przy „Graj” + changelog** ([R-15](../01-project/requirements.md), 2026-12-11); zmiana 2026-12-15 (F-54): przycisk
+  „Zaktualizuj” / „Zainstaluj” robi samą synchronizację (`pack_play` z `launch = false`), potem „Graj”.
 - [x] Czy gracz może dodawać własne mody? → **nie** ([R-16](../01-project/requirements.md), 2026-12-11). Pliki niezarządzane w `mods/` → **usuwane automatycznie** (F-20, 2026-12-11); w innych folderach (np. `resourcepacks/`, `screenshots/`, `saves/`) zostają.
 - [x] Rollback → **nie w MVP**; zawsze najnowsza wersja, admin publikuje poprawkę (ewentualnie `pack-builder rollback` po MVP) (2026-12-11, [ADR-0006](../01-project/decisions/ADR-0006.md)).
 - [ ] Czy weryfikować też `sha512`, gdy jest w manifeście (silniejszy hash niż sha1)?

@@ -78,7 +78,11 @@ class AppState {
   assets = $state<Record<string, PackAssets>>({});
   status = $state<Record<string, Status>>({});
   /** The pack being prepared (sync + launch) and its progress. */
-  job = $state<{ packId: string; progress: JobProgress | null } | null>(null);
+  job = $state<{ packId: string; progress: JobProgress | null; /** Files only, the game does not start. */ filesOnly?: boolean } | null>(null);
+  /** Bumped when a server pack changes on disk without a start (installed, updated, removed). */
+  packTick = $state(0);
+  /** The "remove from this computer" dialog (F-53). */
+  uninstalling = $state<{ id: string; name: string } | null>(null);
   /** The pack whose game is running. */
   running = $state<string | null>(null);
   lastStart = $state<PlayStarted | null>(null);
@@ -363,6 +367,43 @@ class AppState {
     if (this.social) this.social.playInvites = this.social.playInvites.filter((x) => x.fromId !== i.fromId);
   }
 
+  /** What the main button of a server pack does now. Offline the installed version can still be played. */
+  packAction(p: { installedVersion: string | null; version: string }): "install" | "update" | "play" {
+    if (!p.installedVersion) return "install";
+    return p.installedVersion !== p.version && !this.catalog?.offline ? "update" : "play";
+  }
+
+  packActionLabel(p: { installedVersion: string | null; version: string }): string {
+    return t(`server.${this.packAction(p)}`);
+  }
+
+  /** The main button: install / update (the game does not start) or play. */
+  async runPack(p: { id: string; installedVersion: string | null; version: string }) {
+    const action = this.packAction(p);
+    if (action === "play") return this.play(p.id);
+    if (this.job || this.running) return;
+    this.job = { packId: p.id, progress: null, filesOnly: true };
+    this.notice = null;
+    try {
+      const r = await packs.install(p.id);
+      this.notice = r.offline
+        ? { packId: p.id, text: t("error.network"), kind: "error" }
+        : { packId: p.id, text: t(action === "install" ? "server.installedOk" : "server.updatedOk", { version: r.version }), kind: "info" };
+    } catch (e) {
+      if (!(e instanceof CoreError && e.code === "cancelled")) this.notice = { packId: p.id, text: describe(e), kind: "error" };
+    } finally {
+      await this.loadCatalog();
+      this.job = null;
+      this.packTick++;
+    }
+  }
+
+  async uninstall(packId: string, keepWorlds: boolean) {
+    await packs.uninstall(packId, keepWorlds);
+    await this.loadCatalog();
+    this.packTick++;
+  }
+
   async play(packId: string, repair = false, join = false) {
     if (this.job || this.running) return;
     this.job = { packId, progress: null };
@@ -387,7 +428,7 @@ class AppState {
   async repair(packId: string) {
     if (packId.startsWith("local:")) return this.playLocal(packId.slice(6), true);
     if (this.job || this.running) return;
-    this.job = { packId, progress: null };
+    this.job = { packId, progress: null, filesOnly: true };
     this.notice = null;
     try {
       const r = await packs.repair(packId);
