@@ -7,7 +7,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-15):** wydane **0.9.1** (latest; panel www + poprawki, ikona paczki F-49, usuwanie paczek), wiki GitHuba opublikowana; serwer zaktualizowany.
+**Stan (2026-12-15):** wydane **1.0.0** (latest; czas gry, opis nowej wersji w launcherze, nowe ikony/skiny/peleryny, ikony modów w panelu), wiki GitHuba opublikowana; serwer czeka na `sudo blopctl update` (🧑).
 Produkcja `bloppo.pl` na `blopctl` 0.9.1 z panelem `admin.bloppo.pl` (właściciel: „Wszystko działa”, 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
 `127.0.0.1:8480`), serwer gry `initial-pack` (NeoForge 1.21.1, port 25565). Stary `~/blop-launcher` na VPS — plan awaryjny,
 do usunięcia.
@@ -65,10 +65,11 @@ do usunięcia.
    - [x] push → CI → wydanie 0.9.1 opublikowane (2026-12-15), wiki GitHuba opublikowana;
    - [x] 🧑 na serwerze `sudo blopctl update` (panel 0.9.1) — „wszystko wydaje się działać” (2026-12-15).
 12. [~] **1.0.0** — bez Microsoft (właściciel 2026-12-15):
-   - [x] 3 ikony paczek, 3 skiny, 3 peleryny, ikony modów w panelu — commit lokalny;
+   - [x] 3 ikony paczek, 3 skiny, 3 peleryny, ikony modów w panelu;
    - [x] czas gry (F-50) i opis nowej wersji w launcherze (F-51); reszta pomysłów w [features](wiki/07-product/features.md);
-   - [ ] 🧑 kryteria 1.0.0 (test „nowy gracz”, beta 2–3 osób); zgoda na wypchnięcie i wydanie;
-   - [ ] 🧑 po wypchnięciu: wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
+   - [x] push → CI → wydanie 1.0.0 opublikowane (2026-12-15), wiki GitHuba opublikowana;
+   - [ ] 🧑 po wydaniu: test „nowy gracz” < 10 min, beta 2–3 osób, „Czas gry” z prawdziwą grą;
+   - [ ] 🧑 na serwerze `sudo blopctl update`, wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
 13. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

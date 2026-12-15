@@ -83,7 +83,7 @@ Spike'i i niewiadome przypisane do kamieni: [implementation-readiness](../08-arc
 
 - [x] Pierwsza paczka do bety → **Fabric, najnowsza 1.21.x** (2026-12-11) — także przykładowa paczka w Dockerze.
 - [x] Testowy serwer MC w Dockerze → `itzg/minecraft-server` + authlib-injector w `server/game/` (2026-12-11, [ADR-0007](../01-project/decisions/ADR-0007.md)).
-- [ ] Kiedy 1.0.0 — jakie kryterium poza panelem www (F-48)? Czy kryteria „gotowe” wyżej nadal obowiązują (zwłaszcza beta 2–3 osób)?
+- [x] Kiedy 1.0.0 → **wydane 2026-12-15** na decyzję właściciela; test „nowy gracz” i beta 2–3 osób do zrobienia po wydaniu.
 
 ## Powiązane
 

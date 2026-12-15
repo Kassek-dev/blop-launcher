@@ -4,6 +4,11 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · Wydanie 1.0.0
+- Wydane i opublikowane **1.0.0** (latest), wiki GitHuba opublikowana. `latest.json` ma już opis z `docs/release-notes/`.
+- CI: job `server` padł raz na zajętym porcie 443 runnera; ponowienie przeszło bez zmian w kodzie.
+- Otwarte: aktualizacja serwera i wgranie skinów/peleryn (🧑), test „nowy gracz”, czas gry z prawdziwą grą.
+
 ## 2026-12-15 · 1.0.0: czas gry i opis nowej wersji (lokalnie)
 - **Czas gry (F-50)**: `playtime.rs` → `playtime.json` obok `.minecraft`, zapis co minutę i na końcu; sesje krótsze niż
   60 s się nie liczą. Launcher zamknięty w trakcie gry: koniec sesji z czasu ostatniego wpisu `logs/latest.log`.
