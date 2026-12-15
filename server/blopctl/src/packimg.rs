@@ -128,9 +128,9 @@ pub fn set_pack_key(toml: &str, key: &str, value: Option<&str>) -> Result<String
 }
 
 /// Built-in animated icons (F-49): the launcher's pixel items and colours (app/src/lib/design/packIcon.ts).
-pub const ICON_ITEMS: [&str; 12] = [
+pub const ICON_ITEMS: [&str; 15] = [
     "sword", "pickaxe", "potion", "gem", "apple", "key", "book", "shield", "axe", "torch", "bow",
-    "flower",
+    "flower", "gear", "crown", "mushroom",
 ];
 pub const ICON_COLOURS: [&str; 8] = [
     "emerald", "diamond", "gold", "redstone", "lapis", "amethyst", "copper", "quartz",

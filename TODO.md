@@ -64,7 +64,11 @@ do usunięcia.
      wybór animowanej ikony (`icon_item` → katalog `iconItem` → launcher), usuwanie paczki z archiwum 30 dni (`pack delete/removed/restore`) — commity lokalne;
    - [x] push → CI → wydanie 0.9.1 opublikowane (2026-12-15), wiki GitHuba opublikowana;
    - [x] 🧑 na serwerze `sudo blopctl update` (panel 0.9.1) — „wszystko wydaje się działać” (2026-12-15).
-12. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
+12. [~] **1.0.0** — bez Microsoft (właściciel 2026-12-15):
+   - [x] 3 ikony paczek, 3 skiny, 3 peleryny, ikony modów w panelu — commit lokalny;
+   - [ ] 🧑 wybór dodatkowych funkcji; kryteria 1.0.0 (test „nowy gracz”, beta 2–3 osób);
+   - [ ] 🧑 po wypchnięciu: wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
+13. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
 

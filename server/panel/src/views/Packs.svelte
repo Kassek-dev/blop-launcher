@@ -11,6 +11,7 @@
   let { id, tab }: { id?: string; tab?: string } = $props();
 
   let p: any = $state(null);
+  let icons: Record<string, { icon: string | null; title: string | null }> = $state({});
   let error = $state("");
   const current = $derived(tab ?? "zawartosc");
 
@@ -22,11 +23,17 @@
     } catch (e) {
       p = null;
       error = (e as Error).message;
+      return;
     }
+    // Icons come from Modrinth; without an answer the rows keep the letter tile.
+    const of = id;
+    const r = await get(`/packs/${enc(of)}/mod-icons`).catch(() => null);
+    if (r && of === id) icons = r;
   }
   $effect(() => {
     void id;
     updates = null;
+    icons = {};
     loadPack();
   });
   const reload = loadPack;
@@ -122,6 +129,14 @@
   }
 </script>
 
+{#snippet modIcon(key: string, name: string)}
+  {#if icons[key]?.icon}
+    <img class="modicon" src={icons[key].icon} alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" />
+  {:else}
+    <span class="modicon letter" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+  {/if}
+{/snippet}
+
 <div class="page">
   <a class="back" href="#/paczki">← Paczki</a>
   {#if error}<p class="err">{error}</p>{/if}
@@ -164,19 +179,24 @@
             <button class="btn primary sm" onclick={applyUpdates} disabled={checking}>Aktualizuj zaznaczone ({Object.values(picked).filter(Boolean).length})</button>
           </div>
           {#each updates.updates as u (u.key)}
-            <label class="row" style="padding: 4px 0"><input type="checkbox" bind:checked={picked[u.key]} /> {u.name} <span class="small muted mono">{u.from} → {u.to}</span></label>
+            <label class="row" style="padding: 4px 0"><input type="checkbox" bind:checked={picked[u.key]} /> {@render modIcon(u.key, u.name)} {u.name} <span class="small muted mono">{u.from} → {u.to}</span></label>
           {/each}
           {#if updates.loader}<p class="small muted" style="margin: 8px 0 0">Loader: {updates.loader.from} → {updates.loader.to} (zmienia się przy aktualizacji wszystkiego).</p>{/if}
         </div>
       {/if}
       <div class="card" style="padding: 8px 12px">
         <table class="t">
-          <thead><tr><th>Nazwa</th><th>Wersja</th><th class="hide-m">Gdzie</th><th>Uwagi</th><th></th></tr></thead>
+          <thead><tr><th>Nazwa</th><th class="hide-m">Wersja</th><th class="hide-m">Gdzie</th><th>Uwagi</th><th></th></tr></thead>
           <tbody>
             {#each p.mods as m (m.key)}
               <tr>
-                <th scope="row"><b>{m.name}</b>{#if m.source?.type !== "modrinth"}<div class="small faint">{m.source?.type}</div>{/if}</th>
-                <td class="mono small">{m.version ?? "—"}{#if m.pinned}<span class="faint"> (przypięta)</span>{/if}</td>
+                <th scope="row">
+                  <div class="modname">
+                    {@render modIcon(m.key, m.name)}
+                    <div><b>{m.version ? m.name : (icons[m.key]?.title ?? m.name)}</b>{#if m.source?.type !== "modrinth"}<div class="small faint">{m.source?.type}</div>{/if}<div class="mono small faint only-m">{m.version ?? ""}</div></div>
+                  </div>
+                </th>
+                <td class="mono small hide-m">{m.version ?? "—"}{#if m.pinned}<span class="faint"> (przypięta)</span>{/if}</td>
                 <td class="hide-m muted small">{sideText(m.side)}</td>
                 <td>
                   {#if updateOf[m.key]}<span class="tag ok">aktualizacja {updateOf[m.key].to}</span>
@@ -192,7 +212,7 @@
               <tr><td colspan="5" class="empty">Paczka jest pusta — <button class="link" onclick={() => setTab("dodaj")}>dodaj mody</button>.</td></tr>
             {/each}
             {#each p.changes.filter((c: any) => c.kind === "removed") as c}
-              <tr><th scope="row" class="faint"><s>{c.text}</s></th><td></td><td class="hide-m"></td><td><span class="tag bad">usunięty, niewydany</span></td><td></td></tr>
+              <tr><th scope="row" class="faint"><s>{c.text}</s></th><td class="hide-m"></td><td class="hide-m"></td><td><span class="tag bad">usunięty, niewydany</span></td><td></td></tr>
             {/each}
           </tbody>
         </table>
@@ -224,7 +244,7 @@
             <h2>Ikona</h2>
             <div class="row" style="gap: 14px; flex-wrap: nowrap; margin-bottom: 12px">
               <div class="preview"><PackIcon id={chosen} size={72} /></div>
-              <p class="small muted" style="margin: 0">Wybierz przedmiot i kolor — w launcherze ikona podskakuje i błyszczy po najechaniu. Własny PNG ma pierwszeństwo. Zmiana widoczna po wydaniu (launcher 0.9.1+).</p>
+              <p class="small muted" style="margin: 0">Wybierz przedmiot i kolor — w launcherze ikona podskakuje i błyszczy po najechaniu. Własny PNG ma pierwszeństwo. Zmiana widoczna po wydaniu (launcher 0.9.1+, trzy ostatnie przedmioty 1.0.0+).</p>
             </div>
             <div class="items" role="group" aria-label="Przedmiot">
               {#each ITEM_NAMES as it}
@@ -286,6 +306,41 @@
 </Dialog>
 
 <style>
+  .modname {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .only-m {
+    display: none;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 760px) {
+    .only-m {
+      display: block;
+    }
+    .modname {
+      gap: 8px;
+    }
+    .t .tag {
+      white-space: normal;
+    }
+  }
+  .modicon {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm, 4px);
+    object-fit: cover;
+  }
+  .modicon.letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-bg-elevated);
+    color: var(--color-text-secondary);
+    font-weight: 600;
+  }
   .dangerzone {
     border-color: #5a2a2a;
   }

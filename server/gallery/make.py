@@ -370,6 +370,151 @@ def robot() -> Img:
     return skin(False, head, body, arm, leg)
 
 
+def pirate() -> Img:
+    rng = random.Random(7)
+    sk, hair = hexc("d09a6c"), hexc("2a1c14")
+    scarf, white, navy = hexc("c8302a"), hexc("ece6d8"), hexc("24304e")
+    gold, leather, boots = hexc("e8c040"), hexc("5a3a22"), hexc("241a14")
+    base = face_head(rng, sk, hair, hexc("3a6a8a"), hexc("8a4a3a"), beard=hair)
+
+    def head(f, u, v, fw, fh):
+        if f == "front" and (v == 4 and u in (4, 5, 6) or v == 5 and u == 5):
+            return hexc("141414")  # eye patch
+        if f == "front" and v == 3 and u in (3, 6, 7) or f == "left" and v == 3:
+            return hexc("141414")  # its strap
+        if f == "right" and v == 5 and u == 4:
+            return gold  # earring
+        return base(f, u, v, fw, fh)
+
+    def hat(f, u, v, fw, fh):
+        if f == "top":
+            return noisy(rng, scarf)
+        if f == "bottom":
+            return None
+        if v < 2:
+            return hexc("f4ead8") if (u + 2 * v) % 4 == 1 else noisy(rng, scarf)  # dotted bandana
+        if f == "back" and v in (2, 3, 4) and u in (3, 4):
+            return noisy(rng, shade(scarf, 0.8))  # knot
+        return None
+
+    def body(f, u, v, fw, fh):
+        if v in (8, 9):
+            return gold if f == "front" and u in (3, 4) else noisy(rng, leather)  # belt and buckle
+        if v > 9:
+            return noisy(rng, navy)
+        return noisy(rng, scarf) if v % 2 else noisy(rng, white, 0.03)  # striped shirt
+
+    def jacket(f, u, v, fw, fh):
+        if f == "bottom" or f == "front" and 2 <= u <= 5:
+            return None  # open waistcoat
+        if f == "front" and u in (1, 6) and v in (2, 5):
+            return gold  # buttons
+        return noisy(rng, navy) if v < 8 else None
+
+    def arm(s, f, u, v, fw, fh):
+        if f == "bottom" or v >= 9:
+            return noisy(rng, sk, 0.03)
+        if v == 8:
+            return noisy(rng, white, 0.03)
+        return noisy(rng, scarf) if v % 2 else noisy(rng, white, 0.03)
+
+    def leg(s, f, u, v, fw, fh):
+        if v >= 7 or f == "bottom":
+            return noisy(rng, shade(boots, 1.6)) if v == 7 else noisy(rng, boots)
+        return noisy(rng, navy)
+
+    return skin(False, head, body, arm, leg, hat=hat, jacket=jacket)
+
+
+def astronaut() -> Img:
+    rng = random.Random(8)
+    suit, grey, dark = hexc("e6e9ee"), hexc("a4acb8"), hexc("4a5260")
+    visor, orange = hexc("1c3f70"), hexc("f08a1e")
+
+    def head(f, u, v, fw, fh):
+        if f == "front" and 1 <= u <= 6 and 2 <= v <= 6:
+            if (u, v) in ((2, 3), (3, 3), (2, 4)):
+                return hexc("a8dcff")  # reflection
+            if u + v >= 10:
+                return noisy(rng, hexc("122a50"), 0.03)
+            return noisy(rng, visor, 0.04)
+        if f == "front" and 0 < v:
+            return noisy(rng, grey, 0.03)  # visor frame
+        if f in ("left", "right") and v in (4, 5) and u in (3, 4):
+            return orange  # headset
+        if f == "top" and u in (3, 4):
+            return orange  # stripe
+        return noisy(rng, suit, 0.03)
+
+    def body(f, u, v, fw, fh):
+        if f == "front" and 2 <= u <= 5 and 3 <= v <= 6:  # control panel
+            return {(2, 4): hexc("dc2f28"), (3, 4): hexc("2fd66b"), (5, 4): hexc("f2c13a")}.get((u, v), dark)
+        if f == "back" and 1 <= u <= 6 and 1 <= v <= 9:  # backpack
+            return dark if v in (1, 9) or u in (1, 6) else noisy(rng, grey, 0.04)
+        if v == 10:
+            return orange
+        return noisy(rng, suit, 0.03)
+
+    def arm(s, f, u, v, fw, fh):
+        if v >= 10 or f == "bottom":
+            return noisy(rng, dark)
+        if v == 2 and f != "top":
+            return orange
+        if v in (5, 6) and f != "top":
+            return noisy(rng, grey, 0.04)  # elbow folds
+        return noisy(rng, suit, 0.03)
+
+    def leg(s, f, u, v, fw, fh):
+        if v >= 9 or f == "bottom":
+            return noisy(rng, dark)
+        if v in (4, 5):
+            return noisy(rng, grey, 0.04)
+        return noisy(rng, suit, 0.03)
+
+    return skin(False, head, body, arm, leg)
+
+
+def fox() -> Img:
+    rng = random.Random(9)
+    sk, hair = hexc("f2c9a4"), hexc("7a3a1c")
+    fur, cream, dark = hexc("e8792b"), hexc("fbeedd"), hexc("3a241c")
+    head = face_head(rng, sk, hair, hexc("3f8f4a"), hexc("c05a5a"), hair_rows=2, side_hair=6)
+
+    def hat(f, u, v, fw, fh):  # a fox hood around the face
+        if f == "top":
+            if v in (4, 5) and u in (0, 1, 6, 7):
+                return dark if v == 4 else cream  # ears
+            return noisy(rng, fur)
+        if f == "front":
+            if v == 0 and u in (0, 1, 6, 7):
+                return dark  # ear tips
+            if v == 1 and u in (1, 6):
+                return cream
+            if v < 2 or u in (0, 7):
+                return noisy(rng, fur)
+            return None
+        if f == "bottom":
+            return None
+        return noisy(rng, fur) if v < 7 else noisy(rng, cream, 0.03)
+
+    def body(f, u, v, fw, fh):
+        if f == "front" and 2 <= u <= 5 and 1 <= v <= 8:
+            return noisy(rng, cream, 0.03)  # belly
+        if f == "back" and 3 <= u <= 4 and v >= 6:
+            return noisy(rng, cream, 0.03) if v >= 10 else noisy(rng, shade(fur, 0.8))  # tail
+        return noisy(rng, fur)
+
+    def arm(s, f, u, v, fw, fh):
+        return noisy(rng, dark) if (v >= 9 or f == "bottom") else noisy(rng, fur)
+
+    def leg(s, f, u, v, fw, fh):
+        if v >= 8 or f == "bottom":
+            return noisy(rng, dark)
+        return noisy(rng, shade(fur, 0.92))
+
+    return skin(True, head, body, arm, leg, hat=hat)
+
+
 # --- Capes ---------------------------------------------------------------------------------------------------------
 # Cape cuboid 10×16×1 at (0, 0); outer side (seen from behind) = front face at (1, 1). Elytra use the area from x 22.
 def cape(fn) -> Img:
@@ -503,6 +648,74 @@ def cape_rainbow() -> Img:
     return cape(fn)
 
 
+def cape_aurora() -> Img:
+    rng = random.Random(17)
+    wave = [5, 4, 3, 3, 4, 6, 7, 6, 5, 4]
+    band = [hexc(c) for c in ("c4fbe0", "5ef0b0", "2fc8a0", "3a8ac0", "6a58b8", "4a3a88")]
+    stars = {(1, 1), (6, 2), (8, 1), (4, 0)}
+    hills = [13, 12, 12, 13, 14, 13, 12, 11, 12, 13]
+
+    def fn(u, v, inner):
+        if inner:
+            return hexc("141a34")
+        if v >= hills[u]:
+            return noisy(rng, hexc("0c1420"), 0.05)  # mountains
+        if (u, v) in stars:
+            return hexc("e8f0ff")
+        d = v - wave[u]
+        if 0 <= d < len(band):
+            return noisy(rng, band[d], 0.04)
+        return noisy(rng, hexc("16204a"), 0.04)
+
+    return cape(fn)
+
+
+def cape_sakura() -> Img:
+    rng = random.Random(18)
+    bark = {(0, 3), (1, 3), (2, 4), (3, 4), (4, 5), (5, 5), (6, 4), (7, 4), (8, 3), (9, 3), (5, 6), (6, 7), (3, 3), (3, 2)}
+    flowers = [(2, 2), (7, 2), (4, 7), (8, 6), (1, 6)]
+    petals = {(6, 10), (2, 11), (8, 12), (4, 13), (1, 14), (7, 15)}
+
+    def fn(u, v, inner):
+        if inner:
+            return hexc("8a3a5a")
+        for fx, fy in flowers:
+            if (u, v) == (fx, fy):
+                return hexc("f2c13a")
+            if abs(u - fx) + abs(v - fy) == 1:
+                return noisy(rng, hexc("ff8fb8"), 0.04)
+        if (u, v) in petals:
+            return hexc("ff8fb8")
+        if (u, v) in bark:
+            return noisy(rng, hexc("5a3a2e"))
+        return noisy(rng, shade(hexc("fbdde6"), 1 - v * 0.008), 0.015)
+
+    return cape(fn)
+
+
+def cape_circuit() -> Img:
+    rng = random.Random(19)
+    trace = (
+        {(1, v) for v in range(1, 6)} | {(u, 5) for u in range(1, 4)} | {(8, v) for v in range(1, 4)}
+        | {(7, 3), (6, 3), (6, 4), (6, 5)} | {(4, v) for v in range(9, 12)} | {(u, 11) for u in range(1, 5)}
+        | {(1, v) for v in range(11, 15)} | {(6, v) for v in range(9, 14)} | {(7, 13), (8, 13), (8, 14)}
+    )  # fmt: skip
+    nodes = {(1, 1), (8, 1), (1, 14), (8, 14)}
+
+    def fn(u, v, inner):
+        if inner:
+            return hexc("0c2a20")
+        if 3 <= u <= 6 and 6 <= v <= 8:
+            return hexc("8af0aa") if (u, v) in ((4, 7), (5, 7)) else noisy(rng, hexc("22262e"), 0.05)  # chip
+        if (u, v) in nodes:
+            return hexc("fff0a6")
+        if (u, v) in trace:
+            return hexc("2fd66b")
+        return noisy(rng, hexc("10402e"), 0.05)
+
+    return cape(fn)
+
+
 SKINS = {
     "explorer": ("Odkrywca", explorer, False),
     "miner": ("Górnik", miner, False),
@@ -510,6 +723,9 @@ SKINS = {
     "wizard": ("Czarodziejka", wizard, True),
     "ninja": ("Ninja", ninja, False),
     "robot": ("Robot", robot, False),
+    "pirate": ("Pirat", pirate, False),
+    "astronaut": ("Astronauta", astronaut, False),
+    "fox": ("Lisica", fox, True),
 }
 CAPES = {
     "blop": ("Blop", cape_blop),
@@ -518,6 +734,9 @@ CAPES = {
     "forest": ("Las", cape_forest),
     "ocean": ("Ocean", cape_ocean),
     "rainbow": ("Tęcza", cape_rainbow),
+    "aurora": ("Zorza", cape_aurora),
+    "sakura": ("Kwitnąca wiśnia", cape_sakura),
+    "circuit": ("Obwód", cape_circuit),
 }
 
 if __name__ == "__main__":

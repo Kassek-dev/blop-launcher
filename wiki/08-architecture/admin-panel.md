@@ -90,6 +90,8 @@ Od 0.9.1 (uwagi właściciela 2026-12-14):
   data). Archiwum 30 dni (`removed::KEEP_DAYS`, czyszczone przy liście/usuwaniu/przywracaniu), **poza kopią zapasową**
   (`tar --exclude`). `GET /api/removed-packs`, `POST …/{name}/restore` (pliki + wpis katalogu z powrotem, bez wydania),
   `GET …/{name}/zip` (źródła). CLI: `pack removed`, `pack restore`.
+- **Ikony modów** (od 1.0.0) — `GET /api/packs/{id}/mod-icons`: ikona i nazwa projektów Modrinth wg klucza moda, pamiętane
+  1 h; osobno od `GET /api/packs/{id}`, żeby strona paczki działała bez Modrinth.
 - **Ikona** (F-49) — `PUT /api/packs/{id}/icon-item` → `pack.toml` `icon_item` → katalog `iconItem`.
 - **Główki** — `GET /api/head/{nick}`: nick → id → tekstury z Drasla przez loopback (`network.api`), z adresu tekstury
   brana tylko ścieżka `…/texture/skin/…`; PNG 64×64/64×32, pamiętane 10 min; bez skina 204 i domyślna główka. PWA (manifest + service worker

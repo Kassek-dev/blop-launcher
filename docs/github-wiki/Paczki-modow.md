@@ -66,7 +66,8 @@ sudo blopctl pack banner <id> baner.webp     # PNG/WebP ok. 2256×640
 sudo blopctl pack icon <id> --remove         # ikona wybrana z id paczki
 ```
 
-Przedmioty: `sword`, `pickaxe`, `potion`, `gem`, `apple`, `key`, `book`, `shield`, `axe`, `torch`, `bow`, `flower`;
+Przedmioty: `sword`, `pickaxe`, `potion`, `gem`, `apple`, `key`, `book`, `shield`, `axe`, `torch`, `bow`, `flower`,
+`gear`, `crown`, `mushroom` (trzy ostatnie od 1.0.0);
 kolory: `emerald`, `diamond`, `gold`, `redstone`, `lapis`, `amethyst`, `copper`, `quartz`. W panelu www wybierzesz
 je z podglądem (Paczki → paczka → Ustawienia). Launchery starsze niż 0.9.1 pokażą ikonę wybraną z id.
 

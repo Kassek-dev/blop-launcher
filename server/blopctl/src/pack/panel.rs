@@ -584,6 +584,51 @@ pub fn search(env: &Env, schemas: &Schemas, id: &str, b: &Browse) -> Result<Valu
     Ok(json!({ "hits": hits, "total": r["total_hits"], "pageSize": BROWSE_PAGE }))
 }
 
+/// Icons and titles of a pack's Modrinth projects for the content table: `{ "<mod key>": { icon, title } }`.
+/// Separate from [`detail`], so the pack page opens at once and works when Modrinth does not answer.
+pub fn mod_icons(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
+    let p = Pack::load(&env.src, id, schemas)?;
+    let mods: Vec<(String, String)> = p
+        .data
+        .mods
+        .iter()
+        .filter(|m| m.source == "modrinth")
+        .map(|m| (m.key(), m.id_str()))
+        .collect();
+    let mut ids: Vec<&str> = mods.iter().map(|(_, i)| i.as_str()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    let mut found: HashMap<String, Value> = HashMap::new();
+    for chunk in ids.chunks(100) {
+        let list = serde_json::to_string(chunk)?;
+        let url = format!(
+            "https://api.modrinth.com/v2/projects?ids={}",
+            super::util::encode_component(&list)
+        );
+        let projects = cached(&format!("projects:{list}"), || Net::new()?.json(&url))?;
+        found.extend(icons_by_id(&projects));
+    }
+    Ok(mods
+        .into_iter()
+        .filter_map(|(key, i)| Some((key, found.get(&i.to_lowercase())?.clone())))
+        .collect::<serde_json::Map<_, _>>()
+        .into())
+}
+
+/// Modrinth answers with ids and slugs; pack.toml may name a project by either.
+fn icons_by_id(projects: &Value) -> HashMap<String, Value> {
+    let mut out = HashMap::new();
+    for p in projects.as_array().into_iter().flatten() {
+        let v = json!({ "icon": p["icon_url"].as_str(), "title": p["title"].as_str() });
+        for k in ["id", "slug"] {
+            if let Some(k) = p[k].as_str() {
+                out.insert(k.to_lowercase(), v.clone());
+            }
+        }
+    }
+    out
+}
+
 /// Answers kept for an hour (version lists, Modrinth categories): they change rarely, the panel asks often.
 fn cached(key: &str, f: impl FnOnce() -> Result<Value>) -> Result<Value> {
     static CACHE: Mutex<Option<HashMap<String, (std::time::Instant, Value)>>> = Mutex::new(None);
@@ -593,11 +638,10 @@ fn cached(key: &str, f: impl FnOnce() -> Result<Value>) -> Result<Value> {
         return Ok(v.clone());
     }
     let v = f()?;
-    CACHE
-        .lock()
-        .unwrap()
-        .get_or_insert_default()
-        .insert(key.into(), (std::time::Instant::now(), v.clone()));
+    let mut cache = CACHE.lock().unwrap();
+    let map = cache.get_or_insert_default();
+    map.retain(|_, (at, _)| at.elapsed().as_secs() < 3600);
+    map.insert(key.into(), (std::time::Instant::now(), v.clone()));
     Ok(v)
 }
 
@@ -895,6 +939,17 @@ mod tests {
             auth_url: "https://auth.example.org".into(),
             hub_url: None,
         }
+    }
+
+    #[test]
+    fn mod_icons_match_by_id_and_slug() {
+        let m = icons_by_id(&json!([
+            { "id": "AANobbMI", "slug": "sodium", "title": "Sodium", "icon_url": "https://cdn.modrinth.com/s.webp" },
+            { "id": "X", "slug": "plain", "title": "Plain", "icon_url": null },
+        ]));
+        assert_eq!(m["sodium"], m["aanobbmi"]);
+        assert_eq!(m["sodium"]["icon"], "https://cdn.modrinth.com/s.webp");
+        assert!(m["plain"]["icon"].is_null());
     }
 
     #[test]

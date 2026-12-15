@@ -4,6 +4,19 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · Przygotowanie 1.0.0: grafiki, ikony modów w panelu (lokalnie)
+- **Microsoft (F-15/F-16) odłożony** przez właściciela: wymaga konta Azure z kartą; ustalenia w
+  [drasl-auth-server](wiki/02-minecraft/drasl-auth-server.md).
+- **3 ikony paczek**: `gear`, `crown`, `mushroom` → 15 przedmiotów × 8 kolorów. Domyślna ikona z id paczki losuje
+  nadal z pierwszych 12 (`HASHED_ITEMS`), więc istniejące paczki nie zmieniają ikon (test). Launchery 0.9.1 pokażą
+  zamiast nowych ikonę wybraną z tekstu.
+- **3 skiny** (Pirat, Astronauta, Lisica — Slim) i **3 peleryny** (Zorza, Kwitnąca wiśnia, Obwód): `server/gallery/make.py`.
+- **Panel — ikony modów** w zawartości paczki i na liście aktualizacji: `GET /api/packs/{id}/mod-icons` (Modrinth
+  `/v2/projects`, pamiętane 1 h), osobno od danych paczki; bez odpowiedzi lub dla plików spoza Modrinth — kafelek z literą.
+  Niewydany mod pokazuje pełną nazwę zamiast sluga.
+- Poprawki: po ustawieniu ikony panel nie odświeżał strony (`null` z serwera brany za błąd, od 0.9.1; `act()` w
+  `ui.svelte.ts`); tabela modów mieści się na telefonie.
+
 ## 2026-12-15 · Wersja 0.9.1 wydana
 - `bump_version.py 0.9.1`: poprawki panelu www (uwagi właściciela), F-49 ikona paczki (launcher), usuwanie paczek
   z archiwum 30 dni. Właściciel zgodził się na push i publikację.

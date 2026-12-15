@@ -249,8 +249,64 @@ const ITEMS: Record<string, string[]> = {
     "....kklmkk......",
     "......kk........",
   ],
+  gear: [
+    "......kkkk......",
+    "..kk..k33k..kk..",
+    ".k33kkk33kkk22k.",
+    ".k333333222221k.",
+    "..k33w3222221k..",
+    "..k3333kk2221k..",
+    "kkk333k..k221kkk",
+    "k3333k....k2221k",
+    "k3222k....k2111k",
+    "kkk222k..k111kkk",
+    "..k2222kk1111k..",
+    "..k2222221111k..",
+    ".k222222111111k.",
+    ".k22kkk21kkk11k.",
+    "..kk..k21k..kk..",
+    "......kkkk......",
+  ],
+  crown: [
+    "................",
+    "................",
+    ".......kk.......",
+    "......k33k......",
+    ".kk...k32k...kk.",
+    "k33k...kk...k22k",
+    "k32k..k33k..k21k",
+    ".kkk..k32k..kkk.",
+    ".k33kk3322kk21k.",
+    ".k3w3333222221k.",
+    ".k333332222211k.",
+    ".k332yy22yy211k.",
+    ".k322yy22yy111k.",
+    ".kkkkkkkkkkkkkk.",
+    ".k322222221111k.",
+    "..kkkkkkkkkkkk..",
+  ],
+  mushroom: [
+    "................",
+    ".....kkkkkk.....",
+    "...kk333322kk...",
+    "..k33ww332222k..",
+    ".k333ww3322ww1k.",
+    ".k333332222ww1k.",
+    "k3ww33222222211k",
+    "k3ww32222ww2211k",
+    "k22222222ww1111k",
+    ".kk1111111111kk.",
+    "...kkkppppkkk...",
+    ".....kppqqk.....",
+    ".....kppqqk.....",
+    "....kpppqqqk....",
+    "....kkkkkkkk....",
+    "................",
+  ],
 };
 export const ITEM_NAMES = Object.keys(ITEMS);
+/** Only the first 12 are picked from the id hash: later items are chosen by name, so no pack's default icon changes. */
+const HASHED_ITEMS = 12;
 
 /** FNV-1a, 32 bit. */
 function hash(s: string): number {
@@ -276,8 +332,8 @@ function pick(id: string) {
   const m = MATERIAL_NAMES.indexOf(colour);
   if (extra === undefined && named in ITEMS && m >= 0) return { item: named, material: MATERIALS[m] };
   const h = hash(id);
-  const item = ITEM_NAMES[h % ITEM_NAMES.length];
-  const material = MATERIALS[Math.floor(h / ITEM_NAMES.length) % MATERIALS.length];
+  const item = ITEM_NAMES[h % HASHED_ITEMS];
+  const material = MATERIALS[Math.floor(h / HASHED_ITEMS) % MATERIALS.length];
   return { item, material };
 }
 

@@ -55,8 +55,8 @@
         },
         "icon_item": {
           "type": "string",
-          "pattern": "^(sword|pickaxe|potion|gem|apple|key|book|shield|axe|torch|bow|flower)-(emerald|diamond|gold|redstone|lapis|amethyst|copper|quartz)$",
-          "description": "Wbudowana animowana ikona: przedmiot-kolor, np. sword-gold (F-49). Przedmioty: sword, pickaxe, potion, gem, apple, key, book, shield, axe, torch, bow, flower; kolory: emerald, diamond, gold, redstone, lapis, amethyst, copper, quartz. Własny PNG (icon) ma pierwszeństwo."
+          "pattern": "^(sword|pickaxe|potion|gem|apple|key|book|shield|axe|torch|bow|flower|gear|crown|mushroom)-(emerald|diamond|gold|redstone|lapis|amethyst|copper|quartz)$",
+          "description": "Wbudowana animowana ikona: przedmiot-kolor, np. sword-gold (F-49). Przedmioty: sword, pickaxe, potion, gem, apple, key, book, shield, axe, torch, bow, flower, gear, crown, mushroom (trzy ostatnie od 1.0.0); kolory: emerald, diamond, gold, redstone, lapis, amethyst, copper, quartz. Własny PNG (icon) ma pierwszeństwo."
         },
         "banner": {
           "type": "string"

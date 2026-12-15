@@ -30,6 +30,7 @@ pub fn routes() -> Router<Shared> {
         .route("/packs/{id}", get(pack_detail))
         .route("/packs/{id}/toml", put(pack_toml))
         .route("/packs/{id}/mods", post(mod_add).delete(mod_remove))
+        .route("/packs/{id}/mod-icons", get(mod_icons))
         .route("/packs/{id}/search", get(mod_search))
         .route("/packs/{id}/icon-item", put(icon_item_set))
         .route("/packs/{id}/delete", post(pack_delete))
@@ -351,6 +352,16 @@ async fn mod_search(
     Query(q): Query<packs::Browse>,
 ) -> ApiResult<Json<Value>> {
     pack_op(&app, &a, None, move |env, s| packs::search(env, s, &id, &q))
+        .await
+        .map(Json)
+}
+
+async fn mod_icons(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+) -> ApiResult<Json<Value>> {
+    pack_op(&app, &a, None, move |env, s| packs::mod_icons(env, s, &id))
         .await
         .map(Json)
 }

@@ -28,7 +28,8 @@ export async function act<T>(f: () => Promise<T>, ok?: string): Promise<T | unde
   try {
     const r = await f();
     if (ok) toast(ok);
-    return r;
+    // Some endpoints answer `null`: callers test the result (`if (await act(…)) reload()`), so success is never falsy.
+    return r ?? (true as T);
   } catch (e) {
     toast(e instanceof Error ? e.message : String(e), true);
     return undefined;
