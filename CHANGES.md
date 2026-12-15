@@ -4,7 +4,7 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-15 · Instalator na Linuksa: ikona aplikacji (lokalnie)
+## 2026-12-15 · Instalator na Linuksa: ikona aplikacji (podmieniony w wydaniu 1.0.0)
 - `install-launcher.sh`: ikona jest wbudowana w skrypt i zapisywana obok AppImage, a wpis w menu wskazuje **plik** zamiast
   nazwy z motywu (działająca Plasma mogła nie zauważyć nowej ikony w motywie; właściciel: brak ikony po instalacji 1.0.0).
   Nie zależy już od rozpakowania AppImage. Skrypt nie tworzy `icon-theme.cache`, gdy go nie było (ukrywałby ikony
