@@ -7,8 +7,8 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-14):** wydane **0.9.0** (latest; panel www admina `admin.<domena>`), wiki GitHuba opublikowana.
-Produkcja `bloppo.pl` na `blopctl` 0.9.0 z panelem `admin.bloppo.pl` (właściciel: „Wszystko działa”, 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
+**Stan (2026-12-15):** wydane **0.9.1** (latest; panel www + poprawki, ikona paczki F-49, usuwanie paczek), wiki GitHuba opublikowana; serwer zaktualizowany.
+Produkcja `bloppo.pl` na `blopctl` 0.9.1 z panelem `admin.bloppo.pl` (właściciel: „Wszystko działa”, 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
 `127.0.0.1:8480`), serwer gry `initial-pack` (NeoForge 1.21.1, port 25565). Stary `~/blop-launcher` na VPS — plan awaryjny,
 do usunięcia.
 
@@ -59,11 +59,11 @@ do usunięcia.
    - [x] CI zielone, **wydanie 0.9.0** (2026-12-14, latest), wiki GitHuba opublikowana;
    - [x] 🧑 DNS `admin.bloppo.pl`, `update`, `panel enable`, systemowy Caddy, pierwsze logowanie z kodem (2026-12-14, działa);
    - [x] F-25: zakładka „Serwer” zamknięta — dane serwera zostają w Przeglądzie (właściciel, 2026-12-14).
-11. [~] **0.9.1 — poprawki panelu (uwagi właściciela 2026-12-14) + F-49 ikona paczki**:
+11. [x] **0.9.1 — poprawki panelu (uwagi właściciela 2026-12-14) + F-49 ikona paczki**:
    - [x] kafelki paczek + strona paczki z górnymi zakładkami, przeglądarka Modrinth, wersje MC z listy, główki graczy,
      wybór animowanej ikony (`icon_item` → katalog `iconItem` → launcher), usuwanie paczki z archiwum 30 dni (`pack delete/removed/restore`) — commity lokalne;
    - [x] push → CI → wydanie 0.9.1 opublikowane (2026-12-15), wiki GitHuba opublikowana;
-   - [ ] 🧑 na serwerze `sudo blopctl update` (panel 0.9.1).
+   - [x] 🧑 na serwerze `sudo blopctl update` (panel 0.9.1) — „wszystko wydaje się działać” (2026-12-15).
 12. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
