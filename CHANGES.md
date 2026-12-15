@@ -4,6 +4,10 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · Wydanie 1.0.2
+- Wydane i opublikowane **1.0.2** (F-55, F-56, F-57, zapis czasu gry); wiki GitHuba opublikowana. Właściciel: „wygląda w porządku”.
+- Otwarte: aktualizacja serwera do 1.0.2 i prawdziwy adres w `test-pack`.
+
 ## 2026-12-15 · Przeglądarka modów w launcherze jak w panelu (F-57, lokalnie, do 1.0.2)
 - Zakładka „+ Dodaj zawartość” (`ModBrowser.svelte`) i okno moda (`ModDialog.svelte`) zamiast `ModrinthPanel.svelte`.
 - Kategorie z `local_categories` (Modrinth), polskie nazwy wspólne z panelem: `app/src/lib/design/modrinthCategories.ts`.
