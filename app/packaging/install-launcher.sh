@@ -16,6 +16,7 @@ repo="${BLOP_REPO:-Kassek-dev/blop-launcher}"
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 opt="$HOME/.local/opt/blop-launcher"
 appimage="$opt/blop-launcher.AppImage"
+icon_file="$opt/blop-launcher.png"
 bin="$HOME/.local/bin/blop-launcher"
 apps="$data_home/applications"
 desktop="$apps/blop-launcher.desktop"
@@ -29,12 +30,46 @@ die()  { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 
 refresh_menus() {
   command -v update-desktop-database >/dev/null && update-desktop-database -q "$apps" 2>/dev/null || true
-  command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$icons" 2>/dev/null || true
+  # Only refresh a cache that is already there: a new one would hide icons other programs add later.
+  if [[ -f "$icons/icon-theme.cache" ]] && command -v gtk-update-icon-cache >/dev/null; then
+    gtk-update-icon-cache -q -f -t "$icons" 2>/dev/null || true
+  elif [[ -d "$icons" ]]; then
+    touch "$icons"
+  fi
+}
+
+# app/src-tauri/icons/icon.png (the test compares them): the menu icon must not depend on unpacking the AppImage.
+write_icon() {
+  base64 -d >"$1" <<'PNG'
+iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAHXUlEQVR42u3Yu3ECMQBFUeQyCMmsRDUQm5wAd6B61IEJyHFMDUrkjJA25NyBZ8zH++Gc
+Apjlseze0WIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwUTACPk1ruVrhejcUzCh7kxQQAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAA
+IAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAA
+gAAAAAQAACAAAAABAABMWTABU5Za7lZgKDUWz1CcAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAAAgAAEAAAAACAAAQAACA
+AAAABAAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAMAQggn4TWq5WwGmqcbi
+GY8TAABAAACAAAAABAAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAAAQAACAAAQAAAAAIAABAAAIAAAAAE
+AAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAEAAAgAAAAOYpmGBYqeU+5uvbLdej3m9/ObmJYKJqLN5BTgAAAAEAAAgAAEAAAAAC
+AAAQAACAAAAABAAAIAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAgAAAAAQAACAAAAABAAAI
+AABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAADgOmHuXzC13Md8fbvletT77S8n/xLgKdVYghMAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAA
+AAACAAAQAACAAAAABAAAIAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAgAAAAAQAACAAAAAB
+AAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAAACAAAQ
+AACAAAAABAAAIAAAAAEAAAgAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAACAOwi3fkBquZtxvr7ePoxwg9fPdyO4/9x/PESN
+JTgBAAAEAAAgAAAAAQAACAAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAIAAAAAEAAAgAAEAA
+AAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAE
+AAAgAAAAAQAACAAAQAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAEAAAgAAEAAAAACAAAQ
+AACAAAAAJiHc+gGp5W5GAPhfNZbgBAAAEAAAgAAAAAQAACAAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEA
+AAgAAEAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQA
+ACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAA
+AAACAAAEAAAgAAAAAQAACAAAQAAAAAIAAJiEMPcvuDpuu58ZgL86bw7BCQAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAAAC
+AAAQAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAACM
+VDDBsFbHbbcC8IzOm4N3kBMAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAA
+AQAACAAAQAAAAAIAABAAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAADu5Rt52jO4EgLANwAAAABJRU5ErkJggg==
+PNG
 }
 
 uninstall() {
   local purge="$1"
-  rm -f "$appimage" "$bin" "$desktop" "$apps/blop-launcher-handler.desktop"
+  rm -f "$appimage" "$icon_file" "$bin" "$desktop" "$apps/blop-launcher-handler.desktop"
   rmdir "$opt" 2>/dev/null || true
   find "$icons" -path '*/apps/blop-launcher.png' -delete 2>/dev/null || true
   refresh_menus
@@ -90,7 +125,7 @@ install() {
   fi
   chmod 755 "$new"
 
-  # Menu icons from inside the AppImage (its runtime unpacks files without FUSE).
+  # Theme icons in small sizes from inside the AppImage (its runtime unpacks files without FUSE).
   (cd "$tmp" && "$new" --appimage-extract 'usr/share/icons/*' >/dev/null 2>&1) || true
   local icon size
   for icon in "$tmp"/squashfs-root/usr/share/icons/hicolor/*/apps/blop-launcher.png; do
@@ -106,6 +141,9 @@ install() {
   local fresh=1
   [[ -f "$appimage" ]] && fresh=0
   mv -f "$new" "$appimage"
+  write_icon "$icon_file"
+  mkdir -p "$icons/512x512/apps"
+  cp "$icon_file" "$icons/512x512/apps/blop-launcher.png"
   ln -sfn "$appimage" "$bin"
 
   # The static AppImage runtime mounts itself with fusermount; without FUSE it can unpack on every start instead.
@@ -115,6 +153,7 @@ install() {
     warn "Lepiej doinstalować pakiet fuse3 (np. sudo apt install fuse3 / sudo dnf install fuse3 / sudo pacman -S fuse3)."
     exec_line="env APPIMAGE_EXTRACT_AND_RUN=1 \"$appimage\" %U"
   fi
+  # Icon = a file, not a theme name: a running desktop (KDE Plasma) may not notice new icons in the theme.
   cat >"$desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -123,7 +162,7 @@ Comment=Minecraft z paczkami znajomych
 Comment[en]=Minecraft launcher for friends
 Exec=$exec_line
 TryExec=$appimage
-Icon=blop-launcher
+Icon=$icon_file
 Terminal=false
 Categories=Game;
 Keywords=minecraft;mc;launcher;blop;

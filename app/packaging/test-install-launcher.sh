@@ -24,10 +24,21 @@ test "$(readlink "$HOME/.local/bin/blop-launcher")" = "$HOME/.local/opt/blop-lau
 test -f "$s/icons/hicolor/32x32/apps/blop-launcher.png"
 test -f "$s/icons/hicolor/128x128/apps/blop-launcher.png"
 test ! -e "$s/icons/hicolor/256x256@2"
+png="$(dirname "$script")/../src-tauri/icons/icon.png"
+cmp "$png" "$HOME/.local/opt/blop-launcher/blop-launcher.png"
+cmp "$png" "$s/icons/hicolor/512x512/apps/blop-launcher.png"
+grep -qx "Icon=$HOME/.local/opt/blop-launcher/blop-launcher.png" "$s/applications/blop-launcher.desktop"
+test ! -e "$s/icons/hicolor/icon-theme.cache"
 grep -q '^StartupWMClass=blop-launcher$' "$s/applications/blop-launcher.desktop"
 grep -q '^MimeType=x-scheme-handler/blop;$' "$s/applications/blop-launcher.desktop"
 if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$s/applications/blop-launcher.desktop"; fi
 grep -q Zaktualizowano <<<"$(BLOP_APPIMAGE="$work/fake.AppImage" bash "$script")"
+
+# An AppImage that cannot be unpacked still gets its icon.
+printf '#!/bin/sh\nexit 1\n' >"$work/broken.AppImage"
+rm "$HOME/.local/opt/blop-launcher/blop-launcher.png"
+BLOP_APPIMAGE="$work/broken.AppImage" bash "$script" >/dev/null
+cmp "$png" "$HOME/.local/opt/blop-launcher/blop-launcher.png"
 
 # Uninstall keeps game data; --purge without the confirmation keeps it too.
 mkdir -p "$s/blop-launcher/instances"
