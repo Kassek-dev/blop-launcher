@@ -7,7 +7,7 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-15):** wydane **1.0.0** (latest; czas gry, opis nowej wersji w launcherze, nowe ikony/skiny/peleryny, ikony modów w panelu), wiki GitHuba opublikowana; serwer czeka na `sudo blopctl update` (🧑).
+**Stan (2026-12-15):** wydane **1.0.1** (latest; menu pod prawym przyciskiem, usuwanie paczek, Zainstaluj/Zaktualizuj; w 1.0.0: czas gry, opis nowej wersji w launcherze, nowe ikony/skiny/peleryny, ikony modów w panelu), wiki GitHuba opublikowana; serwer czeka na `sudo blopctl update` (🧑).
 Produkcja `bloppo.pl` na `blopctl` 0.9.1 z panelem `admin.bloppo.pl` (właściciel: „Wszystko działa”, 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
 `127.0.0.1:8480`), serwer gry `initial-pack` (NeoForge 1.21.1, port 25565). Stary `~/blop-launcher` na VPS — plan awaryjny,
 do usunięcia.
@@ -70,7 +70,7 @@ do usunięcia.
    - [x] push → CI → wydanie 1.0.0 opublikowane (2026-12-15), wiki GitHuba opublikowana;
    - [ ] 🧑 po wydaniu: test „nowy gracz” < 10 min, beta 2–3 osób, „Czas gry” z prawdziwą grą;
    - [ ] 🧑 na serwerze `sudo blopctl update`, wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
-13. [~] **1.0.1** — własne menu pod prawym przyciskiem (F-52), usuwanie paczek serwera (F-53), Zainstaluj/Zaktualizuj (F-54) gotowe lokalnie; 🧑 test w launcherze, potem wydanie.
+13. [x] **1.0.1** — menu pod prawym przyciskiem (F-52), usuwanie paczek serwera (F-53), Zainstaluj/Zaktualizuj (F-54), ikona w instalatorze na Linuksa; wydane 2026-12-15.
 14. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

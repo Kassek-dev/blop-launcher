@@ -4,6 +4,10 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · Wydanie 1.0.1
+- Wydane i opublikowane **1.0.1** (F-52, F-53, F-54, ikona w instalatorze na Linuksa); wiki GitHuba opublikowana.
+  Właściciel sprawdził w launcherze: „wydaje się działać”.
+
 ## 2026-12-15 · Usuwanie paczek serwera, przycisk Zainstaluj / Zaktualizuj (lokalnie, do 1.0.1)
 - **F-53**: `instance::uninstall` + `pack_uninstall`; najpierw znika `instance.json`, więc przerwane usuwanie = „nie zainstalowano”.
   Domyślnie zostają `saves/`, `screenshots/` i `playtime.json`. Wejście: Ustawienia paczki, menu pod prawym przyciskiem.
