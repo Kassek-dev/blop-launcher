@@ -254,9 +254,64 @@ impl Pack {
         Ok(false)
     }
 
+    /// Pins a Modrinth mod to a version, or lets it follow the newest one again (`None`).
+    pub fn set_mod_version(&mut self, key: &str, version: Option<&str>) -> Result<bool> {
+        let mut lines: Vec<String> = self.text.split('\n').map(String::from).collect();
+        let starts: Vec<usize> = (0..lines.len())
+            .filter(|&i| lines[i].trim_start().starts_with("[[mods]]"))
+            .collect();
+        // Entries are in file order, the same as in the parsed list.
+        let Some(&start) = self
+            .data
+            .mods
+            .iter()
+            .position(|m| m.key() == key)
+            .and_then(|n| starts.get(n))
+        else {
+            return Ok(false);
+        };
+        // The entry's own fields end at the next header, also its sub-table ([mods.optional]).
+        let end = (start + 1..lines.len())
+            .find(|&i| is_header(&lines[i]))
+            .unwrap_or(lines.len());
+        let at = (start + 1..end).find(|&i| {
+            lines[i]
+                .trim_start()
+                .strip_prefix("version")
+                .is_some_and(|r| r.trim_start().starts_with('='))
+        });
+        let line = version.map(|v| format!("version = {}", toml_inline(&Value::from(v))));
+        match (at, line) {
+            (Some(i), Some(l)) => lines[i] = l,
+            (Some(i), None) => {
+                lines.remove(i);
+            }
+            (None, Some(l)) => lines.insert(start + 1, l),
+            (None, None) => {}
+        }
+        self.text = lines.join("\n");
+        Ok(true)
+    }
+
     /// Replaces the [server] table (address shown in the launcher); keeps auto_connect.
     pub fn set_server(&mut self, host: &str, port: Option<u16>) {
         let auto = self.data.server.as_ref().and_then(|s| s.auto_connect);
+        self.clear_server();
+        let mut block = vec![
+            "[server]".to_string(),
+            format!("host = {}", toml_inline(&Value::from(host))),
+        ];
+        if let Some(p) = port.filter(|p| *p != 25565) {
+            block.push(format!("port = {p}"));
+        }
+        if let Some(a) = auto {
+            block.push(format!("auto_connect = {a}"));
+        }
+        self.text = format!("{}\n\n{}\n", self.text.trim_end(), block.join("\n"));
+    }
+
+    /// Takes the [server] table out: players get no address.
+    pub fn clear_server(&mut self) {
         let mut lines: Vec<&str> = self.text.split('\n').collect();
         if let Some(start) = lines.iter().position(|l| l.trim() == "[server]") {
             let mut end = start + 1;
@@ -268,17 +323,21 @@ impl Pack {
             }
             lines.drain(start..end);
         }
-        let mut block = vec![
-            "[server]".to_string(),
-            format!("host = {}", toml_inline(&Value::from(host))),
-        ];
-        if let Some(p) = port.filter(|p| *p != 25565) {
-            block.push(format!("port = {p}"));
+        self.text = format!("{}\n", lines.join("\n").trim_end());
+    }
+
+    /// The address is still an example (mc.example.com): players would be sent nowhere.
+    pub fn check_server(&self) -> Result<()> {
+        if let Some(s) = &self.data.server
+            && is_example_host(&s.host)
+        {
+            bail!(
+                "adres serwera gry to wciąż przykład ({}) — ustaw prawdziwy w Ustawieniach paczki (panel) albo: blopctl pack set-server {} <adres>",
+                s.host,
+                self.data.pack.id
+            );
         }
-        if let Some(a) = auto {
-            block.push(format!("auto_connect = {a}"));
-        }
-        self.text = format!("{}\n\n{}\n", lines.join("\n").trim_end(), block.join("\n"));
+        Ok(())
     }
 
     /// Sets `version = "…"` inside the [pack] table only.
@@ -301,6 +360,20 @@ impl Pack {
         }
         bail!("[pack] version not found in pack.toml")
     }
+}
+
+/// Names reserved for documentation (RFC 2606): never a real server.
+pub fn is_example_host(host: &str) -> bool {
+    let h = host.trim_end_matches('.').to_lowercase();
+    [
+        "example.com",
+        "example.org",
+        "example.net",
+        "example",
+        "invalid",
+    ]
+    .iter()
+    .any(|d| h == *d || h.ends_with(&format!(".{d}")))
 }
 
 /// TOML value with inline tables/arrays only (one [[mods]] block = one contiguous text region).
@@ -350,9 +423,7 @@ loader = {{ type = "{loader}", version = "latest" }}
 # Without an icon the launcher draws one from the pack id. Your own (square PNG): blopctl pack icon {id} <file.png>
 # icon = "icon.png"
 
-# [server]
-# host = "mc.example.com"
-# auto_connect = true
+# Game server: the panel (Ustawienia → Adres serwera gry) or: blopctl pack set-server {id} <address>
 
 [memory]
 min_mb = 3072
@@ -432,6 +503,44 @@ mod tests {
             (s.host.as_str(), s.auto_connect),
             ("new.example.com", Some(true))
         );
-        assert_eq!(p.text.matches("[server]").count(), 2); // the commented example and the table
+        assert_eq!(p.text.matches("[server]").count(), 1);
+        p.data = parse(&p.text, Path::new("x"), &schemas).unwrap();
+        p.check_server().unwrap_err();
+        p.set_server("mc.bloppo.pl", None);
+        p.data = parse(&p.text, Path::new("x"), &schemas).unwrap();
+        p.check_server().unwrap();
+        p.clear_server();
+        assert!(
+            parse(&p.text, Path::new("x"), &schemas)
+                .unwrap()
+                .server
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn mod_version_pin_and_unpin() {
+        let mut t = template("demo", "1.21.4", "fabric");
+        t.push_str("\n[[mods]]\nsource = \"modrinth\"\nid = \"a\"\n\n# note\n[[mods]]\nsource = \"modrinth\"\nid = \"b\"\nversion = \"1\"\n[mods.optional]\ndefault = true\n");
+        let (mut p, schemas) = pack(&t);
+        let mut set = |key: &str, v: Option<&str>| {
+            let found = p.set_mod_version(key, v).unwrap();
+            p.data = parse(&p.text, Path::new("x"), &schemas).unwrap();
+            let pins: Vec<Option<String>> = p.data.mods.iter().map(|m| m.version.clone()).collect();
+            (found, pins)
+        };
+        let s = |v: &str| Some(v.to_string());
+        assert_eq!(
+            set("modrinth:a", Some("AAAA1111")),
+            (true, vec![s("AAAA1111"), s("1")])
+        );
+        assert_eq!(
+            set("modrinth:b", Some("BBBB2222")),
+            (true, vec![s("AAAA1111"), s("BBBB2222")])
+        );
+        assert_eq!(set("modrinth:b", None), (true, vec![s("AAAA1111"), None]));
+        assert!(!set("modrinth:c", Some("x")).0);
+        assert!(p.text.contains("# note"));
+        assert!(p.data.mods[1].optional.is_some());
     }
 }

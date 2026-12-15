@@ -30,6 +30,11 @@ pub fn routes() -> Router<Shared> {
         .route("/packs/{id}", get(pack_detail))
         .route("/packs/{id}/toml", put(pack_toml))
         .route("/packs/{id}/mods", post(mod_add).delete(mod_remove))
+        .route(
+            "/packs/{id}/mod-versions",
+            get(mod_versions).put(mod_version_set),
+        )
+        .route("/packs/{id}/server", put(pack_server_set))
         .route("/packs/{id}/mod-icons", get(mod_icons))
         .route("/packs/{id}/search", get(mod_search))
         .route("/packs/{id}/icon-item", put(icon_item_set))
@@ -343,6 +348,56 @@ async fn mod_remove(
     })
     .await
     .map(|v| Json(json!(v)))
+}
+
+#[derive(Deserialize)]
+struct ProjectQuery {
+    project: String,
+}
+
+async fn mod_versions(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+    Query(q): Query<ProjectQuery>,
+) -> ApiResult<Json<Value>> {
+    pack_op(&app, &a, None, move |env, s| {
+        packs::mod_versions(env, s, &id, &q.project)
+    })
+    .await
+    .map(Json)
+}
+
+async fn mod_version_set(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+    Json(b): Json<packs::VersionRequest>,
+) -> ApiResult<Json<Value>> {
+    let what = format!(
+        "Wersja {} w paczce {id}: {}",
+        b.key,
+        b.version.as_deref().unwrap_or("najnowsza")
+    );
+    pack_op(&app, &a, Some(what), move |env, s| {
+        packs::set_mod_version(env, s, &id, &b)
+    })
+    .await
+    .map(|v| Json(json!(v)))
+}
+
+async fn pack_server_set(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+    Json(b): Json<packs::ServerRequest>,
+) -> ApiResult<Json<Value>> {
+    let what = format!("Adres serwera gry paczki {id}: {}", b.address);
+    pack_op(&app, &a, Some(what), move |env, s| {
+        packs::set_server(env, s, &id, &b)
+    })
+    .await?;
+    Ok(Json(Value::Null))
 }
 
 async fn mod_search(

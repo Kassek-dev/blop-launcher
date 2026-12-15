@@ -1,7 +1,10 @@
 //! Play time of a pack (F-50): `playtime.json` next to `.minecraft`, for server and local packs. Kept apart from
 //! `instance.json`, which every sync rewrites. Stays on this computer: the hub never gets it.
 
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard},
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -35,6 +38,13 @@ pub struct PlayTime {
     pub running: Option<u64>,
 }
 
+/// The minute timer and the pack view write the same file: one read-change-write at a time.
+static WRITE: Mutex<()> = Mutex::new(());
+
+fn lock() -> MutexGuard<'static, ()> {
+    WRITE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn file(pack_dir: &Path) -> PathBuf {
     pack_dir.join("playtime.json")
 }
@@ -50,6 +60,11 @@ pub fn load(pack_dir: &Path) -> PlayTime {
 /// Saves the length of the session started at `start` (Unix seconds). Called every minute while the game runs and once at
 /// the end: the same start replaces the earlier length.
 pub fn record(pack_dir: &Path, start: u64, seconds: u64) -> Result<()> {
+    let _g = lock();
+    add(pack_dir, start, seconds)
+}
+
+fn add(pack_dir: &Path, start: u64, seconds: u64) -> Result<()> {
     // A removed pack must not come back as a folder with just this file.
     if seconds < MIN_SECONDS || !pack_dir.is_dir() {
         return Ok(());
@@ -77,7 +92,8 @@ fn save(pack_dir: &Path, p: &PlayTime) -> Result<()> {
 
 /// A game has just been started.
 pub fn begin(pack_dir: &Path, start: u64) -> Result<()> {
-    settle(pack_dir)?;
+    let _g = lock();
+    count_unseen(pack_dir)?;
     let mut p = load(pack_dir);
     p.running = Some(start);
     save(pack_dir, &p)
@@ -85,7 +101,8 @@ pub fn begin(pack_dir: &Path, start: u64) -> Result<()> {
 
 /// The game ended while the launcher was watching.
 pub fn finish(pack_dir: &Path, start: u64, seconds: u64) -> Result<()> {
-    record(pack_dir, start, seconds)?;
+    let _g = lock();
+    add(pack_dir, start, seconds)?;
     let mut p = load(pack_dir);
     if p.running.take().is_some() {
         save(pack_dir, &p)?;
@@ -96,6 +113,11 @@ pub fn finish(pack_dir: &Path, start: u64, seconds: u64) -> Result<()> {
 /// Counts a session the launcher did not see to its end (closed while playing, e.g. "close after launch"): it lasted
 /// until the last line of the game's log. Safe to repeat, also while the game still runs.
 pub fn settle(pack_dir: &Path) -> Result<()> {
+    let _g = lock();
+    count_unseen(pack_dir)
+}
+
+fn count_unseen(pack_dir: &Path) -> Result<()> {
     let Some(start) = load(pack_dir).running else {
         return Ok(());
     };
@@ -104,7 +126,7 @@ pub fn settle(pack_dir: &Path) -> Result<()> {
         .ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or(0, |d| d.as_secs());
-    record(pack_dir, start, end.saturating_sub(start))
+    add(pack_dir, start, end.saturating_sub(start))
 }
 
 impl PlayTime {

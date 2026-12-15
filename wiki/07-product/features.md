@@ -75,6 +75,8 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-52 | Własne menu pod prawym przyciskiem zamiast menu silnika przeglądarki: paczka (Graj, folder, naprawa, ustawienia; własna też: udostępnij, duplikuj, nazwa i ikona, usuń), pole tekstowe (wytnij/kopiuj/wklej/zaznacz), zaznaczony tekst (kopiuj), tło (odśwież, nawigacja) | Should | wszystkie | — | 1.0.1 (właściciel 2026-12-15) |
 | F-53 | Usunięcie zainstalowanej paczki serwera z komputera: Ustawienia paczki i menu pod prawym przyciskiem; domyślnie zostają światy, zrzuty i czas gry (następna instalacja je przejmuje), wspólne pliki zawsze | Should | V-06 | R-07 | 1.0.1 (właściciel 2026-12-15) |
 | F-54 | Główny przycisk paczki serwera: **Zainstaluj** / **Zaktualizuj** (same pliki, gra nie startuje) / **Graj**; offline „Graj” w zainstalowaną wersję. „Dołącz” do znajomego nadal instaluje i uruchamia za jednym razem | Should | V-03, V-10 | R-15 | 1.0.1 (właściciel 2026-12-15) |
+| F-55 | Wybór wersji moda przy dodawaniu i zmiana wersji moda w paczce: panel (paczki serwera) i launcher (własne paczki); wybrana wersja jest przypięta, „Najnowsza” znów śledzi aktualizacje | Should | V-12, panel | R-07 | 1.0.2 (właściciel 2026-12-15) |
+| F-56 | Adres serwera gry i auto-łączenie jako formularz w panelu; wydanie z przykładowym adresem (`*.example.com`) jest blokowane | Should | panel | R-07 | 1.0.2 (2026-12-15) |
 | F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | ✅ 0.6.0 |
@@ -99,7 +101,7 @@ spoza MVP zrobione 2026-12-11 i wydane razem z 0.1.0. Daty wydań: [GitHub Relea
 ## Wpływ na launcher
 
 - Funkcje Must → kandydaci do [MVP](mvp.md) (MVP domknięte w 0.1.x).
-- Nowe funkcje dostają kolejne ID (`F-55`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
+- Nowe funkcje dostają kolejne ID (`F-57`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
 - Kolejne wersje: 0.8.0 wg [ADR-0018](../01-project/decisions/ADR-0018.md); przed 1.0.0 F-48; 1.0.0: F-50, F-51; po 1.0.0 F-12, F-15, F-16.
 
 ## Otwarte pytania

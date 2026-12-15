@@ -5,6 +5,7 @@
   import { date, plural } from "../lib/format";
   import { act, go, toast } from "../lib/ui.svelte";
   import Dialog from "../lib/Dialog.svelte";
+  import VersionSelect from "../lib/VersionSelect.svelte";
   import Configs from "./Configs.svelte";
   import ModBrowser from "./ModBrowser.svelte";
 
@@ -61,6 +62,44 @@
   async function remove(m: any) {
     if (!confirm(`Usunąć ${m.name} z paczki? Gracze stracą go po następnym wydaniu.`)) return;
     if (await act(() => del(`/packs/${enc(id!)}/mods?key=${enc(m.key)}`), `Usunięto ${m.name}`)) reload();
+  }
+
+  // ---- Version of a mod ----
+  let verOpen = $state(false);
+  let verMod: any = $state(null);
+  let verValue = $state("");
+  let verBusy = $state(false);
+  function openVersion(m: any) {
+    verMod = m;
+    verValue = m.pinnedId ?? "";
+    verOpen = true;
+  }
+  async function saveVersion(e: SubmitEvent) {
+    e.preventDefault();
+    verBusy = true;
+    const r = await act(() => put(`/packs/${enc(id!)}/mod-versions`, { key: verMod.key, version: verValue || null }));
+    verBusy = false;
+    if (!r) return;
+    verOpen = false;
+    toast(r.length ? `Zmieniono wersję; doszły zależności: ${r.join(", ")}` : "Zmieniono wersję — gracze dostaną ją po wydaniu");
+    updates = null;
+    reload();
+  }
+
+  // ---- Game server address ----
+  let srvAddress = $state("");
+  let srvAuto = $state(true);
+  let srvBusy = $state(false);
+  const srvSaved = $derived(p?.server ? `${p.server.host}${p.server.port ? `:${p.server.port}` : ""}` : "");
+  $effect(() => {
+    srvAddress = p?.server?.example ? "" : srvSaved;
+    srvAuto = p?.server ? p.server.autoConnect || p.server.example : true;
+  });
+  async function saveServer(e: SubmitEvent) {
+    e.preventDefault();
+    srvBusy = true;
+    if (await act(() => put(`/packs/${enc(id!)}/server`, { address: srvAddress.trim(), autoConnect: srvAuto }).then(() => true), "Zapisano adres — gracze dostaną go po wydaniu")) await reload();
+    srvBusy = false;
   }
 
   // ---- Updates ----
@@ -160,6 +199,10 @@
       <div class="actions"><a class="btn primary lg" href="#/paczki/{enc(p.id)}/wydanie">Wydaj…</a></div>
     </div>
 
+    {#if p.server?.example}
+      <div class="err" style="margin-bottom: 16px">Adres serwera gry to wciąż przykład (<code>{srvSaved}</code>), więc gra nie połączy się z serwerem. <button class="link" onclick={() => setTab("ustawienia")}>Ustaw prawdziwy adres</button> i wydaj paczkę.</div>
+    {/if}
+
     <div class="tabs" role="tablist">
       {#each [["zawartosc", `Zawartość · ${p.mods.length}`], ["dodaj", "+ Dodaj mody"], ["configi", "Configi"], ["wydania", "Wydania"], ["ustawienia", "Ustawienia"]] as [k, l]}
         <button role="tab" aria-selected={current === k} onclick={() => setTab(k)}>{l}</button>
@@ -206,7 +249,7 @@
                   {:else if m.side === "server"}<span class="small muted">tylko na serwerze gry</span>
                   {:else if m.path && !m.path.startsWith("mods/")}<span class="small muted">{m.path.split("/")[0]}</span>{/if}
                 </td>
-                <td class="r"><button class="btn sm" onclick={() => remove(m)} aria-label="Usuń {m.name}">Usuń</button></td>
+                <td class="r">{#if m.canPin}<button class="btn sm" onclick={() => openVersion(m)} aria-label="Wersja: {m.name}">Wersja…</button> {/if}<button class="btn sm" onclick={() => remove(m)} aria-label="Usuń {m.name}">Usuń</button></td>
               </tr>
             {:else}
               <tr><td colspan="5" class="empty">Paczka jest pusta — <button class="link" onclick={() => setTab("dodaj")}>dodaj mody</button>.</td></tr>
@@ -240,6 +283,16 @@
           <textarea class="code" bind:value={toml} spellcheck="false" aria-label="pack.toml"></textarea>
         </div>
         <div class="stack">
+          <form class="card stack" onsubmit={saveServer}>
+            <h2 style="margin: 0">Serwer gry</h2>
+            <div class="field">
+              <label for="srv">Adres (host albo host:port)</label>
+              <input id="srv" class="input mono" bind:value={srvAddress} placeholder="np. mc.{location.hostname.replace(/^admin\./, "")}" spellcheck="false" autocapitalize="none" />
+            </div>
+            <label class="row"><input type="checkbox" bind:checked={srvAuto} /> Łącz z serwerem od razu po starcie gry</label>
+            <p class="small muted" style="margin: 0">Puste pole = paczka bez serwera. Gracz może wyłączyć łączenie u siebie. Zmiana trafi do graczy po wydaniu.</p>
+            <div class="row"><button class="btn primary sm" disabled={srvBusy}>Zapisz</button></div>
+          </form>
           <div class="card">
             <h2>Ikona</h2>
             <div class="row" style="gap: 14px; flex-wrap: nowrap; margin-bottom: 12px">
@@ -279,7 +332,7 @@
           </div>
           <div class="card">
             <h2>Pomoc</h2>
-            <p class="small muted">Tu zmienisz nazwę, opis, RAM (<code>[memory]</code>), adres serwera (<code>[server]</code>), argumenty JVM i reguły configów. Plik jest sprawdzany przed zapisem; <code>id</code> paczki musi zostać. Zmiany trafią do graczy z następnym wydaniem.</p>
+            <p class="small muted">Tu zmienisz nazwę, opis, RAM (<code>[memory]</code>), argumenty JVM i reguły configów. Plik jest sprawdzany przed zapisem; <code>id</code> paczki musi zostać. Zmiany trafią do graczy z następnym wydaniem.</p>
           </div>
         </div>
       </div>
@@ -288,6 +341,14 @@
     <p class="muted">Wczytuję…</p>
   {/if}
 </div>
+
+<Dialog bind:open={verOpen} title="Wersja: {verMod?.name ?? ''}">
+  <form class="stack" onsubmit={saveVersion}>
+    {#if verMod && verOpen}<VersionSelect id="mver" pack={id!} project={verMod.project} bind:value={verValue} />{/if}
+    <p class="small muted" style="margin: 0">Teraz w paczce: <span class="mono">{verMod?.version ?? "—"}</span>. Brakujące zależności dodadzą się same.</p>
+    <div class="row"><button class="btn primary" disabled={verBusy || verValue === (verMod?.pinnedId ?? "")}>{verBusy ? "Zmieniam…" : "Zmień"}</button><button type="button" class="btn" onclick={() => (verOpen = false)}>Anuluj</button></div>
+  </form>
+</Dialog>
 
 <Dialog bind:open={delOpen} title="Usuń paczkę {id}">
   <form class="stack" onsubmit={deletePack}>

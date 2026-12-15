@@ -10,6 +10,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
 use super::lock::{self, Lock, Source};
+use super::modrinth::Modrinth;
 use super::release::{self, Refresh, ResolveOptions};
 use super::schema::Schemas;
 use super::source::Pack;
@@ -185,6 +186,13 @@ pub fn detail(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
                 "name": l.map(|l| l.name.clone()).or(m.name.clone()).unwrap_or(m.id_str()),
                 "version": l.map(|l| l.version_number.clone()),
                 "pinned": m.version.clone(),
+                // For "Wersja…": the pinned version's id (pack.toml may hold a number) and the project to ask about.
+                "pinnedId": m.version.as_ref().filter(|v| *v != "latest").map(|v| match l.map(|l| &l.source) {
+                    Some(Source::Modrinth { version_id, .. }) => version_id.clone(),
+                    _ => v.clone(),
+                }),
+                "canPin": m.source == "modrinth",
+                "project": m.id_str(),
                 "path": l.map(|l| l.path.clone()).or(m.path.clone()),
                 "side": m.side.clone().or(l.and_then(|l| l.side.clone())),
                 "source": l.map(|l| source_json(&l.source)).unwrap_or(json!({ "type": m.source })),
@@ -225,7 +233,10 @@ pub fn detail(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
         "version": d.pack.version,
         "minecraft": d.pack.minecraft,
         "loader": { "type": d.pack.loader.kind, "version": d.pack.loader.version },
-        "server": d.server.as_ref().map(|s| json!({ "host": s.host, "port": s.port })),
+        "server": d.server.as_ref().map(|s| json!({
+            "host": s.host, "port": s.port, "autoConnect": s.auto_connect.unwrap_or(false),
+            "example": super::source::is_example_host(&s.host),
+        })),
         "memory": { "minMb": d.memory.min_mb, "recommendedMb": d.memory.recommended_mb },
         "icon": d.pack.icon,
         "iconItem": d.pack.icon_item,
@@ -289,7 +300,89 @@ pub fn add(env: &Env, schemas: &Schemas, id: &str, r: AddRequest) -> Result<Vec<
             skip_present: false,
             no_deps: false,
         };
-        commands::add(env, schemas, &net, id, &r.reference, o, &quiet)
+        let added = commands::add(env, schemas, &net, id, &r.reference, o, &quiet)?;
+        relock(env, schemas, &net, id);
+        Ok(added)
+    })
+}
+
+/// Writes the chosen versions to pack.lock.json, so the panel shows them before the release. A failure here is not
+/// the edit's failure: the release resolves again and reports it.
+fn relock(env: &Env, schemas: &Schemas, net: &Net, id: &str) {
+    let r = Pack::load(&env.src, id, schemas).and_then(|p| {
+        let o = ResolveOptions {
+            allow_beta: false,
+            refresh: Refresh::None,
+        };
+        let l = release::resolve_lock(env, &p, net, &o, &quiet)?;
+        lock::write(&p.dir, &l)
+    });
+    if let Err(e) = r {
+        eprintln!("pack.lock.json {id}: {e:#}");
+    }
+}
+
+/// Versions of a Modrinth project for the pack's Minecraft and loader, newest first ("Wersja" in the panel).
+pub fn mod_versions(env: &Env, schemas: &Schemas, id: &str, project: &str) -> Result<Value> {
+    let p = Pack::load(&env.src, id, schemas)?;
+    let net = Net::new()?;
+    let mr = Modrinth { fetch: &net };
+    let project = mr.project(project)?;
+    let v = mr.versions(&project, &p.data.pack.minecraft, &p.data.pack.loader.kind)?;
+    Ok(json!(
+        v.iter()
+            .map(|v| json!({ "id": v.id, "number": v.version_number, "type": v.version_type, "date": v.date_published }))
+            .collect::<Vec<_>>()
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct VersionRequest {
+    pub key: String,
+    /// Modrinth version id; None = follow the newest.
+    pub version: Option<String>,
+}
+
+pub fn set_mod_version(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    r: &VersionRequest,
+) -> Result<Vec<String>> {
+    let net = Net::new()?;
+    locked(|| {
+        let added =
+            commands::set_version(env, schemas, &net, id, &r.key, r.version.as_deref(), &quiet)?;
+        relock(env, schemas, &net, id);
+        Ok(added)
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerRequest {
+    /// host or host:port; empty = no server.
+    pub address: String,
+    pub auto_connect: bool,
+}
+
+pub fn set_server(env: &Env, schemas: &Schemas, id: &str, r: &ServerRequest) -> Result<()> {
+    locked(|| {
+        let address = r.address.trim();
+        if address.is_empty() {
+            let mut p = Pack::load(&env.src, id, schemas)?;
+            p.clear_server();
+            return p.save(schemas);
+        }
+        commands::set_server(env, schemas, id, address)?;
+        let mut p = Pack::load(&env.src, id, schemas)?;
+        if let Some(s) = &mut p.data.server {
+            s.auto_connect = Some(r.auto_connect);
+            let (host, port) = (s.host.clone(), s.port);
+            p.set_server(&host, port);
+            p.save(schemas)?;
+        }
+        Ok(())
     })
 }
 

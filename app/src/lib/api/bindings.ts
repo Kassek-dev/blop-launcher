@@ -59,10 +59,14 @@ export const commands = {
 	localSetSettings: (id: string, settings: PackSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_set_settings", { id, settings }, options),
 	localSearch: (id: string, kind: string, query: string, sort: string, offset: number, categories: string[], options?: InvokeOptions) => __TAURI_INVOKE<SearchView_Serialize>("local_search", { id, kind, query, sort, offset, categories }, options),
 	/** Mod card (ADR-0010 point 20): project, the version "Add" would take and what it brings along. */
-	localProject: (id: string, project: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectView_Serialize>("local_project", { id, project }, options),
+	localProject: (id: string, project: string, version: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectView_Serialize>("local_project", { id, project, version }, options),
 	/** Adds a project with its required dependencies, then whatever the jars still require (ADR-0015). */
-	localAdd: (id: string, project: string, options?: InvokeOptions) => __TAURI_INVOKE<AddResult>("local_add", { id, project }, options),
-	/** Removes an item; returns dependencies nothing needs any more (the UI offers to remove them too). */
+	localAdd: (id: string, project: string, version: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AddResult>("local_add", { id, project, version }, options),
+	/**
+	 * Removes an item; returns dependencies nothing needs any more (the UI offers to remove them too).
+	 * F-55: another version of an item in the pack; None = newest, updated again.
+	 */
+	localSetVersion: (id: string, path: string, version: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AddResult>("local_set_version", { id, path, version }, options),
 	localRemove: (id: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ItemView_Serialize[]>("local_remove", { id, path }, options),
 	/** F-43. */
 	localToggle: (id: string, path: string, enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_toggle", { id, path, enabled }, options),
@@ -533,6 +537,8 @@ export type ItemView_Deserialize = {
 	enabled: boolean,
 	/**  Added as a dependency of another item. */
 	dependency: boolean,
+	/**  Kept at the version the player chose. */
+	pinned: boolean,
 	projectId?: string | null,
 	iconUrl?: string | null,
 	pageUrl?: string | null,
@@ -548,6 +554,8 @@ export type ItemView_Serialize = {
 	enabled: boolean,
 	/**  Added as a dependency of another item. */
 	dependency: boolean,
+	/**  Kept at the version the player chose. */
+	pinned: boolean,
 	projectId: string | null,
 	iconUrl: string | null,
 	pageUrl: string | null,
@@ -998,6 +1006,14 @@ export type ProjectView_Deserialize = {
 	side: string,
 	/**  The version that "Add" installs; None = nothing for this Minecraft/loader. */
 	version?: string | null,
+	/**  Everything for this Minecraft and loader, newest first. */
+	versions: VersionView[],
+	/**  What "newest" means now (number); None = only alpha builds, or nothing. */
+	newest?: string | null,
+	/**  The item in the pack: its path, version id and whether it is pinned. */
+	itemPath?: string | null,
+	itemVersion?: string | null,
+	itemPinned: boolean,
 	/**  Required dependencies that "Add" brings along (names). */
 	dependencies: string[],
 	inPack: boolean,
@@ -1017,6 +1033,14 @@ export type ProjectView_Serialize = {
 	side: string,
 	/**  The version that "Add" installs; None = nothing for this Minecraft/loader. */
 	version: string | null,
+	/**  Everything for this Minecraft and loader, newest first. */
+	versions: VersionView[],
+	/**  What "newest" means now (number); None = only alpha builds, or nothing. */
+	newest: string | null,
+	/**  The item in the pack: its path, version id and whether it is pinned. */
+	itemPath: string | null,
+	itemVersion: string | null,
+	itemPinned: boolean,
 	/**  Required dependencies that "Add" brings along (names). */
 	dependencies: string[],
 	inPack: boolean,
@@ -1304,6 +1328,15 @@ export type UpdateView_Serialize = {
 	name: string,
 	from: string | null,
 	to: string,
+};
+
+/**  A version the player can choose for this pack (F-55). */
+export type VersionView = {
+	id: string,
+	number: string,
+	/**  release | beta | alpha */
+	kind: string,
+	date: string,
 };
 
 /* Tauri Specta runtime */

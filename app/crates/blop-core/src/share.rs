@@ -472,6 +472,7 @@ mod tests {
             enabled,
             required_by: vec![],
             own: false,
+            pinned: false,
         }
     }
 

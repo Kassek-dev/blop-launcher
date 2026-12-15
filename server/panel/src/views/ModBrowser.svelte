@@ -5,6 +5,7 @@
   import { enc, get, post } from "../lib/api";
   import Dialog from "../lib/Dialog.svelte";
   import { act, toast } from "../lib/ui.svelte";
+  import VersionSelect from "../lib/VersionSelect.svelte";
 
   let { id, minecraft, loader, onadded }: { id: string; minecraft: string; loader: string; onadded: () => void } = $props();
 
@@ -105,6 +106,7 @@
   let addOpen = $state(false);
   let addHit: any = $state(null);
   let addSide = $state("");
+  let addVersion = $state("");
   let addOptional = $state(false);
   let addOff = $state(false);
   let addDesc = $state("");
@@ -112,6 +114,7 @@
   function openAdd(h: any) {
     addHit = h;
     addSide = h.serverSide === "unsupported" ? "client" : h.clientSide === "unsupported" ? "server" : "";
+    addVersion = "";
     addOptional = false;
     addOff = false;
     addDesc = "";
@@ -121,7 +124,7 @@
     e.preventDefault();
     addBusy = true;
     const r = await act(() =>
-      post(`/packs/${enc(id)}/mods`, { reference: `modrinth:${addHit.slug}`, side: addSide || null, optional: addOptional, off: addOff, description: addDesc || null }),
+      post(`/packs/${enc(id)}/mods`, { reference: `modrinth:${addHit.slug}${addVersion ? `@${addVersion}` : ""}`, side: addSide || null, optional: addOptional, off: addOff, description: addDesc || null }),
     );
     addBusy = false;
     if (r) {
@@ -198,6 +201,7 @@
 
 <Dialog bind:open={addOpen} title="Dodaj {addHit?.title ?? ''}">
   <form class="stack" onsubmit={add}>
+    {#if addHit}<VersionSelect pack={id} project={addHit.slug} bind:value={addVersion} />{/if}
     <div class="field">
       <label for="side">Gdzie</label>
       <select id="side" class="input" bind:value={addSide}>

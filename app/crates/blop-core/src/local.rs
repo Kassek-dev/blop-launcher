@@ -135,6 +135,9 @@ pub struct Item {
     /// In a pack from a friend: added by this player, kept when the copy is updated (ADR-0016 point 6a).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub own: bool,
+    /// The player chose this version: no updates are offered (F-55).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pinned: bool,
 }
 
 impl Item {
@@ -175,6 +178,7 @@ impl Item {
             enabled: true,
             required_by: r.required_by.iter().cloned().collect(),
             own: false,
+            pinned: false,
         }
     }
 }
@@ -472,6 +476,7 @@ pub fn copy_server_pack(
             enabled,
             required_by: vec![],
             own: false,
+            pinned: false,
         });
     }
     let mut settings = state.settings.clone();
@@ -860,7 +865,7 @@ pub async fn check_updates(m: &Modrinth, pack: &LocalPack) -> Result<Vec<Update>
         let items: Vec<&Item> = pack
             .content
             .iter()
-            .filter(|i| i.kind == kind && i.project_id().is_some())
+            .filter(|i| i.kind == kind && i.project_id().is_some() && !i.pinned)
             .collect();
         if items.is_empty() || !kind.allowed(pack.loader_type()) {
             continue;
@@ -988,6 +993,68 @@ pub async fn apply_updates(
     }));
     save(paths, &pack)?;
     Ok(pack)
+}
+
+/// Marks the item of `project_id` as kept at its version (or not any more).
+pub fn set_pinned(paths: &Paths, id: &str, project_id: &str, on: bool) -> Result<LocalPack> {
+    let mut pack = load(paths, id)?;
+    for i in &mut pack.content {
+        if i.project_id() == Some(project_id) {
+            i.pinned = on;
+        }
+    }
+    save(paths, &pack)?;
+    Ok(pack)
+}
+
+/// Replaces an item's file with another version of its project and keeps it there; None = the newest version,
+/// updated again from now on (F-55).
+pub async fn set_version(
+    dl: &Downloader<'_>,
+    api: &impl Api,
+    paths: &Paths,
+    id: &str,
+    path: &str,
+    version: Option<&str>,
+) -> Result<LocalPack> {
+    let pack = load(paths, id)?;
+    let item = pack.item(path)?.clone();
+    let ItemSource::Modrinth {
+        project_id,
+        version_id,
+        version_number,
+        ..
+    } = &item.source
+    else {
+        return Err(Error::Invalid(format!(
+            "{} is not from Modrinth",
+            item.name
+        )));
+    };
+    let v = match version {
+        Some(v) => api.version(v).await?,
+        None => {
+            let loaders = modrinth::version_loaders(item.kind, pack.loader_type())?;
+            let all = api.versions(project_id, &loaders, &pack.minecraft).await?;
+            modrinth::pick_version(&all)
+                .cloned()
+                .ok_or_else(|| Error::local("local.noVersion", item.name.clone()))?
+        }
+    };
+    if v.project_id != *project_id || !v.game_versions.contains(&pack.minecraft) {
+        return Err(Error::local("local.noVersion", item.name.clone()));
+    }
+    if v.id != *version_id {
+        let u = Update {
+            path: item.path.clone(),
+            name: item.name.clone(),
+            from: version_number.clone(),
+            to: v.version_number.clone(),
+            version: v,
+        };
+        apply_updates(dl, api, paths, id, &[u]).await?;
+    }
+    set_pinned(paths, id, project_id, version.is_some())
 }
 
 /// A mod id that enabled mods require (per their own metadata) and no enabled mod provides.
@@ -1366,6 +1433,7 @@ pub async fn apply_shared(
             enabled: old.is_none_or(|o| o.enabled),
             required_by: t.required_by.clone(),
             own: false,
+            pinned: false,
         });
     }
 
@@ -1570,6 +1638,7 @@ async fn mrpack_items(api: &impl Api, files: &[&mrpack::PackFile]) -> Result<Vec
                 enabled: true,
                 required_by: vec![],
                 own: false,
+                pinned: false,
             }
         })
         .collect())
@@ -1731,6 +1800,83 @@ mod tests {
         let f = join_rel(&pack_dir(paths, id).join(".staging"), &r.path());
         std::fs::create_dir_all(f.parent().unwrap()).unwrap();
         std::fs::write(f, data).unwrap();
+    }
+
+    /// Against the real Modrinth: an older version is kept, the newest one is followed again.
+    #[test]
+    #[ignore]
+    fn live_set_version() {
+        let (_d, paths) = paths();
+        let http = Http::new(None).unwrap();
+        let loader = Loader {
+            kind: LoaderType::Neoforge,
+            version: "26.3.0.119".into(),
+        };
+        let icon = Icon::Item { item: "x".into() };
+        let id = create(&paths, "Live", icon, "26.3", Some(loader))
+            .unwrap()
+            .id;
+        let dl = Downloader {
+            http: &http,
+            sink: &NullSink,
+            cancel: CancellationToken::new(),
+            job_id: 1,
+            concurrency: 4,
+            limit: None,
+        };
+        run(async {
+            let m = Modrinth::new(http.clone());
+            let pid = m.project("sodium").await.unwrap().id;
+            let loaders = modrinth::version_loaders(ContentType::Mod, Some(LoaderType::Neoforge));
+            let mut all = m.versions(&pid, &loaders.unwrap(), "26.3").await.unwrap();
+            all.sort_by(|a, b| b.date_published.cmp(&a.date_published));
+            let newest = modrinth::pick_version(&all).unwrap().id.clone();
+            let old = all.last().unwrap().id.clone();
+            assert_ne!(old, newest);
+            let none = modrinth::Installed::default();
+            let nf = Some(LoaderType::Neoforge);
+            let plan = modrinth::resolve_version(&m, "sodium", Some(&old), "26.3", nf, &none)
+                .await
+                .unwrap();
+            assert_eq!(plan[0].version.id, old);
+            let p = add(&dl, &paths, &id, &plan).await.unwrap();
+            assert!(!check_updates(&m, &p).await.unwrap().is_empty());
+            let p = set_pinned(&paths, &id, &pid, true).unwrap();
+            assert!(check_updates(&m, &p).await.unwrap().is_empty());
+
+            let path = p.content[0].path.clone();
+            let p = set_version(&dl, &m, &paths, &id, &path, None)
+                .await
+                .unwrap();
+            let i = p
+                .content
+                .iter()
+                .find(|i| i.project_id() == Some(&pid))
+                .unwrap();
+            assert!(!i.pinned && i.path != path);
+            assert!(
+                matches!(&i.source, ItemSource::Modrinth { version_id, .. } if *version_id == newest)
+            );
+            assert!(!join_rel(&game_dir(&paths, &id), &path).exists());
+
+            let newer = i.path.clone();
+            let p = set_version(&dl, &m, &paths, &id, &newer, Some(&old))
+                .await
+                .unwrap();
+            assert!(p.item(&path).unwrap().pinned);
+            assert!(join_rel(&game_dir(&paths, &id), &path).exists());
+            // A version of another project is refused.
+            let other = m.project("iris").await.unwrap().id;
+            let loaders = modrinth::version_loaders(ContentType::Mod, nf).unwrap();
+            let v = m.versions(&other, &loaders, "26.3").await.unwrap()[0]
+                .id
+                .clone();
+            assert!(
+                set_version(&dl, &m, &paths, &id, &path, Some(&v))
+                    .await
+                    .is_err()
+            );
+        });
     }
 
     fn fabric() -> Option<Loader> {
@@ -1983,6 +2129,7 @@ mod tests {
             enabled: true,
             required_by: vec![],
             own: false,
+            pinned: false,
         };
         let mk = |id: &str, t: &str, sha: &str| Version {
             id: id.into(),

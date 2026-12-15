@@ -285,6 +285,7 @@ pub fn preview(
     log: &dyn Fn(&str),
 ) -> Result<Preview> {
     let pack = Pack::load(&env.src, id, schemas)?;
+    pack.check_server()?;
     let prev_version = pack.data.pack.version.clone();
     let version = bump_version(&prev_version, bump)?;
     let lock = resolve_lock(env, &pack, f, resolve, log)?;
@@ -384,6 +385,7 @@ pub fn release(
 ) -> Result<Released> {
     let now = o.now;
     let mut pack = Pack::load(&env.src, id, schemas)?;
+    pack.check_server()?;
     if !env.signing_key().exists() {
         bail!(
             "brak klucza podpisu w {} — uruchom: blopctl pack keygen",

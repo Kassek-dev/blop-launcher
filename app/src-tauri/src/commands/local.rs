@@ -61,6 +61,8 @@ pub struct ItemView {
     pub enabled: bool,
     /// Added as a dependency of another item.
     pub dependency: bool,
+    /// Kept at the version the player chose.
+    pub pinned: bool,
     pub project_id: Option<String>,
     pub icon_url: Option<String>,
     pub page_url: Option<String>,
@@ -119,6 +121,17 @@ pub struct SearchView {
     pub total: u32,
 }
 
+/// A version the player can choose for this pack (F-55).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct VersionView {
+    pub id: String,
+    pub number: String,
+    /// release | beta | alpha
+    pub kind: String,
+    pub date: String,
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectView {
@@ -135,6 +148,14 @@ pub struct ProjectView {
     pub side: String,
     /// The version that "Add" installs; None = nothing for this Minecraft/loader.
     pub version: Option<String>,
+    /// Everything for this Minecraft and loader, newest first.
+    pub versions: Vec<VersionView>,
+    /// What "newest" means now (number); None = only alpha builds, or nothing.
+    pub newest: Option<String>,
+    /// The item in the pack: its path, version id and whether it is pinned.
+    pub item_path: Option<String>,
+    pub item_version: Option<String>,
+    pub item_pinned: bool,
     /// Required dependencies that "Add" brings along (names).
     pub dependencies: Vec<String>,
     pub in_pack: bool,
@@ -316,6 +337,7 @@ fn details(paths: &Paths, p: &LocalPack) -> LocalDetails {
                     version,
                     enabled: i.enabled,
                     dependency: !i.required_by.is_empty(),
+                    pinned: i.pinned,
                     project_id: i.project_id().map(String::from),
                     icon_url,
                     page_url: page_url(i),
@@ -654,6 +676,8 @@ pub async fn local_project(
     state: State<'_, AppState>,
     id: String,
     project: String,
+    // Version id the player looks at; None = newest.
+    version: Option<String>,
 ) -> Result<ProjectView, AppError> {
     let (paths, http) = deps(&state)?;
     let p = local::load(&paths, &id)?;
@@ -662,7 +686,28 @@ pub async fn local_project(
     let installed = p.installed();
     let in_pack = installed.projects.contains_key(&proj.id);
     // What "Add" would install: the same resolution, nothing downloaded.
-    let plan = modrinth::resolve(&mr, &proj.id, &p.minecraft, p.loader_type(), &installed).await;
+    let plan = modrinth::resolve_version(
+        &mr,
+        &proj.id,
+        version.as_deref(),
+        &p.minecraft,
+        p.loader_type(),
+        &installed,
+    )
+    .await;
+    let mut all = match proj
+        .kind()
+        .and_then(|k| modrinth::version_loaders(k, p.loader_type()))
+    {
+        Ok(loaders) => mr.versions(&proj.id, &loaders, &p.minecraft).await?,
+        Err(_) => vec![],
+    };
+    all.retain(|v| v.primary_file().is_some());
+    all.sort_by(|a, b| b.date_published.cmp(&a.date_published));
+    let item = p
+        .content
+        .iter()
+        .find(|i| i.project_id() == Some(proj.id.as_str()));
     let (version, dependencies) = match &plan {
         Ok(plan) => (
             plan.first().map(|r| r.version.version_number.clone()),
@@ -691,6 +736,22 @@ pub async fn local_project(
         gallery: proj.gallery.iter().take(6).map(|g| g.url.clone()).collect(),
         side: side.into(),
         version,
+        newest: modrinth::pick_version(&all).map(|v| v.version_number.clone()),
+        versions: all
+            .into_iter()
+            .map(|v| VersionView {
+                id: v.id,
+                number: v.version_number,
+                kind: v.version_type,
+                date: v.date_published,
+            })
+            .collect(),
+        item_path: item.map(|i| i.path.clone()),
+        item_version: item.and_then(|i| match &i.source {
+            local::ItemSource::Modrinth { version_id, .. } => Some(version_id.clone()),
+            local::ItemSource::File => None,
+        }),
+        item_pinned: item.is_some_and(|i| i.pinned),
         dependencies,
         in_pack,
     })
@@ -703,6 +764,8 @@ pub async fn local_add(
     state: State<'_, AppState>,
     id: String,
     project: String,
+    // Version id chosen by the player (kept, no updates offered); None = newest.
+    version: Option<String>,
 ) -> Result<AddResult, AppError> {
     let (paths, http) = deps(&state)?;
     let job = start_job(&state)?;
@@ -711,11 +774,21 @@ pub async fn local_add(
         let _g = local::lock(&id).await;
         let mr = Modrinth::new(http.clone());
         let p = local::load(&paths, &id)?;
-        let plan =
-            modrinth::resolve(&mr, &project, &p.minecraft, p.loader_type(), &p.installed()).await?;
+        let plan = modrinth::resolve_version(
+            &mr,
+            &project,
+            version.as_deref(),
+            &p.minecraft,
+            p.loader_type(),
+            &p.installed(),
+        )
+        .await?;
         let dl = downloader(&http, &sink, &paths, job);
         let before = p.content.len();
         local::add(&dl, &paths, &id, &plan).await?;
+        if let (Some(_), Some(r)) = (&version, plan.first()) {
+            local::set_pinned(&paths, &id, &r.project.id, true)?;
+        }
         let (p, missing) = local::add_missing(&dl, &mr, &paths, &id).await?;
         Ok::<_, blop_core::Error>(AddResult {
             added: p.content[before.min(p.content.len())..]
@@ -731,6 +804,41 @@ pub async fn local_add(
 }
 
 /// Removes an item; returns dependencies nothing needs any more (the UI offers to remove them too).
+/// F-55: another version of an item in the pack; None = newest, updated again.
+#[tauri::command]
+pub async fn local_set_version(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    path: String,
+    version: Option<String>,
+) -> Result<AddResult, AppError> {
+    let (paths, http) = deps(&state)?;
+    let job = start_job(&state)?;
+    let sink = TauriSink(app.clone());
+    let result = async {
+        let _g = local::lock(&id).await;
+        let mr = Modrinth::new(http.clone());
+        let before = local::load(&paths, &id)?.installed();
+        let dl = downloader(&http, &sink, &paths, job);
+        local::set_version(&dl, &mr, &paths, &id, &path, version.as_deref()).await?;
+        let (p, missing) = local::add_missing(&dl, &mr, &paths, &id).await?;
+        Ok::<_, blop_core::Error>(AddResult {
+            added: p
+                .installed()
+                .projects
+                .into_iter()
+                .filter(|(pid, _)| !before.projects.contains_key(pid))
+                .map(|(_, name)| name)
+                .collect(),
+            missing: missing.into_iter().map(|m| m.mod_id).collect(),
+        })
+    }
+    .await;
+    end_job(&state);
+    Ok(result?)
+}
+
 #[tauri::command]
 pub async fn local_remove(
     state: State<'_, AppState>,

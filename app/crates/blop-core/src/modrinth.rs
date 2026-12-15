@@ -534,12 +534,24 @@ impl Resolved {
     }
 }
 
-/// Plans adding `project` (id or slug) to a pack: the chosen version plus every required dependency not in the pack yet.
-/// Shaders also pull Iris. Fails, downloading nothing, when something has no suitable version or two projects are
-/// declared incompatible.
+/// [`resolve_version`] with the newest version.
 pub async fn resolve(
     api: &impl Api,
     project: &str,
+    minecraft: &str,
+    loader: Option<LoaderType>,
+    installed: &Installed,
+) -> Result<Vec<Resolved>> {
+    resolve_version(api, project, None, minecraft, loader, installed).await
+}
+
+/// Plans adding `project` (id or slug) in the given version (id; None = newest) to a pack: the chosen version plus every required dependency not in the pack yet.
+/// Shaders also pull Iris. Fails, downloading nothing, when something has no suitable version or two projects are
+/// declared incompatible.
+pub async fn resolve_version(
+    api: &impl Api,
+    project: &str,
+    version: Option<&str>,
     minecraft: &str,
     loader: Option<LoaderType>,
     installed: &Installed,
@@ -548,7 +560,7 @@ pub async fn resolve(
     let mut seen: BTreeSet<String> = BTreeSet::new();
     // (project id or slug, pinned version, required by, depth)
     let mut queue: VecDeque<(String, Option<String>, Option<String>, usize)> = VecDeque::new();
-    queue.push_back((project.to_string(), None, None, 0));
+    queue.push_back((project.to_string(), version.map(String::from), None, 0));
 
     while let Some((id, pin, by, depth)) = queue.pop_front() {
         if depth > MAX_DEPTH {
@@ -570,6 +582,12 @@ pub async fn resolve(
         let version = match pin {
             Some(vid) => {
                 let v = api.version(&vid).await?;
+                if v.project_id != p.id {
+                    return Err(Error::Invalid(format!(
+                        "{vid} is not a version of {}",
+                        p.title
+                    )));
+                }
                 if !v.game_versions.iter().any(|g| g == minecraft) {
                     return Err(Error::local("local.noVersion", p.title.clone()));
                 }

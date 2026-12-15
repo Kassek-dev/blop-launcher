@@ -57,7 +57,11 @@ Wszystkie sesje się kończą, a przy następnym logowaniu ustawisz kod od nowa.
   ją mają — np. dla 1.20.1 nie ma NeoForge) albo paczkę z modpacka `.mrpack` / z Modrinth.
 - Strona paczki ma zakładki: **Zawartość** (lista, aktualizacje, usuwanie), **Dodaj mody** (przeglądarka Modrinth:
   mody, resourcepacki, shadery, datapacki; kategorie, sortowanie, od razu dla wersji i loadera paczki),
-  **Configi**, **Wydania**, **Ustawienia** (ikona — wbudowana animowana albo własny PNG, baner, `pack.toml`).
+  **Configi**, **Wydania**, **Ustawienia** (adres serwera gry, ikona — wbudowana animowana albo własny PNG, baner, `pack.toml`).
+- **Wersja moda** (od 1.0.2): przy dodawaniu wybierasz **Najnowszą** albo konkretną wersję z listy; w **Zawartości**
+  zmienisz ją przyciskiem **Wersja…**. Wybrana wersja jest przypięta: **Sprawdź aktualizacje** ją pomija.
+- **Serwer gry** (od 1.0.2, w Ustawieniach): adres i „Łącz z serwerem od razu po starcie gry”. Paczki z przykładowym
+  adresem (`mc.example.com`) nie da się wydać. Zmiana adresu dociera do graczy z następnym wydaniem.
 - **Wydaj…** zawsze pokazuje podgląd zmian i prosi o hasło.
 - **Usuń paczkę…** (Ustawienia) — wpisujesz id paczki i hasło; paczka znika graczom z launchera. Przez 30 dni jest
   w sekcji „Usunięte paczki” na liście paczek: **Przywróć** (wraca też do launchera) albo **Pobierz .zip**.

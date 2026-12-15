@@ -135,8 +135,10 @@ export const local = {
   setSettings: (id: string, settings: PackSettings_Deserialize) => call(commands.localSetSettings(id, settings)),
   search: (id: string, kind: string, query: string, sort: string, offset = 0, categories: string[] = []) =>
     call(commands.localSearch(id, kind, query, sort, offset, categories)),
-  project: (id: string, project: string) => call(commands.localProject(id, project)),
-  add: (id: string, project: string) => call(commands.localAdd(id, project)),
+  project: (id: string, project: string, version: string | null = null) => call(commands.localProject(id, project, version)),
+  add: (id: string, project: string, version: string | null = null) => call(commands.localAdd(id, project, version)),
+  /** F-55: null = newest, updated again. */
+  setVersion: (id: string, path: string, version: string | null) => call(commands.localSetVersion(id, path, version)),
   removeItem: (id: string, path: string) => call(commands.localRemove(id, path)),
   toggle: (id: string, path: string, enabled: boolean) => call(commands.localToggle(id, path, enabled)),
   updates: (id: string) => call(commands.localUpdates(id)),

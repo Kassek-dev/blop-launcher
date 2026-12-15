@@ -58,6 +58,9 @@
   let card = $state<ProjectView | null>(null);
   let cardAuthor = $state("");
   let seq = 0;
+  /** Version picked on the card: "" = newest. */
+  let pick = $state("");
+  let cardLoading = $state(false);
 
   const inPack = (pid: string) => added[pid] || details.items.some((i) => i.projectId === pid);
 
@@ -100,28 +103,70 @@
   $effect(() => {
     const s = show;
     card = null;
-    if (!s) return;
-    local
-      .project(id, s)
-      .then((p) => {
-        if (show === s) card = p;
-      })
-      .catch((e) => (error = describeLocal(e)));
+    pick = "";
+    if (s) void loadCard(s, null);
   });
+
+  /** The card for a version: its dependencies can differ from the newest one's. */
+  async function loadCard(s: string, version: string | null) {
+    cardLoading = true;
+    try {
+      const p = await local.project(id, s, version);
+      if (show !== s || (version ?? "") !== pick) return;
+      const first = !card;
+      card = p;
+      if (first && p.itemPinned && p.itemVersion) pick = p.itemVersion;
+    } catch (e) {
+      if (show === s) error = describeLocal(e);
+    } finally {
+      if (show === s) cardLoading = false;
+    }
+  }
+
+  function onPick() {
+    if (show && card && !card.itemPath) void loadCard(show, pick || null);
+  }
+
+  const versionLabel = (v: { number: string; kind: string; date: string }) =>
+    `${v.number} · ${new Date(v.date).toLocaleDateString()}${v.kind === "release" ? "" : ` · ${v.kind}`}`;
+  /** In the pack: is the picked version something else than what is there? */
+  const picksOther = $derived(!!card && (pick ? pick !== card.itemVersion || !card.itemPinned : card.itemPinned));
+
+  async function changeVersion() {
+    if (app.job || !card?.itemPath || !show) return;
+    const c = card;
+    adding = c.id;
+    error = "";
+    app.job = { packId: `local:${id}`, progress: null };
+    try {
+      const r = await local.setVersion(id, c.itemPath!, pick || null);
+      let msg = t("local.versionChanged", { name: c.title });
+      if (r.added.length) msg += " " + t("local.addedWith", { name: c.title, deps: r.added.join(", ") });
+      if (r.missing.length) msg += " " + t("local.missing", { ids: r.missing.join(", ") });
+      onChanged(msg);
+      card = await local.project(id, show);
+    } catch (e) {
+      error = describeLocal(e);
+    } finally {
+      adding = null;
+      app.job = null;
+    }
+  }
 
   function open(h: HitView) {
     cardAuthor = h.author;
     show = h.projectId;
   }
 
-  async function add(pid: string, name: string) {
+  async function add(pid: string, name: string, version: string | null = null) {
     if (app.job) return;
     adding = pid;
     error = "";
     app.job = { packId: `local:${id}`, progress: null };
     try {
-      const r = await local.add(id, pid);
+      const r = await local.add(id, pid, version);
       added[pid] = true;
+      if (show && card?.id === pid) card = await local.project(id, show).catch(() => card);
       const deps = r.added.filter((n) => n !== name);
       let msg = deps.length ? t("local.addedWith", { name, deps: deps.join(", ") }) : t("local.added", { name });
       if (r.missing.length) msg += " " + t("local.missing", { ids: r.missing.join(", ") });
@@ -165,19 +210,38 @@
         {#if card.inPack || inPack(card.id)}
           <span class="in">{added[card.id] ? t("local.addedShort") : t("local.inPack")}</span>
         {:else}
-          <button class="btn primary" disabled={!card.version || !!app.job || !!adding} onclick={() => add(card!.id, card!.title)}>
+          <button class="btn primary" disabled={!card.version || cardLoading || !!app.job || !!adding} onclick={() => add(card!.id, card!.title, pick || null)}>
             {adding === card.id ? t("local.adding") : t("local.addToPack")}
           </button>
         {/if}
         <button class="btn" onclick={() => openUrl(card!.pageUrl)}>Modrinth ↗</button>
       </div>
+      {#if card.versions.length && (!card.inPack || card.itemVersion)}
+        <div class="vrow">
+          <label for="ver" class="hint">{t("local.versionFor", { target })}</label>
+          <div class="vsel">
+            <select id="ver" class="input sm" bind:value={pick} onchange={onPick} disabled={!!adding}>
+              <option value="">{card.newest ? t("local.versionNewest", { version: card.newest }) : t("local.versionNewestNone")}</option>
+              {#if pick && !card.versions.some((v) => v.id === pick)}<option value={pick}>{t("local.pinned")}</option>{/if}
+              {#each card.versions as v (v.id)}<option value={v.id}>{versionLabel(v)}</option>{/each}
+            </select>
+            {#if card.itemPath}
+              <button class="btn sm" disabled={!picksOther || !!app.job || !!app.running || !!adding} onclick={changeVersion}>
+                {adding === card.id ? t("local.versionChanging") : t("local.versionChange")}
+              </button>
+            {/if}
+          </div>
+          {#if pick}<div class="hint">{t("local.versionKept")}</div>{/if}
+        </div>
+      {:else if !card.inPack}
+        <p class="hint">{t("local.versionFor", { target })}: {t("local.noVersion")}</p>
+      {/if}
       {#if card.gallery.length}
         <div class="gallery">
           {#each card.gallery.slice(0, 3) as g (g)}<img src={g} alt="" loading="lazy" />{/each}
         </div>
       {/if}
       <dl>
-        <div class="kv"><dt>{t("local.versionFor", { target })}</dt><dd>{card.version ?? t("local.noVersion")}</dd></div>
         <div class="kv"><dt>{t("local.side")}</dt><dd>{t(sideKey[card.side] ?? "local.sideUnknown")}</dd></div>
         <div class="kv">
           <dt>{t("local.deps")}</dt>
@@ -401,6 +465,22 @@
     display: flex;
     gap: 8px;
     align-items: center;
+  }
+  .vrow {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .vsel {
+    display: flex;
+    gap: 8px;
+  }
+  .vsel select {
+    flex: 1;
+    min-width: 0;
+  }
+  .vsel button {
+    white-space: nowrap;
   }
   .gallery {
     display: grid;

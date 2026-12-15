@@ -94,6 +94,8 @@ To serce launchera. Wszystkie wcześniejsze kroki (pliki, Java, konto, mody) zbi
   `quickPlayPath` = `quickPlay/log.json`; singleplayer/realms/demo zawsze `false`. `${quickPlaySingleplayer}` i
   `${quickPlayRealms}` nie są podstawiane (nieużywane).
 - Adres Quick Play z manifestu paczki (`server`, „Dołącz do znajomego” ADR-0013) — przekazywany bez zmian.
+- Minecraft 26.2 i 26.3 mają w version JSON te same argumenty Quick Play co 1.21.11; na NeoForge 26.3 gra łączy się
+  przez `--quickPlayMultiplayer` (log gry, 2026-12-15).
 - **Luka**: dla wersji < 1.20 (Forge 1.12.2–1.19.x) auto-połączenie nie zadziała — kod nie dodaje `--server/--port`.
 - `default-user-jvm` ignorowane (zob. [mc-version-manifest](mc-version-manifest.md)).
 - Na 26.2+ podkatalogi natives tworzy gra — `natives_dir` = `instances/<id>/natives`, bez zmian w kodzie.

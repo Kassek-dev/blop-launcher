@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · Wersja moda do wyboru, adres serwera w panelu (lokalnie, do 1.0.2)
+- **Auto-łączenie na 26.3**: Quick Play działa; `test-pack` została wydana z przykładowym adresem `mc.example.com` z szablonu
+  `pack.toml` (log gry: `Unknown host "mc.example.com"`). **F-56**: formularz „Serwer gry” w panelu, ostrzeżenie na stronie
+  paczki, blokada wydania z adresem przykładowym, szablon bez przykładu. Do zrobienia przez właściciela: poprawić adres i wydać.
+- **F-55**: `commands::set_version`, `GET/PUT /packs/{id}/mod-versions` (panel); `local::set_version`, pole `pinned` w
+  `local-pack.schema.json` (launcher). Panel od razu zapisuje `pack.lock.json`, więc nowy mod ma widoczną wersję przed wydaniem.
+- Poprawka: zapis czasu gry z dwóch miejsc naraz gubił plik tymczasowy (ostrzeżenie w logu) — jeden zapis na raz.
+- Sprawdzone na prawdziwym Modrinth dla 26.3 (`live_set_version`, lokalny panel) i w przeglądarce; nie w oknie launchera.
+
 ## 2026-12-15 · Wydanie 1.0.1
 - Wydane i opublikowane **1.0.1** (F-52, F-53, F-54, ikona w instalatorze na Linuksa); wiki GitHuba opublikowana.
   Właściciel sprawdził w launcherze: „wydaje się działać”.

@@ -95,6 +95,7 @@
         "size": { "type": "integer", "minimum": 0 },
         "enabled": { "type": "boolean", "description": "false = plik ma sufiks .disabled (F-43)." },
         "own": { "type": "boolean", "description": "Tylko w paczce od znajomego: true = dodane przez odbiorcę (zostaje przy aktualizacji kopii, ADR-0016 pkt 6a)." },
+        "pinned": { "type": "boolean", "description": "true = wersja wybrana przez gracza: launcher nie proponuje aktualizacji (F-55)." },
         "requiredBy": {
           "type": "array",
           "description": "projectId pozycji, które dociągnęły tę jako zależność; puste/brak = dodana przez gracza.",

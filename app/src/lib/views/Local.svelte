@@ -323,7 +323,7 @@
                 <span class="muted">· {t(kindKey[i.kind] ?? "local.kindMod")}{#if i.dependency}&nbsp;· {t("local.dependency")}{/if}</span>
               </div>
               <div class="ver num">
-                {i.version ?? t("local.fromFile")}
+                {i.version ?? t("local.fromFile")}{#if i.pinned}&nbsp;<span class="muted">· {t("local.pinned")}</span>{/if}
                 {#if next}<button class="link upd" disabled={!!app.job} onclick={() => applyUpdates([i.path])}>→ {next}</button>{/if}
               </div>
             </div>

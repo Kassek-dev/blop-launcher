@@ -104,6 +104,21 @@ impl Modrinth<'_> {
         Ok(serde_json::from_value(v)?)
     }
 
+    /// Every version for this Minecraft and loader, newest first.
+    pub fn versions(&self, p: &Project, minecraft: &str, loader: &str) -> Result<Vec<Version>> {
+        let loaders = serde_json::to_string(&loaders_for(&p.project_type, loader))?;
+        let games = serde_json::to_string(&[minecraft])?;
+        let url = format!(
+            "{API}/project/{}/version?loaders={}&game_versions={}",
+            p.id,
+            encode_component(&loaders),
+            encode_component(&games)
+        );
+        let mut v: Vec<Version> = serde_json::from_value(self.fetch.json(&url)?)?;
+        v.sort_by(|a, b| b.date_published.cmp(&a.date_published));
+        Ok(v)
+    }
+
     /// Pinned (version id or version_number) or the newest release for Minecraft + loader.
     pub fn pick_version(
         &self,
@@ -113,15 +128,7 @@ impl Modrinth<'_> {
         pin: &str,
         allow_beta: bool,
     ) -> Result<Version> {
-        let loaders = serde_json::to_string(&loaders_for(&p.project_type, loader))?;
-        let games = serde_json::to_string(&[minecraft])?;
-        let url = format!(
-            "{API}/project/{}/version?loaders={}&game_versions={}",
-            p.id,
-            encode_component(&loaders),
-            encode_component(&games)
-        );
-        let versions: Vec<Version> = serde_json::from_value(self.fetch.json(&url)?)?;
+        let versions = self.versions(p, minecraft, loader)?;
         if pin != "latest" {
             if let Some(v) = versions
                 .iter()

@@ -318,6 +318,9 @@ pub fn set_server(env: &Env, schemas: &Schemas, id: &str, address: &str) -> Resu
     {
         bail!("oczekiwano host albo host:port, jest \"{address}\"");
     }
+    if super::source::is_example_host(host) {
+        bail!("{host} to adres przykładowy — podaj prawdziwy adres serwera gry");
+    }
     let mut pack = Pack::load(&env.src, id, schemas)?;
     let host = host.to_lowercase();
     pack.set_server(&host, port);
@@ -326,6 +329,59 @@ pub fn set_server(env: &Env, schemas: &Schemas, id: &str, address: &str) -> Resu
         Some(p) if p != 25565 => format!("{host}:{p}"),
         _ => host,
     })
+}
+
+/// Pins a mod already in the pack to `version` (id or number), or follows the newest again (`None`). Adds what the
+/// chosen version requires and the pack lacks; returns those additions.
+pub fn set_version(
+    env: &Env,
+    schemas: &Schemas,
+    f: &dyn Fetch,
+    id: &str,
+    key: &str,
+    version: Option<&str>,
+    log: &dyn Fn(&str),
+) -> Result<Vec<String>> {
+    let mut pack = Pack::load(&env.src, id, schemas)?;
+    let Some(spec) = pack.data.mods.iter().find(|m| m.key() == key) else {
+        bail!("{key} nie ma w paczce");
+    };
+    if spec.source != "modrinth" {
+        bail!("wersję można wybrać tylko dla modów z Modrinth");
+    }
+    let (project, side) = (spec.id_str(), spec.side.clone());
+    let p = pack.data.pack.clone();
+    let mr = Modrinth { fetch: f };
+    // Checked before pack.toml changes: an unknown version must not stay in the file.
+    let v = mr.pick_version(
+        &mr.project(&project)?,
+        &p.minecraft,
+        &p.loader.kind,
+        version.unwrap_or("latest"),
+        false,
+    )?;
+    pack.set_mod_version(key, version)?;
+    pack.save(schemas)?;
+    let mut added = vec![];
+    for d in &v.dependencies {
+        if let (Some(pid), "required") = (&d.project_id, d.dependency_type.as_str()) {
+            let o = AddOptions {
+                skip_present: true,
+                side: side.clone().filter(|s| s == "server"),
+                ..Default::default()
+            };
+            added.extend(add(
+                env,
+                schemas,
+                f,
+                id,
+                &format!("modrinth:{pid}"),
+                o,
+                log,
+            )?);
+        }
+    }
+    Ok(added)
 }
 
 /// Re-resolves "latest" for the given keys (or all) into pack.lock.json; does not publish.
