@@ -122,7 +122,7 @@
   }
 </script>
 
-<div class="server scroll">
+<div class="server scroll" data-ctx="server:{id}">
   {#if details}
     <ServerBanner {details} {tab} onTab={setTab} />
   {:else}

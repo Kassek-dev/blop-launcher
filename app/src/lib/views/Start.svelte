@@ -58,7 +58,7 @@
   <div class="top" class:solo={!app.social}>
   {#if recentLocal}
     {@const key = `local:${recentLocal.id}`}
-    <section class="recent">
+    <section class="recent" data-ctx="local:{recentLocal.id}">
       <div class="art"><PackArt id={recentLocal.iconSeed ?? recentLocal.id} /></div>
       <div class="body">
         <div>
@@ -74,7 +74,7 @@
       </div>
     </section>
   {:else if recent}
-    <section class="recent">
+    <section class="recent" data-ctx="server:{recent.id}">
       <div class="art"><PackArt id={recent.id} src={app.assets[recent.id]?.banner} /></div>
       <div class="body">
         <div>
@@ -130,7 +130,7 @@
     <div class="grid">
       {#each app.catalog?.packs ?? [] as p (p.id)}
         {@const s = state(p)}
-        <button class="card" onclick={() => open(p)}>
+        <button class="card" data-ctx="server:{p.id}" onclick={() => open(p)}>
           <div class="thumb"><PackArt id={p.id} src={app.assets[p.id]?.banner} sun={false} /></div>
           <div class="info">
             <div class="title">{p.name}</div>
@@ -157,7 +157,7 @@
     <h2 class="overline">{t("local.yourPacks")}</h2>
     <div class="grid">
       {#each app.locals as l (l.id)}
-        <button class="card" onclick={() => openLocal(l)}>
+        <button class="card" data-ctx="local:{l.id}" onclick={() => openLocal(l)}>
           <div class="thumb"><PackArt id={l.iconSeed ?? l.id} sun={false} /><span class="licon"><LocalIcon pack={l} size={40} /></span></div>
           <div class="info">
             <div class="title">{l.name}</div>

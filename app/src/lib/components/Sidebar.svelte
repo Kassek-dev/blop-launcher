@@ -24,6 +24,7 @@
     {#each app.catalog?.packs ?? [] as p (p.id)}
       <button
         class="item"
+        data-ctx="server:{p.id}"
         class:active={active === p.id}
         aria-current={active === p.id ? "page" : undefined}
         title={p.name}
@@ -41,6 +42,7 @@
       {@const key = `local:${p.id}`}
       <button
         class="item"
+        data-ctx={key}
         class:active={active === key}
         aria-current={active === key ? "page" : undefined}
         title={t("local.sidebarTitle", { name: p.name })}

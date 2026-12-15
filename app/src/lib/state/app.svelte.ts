@@ -47,6 +47,8 @@ export type Route =
   | { name: "account" };
 
 export type Status = ServerStatusView | null | "loading";
+/** Actions of a local pack that its own view carries out (dialogs). */
+export type LocalAction = "duplicate" | "appearance" | "folder" | "repair" | "delete" | "share" | "propose";
 export type LocalTab = "overview" | "mods" | "settings";
 /** "New pack" wizard (V-12): from scratch, or a copy of an installed server pack. */
 export type CreateAsk = { mode: "zero" | "copy" | "modpack"; packId?: string };
@@ -88,6 +90,8 @@ class AppState {
   update = $state<UpdateInfo | null>(null);
   /** The "what's new" dialog of the available update. */
   updateNotes = $state(false);
+  /** Picked in the context menu elsewhere; the pack's view takes it over once loaded. */
+  localAction = $state<{ id: string; action: LocalAction } | null>(null);
   /** Finished games since start: views reload the play time (F-50). */
   exits = $state(0);
   /** Friends and who is online (ADR-0009); null = not loaded or the server has no hub. */

@@ -4,6 +4,12 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · Własne menu pod prawym przyciskiem (lokalnie, do 1.0.1)
+- **F-52**: `ContextMenu.svelte` blokuje menu WebView (Wstecz, Odśwież, Zbadaj) i pokazuje własne, zależne od miejsca
+  (`data-ctx="server:<id>" | "local:<id>"` na kartach, w pasku bocznym i widoku paczki). Klawiatura: strzałki, Esc, klawisz Menu.
+- „Wklej” czyta schowek po stronie Rust (`clipboard_read`, `tauri-plugin-clipboard-manager`), bo WebView na to nie pozwala.
+- W buildzie deweloperskim Shift + prawy przycisk otwiera menu WebView (Zbadaj).
+
 ## 2026-12-15 · Instalator na Linuksa: ikona aplikacji (podmieniony w wydaniu 1.0.0)
 - `install-launcher.sh`: ikona jest wbudowana w skrypt i zapisywana obok AppImage, a wpis w menu wskazuje **plik** zamiast
   nazwy z motywu (działająca Plasma mogła nie zauważyć nowej ikony w motywie; właściciel: brak ikony po instalacji 1.0.0).

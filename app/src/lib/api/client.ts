@@ -189,6 +189,11 @@ export function onUpdateChanged(handler: (info: UpdateInfo_Serialize) => void): 
   return inTauri ? events.updateChanged.listen((e) => handler(e.payload.info as UpdateInfo_Serialize)) : Promise.resolve(() => {});
 }
 
+/** Clipboard text; null when empty or not text. */
+export function clipboardRead(): Promise<string | null> {
+  return inTauri ? call(commands.clipboardRead()) : navigator.clipboard.readText();
+}
+
 export function openUrl(url: string) {
   if (inTauri) void openExternal(url);
   else window.open(url, "_blank", "noopener");

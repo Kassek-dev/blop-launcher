@@ -1,6 +1,7 @@
 <!-- V-12 local pack (ADR-0015, mockups LocalOverview / LocalMods): banner + tabs Przegląd / Zawartość / Ustawienia.
      Every change happens right away; Play only checks files. -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import { type ItemView, type LocalDetails, local, type SystemInfo, type UpdateView, launcher } from "../api/client";
   import { loaderName } from "../api/loader";
   import LocalBanner from "../components/LocalBanner.svelte";
@@ -10,7 +11,7 @@
   import ShareDialog from "../components/ShareDialog.svelte";
   import ShareUpdate from "../components/ShareUpdate.svelte";
   import { formatBytes, t, type Key } from "../i18n";
-  import { app, describeLocal, type LocalTab } from "../state/app.svelte";
+  import { app, describeLocal, type LocalAction, type LocalTab } from "../state/app.svelte";
 
   let { id, tab }: { id: string; tab: LocalTab } = $props();
 
@@ -182,13 +183,20 @@
     setTimeout(() => (saved = false), 1500);
   }
 
-  function menuAction(a: "duplicate" | "appearance" | "folder" | "repair" | "delete" | "share" | "propose") {
+  function menuAction(a: LocalAction) {
     menu = false;
     if (a === "share" || a === "propose") sharing = a;
     else if (a === "folder") void local.openFolder(id).catch((e) => (error = describeLocal(e)));
     else if (a === "repair") void app.repair(`local:${id}`);
     else dialog = a;
   }
+
+  $effect(() => {
+    if (app.localAction?.id !== id || !details) return;
+    const { action } = app.localAction;
+    app.localAction = null;
+    untrack(() => menuAction(action));
+  });
 
   const totalMb = $derived(system?.totalMemoryMb ?? 16384);
   const maxMb = $derived(Math.max(2048, Math.min(32768, Math.floor((totalMb - 2048) / 512) * 512)));
@@ -198,7 +206,7 @@
   const pendingShare = $derived(app.shareFor(id));
 </script>
 
-<div class="local scroll">
+<div class="local scroll" data-ctx="local:{id}">
   {#if details}
     <LocalBanner {details} {tab} onTab={setTab} updates={updates.length} bind:menu />
   {:else}

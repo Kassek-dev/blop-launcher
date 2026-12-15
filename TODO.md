@@ -70,7 +70,8 @@ do usunięcia.
    - [x] push → CI → wydanie 1.0.0 opublikowane (2026-12-15), wiki GitHuba opublikowana;
    - [ ] 🧑 po wydaniu: test „nowy gracz” < 10 min, beta 2–3 osób, „Czas gry” z prawdziwą grą;
    - [ ] 🧑 na serwerze `sudo blopctl update`, wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
-13. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
+13. [~] **1.0.1** — własne menu pod prawym przyciskiem (F-52) gotowe lokalnie; 🧑 test w launcherze, potem wydanie.
+14. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
 

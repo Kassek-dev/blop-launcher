@@ -2,6 +2,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { inTauri } from "./lib/api/client";
+  import ContextMenu from "./lib/components/ContextMenu.svelte";
   import CrashDialog from "./lib/components/CrashDialog.svelte";
   import JoinDialog from "./lib/components/JoinDialog.svelte";
   import LocalCreate from "./lib/components/LocalCreate.svelte";
@@ -107,6 +108,7 @@
   {#if app.joinAsk && signedIn}<JoinDialog ask={app.joinAsk} />{/if}
   {#if app.updateNotes && app.update?.available && signedIn}<UpdateNotes update={app.update} onClose={() => (app.updateNotes = false)} />{/if}
   {#if app.creating && signedIn}<LocalCreate ask={app.creating} />{/if}
+  <ContextMenu {signedIn} />
   {#if !inTauri}<p class="preview">{t("m0.browser")}</p>{/if}
 </div>
 

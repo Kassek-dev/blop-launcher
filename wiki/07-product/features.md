@@ -72,6 +72,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-49 | Wbudowana animowana ikona paczki serwera do wyboru (przedmiot × kolor, jak F-41/F-44): `pack.toml` `icon_item` → katalog `iconItem` → launcher; w panelu i `blopctl pack icon --item`; własny PNG ma pierwszeństwo | Should | V-03 | R-24 | 0.9.1 (właściciel 2026-12-14: „nowe pole w katalogu”); 1.0.0: + `gear`, `crown`, `mushroom` (15 przedmiotów) |
 | F-50 | Czas gry per paczka (serwerowa i własna): łącznie, ostatnie 7 dni, ostatnie 5 sesji w Przeglądzie, suma w banerze; tylko lokalnie (`playtime.json` obok `.minecraft`), sesje od 60 s | Could | V-03, V-12 | R-04 | 1.0.0 (właściciel 2026-12-15) |
 | F-51 | Opis nowej wersji launchera w launcherze („Co nowego” na pasku aktualizacji i w Ustawieniach), z `docs/release-notes/<wersja>.md` | Should | V-08 | R-09 | 1.0.0 (właściciel 2026-12-15) |
+| F-52 | Własne menu pod prawym przyciskiem zamiast menu silnika przeglądarki: paczka (Graj, folder, naprawa, ustawienia; własna też: udostępnij, duplikuj, nazwa i ikona, usuń), pole tekstowe (wytnij/kopiuj/wklej/zaznacz), zaznaczony tekst (kopiuj), tło (odśwież, nawigacja) | Should | wszystkie | — | 1.0.1 (właściciel 2026-12-15) |
 | F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | ✅ 0.6.0 |
@@ -96,7 +97,7 @@ spoza MVP zrobione 2026-12-11 i wydane razem z 0.1.0. Daty wydań: [GitHub Relea
 ## Wpływ na launcher
 
 - Funkcje Must → kandydaci do [MVP](mvp.md) (MVP domknięte w 0.1.x).
-- Nowe funkcje dostają kolejne ID (`F-52`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
+- Nowe funkcje dostają kolejne ID (`F-53`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
 - Kolejne wersje: 0.8.0 wg [ADR-0018](../01-project/decisions/ADR-0018.md); przed 1.0.0 F-48; 1.0.0: F-50, F-51; po 1.0.0 F-12, F-15, F-16.
 
 ## Otwarte pytania

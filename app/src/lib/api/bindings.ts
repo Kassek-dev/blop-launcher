@@ -129,6 +129,8 @@ export const commands = {
 	playerSkin: (playerId: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("player_skin", { playerId }, options),
 	/** The UI asks once at start-up for an invite code from a `blop://invite/…` link. */
 	invitePending: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("invite_pending", undefined, options),
+	/** "Paste" in the launcher's own context menu: the web view does not let scripts read the clipboard. */
+	clipboardRead: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("clipboard_read", undefined, options),
 	updateInfo: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo_Serialize>("update_info", undefined, options),
 	updateCheck: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo_Serialize>("update_check", undefined, options),
 	/** "Uruchom ponownie": install the downloaded version and start it. */

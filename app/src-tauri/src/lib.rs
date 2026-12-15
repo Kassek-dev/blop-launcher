@@ -29,6 +29,13 @@ fn invite_pending(pending: State<'_, PendingInvite>) -> Option<String> {
     pending.0.lock().unwrap().take()
 }
 
+/// "Paste" in the launcher's own context menu: the web view does not let scripts read the clipboard.
+#[tauri::command]
+async fn clipboard_read(app: tauri::AppHandle) -> Option<String> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    app.clipboard().read_text().ok()
+}
+
 /// Typed command registry; in debug builds it regenerates `src/lib/api/bindings.ts`.
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
@@ -104,6 +111,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::social::gallery_get,
             commands::social::player_skin,
             invite_pending,
+            clipboard_read,
             updater::update_info,
             updater::update_check,
             updater::update_restart,
@@ -155,6 +163,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::UpdateState::default())
