@@ -224,7 +224,7 @@ dependencies = [
 
 [[package]]
 name = "blop-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -249,7 +249,7 @@ dependencies = [
 
 [[package]]
 name = "blopctl"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "axum",
