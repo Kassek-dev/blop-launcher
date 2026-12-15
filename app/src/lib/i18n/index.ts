@@ -47,6 +47,14 @@ export function formatDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(langState.current, { day: "numeric", month: "long", year: "numeric" });
 }
 
+/** Play time: 45 → "1 min", 8100 → "2 h 15 min" (the same units in both languages). */
+export function formatDuration(seconds: number): string {
+  const min = Math.max(1, Math.round(seconds / 60));
+  const h = Math.floor(min / 60);
+  if (!h) return `${min} min`;
+  return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
+}
+
 /** "ostatnio grane wczoraj" style relative day. */
 export function formatAgo(iso: string, now = new Date()): string {
   const d = new Date(iso);

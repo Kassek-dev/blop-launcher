@@ -66,7 +66,8 @@ do usunięcia.
    - [x] 🧑 na serwerze `sudo blopctl update` (panel 0.9.1) — „wszystko wydaje się działać” (2026-12-15).
 12. [~] **1.0.0** — bez Microsoft (właściciel 2026-12-15):
    - [x] 3 ikony paczek, 3 skiny, 3 peleryny, ikony modów w panelu — commit lokalny;
-   - [ ] 🧑 wybór dodatkowych funkcji; kryteria 1.0.0 (test „nowy gracz”, beta 2–3 osób);
+   - [x] czas gry (F-50) i opis nowej wersji w launcherze (F-51); reszta pomysłów w [features](wiki/07-product/features.md);
+   - [ ] 🧑 kryteria 1.0.0 (test „nowy gracz”, beta 2–3 osób); zgoda na wypchnięcie i wydanie;
    - [ ] 🧑 po wypchnięciu: wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
 13. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 

@@ -11,6 +11,7 @@ use blop_core::{
     meta::Env,
     packs::{self, AnnouncementLevel, LocalizedText, Manifest},
     play::{Player, prepare_pack},
+    playtime,
     sync::{self, Verify},
 };
 use serde::Serialize;
@@ -348,7 +349,7 @@ pub async fn pack_play(
     result.map_err(AppError::from)
 }
 
-/// A started game: presence while it runs; when it ends, crash analysis (V-09) and [`GameExited`] with `event_id`
+/// A started game: presence and play time (F-50) while it runs; when it ends, crash analysis (V-09) and [`GameExited`] with `event_id`
 /// (the pack id, or `local:<id>` for a local pack).
 pub(crate) fn watch_game(
     app: &AppHandle,
@@ -366,7 +367,29 @@ pub(crate) fn watch_game(
     }
     let app2 = app.clone();
     tauri::async_runtime::spawn(async move {
-        let code = game.wait().await.ok().flatten();
+        // `Instant`: unlike the system clock it does not jump when the clock is set.
+        let clock = std::time::Instant::now();
+        let start = started
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let pack_dir = game_dir.parent().map(std::path::Path::to_path_buf);
+        let save_time = |save: fn(&std::path::Path, u64, u64) -> blop_core::Result<()>| {
+            if let Some(dir) = &pack_dir
+                && let Err(e) = save(dir, start, clock.elapsed().as_secs())
+            {
+                tracing::warn!("play time not saved: {e}");
+            }
+        };
+        save_time(|dir, start, _| playtime::begin(dir, start));
+        let exit = game.wait();
+        tokio::pin!(exit);
+        let code = loop {
+            tokio::select! {
+                r = &mut exit => break r.ok().flatten(),
+                () = tokio::time::sleep(std::time::Duration::from_secs(60)) => save_time(playtime::record),
+            }
+        };
+        save_time(playtime::finish);
         let seconds = started.elapsed().map(|d| d.as_secs()).unwrap_or(0) as u32;
         {
             let social = app2.state::<super::social::SocialState>();
@@ -518,6 +541,48 @@ pub struct PackSettings {
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
+pub struct PlaySession {
+    pub start: String,
+    pub seconds: u32,
+}
+
+/// Play time of a pack on this computer (F-50).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayTimeView {
+    pub total: u32,
+    /// Sessions started within the last 7 days.
+    pub week: u32,
+    /// The last few sessions, newest first.
+    pub recent: Vec<PlaySession>,
+}
+
+/// `pack_dir` = the folder with `.minecraft`.
+pub(super) fn play_time(pack_dir: &std::path::Path) -> PlayTimeView {
+    if let Err(e) = playtime::settle(pack_dir) {
+        tracing::warn!("play time not saved: {e}");
+    }
+    let p = playtime::load(pack_dir);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    PlayTimeView {
+        total: p.total_seconds as u32,
+        week: p.last_week(now) as u32,
+        recent: p
+            .sessions
+            .iter()
+            .rev()
+            .take(5)
+            .map(|s| PlaySession {
+                start: s.start.clone(),
+                seconds: s.seconds as u32,
+            })
+            .collect(),
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PackDetails {
     pub id: String,
@@ -532,6 +597,7 @@ pub struct PackDetails {
     pub auto_connect: bool,
     pub installed_version: Option<String>,
     pub last_played: Option<String>,
+    pub play_time: PlayTimeView,
     pub mod_count: u32,
     pub install_size: Option<f64>,
     pub memory_min_mb: u32,
@@ -663,6 +729,7 @@ pub async fn pack_details(
             .unwrap_or(false),
         installed_version: inst.as_ref().map(|i| i.installed_version.clone()),
         last_played: inst.as_ref().and_then(|i| i.last_played.clone()),
+        play_time: play_time(&paths.instance(&e.id)),
         mod_count: manifest
             .files
             .iter()

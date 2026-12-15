@@ -56,7 +56,8 @@ Historia: w M0 (2026-12-11) planowane osobno `ui` i `app-build` zostały połąc
    Env: `TAURI_SIGNING_PRIVATE_KEY(_PASSWORD)`, `BLOP_CATALOG_URL`, `BLOP_CATALOG_PUBKEYS`. Klucz publiczny updatera trafia do
    buildu przez `--config src-tauri/tauri.release.json` (generowany w jobie ze zmiennej); w repo `plugins.updater.pubkey` jest
    pusty → buildy lokalne bez auto-update. `releaseDraft: true`, `prerelease: false`, `includeUpdaterJson: true` (`latest.json`),
-   szablon treści wydania (Nowe / Poprawki + instrukcja instalacji, SmartScreen, `install-launcher.sh`).
+   treść wydania z `docs/release-notes/<wersja>.md` + instrukcja instalacji (`tools/release_notes.py`); ten sam tekst trafia do
+   `latest.json`, więc launcher pokazuje go graczom. Brak pliku zatrzymuje wydanie w `check`.
 3. **`blopctl`** — statyczna binarka musl na `ubuntu-24.04` (x86_64) i `ubuntu-24.04-arm` (aarch64) z wkompilowanym
    `BLOPCTL_RELEASE_PUBKEY`.
 4. **`images`** — `ghcr.io/kassek-dev/blop-hub:<wersja bez v>` (amd64 + arm64). Obraz `blop-pack-builder` był budowany tylko do 0.4.x.
@@ -86,8 +87,8 @@ bez GPU) — sprawdzenie spike'ów S-4/S-5/S-6 ([implementation-readiness](imple
 
 ### Wersjonowanie
 SemVer; `0.x` do bety, `1.0.0` po kryteriach z [mvp](../07-product/mvp.md). Jedna wersja dla launchera, `blopctl` i obrazu huba
-(ADR-0011). Procedura: `python3 tools/bump_version.py X.Y.Z` → commit → tag `vX.Y.Z` → push. Changelog w treści GitHub Release
-(Nowe, Poprawki). Ostatnie wydanie: **0.9.1** (2026-12-14).
+(ADR-0011). Procedura: `docs/release-notes/X.Y.Z.md` → `python3 tools/bump_version.py X.Y.Z` → commit → tag `vX.Y.Z` → push. Changelog: plik z opisem wydania,
+pisany **przed** tagiem (późniejsza zmiana na GitHubie nie trafi do launchera). Ostatnie wydanie: **0.9.1** (2026-12-14).
 
 ## Wpływ na launcher
 

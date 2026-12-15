@@ -36,6 +36,8 @@ blop-launcher/        (lokalny folder: mcblop/)
 ├── server/            ← stack serwera: docker compose (Caddy, Drasl, blop-hub, dev: serwer MC); lokalnie `server/dev.sh up|seed|smoke|game|pack`, produkcja `server/blopctl/` (Rust: instalacja, paczki `blopctl pack`, serwer gry), dawny `server/prod.sh`, próba `server/rehearsal.sh` (ADR-0007, ADR-0011)
 ├── schemas/           ← JSON Schema kontraktów (catalog, manifest, podpis, instance, settings, pack.toml) + examples/ (ADR-0006)
 ├── docs/github-wiki/  ← źródło wiki na GitHubie (dla graczy i adminów); Komendy-blopctl.md generowana
+├── docs/release-notes/ ← opis każdego wydania (`<wersja>.md`): GitHub Release + „Co nowego” w launcherze; pisać przed tagiem
+├── tools/release_notes.py ← treść wydania z powyższego pliku (release.yml)
 ├── tools/gh_wiki.py   ← wiki GitHuba: gen [--check] (pomoc blopctl → Komendy-blopctl.md) / publish
 ├── tools/wiki.py      ← narzędzie do wiki: check / index / new
 ├── tools/schemas.py   ← walidacja schematów i przykładów: check

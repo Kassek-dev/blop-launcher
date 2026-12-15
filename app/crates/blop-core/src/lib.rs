@@ -24,6 +24,7 @@ pub mod mrpack;
 pub mod packs;
 pub mod paths;
 pub mod play;
+pub mod playtime;
 pub mod settings;
 pub mod share;
 pub mod status;

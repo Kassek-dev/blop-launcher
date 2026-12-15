@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "./en.json";
-import { detectLang, errorMessage, formatAgo, formatBytes, t } from "./index";
+import { detectLang, errorMessage, formatAgo, formatBytes, formatDuration, t } from "./index";
 import pl from "./pl.json";
 
 describe("i18n", () => {
@@ -28,4 +28,8 @@ describe("i18n", () => {
     expect(formatAgo(new Date(2026, 11, 11, 9).toISOString(), now)).toBe(t("time.today"));
     expect(formatAgo(new Date(2026, 11, 10, 20).toISOString(), now)).not.toBe(t("time.today"));
   });
+});
+
+it("formatDuration", () => {
+  expect([20, 2700, 7200, 8100].map(formatDuration)).toEqual(["1 min", "45 min", "2 h", "2 h 15 min"]);
 });

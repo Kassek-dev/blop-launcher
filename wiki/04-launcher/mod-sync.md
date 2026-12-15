@@ -27,6 +27,7 @@ Opis zgodny z kodem: `app/crates/blop-core/src/sync.rs` (planer i wykonanie), `p
 ścieżka „Graj”), `instance.rs` (stan), `packs/mod.rs` (katalog i manifest).
 
 ### Stan lokalny `instances/<id>/instance.json`
+Obok leży `playtime.json` (czas gry, F-50, `playtime.rs`) — osobno, bo synchronizacja i naprawa przepisują `instance.json`.
 Schemat: `schemas/instance.schema.json` (przykład: `schemas/examples/instance.json`, test round-trip w `instance.rs`).
 Wymagane: `schemaVersion` (=1), `packId`, `installedVersion` (semver), `manifestSha256`, `minecraft`, `loader`,
 `managedFiles`. Opcjonalne: `installedAt`, `lastPlayed`, `optional` (ścieżka → włączony), `settings`

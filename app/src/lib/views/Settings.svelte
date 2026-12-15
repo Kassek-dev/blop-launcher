@@ -248,6 +248,7 @@
                       : app.update.downloading
                         ? t("update.downloadingShort", { version: app.update.available })
                         : t("update.availableShort", { version: app.update.available })}
+                    · <button class="link" onclick={() => (app.updateNotes = true)}>{t("update.whatsNew")}</button>
                   </div>
                 {:else if app.update && app.update.kind !== "dev"}
                   <div class="sub">{t("update.upToDate")}</div>

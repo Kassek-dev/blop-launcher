@@ -63,7 +63,7 @@ Wg [dokumentacji](https://v2.tauri.app/plugin/updater/) i kodu pluginu (wersja 2
   `pubkey` → brak sprawdzania), `Nsis` (każdy build release na Windows), `AppImage` (ustawiona zmienna `APPIMAGE`),
   inaczej `System` (`.deb` — tylko informacja o nowej wersji + link do wydań).
 - **Przepływ**: `spawn_checks` w `setup` — sprawdzenie przy starcie i co **6 h**; przy znalezieniu emitowane
-  zdarzenie `UpdateChanged` (wersja + notatki z wydania); dla AppImage/NSIS `download()` w tle (weryfikacja
+  zdarzenie `UpdateChanged` (wersja + notatki z `docs/release-notes/<wersja>.md` przez `latest.json`; okno „Co nowego” pokazuje część przed `---`, `app/src/lib/notes.ts`); dla AppImage/NSIS `download()` w tle (weryfikacja
   podpisu przez plugin), wynik trzymany w pamięci (`ready`). Instalacja: komenda `update_restart`
   („Uruchom ponownie”: `install` + `app.restart()`) lub `RunEvent::Exit` w `lib.rs` (najpóźniej przy zamknięciu).
   Błąd sieci = brak aktualizacji (tylko log); nieudane pobieranie → UI proponuje ręczne pobranie.

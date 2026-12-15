@@ -5,6 +5,7 @@
   import Changelog from "../components/Changelog.svelte";
   import InstallSteps from "../components/InstallSteps.svelte";
   import ModsList from "../components/ModsList.svelte";
+  import PlayTime from "../components/PlayTime.svelte";
   import ServerBanner from "../components/ServerBanner.svelte";
   import { formatBytes, formatDate, t, tx } from "../i18n";
   import { app, describe } from "../state/app.svelte";
@@ -49,6 +50,17 @@
   // Reload after a play (installed version, optional mods, last played change).
   $effect(() => {
     if (app.lastStart?.packId === id && !app.job) void load(id);
+  });
+  // Only the play time after a game ends: settings being edited stay.
+  $effect(() => {
+    if (!app.exits) return;
+    const packId = id;
+    packs
+      .details(packId)
+      .then((d) => {
+        if (details && packId === id) details.playTime = d.playTime;
+      })
+      .catch(() => {});
   });
   launcher
     .system()
@@ -166,6 +178,7 @@
           </div>
         </section>
       </div>
+      <PlayTime time={details.playTime} />
     {:else if tab === "mods"}
       <ModsList mods={details.mods} />
     {:else if tab === "changes"}

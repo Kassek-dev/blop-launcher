@@ -26,7 +26,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::{
     AppError,
-    packs::{PackSettings, deps, watch_game},
+    packs::{PackSettings, PlayTimeView, deps, play_time, watch_game},
 };
 use crate::{events::TauriSink, state::AppState};
 
@@ -71,6 +71,7 @@ pub struct ItemView {
 #[serde(rename_all = "camelCase")]
 pub struct LocalDetails {
     pub pack: LocalSummary,
+    pub play_time: PlayTimeView,
     /// Copied from this server pack (the UI shows its catalog name) …
     pub origin_pack_id: Option<String>,
     /// … or duplicated from this local pack.
@@ -270,6 +271,7 @@ fn details(paths: &Paths, p: &LocalPack) -> LocalDetails {
     };
     LocalDetails {
         pack: summary(paths, p),
+        play_time: play_time(&local::pack_dir(paths, &p.id)),
         origin_pack_id,
         origin_name,
         shared_by,

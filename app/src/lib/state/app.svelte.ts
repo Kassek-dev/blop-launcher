@@ -86,6 +86,10 @@ class AppState {
   crash = $state<GameExited | null>(null);
   /** Launcher self-update (M6). */
   update = $state<UpdateInfo | null>(null);
+  /** The "what's new" dialog of the available update. */
+  updateNotes = $state(false);
+  /** Finished games since start: views reload the play time (F-50). */
+  exits = $state(0);
   /** Friends and who is online (ADR-0009); null = not loaded or the server has no hub. */
   social = $state<Social | null>(null);
   /** A system tray exists: invites are sent from its menu; without it, from the friends list (ADR-0013). */
@@ -421,6 +425,7 @@ class AppState {
   }
 
   private gameExited(e: GameExited) {
+    this.exits++;
     if (this.running === e.packId) this.running = null;
     if (e.packId.startsWith("local:")) {
       this.localTick++;

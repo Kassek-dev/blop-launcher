@@ -6,6 +6,7 @@
   import LocalBanner from "../components/LocalBanner.svelte";
   import LocalDialogs from "../components/LocalDialogs.svelte";
   import ModrinthPanel from "../components/ModrinthPanel.svelte";
+  import PlayTime from "../components/PlayTime.svelte";
   import ShareDialog from "../components/ShareDialog.svelte";
   import ShareUpdate from "../components/ShareUpdate.svelte";
   import { formatBytes, t, type Key } from "../i18n";
@@ -275,6 +276,7 @@
           {#if saved}<span class="hint ok">{t("common.saved")}</span>{/if}
         </section>
       </div>
+      <PlayTime time={details.playTime} />
     {:else if tab === "mods"}
       <div class="bar-top">
         <div class="pills" role="tablist" aria-label={t("local.kind")}>

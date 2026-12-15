@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { PackDetails } from "../api/client";
   import { loaderName } from "../api/loader";
-  import { formatAgo, t, type Key } from "../i18n";
+  import { formatAgo, formatDuration, t, type Key } from "../i18n";
   import { app } from "../state/app.svelte";
   import PackArt from "./PackArt.svelte";
   import ServerStatus from "./ServerStatus.svelte";
@@ -40,6 +40,7 @@
     <p class="sub">
       {details.server ? details.server.replace(/:25565$/, "") : t("status.singleplayer")}
       {#if details.lastPlayed}· {t("server.lastPlayed", { when: formatAgo(details.lastPlayed) })}{/if}
+      {#if details.playTime.total}· {t("playtime.inBanner", { time: formatDuration(details.playTime.total) })}{/if}
       {#if !details.installedVersion}
         · {t("server.notInstalled")}
       {:else if details.installedVersion !== details.version}

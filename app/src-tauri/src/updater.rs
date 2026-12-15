@@ -51,7 +51,7 @@ pub struct UpdateInfo {
     pub current: String,
     /// Newer version announced by the latest release.
     pub available: Option<String>,
-    /// Release notes (Markdown from the GitHub release).
+    /// Release notes (Markdown, docs/release-notes/<version>.md through latest.json).
     pub notes: Option<String>,
     /// Downloaded and verified: installs on restart.
     pub ready: bool,

@@ -41,6 +41,8 @@ jobs:
         with: { ref: "${{ env.TAG }}" }
       - name: Tag matches every version field
         run: python3 tools/bump_version.py --check "$TAG"
+      - name: Release notes written
+        run: python3 tools/release_notes.py "$TAG"
       - name: Release configuration present
         env:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -107,6 +109,10 @@ jobs:
           PUB: ${{ vars.TAURI_UPDATER_PUBKEY }}
         run: |
           python3 -c 'import json,os; json.dump({"plugins":{"updater":{"pubkey":os.environ["PUB"].strip()}}}, open("src-tauri/tauri.release.json","w"))'
+      # The same text goes to the release and to latest.json, which the launcher shows as "what's new".
+      - name: Release notes
+        id: notes
+        run: python3 ../tools/release_notes.py "$TAG" --github "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -119,15 +125,7 @@ jobs:
           args: --config src-tauri/tauri.release.json --bundles ${{ matrix.bundles }}
           tagName: ${{ env.TAG }}
           releaseName: Blop Launcher ${{ env.TAG }}
-          releaseBody: |
-            ## Nowe
-            -
-            ## Poprawki
-            -
-
-            Instalacja: Windows — `Blop.Launcher_*_x64-setup.exe` (SmartScreen: „Więcej informacji” → „Uruchom mimo to”);
-            Linux — w terminalu: `curl -fsSL https://github.com/Kassek-dev/blop-launcher/releases/latest/download/install-launcher.sh | bash`
-            (skrót w menu, aktualizuje się sam); albo ręcznie `.AppImage` / `.deb`.
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true

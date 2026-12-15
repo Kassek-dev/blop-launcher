@@ -596,6 +596,7 @@ export type LocalDetails = LocalDetails_Serialize | LocalDetails_Deserialize;
 
 export type LocalDetails_Deserialize = {
 	pack: LocalSummary_Deserialize,
+	playTime: PlayTimeView,
 	/**  Copied from this server pack (the UI shows its catalog name) … */
 	originPackId?: string | null,
 	/**  … or duplicated from this local pack. */
@@ -617,6 +618,7 @@ export type LocalDetails_Deserialize = {
 
 export type LocalDetails_Serialize = {
 	pack: LocalSummary_Serialize,
+	playTime: PlayTimeView,
 	/**  Copied from this server pack (the UI shows its catalog name) … */
 	originPackId: string | null,
 	/**  … or duplicated from this local pack. */
@@ -843,6 +845,7 @@ export type PackDetails_Deserialize = {
 	autoConnect: boolean,
 	installedVersion?: string | null,
 	lastPlayed?: string | null,
+	playTime: PlayTimeView,
 	modCount: number,
 	installSize?: number | null,
 	memoryMinMb: number,
@@ -868,6 +871,7 @@ export type PackDetails_Serialize = {
 	autoConnect: boolean,
 	installedVersion: string | null,
 	lastPlayed: string | null,
+	playTime: PlayTimeView,
 	modCount: number,
 	installSize: number | null,
 	memoryMinMb: number,
@@ -939,6 +943,11 @@ export type PackSummary_Serialize = {
 	hasBanner: boolean,
 };
 
+export type PlaySession = {
+	start: string,
+	seconds: number,
+};
+
 export type PlayStarted = PlayStarted_Serialize | PlayStarted_Deserialize;
 
 export type PlayStarted_Deserialize = {
@@ -959,6 +968,15 @@ export type PlayStarted_Serialize = {
 	downloaded: number,
 	deleted: number,
 	offline: boolean,
+};
+
+/**  Play time of a pack on this computer (F-50). */
+export type PlayTimeView = {
+	total: number,
+	/**  Sessions started within the last 7 days. */
+	week: number,
+	/**  The last few sessions, newest first. */
+	recent: PlaySession[],
 };
 
 export type ProjectView = ProjectView_Serialize | ProjectView_Deserialize;
@@ -1246,7 +1264,7 @@ export type UpdateInfo_Deserialize = {
 	current: string,
 	/**  Newer version announced by the latest release. */
 	available?: string | null,
-	/**  Release notes (Markdown from the GitHub release). */
+	/**  Release notes (Markdown, docs/release-notes/<version>.md through latest.json). */
 	notes?: string | null,
 	/**  Downloaded and verified: installs on restart. */
 	ready: boolean,
@@ -1260,7 +1278,7 @@ export type UpdateInfo_Serialize = {
 	current: string,
 	/**  Newer version announced by the latest release. */
 	available: string | null,
-	/**  Release notes (Markdown from the GitHub release). */
+	/**  Release notes (Markdown, docs/release-notes/<version>.md through latest.json). */
 	notes: string | null,
 	/**  Downloaded and verified: installs on restart. */
 	ready: boolean,

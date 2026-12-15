@@ -20,6 +20,8 @@ Zaproszenie jest jednorazowe. Następnym razem logujesz się nazwą i hasłem; l
   Na banerze paczki widać, czy serwer działa i ile osób gra.
 
 ### Ustawienia paczki
+W **Przeglądzie** jest też **czas gry**: łącznie, ostatnie 7 dni i ostatnie sesje (od wersji 1.0.0, tylko na Twoim komputerze).
+
 Zakładki paczki: **Przegląd**, **Mody**, **Zmiany**, **Ustawienia**. W ustawieniach:
 - **RAM** — ile pamięci dostaje gra (launcher podpowiada wartość zalecaną przez admina),
 - argumenty JVM i rozdzielczość,

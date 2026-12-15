@@ -1,6 +1,6 @@
 <!-- Launcher update strip on Start (mockup Start): downloading → info; ready → restart; .deb → link to the release. -->
 <script lang="ts">
-  import { openUrl, updates } from "../api/client";
+  import { updates } from "../api/client";
   import { t } from "../i18n";
   import { app, describe } from "../state/app.svelte";
 
@@ -28,7 +28,7 @@
       {u.ready ? t("update.ready") : u.downloading ? t("update.downloading") : t("update.system")}
     </span>
     <span class="grow"></span>
-    <button class="link muted" onclick={() => openUrl(`${u.releasesUrl}/tag/v${u.available}`)}>{t("update.whatsNew")}</button>
+    <button class="link muted" onclick={() => (app.updateNotes = true)}>{t("update.whatsNew")}</button>
     {#if u.ready}
       <button class="btn sm primary" disabled={busy || !!app.job} onclick={restart}>{t("update.restart")}</button>
     {/if}

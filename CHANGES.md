@@ -4,6 +4,17 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · 1.0.0: czas gry i opis nowej wersji (lokalnie)
+- **Czas gry (F-50)**: `playtime.rs` → `playtime.json` obok `.minecraft`, zapis co minutę i na końcu; sesje krótsze niż
+  60 s się nie liczą. Launcher zamknięty w trakcie gry: koniec sesji z czasu ostatniego wpisu `logs/latest.log`.
+  Kafelek w Przeglądzie (serwerowe i własne paczki) + suma w banerze.
+- **Co nowego (F-51)**: okno w launcherze zamiast strony GitHuba. Opis wydania piszemy przed tagiem w
+  `docs/release-notes/<wersja>.md`; `tools/release_notes.py` robi z niego treść wydania i `latest.json` (wcześniej trafiał
+  tam pusty szablon). Bez pliku wydanie staje w `check`. Opis 1.0.0 gotowy. Gracze zobaczą okno dopiero przy
+  aktualizacji **z** 1.0.0 do następnej wersji (0.9.1 otwiera jeszcze GitHuba).
+- Odłożone pomysły zapisane w [features](wiki/07-product/features.md): cofnięcie wydania paczki, kopie światów, galeria
+  zrzutów, Discord.
+
 ## 2026-12-15 · Przygotowanie 1.0.0: grafiki, ikony modów w panelu (lokalnie)
 - **Microsoft (F-15/F-16) odłożony** przez właściciela: wymaga konta Azure z kartą; ustalenia w
   [drasl-auth-server](wiki/02-minecraft/drasl-auth-server.md).

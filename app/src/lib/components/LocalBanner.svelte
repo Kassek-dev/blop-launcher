@@ -3,7 +3,7 @@
 <script lang="ts">
   import type { LocalDetails } from "../api/client";
   import { loaderName } from "../api/loader";
-  import { formatAgo, formatDate, t, type Key } from "../i18n";
+  import { formatAgo, formatDate, formatDuration, t, type Key } from "../i18n";
   import { app, type LocalTab } from "../state/app.svelte";
   import LocalIcon from "./LocalIcon.svelte";
 
@@ -55,6 +55,7 @@
             { name: origin },
           )}{:else}{t("local.ownPackLong")}{/if}
         {#if details.pack.lastPlayed}· {t("server.lastPlayed", { when: formatAgo(details.pack.lastPlayed) })}{/if}
+        {#if details.playTime.total}· {t("playtime.inBanner", { time: formatDuration(details.playTime.total) })}{/if}
       </p>
     </div>
   </div>
