@@ -3,10 +3,10 @@ id: drasl-auth-server
 title: Drasl — serwer kont Blop (Yggdrasil)
 category: minecraft
 status: verified
-updated: 2026-12-14
+updated: 2026-12-15
 depends_on: [mc-auth-offline]
 related: [ADR-0003, mc-auth-microsoft, vps-server, mc-launch-process]
-sources: [https://github.com/unmojang/drasl, https://github.com/unmojang/drasl/blob/master/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/release-notes.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/usage.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/api.go, https://github.com/unmojang/drasl/blob/v4.0.2/main.go, https://github.com/unmojang/drasl/blob/v4.0.2/auth.go, https://github.com/unmojang/drasl/blob/v4.0.2/user.go, https://github.com/unmojang/drasl/blob/v4.0.2/model.go, https://github.com/unmojang/drasl/blob/v4.0.2/config.go, https://github.com/unmojang/drasl/blob/v4.0.2/authlib_injector.go, https://api.github.com/repos/unmojang/drasl/tags, https://yushijinhun.github.io/authlib-injector/en/yggdrasil-server-technical-specification.html, https://yushijinhun.github.io/authlib-injector/en/launcher-technical-specification.html, https://github.com/yushijinhun/authlib-injector/blob/develop/README.en.md, https://login.microsoftonline.com/consumers/v2.0/.well-known/openid-configuration]
+sources: [https://github.com/unmojang/drasl, https://github.com/unmojang/drasl/blob/master/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/release-notes.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/usage.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/api.go, https://github.com/unmojang/drasl/blob/v4.0.2/main.go, https://github.com/unmojang/drasl/blob/v4.0.2/auth.go, https://github.com/unmojang/drasl/blob/v4.0.2/user.go, https://github.com/unmojang/drasl/blob/v4.0.2/model.go, https://github.com/unmojang/drasl/blob/v4.0.2/config.go, https://github.com/unmojang/drasl/blob/v4.0.2/authlib_injector.go, https://api.github.com/repos/unmojang/drasl/tags, https://yushijinhun.github.io/authlib-injector/en/yggdrasil-server-technical-specification.html, https://yushijinhun.github.io/authlib-injector/en/launcher-technical-specification.html, https://github.com/yushijinhun/authlib-injector/blob/develop/README.en.md, https://login.microsoftonline.com/consumers/v2.0/.well-known/openid-configuration, https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app, https://learn.microsoft.com/en-us/entra/fundamentals/create-new-tenant, https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/microsoft-entra-id-free]
 ---
 
 # Drasl — serwer kont Blop (Yggdrasil)
@@ -64,6 +64,20 @@ top-level `[ImportExistingPlayer]` (pojedyncza tabela), globalne `ForwardSkins`.
 - Wystarczy zwykła rejestracja aplikacji w Entra (zakresy `openid profile email`, sekret klienta, redirect
   `$BaseURL/web/oidc-callback/Microsoft`) — **bez** zatwierdzenia przez Mojang (to dotyczy tylko Minecraft Services API,
   zob. [mc-auth-microsoft](mc-auth-microsoft.md)).
+- **Koszt i konto (stan 2026-12-15):** rejestracja aplikacji wymaga katalogu (tenanta) Entra; dokumentacja
+  „Register an app” wymaga „Azure account that has an active subscription”, a nowe tenanty Workforce tworzą tylko
+  klienci płacący lub przez darmowe konto Azure. Darmowe konto Azure wymaga **karty płatniczej** (nie przedpłaconej ani
+  wirtualnej; tymczasowa blokada ok. 1 USD) i telefonu; Entra ID Free „has no product charges”. Po 30 dniach próbne konto
+  trzeba przełączyć na pay-as-you-go, żeby subskrypcja pozostała aktywna — płaci się tylko za użyte usługi, a sama
+  rejestracja aplikacji i logowanie OIDC nie są płatne. Komunikat „application registrations outside a directory are
+  deprecated” (konto osobiste bez tenanta) — rejestracja bez tenanta już nie działa. Weryfikacja wydawcy ani zgoda
+  Microsoftu nie są wymagane dla zakresów `openid profile email` (nie znaleziono takiego wymogu; Minecraft Services API to
+  osobna sprawa). Typ kont: **„Personal Microsoft accounts only”** → `Issuer` z GUID `9188040d-…` (wyżej). Sekret klienta
+  wygasa (maks. 24 mies.) — trzeba go odnawiać.
+- **Skutki po stronie Blop (do decyzji przed wdrożeniem):** po powiązaniu konta z OIDC Drasl **wyłącza logowanie hasłem**
+  (www i Minecraft) → launcher musi logować Minecraft Tokenem (`authenticate` go przyjmuje zamiast hasła), peleryny przez
+  `POST /drasl/api/v3/login` przestają działać, a panel www admina loguje hasłem Drasla — admin nie powinien łączyć konta
+  (albo panel potrzebuje innej ścieżki). Nowe konta przez OIDC dostają **e-mail jako nazwę użytkownika**.
 - OIDC Microsoft potwierdza **tożsamość konta Microsoft** (e-mail), a nie posiadanie Minecrafta. Posiadanie gry i UUID
   premium potwierdza osobno `ImportExistingPlayer` + `RequireSkinVerification`.
 
