@@ -58,6 +58,8 @@ export const commands = {
 	localSetServer: (id: string, address: string | null, autoConnect: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_set_server", { id, address, autoConnect }, options),
 	localSetSettings: (id: string, settings: PackSettings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("local_set_settings", { id, settings }, options),
 	localSearch: (id: string, kind: string, query: string, sort: string, offset: number, categories: string[], options?: InvokeOptions) => __TAURI_INVOKE<SearchView_Serialize>("local_search", { id, kind, query, sort, offset, categories }, options),
+	/** Filters of the mod browser, as Modrinth has them now. */
+	localCategories: (options?: InvokeOptions) => __TAURI_INVOKE<CategoryView[]>("local_categories", undefined, options),
 	/** Mod card (ADR-0010 point 20): project, the version "Add" would take and what it brings along. */
 	localProject: (id: string, project: string, version: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectView_Serialize>("local_project", { id, project, version }, options),
 	/** Adds a project with its required dependencies, then whatever the jars still require (ADR-0015). */
@@ -263,6 +265,14 @@ export type CatalogView_Serialize = {
 	announcements: AnnouncementView_Serialize[],
 	/**  Pack server unreachable: the cached catalog is shown. */
 	offline: boolean,
+};
+
+export type CategoryView = {
+	name: string,
+	/**  mod | resourcepack | shader */
+	kind: string,
+	/**  categories | features | resolutions | performance impact */
+	group: string,
 };
 
 export type ChangeView = {

@@ -57,6 +57,7 @@ export const windowControls = {
 };
 
 export type {
+  CategoryView,
   ModView,
   UpdateInfo_Serialize as UpdateInfo,
   CrashInfo,
@@ -135,6 +136,7 @@ export const local = {
   setSettings: (id: string, settings: PackSettings_Deserialize) => call(commands.localSetSettings(id, settings)),
   search: (id: string, kind: string, query: string, sort: string, offset = 0, categories: string[] = []) =>
     call(commands.localSearch(id, kind, query, sort, offset, categories)),
+  categories: () => call(commands.localCategories()),
   project: (id: string, project: string, version: string | null = null) => call(commands.localProject(id, project, version)),
   add: (id: string, project: string, version: string | null = null) => call(commands.localAdd(id, project, version)),
   /** F-55: null = newest, updated again. */

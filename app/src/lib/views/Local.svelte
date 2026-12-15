@@ -6,7 +6,8 @@
   import { loaderName } from "../api/loader";
   import LocalBanner from "../components/LocalBanner.svelte";
   import LocalDialogs from "../components/LocalDialogs.svelte";
-  import ModrinthPanel from "../components/ModrinthPanel.svelte";
+  import ModBrowser from "../components/ModBrowser.svelte";
+  import ModDialog from "../components/ModDialog.svelte";
   import PlayTime from "../components/PlayTime.svelte";
   import ShareDialog from "../components/ShareDialog.svelte";
   import ShareUpdate from "../components/ShareUpdate.svelte";
@@ -23,9 +24,9 @@
   let menu = $state(false);
   let dialog = $state<"appearance" | "duplicate" | "delete" | null>(null);
   let sharing = $state<"share" | "propose" | null>(null);
-  let panel = $state(false);
-  let panelKind = $state<Kind>("mod");
-  let panelShow = $state<string | null>(null);
+  let browseKind = $state<Kind>("mod");
+  /** Project whose card is open. */
+  let card = $state<{ id: string; title: string; author?: string } | null>(null);
   let filter = $state<"all" | Kind>("all");
   let busyPath = $state<string | null>(null);
   let system = $state<SystemInfo | null>(null);
@@ -143,14 +144,12 @@
 
   function openCard(i: ItemView) {
     if (!i.projectId) return;
-    panelShow = i.projectId;
-    panel = true;
+    card = { id: i.projectId, title: i.name };
   }
 
-  function openPanel() {
-    panelShow = null;
-    panelKind = filter === "all" ? (vanilla ? "resourcepack" : "mod") : filter;
-    panel = true;
+  function openBrowser() {
+    browseKind = filter === "all" ? (vanilla ? "resourcepack" : "mod") : filter;
+    setTab("add");
   }
 
   async function saveServer() {
@@ -231,7 +230,7 @@
 
   <div class="content">
     {#if error}<p class="alert" role="alert">{error}</p>{/if}
-    {#if info}<p class="alert info" role="status">{info} <button class="btn sm icon" aria-label={t("common.close")} onclick={() => (info = "")}>✕</button></p>{/if}
+    {#if info}<p class="alert info" class:note={tab === "add"} role="status">{info} <button class="btn sm icon" aria-label={t("common.close")} onclick={() => (info = "")}>✕</button></p>{/if}
     {#if !details}
       {#if !error}<p class="muted">{t("common.loading")}</p>{/if}
     {:else if tab === "overview"}
@@ -294,7 +293,7 @@
           <button class="pill" role="tab" aria-selected={filter === "shader"} onclick={() => (filter = "shader")}>{t("local.kindShaders")} · {count("shader")}</button>
         </div>
         <span class="grow"></span>
-        <button class="btn primary" onclick={openPanel}>{t("local.addTitle")}</button>
+        <button class="btn primary" onclick={openBrowser}>{t("local.tabAdd")}</button>
       </div>
 
       {#if updates.length}
@@ -339,6 +338,8 @@
           {#if !(vanilla && (filter === "mod" || filter === "shader"))}<li class="empty muted">{t("local.empty")}</li>{/if}
         {/each}
       </ul>
+    {:else if tab === "add"}
+      <ModBrowser {details} bind:kind={browseKind} onOpen={(h) => (card = { id: h.projectId, title: h.title, author: h.author })} />
     {:else}
       <div class="settings">
         <section class="panel">
@@ -371,10 +372,11 @@
     {/if}
   </div>
 
-  {#if panel && details}
-    <ModrinthPanel {details} bind:kind={panelKind} bind:show={panelShow} onChanged={changed} onClose={() => (panel = false)} />
-  {/if}
 </div>
+
+{#if card && details}
+  <ModDialog {details} project={card} onChanged={changed} onClose={() => (card = null)} />
+{/if}
 
 {#if sharing && details}
   <ShareDialog mode={sharing} {details} onClose={() => (sharing = null)} />
@@ -408,6 +410,15 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+  /* In the browser: seen also when the list is scrolled down, without covering the filters. */
+  .note {
+    position: fixed;
+    right: 40px;
+    bottom: 24px;
+    max-width: 560px;
+    z-index: 4;
+    box-shadow: var(--shadow-modal);
   }
   .menu {
     position: absolute;

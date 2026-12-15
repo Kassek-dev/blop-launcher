@@ -40,11 +40,11 @@ nie pokazuje.
 ## Zawartość
 
 Zakładka **Zawartość** pokazuje wszystko, co jest w paczce: mody, resourcepacki i shadery.
-- **Dodaj zawartość** otwiera wyszukiwarkę Modrinth. Pokazuje tylko wersje pasujące do Twojej paczki. Możesz
-  zawęzić wyniki kategoriami (np. Optymalizacja, Dekoracje) i zmienić sortowanie.
-- Kliknij nazwę albo ikonę, a zobaczysz kartę: opis, galerię, wersję, która się zainstaluje, i zależności. Przycisk
-  **Modrinth** otwiera stronę projektu.
-- **Wersja** (od 1.0.2): na karcie wybierzesz starszą lub nowszą wersję, zanim dodasz mod. Dla moda, który już jest w
+- Zakładka **+ Dodaj zawartość** to przeglądarka Modrinth, taka sama jak w panelu www. Pokazuje tylko to, co pasuje do
+  Twojej paczki. Po lewej wybierasz rodzaj i kategorie, u góry szukasz i sortujesz.
+- **Dodaj…** otwiera kartę moda: opis, galerię, wybór wersji i zależności. **Dodaj do paczki** instaluje go. Przycisk
+  **Modrinth** otwiera stronę projektu. Kartę moda, który już masz, otworzysz kliknięciem jego nazwy.
+- **Wersja** (od 1.0.2): na karcie wybierzesz konkretną wersję, zanim dodasz mod. Dla moda, który już jest w
   paczce, wybierz wersję i kliknij **Zmień wersję**. Wybrana wersja zostaje: launcher nie proponuje jej aktualizacji,
   dopóki nie ustawisz znowu **Najnowsza**.
 - **Zależności dodają się same.** Przykład: Supplementaries dociągnie Moonlight Lib.

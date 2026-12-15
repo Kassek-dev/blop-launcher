@@ -4,6 +4,10 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-15 · Przeglądarka modów w launcherze jak w panelu (F-57, lokalnie, do 1.0.2)
+- Zakładka „+ Dodaj zawartość” (`ModBrowser.svelte`) i okno moda (`ModDialog.svelte`) zamiast `ModrinthPanel.svelte`.
+- Kategorie z `local_categories` (Modrinth), polskie nazwy wspólne z panelem: `app/src/lib/design/modrinthCategories.ts`.
+
 ## 2026-12-15 · Wersja moda do wyboru, adres serwera w panelu (lokalnie, do 1.0.2)
 - **Auto-łączenie na 26.3**: Quick Play działa; `test-pack` została wydana z przykładowym adresem `mc.example.com` z szablonu
   `pack.toml` (log gry: `Unknown host "mc.example.com"`). **F-56**: formularz „Serwer gry” w panelu, ostrzeżenie na stronie

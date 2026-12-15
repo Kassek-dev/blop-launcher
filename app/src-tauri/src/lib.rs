@@ -69,6 +69,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::local::local_set_server,
             commands::local::local_set_settings,
             commands::local::local_search,
+            commands::local::local_categories,
             commands::local::local_project,
             commands::local::local_add,
             commands::local::local_set_version,

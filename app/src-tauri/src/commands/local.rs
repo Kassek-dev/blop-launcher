@@ -614,7 +614,7 @@ pub async fn local_search(
     query: String,
     sort: String,
     offset: u32,
-    // Modrinth category names (AND), e.g. "optimization"; at most 3, they go into the query.
+    // Modrinth category names (AND), e.g. "optimization"; at most 5, they go into the query.
     categories: Vec<String>,
 ) -> Result<SearchView, AppError> {
     let (paths, http) = deps(&state)?;
@@ -638,11 +638,13 @@ pub async fn local_search(
                     && c.bytes()
                         .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"+-".contains(&b))
             })
-            .take(3)
+            .take(5)
             .collect(),
         sort: match sort.as_str() {
             "relevance" => Sort::Relevance,
             "updated" => Sort::Updated,
+            "follows" => Sort::Follows,
+            "newest" => Sort::Newest,
             _ => Sort::Downloads,
         },
         offset,
@@ -668,6 +670,33 @@ pub async fn local_search(
             })
             .collect(),
     })
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CategoryView {
+    pub name: String,
+    /// mod | resourcepack | shader
+    pub kind: String,
+    /// categories | features | resolutions | performance impact
+    pub group: String,
+}
+
+/// Filters of the mod browser, as Modrinth has them now.
+#[tauri::command]
+pub async fn local_categories(state: State<'_, AppState>) -> Result<Vec<CategoryView>, AppError> {
+    let (_, http) = deps(&state)?;
+    Ok(Modrinth::new(http)
+        .categories()
+        .await?
+        .into_iter()
+        .filter(|c| matches!(c.project_type.as_str(), "mod" | "resourcepack" | "shader"))
+        .map(|c| CategoryView {
+            name: c.name,
+            kind: c.project_type,
+            group: c.header,
+        })
+        .collect())
 }
 
 /// Mod card (ADR-0010 point 20): project, the version "Add" would take and what it brings along.

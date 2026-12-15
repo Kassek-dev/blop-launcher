@@ -97,6 +97,8 @@ pub enum Sort {
     #[default]
     Downloads,
     Updated,
+    Follows,
+    Newest,
 }
 
 impl Sort {
@@ -105,8 +107,17 @@ impl Sort {
             Sort::Relevance => "relevance",
             Sort::Downloads => "downloads",
             Sort::Updated => "updated",
+            Sort::Follows => "follows",
+            Sort::Newest => "newest",
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Category {
+    pub name: String,
+    pub project_type: String,
+    pub header: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -374,6 +385,13 @@ impl Modrinth {
             http,
             api: api.trim_end_matches('/').to_string(),
         }
+    }
+
+    /// Every category with its project type and group (`header`), for the browser's filters.
+    pub async fn categories(&self) -> Result<Vec<Category>> {
+        self.http
+            .get_json(&format!("{}/tag/category", self.api))
+            .await
     }
 
     pub async fn search(&self, q: &SearchQuery) -> Result<SearchResult> {

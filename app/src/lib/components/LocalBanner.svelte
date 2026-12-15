@@ -23,6 +23,7 @@
   const tabs: { id: LocalTab; key: Key }[] = [
     { id: "overview", key: "server.tabOverview" },
     { id: "mods", key: "local.tabContent" },
+    { id: "add", key: "local.tabAdd" },
     { id: "settings", key: "server.tabSettings" },
   ];
 </script>

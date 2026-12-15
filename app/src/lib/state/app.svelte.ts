@@ -49,7 +49,7 @@ export type Route =
 export type Status = ServerStatusView | null | "loading";
 /** Actions of a local pack that its own view carries out (dialogs). */
 export type LocalAction = "duplicate" | "appearance" | "folder" | "repair" | "delete" | "share" | "propose";
-export type LocalTab = "overview" | "mods" | "settings";
+export type LocalTab = "overview" | "mods" | "add" | "settings";
 /** "New pack" wizard (V-12): from scratch, or a copy of an installed server pack. */
 export type CreateAsk = { mode: "zero" | "copy" | "modpack"; packId?: string };
 
