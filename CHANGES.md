@@ -4,7 +4,11 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
-## 2026-12-16 · Ustawienia moda w paczce, reset hasła gracza (F-60, lokalnie, do 1.0.4)
+## 2026-12-16 · Wydanie 1.0.4
+- Wydane i opublikowane **1.0.4** (F-60, reset hasła gracza z unieważnieniem tokenu API); wiki GitHuba opublikowana.
+- Do zrobienia przez właściciela: `sudo blopctl update` na VPS.
+
+## 2026-12-16 · Ustawienia moda w paczce, reset hasła gracza (F-60, 1.0.4)
 - Panel: „Wersja…” → **„Zmień…”**: wersja, gdzie trafia mod (nowe: „Gracze i serwer gry”) i opcjonalność; te same pola przy dodawaniu.
   W terminalu `pack set` i `pack add --both-sides`.
 - Sama zmiana ustawień nie była dotąd widoczna jako zmiana (te same pliki); teraz jest w „niewydanych” i w changelogu.
