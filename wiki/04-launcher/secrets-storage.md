@@ -87,6 +87,8 @@ fallback — plik `0600`. Po stronie serwera CLAUDE.md (pkt 8) zabrania trzymani
   Draslu 4.0.2 (2026-12-16): zmiana hasła unieważnia wszystkie sesje Yggdrasil konta, także bieżącą, więc launcher od
   razu loguje się nowym hasłem; w czasie gry i pobierania jest zablokowana. Tokeny API zostają ważne, dlatego launcher
   wysyła też `resetApiToken` — poza kontem admina, bo jego tokenu (`/etc/blop/admin.token`) używa `blopctl`.
+  Ten token wymienia `blopctl admin rotate-token` (`PATCH /user` z `resetApiToken`, ponowne logowanie, zapis); launcher
+  podpowiada to po zmianie hasła na koncie admina. `admin login` zwraca ten sam token, więc go nie unieważnia.
 - **Token w procesie gry**: `--accessToken` trafia do argumentów JVM ([mc-launch-process](../02-minecraft/mc-launch-process.md));
   w `<data>/logs/game-*.log` linia komendy jest maskowana (`CommandLine::display_masked`), ale argumenty procesu są
   widoczne dla innych procesów tego użytkownika (np. `ps`, Menedżer zadań) — ograniczenie wspólne dla launcherów MC.

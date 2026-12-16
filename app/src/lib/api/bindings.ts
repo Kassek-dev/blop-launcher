@@ -19,7 +19,7 @@ export const commands = {
 	 * F-59: new password, then a new session (Drasl drops all the old ones). Refused while the game runs or starts: its
 	 * token would stop working. `auth.expired` = the password is changed, but signing in again failed.
 	 */
-	authChangePassword: (current: string, _new: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_change_password", { current, new: _new }, options),
+	authChangePassword: (current: string, _new: string, options?: InvokeOptions) => __TAURI_INVOKE<PasswordChanged>("auth_change_password", { current, new: _new }, options),
 	authLogout: (options?: InvokeOptions) => __TAURI_INVOKE<null>("auth_logout", undefined, options),
 	/** The verified catalog (cached copy when offline). Also remembers `authServer` for sign-in. */
 	catalogGet: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogView_Serialize>("catalog_get", undefined, options),
@@ -967,6 +967,12 @@ export type PackSummary_Serialize = {
 	/**  Built-in animated icon `item-colour` from the catalog (F-49), used without an own PNG. */
 	iconItem: string | null,
 	hasBanner: boolean,
+};
+
+export type PasswordChanged = {
+	session: SessionInfo,
+	/**  The admin's account: the UI says how to replace its API token on the server. */
+	admin: boolean,
 };
 
 export type PlaySession = {

@@ -23,8 +23,9 @@ struct User {
 }
 
 /// Sets the new password. Wrong current one = `auth.invalid`, refused new one = `auth.rules`. The session is dead
-/// afterwards: call [`AuthClient::login`].
-pub async fn change(http: &Http, session: &Session, current: &str, new: &str) -> Result<()> {
+/// afterwards: call [`AuthClient::login`]. Returns whether this is the admin's account: its API token stays valid and is
+/// replaced on the server (`blopctl admin rotate-token`).
+pub async fn change(http: &Http, session: &Session, current: &str, new: &str) -> Result<bool> {
     let client = AuthClient::new(http, &session.auth_server);
     let api = format!("{}/drasl/api/v3", client.base());
     let resp = http
@@ -65,7 +66,7 @@ pub async fn change(http: &Http, session: &Session, current: &str, new: &str) ->
         });
     }
     resp.error_for_status()?;
-    Ok(())
+    Ok(login.user.is_admin)
 }
 
 #[cfg(test)]
@@ -81,7 +82,7 @@ mod tests {
         let new = format!("{old}-new");
         let http = Http::from_env().unwrap();
         let client = AuthClient::new(&http, "https://auth.localhost");
-        let kind = |r: Result<()>| match r {
+        let kind = |r: Result<bool>| match r {
             Err(Error::Auth { kind, .. }) => Some(kind),
             _ => None,
         };
@@ -96,7 +97,7 @@ mod tests {
                 let short = change(&http, &s, &old, "short").await;
                 assert_eq!(kind(short), Some(AuthKind::Rules));
                 client.ensure_fresh(&mut s).await.unwrap(); // refusals change nothing
-                change(&http, &s, &old, &new).await.unwrap();
+                assert!(!change(&http, &s, &old, &new).await.unwrap());
                 assert!(client.ensure_fresh(&mut s).await.is_err());
                 assert!(client.login(&user, &old).await.is_err());
                 let mut s = client.login(&user, &new).await.unwrap();

@@ -340,8 +340,10 @@ Konto admina w blopctl
 Usage: blopctl admin <COMMAND>
 
 Commands:
-  login  Zaloguj blopctl na konto admina (nowy token API)
-  help   Print this message or the help of the given subcommand(s)
+  login         Zaloguj blopctl na konto admina (zapisuje jego token API)
+  rotate-token  Unieważnij token API admina i zapisz nowy (gdy ktoś mógł poznać hasło lub token;
+                najpierw zmień hasło)
+  help          Print this message or the help of the given subcommand(s)
 
 Options:
   -h, --help     Print help
@@ -350,9 +352,22 @@ Options:
 ### `blopctl admin login`
 
 ```
-Zaloguj blopctl na konto admina (nowy token API)
+Zaloguj blopctl na konto admina (zapisuje jego token API)
 
 Usage: blopctl admin login [OPTIONS]
+
+Options:
+      --password-file <PLIK>  Hasło z pliku (bez pytania)
+  -h, --help                  Print help
+```
+
+### `blopctl admin rotate-token`
+
+```
+Unieważnij token API admina i zapisz nowy (gdy ktoś mógł poznać hasło lub token; najpierw zmień
+hasło)
+
+Usage: blopctl admin rotate-token [OPTIONS]
 
 Options:
       --password-file <PLIK>  Hasło z pliku (bez pytania)

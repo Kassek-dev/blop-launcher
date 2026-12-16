@@ -321,6 +321,7 @@
   "password.wrong": "Obecne hasło jest nieprawidłowe.",
   "password.playing": "Najpierw zamknij grę i poczekaj na koniec pobierania: zmiana hasła kończy bieżącą sesję.",
   "password.go": "Zmień hasło",
+  "password.admin": "To konto administratora. Jeśli ktoś mógł poznać stare hasło, wymień też token, którego używa serwer. Uruchom na serwerze:",
   "password.done": "Hasło zmienione.",
   "account.playerName": "Nazwa gracza",
   "account.friendsHint": "Zaproszenia, lista znajomych i kto jest online.",

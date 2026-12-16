@@ -355,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "blop-core"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -382,7 +382,7 @@ dependencies = [
 
 [[package]]
 name = "blop-launcher"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "base64 0.22.1",
  "blop-core",

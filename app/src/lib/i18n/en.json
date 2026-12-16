@@ -321,6 +321,7 @@
   "password.wrong": "The current password is wrong.",
   "password.playing": "Close the game and let downloads finish first: changing the password ends the current session.",
   "password.go": "Change password",
+  "password.admin": "This is the administrator's account. If someone may know the old password, replace the token used by the server too. Run on the server:",
   "password.done": "Password changed.",
   "account.playerName": "Player name",
   "account.friendsHint": "Requests, your friends and who is online.",

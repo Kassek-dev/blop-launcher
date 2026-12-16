@@ -7,7 +7,8 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 ## 2026-12-16 · Zmiana hasła w launcherze (F-59, lokalnie, do 1.0.3)
 - Konto → „Zmień hasło…” (`auth/password.rs`, `PasswordDialog`). Drasl kasuje przy tym wszystkie sesje, więc launcher loguje się
   ponownie sam; przy uruchomionej grze lub pobieraniu zmiana jest zablokowana.
-- Token API admina zostaje (używa go `blopctl` na serwerze); u pozostałych graczy stare tokeny API są kasowane.
+- Token API admina zostaje (używa go `blopctl` na serwerze); wymienia go nowa komenda `blopctl admin rotate-token`, a launcher
+  podpowiada ją po zmianie hasła na koncie admina (uwaga z przeglądu bezpieczeństwa); u pozostałych graczy stare tokeny API są kasowane.
 - Test na żywym Draslu z dev-stacku (`live_change`) i okno sprawdzone w przeglądarce.
 
 ## 2026-12-16 · Beta i alfa w panelu (F-58, lokalnie, do 1.0.3)

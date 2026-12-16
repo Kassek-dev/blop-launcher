@@ -21,8 +21,12 @@ sudo blopctl user list
 sudo blopctl user ban <nick>          # nie zaloguje się (unban — odblokowanie)
 sudo blopctl user password <nick>     # nowe hasło (gracz zapomniał)
 sudo blopctl user delete <nick>       # nieodwracalne
-sudo blopctl admin login              # nowy token admina dla blopctl (np. po zmianie hasła admina)
+sudo blopctl admin login              # zaloguj blopctl na konto admina (gdy stracił dostęp)
+sudo blopctl admin rotate-token       # od 1.0.3: unieważnij token admina i zapisz nowy
 ```
+
+**Ktoś mógł poznać hasło admina?** Najpierw je zmień (w launcherze: Konto → **Zmień hasło…**), potem uruchom
+`sudo blopctl admin rotate-token`. Sama zmiana hasła nie unieważnia tokenu, którego `blopctl` używa na serwerze.
 
 Konta admina nie da się zablokować ani usunąć.
 

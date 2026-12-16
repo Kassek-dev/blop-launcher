@@ -234,6 +234,11 @@ jobs:
           sudo blopctl user unban CiPlayer
           sudo blopctl user list | grep -q CiPlayer
           ! sudo blopctl user ban blopadmin
+          old=$(sudo cat /etc/blop/admin.token)
+          sudo blopctl admin rotate-token --password-file /tmp/pw
+          test "$(sudo cat /etc/blop/admin.token)" != "$old"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $old" http://127.0.0.1:25585/drasl/api/v3/user)" = 401
+          sudo blopctl user list | grep -q CiPlayer
           sudo blopctl pack init demo
           # F-41: no default icon; own icon checked (square PNG) and put into [pack]
           ! sudo grep -q '^icon' /var/lib/blop/packs-src/demo/pack.toml

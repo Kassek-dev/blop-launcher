@@ -153,7 +153,8 @@ Pełna pomoc każdej komendy: `docs/github-wiki/Komendy-blopctl.md` (generowana 
 | `update [--check] [--to X.Y.Z] [--rollback] [-y]` | lista zmian z GitHuba → kopia → nowa binarka (podpis + suma, stara jako `blopctl.old`) → `config apply --pull` nową wersją → `doctor`; błąd = powrót do starej binarki |
 | `invite create [--count N]` / `invite list` / `invite revoke <kod>` | zaproszenia przez API Drasla (link `blop://invite/<kod>` + strona www) |
 | `user list` / `ban` / `unban` / `password` / `delete <nick>` | konta (API Drasla; konto admina chronione przed ban/delete) |
-| `admin login` | nowy token admina (zgubiony token, po przywróceniu cudzej kopii) |
+| `admin login` | zapisuje token API admina (zgubiony token, po przywróceniu cudzej kopii); Drasl zwraca ten sam token |
+| `admin rotate-token` | unieważnia token API admina i zapisuje nowy (po wycieku hasła lub tokenu, 1.0.3) |
 | `backup [--quiet]` / `backup list` / `restore <plik>` | kopie (spójne: zatrzymanie Drasla i huba na czas kopii, jak `prod.sh backup`; światy gry w osobnych kopiach; `backup.remote` → rsync/rclone); przywraca też kopie z `prod.sh` |
 | `pack list\|init\|add\|remove\|set-server\|update\|release\|verify\|keygen\|icon\|banner` | paczki — od 0.5.0 natywnie w Rust (`src/pack/`), [pack-builder](pack-builder.md); jako root `blopctl` uruchamia sam siebie jako uid 1000 (`BLOPCTL_PACK_ENV`) |
 | `pack proposals [--remove N]` / `pack import <nr> <id>` | (0.7.0, F-31, ADR-0017) propozycje paczek od graczy z huba (`node src/cli.ts proposals\|proposal\|proposal-remove` w kontenerze huba); `import` tworzy `packs-src/<id>` z modami przypiętymi do wersji gracza i configami w `overrides/config` — szczegóły w [pack-builder](pack-builder.md) |

@@ -24,6 +24,14 @@ pub struct SessionInfo {
     pub offline: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PasswordChanged {
+    pub session: SessionInfo,
+    /// The admin's account: the UI says how to replace its API token on the server.
+    pub admin: bool,
+}
+
 fn info(s: &Session, offline: bool) -> SessionInfo {
     SessionInfo {
         username: s.username.clone(),
@@ -131,7 +139,7 @@ pub async fn auth_change_password(
     social: State<'_, super::social::SocialState>,
     current: String,
     new: String,
-) -> Result<SessionInfo, AppError> {
+) -> Result<PasswordChanged, AppError> {
     let (paths, http) = deps(&state)?;
     if social.playing.lock().unwrap().is_some() || state.job.lock().unwrap().is_some() {
         return Err(AppError::new("busy", "the game is running or starting"));
@@ -140,7 +148,7 @@ pub async fn auth_change_password(
         kind: AuthKind::Expired,
         message: "not signed in".into(),
     })?;
-    password::change(&http, &s, &current, &new).await?;
+    let admin = password::change(&http, &s, &current, &new).await?;
     match AuthClient::new(&http, &s.auth_server)
         .login(&s.username, &new)
         .await
@@ -148,7 +156,10 @@ pub async fn auth_change_password(
         Ok(s) => {
             store::save(&paths, &s).await?;
             social.kick.notify_one();
-            Ok(info(&s, false))
+            Ok(PasswordChanged {
+                session: info(&s, false),
+                admin,
+            })
         }
         Err(e) => {
             tracing::warn!("signing in with the new password failed: {e}");

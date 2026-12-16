@@ -138,6 +138,32 @@ impl Drasl {
         Ok(r.json::<TokenResponse>()?.api_token)
     }
 
+    /// Replaces the account's API token: the old one stops working at once. Drasl returns the same token at every login
+    /// and keeps it through a password change, so this is the only way to revoke a leaked one. `save` stores the new one.
+    pub fn rotate_token(
+        &self,
+        username: &str,
+        password: &str,
+        save: impl FnOnce(&str) -> Result<()>,
+    ) -> Result<()> {
+        let old = self.login(username, password)?;
+        Self::check(
+            self.http
+                .patch(format!("{}/user", self.base))
+                .bearer_auth(&old)
+                .json(&json!({ "resetApiToken": true }))
+                .send()?,
+        )?;
+        self.login(username, password)
+            .and_then(|new| {
+                if new == old {
+                    bail!("Drasl nie zmienił tokenu");
+                }
+                save(&new)
+            })
+            .context("nowy token nie został zapisany — uruchom: blopctl admin login")
+    }
+
     /// Panel login (ADR-0020 pt 2): the account for a nick and password, `None` when Drasl refuses them.
     /// Drasl also returns the account's API token; it is dropped here.
     pub fn login_user(&self, username: &str, password: &str) -> Result<Option<User>> {

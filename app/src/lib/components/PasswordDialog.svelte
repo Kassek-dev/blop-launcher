@@ -11,6 +11,8 @@
   let repeat = $state("");
   let busy = $state(false);
   let error = $state("");
+  /** Changed on the admin's account: says how to replace the API token on the server. */
+  let admin = $state(false);
 
   const lengthOk = $derived(next.length >= 8);
   const differs = $derived(next !== current);
@@ -25,8 +27,11 @@
     busy = true;
     error = "";
     try {
-      app.session = await account.changePassword(current, next);
-      onDone();
+      const r = await account.changePassword(current, next);
+      app.session = r.session;
+      current = next = repeat = "";
+      if (r.admin) admin = true;
+      else onDone();
     } catch (err) {
       const code = codeOf(err);
       if (code === "auth.expired") {
@@ -46,8 +51,19 @@
   }
 </script>
 
-<div class="scrim" role="presentation" onkeydown={(e) => e.key === "Escape" && !busy && onClose()}>
+<div class="scrim" role="presentation" onkeydown={(e) => e.key === "Escape" && !busy && (admin ? onDone() : onClose())}>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+  {#if admin}
+    <div class="body">
+      <h1 id="pw-title">{t("password.done")}</h1>
+      <p>{t("password.admin")}</p>
+      <code>sudo blopctl admin rotate-token</code>
+      <div class="actions">
+        <!-- svelte-ignore a11y_autofocus -->
+        <button class="btn primary" type="button" onclick={onDone} autofocus>{t("common.close")}</button>
+      </div>
+    </div>
+  {:else}
   <form onsubmit={submit}>
     <h1 id="pw-title">{t("password.title")}</h1>
     <!-- For password managers: which account this is. -->
@@ -75,6 +91,7 @@
       <button class="btn primary" type="submit" disabled={busy || !valid || !!app.running || !!app.job}>{busy ? t("common.wait") : t("password.go")}</button>
     </div>
   </form>
+  {/if}
   </div>
 </div>
 
@@ -96,7 +113,8 @@
     border: 1px solid var(--color-border-default);
     box-shadow: var(--shadow-modal);
   }
-  form {
+  form,
+  .body {
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -118,6 +136,17 @@
   }
   .bad {
     color: var(--color-state-danger);
+  }
+  .body p {
+    font-size: var(--font-size-md);
+    line-height: 20px;
+  }
+  code {
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-base);
+    font-size: var(--font-size-sm);
+    user-select: all;
   }
   .actions {
     display: flex;

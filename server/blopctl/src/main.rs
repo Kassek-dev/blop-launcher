@@ -271,8 +271,14 @@ enum UserCmd {
 
 #[derive(Subcommand)]
 enum AdminCmd {
-    /// Zaloguj blopctl na konto admina (nowy token API)
+    /// Zaloguj blopctl na konto admina (zapisuje jego token API)
     Login {
+        /// Hasło z pliku (bez pytania)
+        #[arg(long, value_name = "PLIK")]
+        password_file: Option<PathBuf>,
+    },
+    /// Unieważnij token API admina i zapisz nowy (gdy ktoś mógł poznać hasło lub token; najpierw zmień hasło)
+    RotateToken {
         /// Hasło z pliku (bez pytania)
         #[arg(long, value_name = "PLIK")]
         password_file: Option<PathBuf>,
@@ -640,6 +646,16 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
             let token = drasl::Drasl::new(&cfg)?.login(&cfg.admin, &pass)?;
             drasl::save_token(paths, &token)?;
             ui::ok(&format!("zalogowano jako {}", cfg.admin));
+        }
+        Cmd::Admin(AdminCmd::RotateToken { password_file }) => {
+            let pass = read_password(
+                password_file.as_deref(),
+                &format!("Hasło konta {}:", cfg.admin),
+                false,
+            )?;
+            drasl::Drasl::new(&cfg)?
+                .rotate_token(&cfg.admin, &pass, |t| drasl::save_token(paths, t))?;
+            ui::ok("stary token admina unieważniony, nowy zapisany");
         }
         Cmd::Pack(c) => {
             if !cfg.has_services() {
