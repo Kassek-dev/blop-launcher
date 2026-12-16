@@ -6,6 +6,7 @@
 pub mod authlib;
 pub mod cape;
 pub mod gallery;
+pub mod password;
 pub mod skin;
 #[cfg(feature = "client")]
 pub mod store;

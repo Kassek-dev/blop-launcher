@@ -83,6 +83,10 @@ fallback — plik `0600`. Po stronie serwera CLAUDE.md (pkt 8) zabrania trzymani
 - **Peleryna** ([ADR-0014](../01-project/decisions/ADR-0014.md)): hasło konta podawane przy każdej zmianie,
   `POST /drasl/api/v3/login` → token API tylko w pamięci na czas wywołania (`auth/cape.rs`, komenda w
   `src-tauri/src/commands/social.rs`). Hasła logowania/rejestracji (`commands/auth.rs`) też nie są zapisywane.
+- **Zmiana hasła** (F-59, `auth/password.rs`): `POST /login` obecnym hasłem → `PATCH /drasl/api/v3/user`. Sprawdzone na
+  Draslu 4.0.2 (2026-12-16): zmiana hasła unieważnia wszystkie sesje Yggdrasil konta, także bieżącą, więc launcher od
+  razu loguje się nowym hasłem; w czasie gry i pobierania jest zablokowana. Tokeny API zostają ważne, dlatego launcher
+  wysyła też `resetApiToken` — poza kontem admina, bo jego tokenu (`/etc/blop/admin.token`) używa `blopctl`.
 - **Token w procesie gry**: `--accessToken` trafia do argumentów JVM ([mc-launch-process](../02-minecraft/mc-launch-process.md));
   w `<data>/logs/game-*.log` linia komendy jest maskowana (`CommandLine::display_masked`), ale argumenty procesu są
   widoczne dla innych procesów tego użytkownika (np. `ps`, Menedżer zadań) — ograniczenie wspólne dla launcherów MC.

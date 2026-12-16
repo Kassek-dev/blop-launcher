@@ -222,6 +222,7 @@ export const account = {
   get: (): Promise<SessionInfo | null> => (inTauri ? call(commands.sessionGet()) : Promise.resolve(null)),
   login: (username: string, password: string) => call(commands.authLogin(username, password)),
   register: (username: string, password: string, invite: string) => call(commands.authRegister(username, password, invite)),
+  changePassword: (current: string, next: string) => call(commands.authChangePassword(current, next)),
   logout: () => call(commands.authLogout()),
 };
 

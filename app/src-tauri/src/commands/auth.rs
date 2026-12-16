@@ -2,7 +2,7 @@
 
 use blop_core::{
     Error,
-    auth::{AuthClient, AuthKind, Freshness, Session, store},
+    auth::{AuthClient, AuthKind, Freshness, Session, password, store},
     packs,
 };
 use serde::Serialize;
@@ -121,6 +121,41 @@ pub async fn auth_register(
         .await?;
     store::save(&paths, &s).await?;
     Ok(info(&s, false))
+}
+
+/// F-59: new password, then a new session (Drasl drops all the old ones). Refused while the game runs or starts: its
+/// token would stop working. `auth.expired` = the password is changed, but signing in again failed.
+#[tauri::command]
+pub async fn auth_change_password(
+    state: State<'_, AppState>,
+    social: State<'_, super::social::SocialState>,
+    current: String,
+    new: String,
+) -> Result<SessionInfo, AppError> {
+    let (paths, http) = deps(&state)?;
+    if social.playing.lock().unwrap().is_some() || state.job.lock().unwrap().is_some() {
+        return Err(AppError::new("busy", "the game is running or starting"));
+    }
+    let s = store::load(&paths).await?.ok_or(Error::Auth {
+        kind: AuthKind::Expired,
+        message: "not signed in".into(),
+    })?;
+    password::change(&http, &s, &current, &new).await?;
+    match AuthClient::new(&http, &s.auth_server)
+        .login(&s.username, &new)
+        .await
+    {
+        Ok(s) => {
+            store::save(&paths, &s).await?;
+            social.kick.notify_one();
+            Ok(info(&s, false))
+        }
+        Err(e) => {
+            tracing::warn!("signing in with the new password failed: {e}");
+            store::clear(&paths).await?;
+            Err(AppError::new("auth.expired", e.to_string()))
+        }
+    }
 }
 
 #[tauri::command]

@@ -15,6 +15,11 @@ export const commands = {
 	authLogin: (username: string, password: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_login", { username, password }, options),
 	/** Registration with an invite code or link; signs in on success. */
 	authRegister: (username: string, password: string, invite: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_register", { username, password, invite }, options),
+	/**
+	 * F-59: new password, then a new session (Drasl drops all the old ones). Refused while the game runs or starts: its
+	 * token would stop working. `auth.expired` = the password is changed, but signing in again failed.
+	 */
+	authChangePassword: (current: string, _new: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_change_password", { current, new: _new }, options),
 	authLogout: (options?: InvokeOptions) => __TAURI_INVOKE<null>("auth_logout", undefined, options),
 	/** The verified catalog (cached copy when offline). Also remembers `authServer` for sign-in. */
 	catalogGet: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogView_Serialize>("catalog_get", undefined, options),

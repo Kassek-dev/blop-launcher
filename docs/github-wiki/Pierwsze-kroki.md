@@ -10,6 +10,9 @@ Na serwerach Blop grasz **kontem Blop** — nie potrzebujesz kupionego Minecraft
 
 Zaproszenie jest jednorazowe. Następnym razem logujesz się nazwą i hasłem; launcher pamięta logowanie.
 
+**Zmiana hasła** (od 1.0.3): kliknij swój awatar → **Konto** → **Zmień hasło…**. Najpierw zamknij grę. Na innych komputerach
+trzeba potem zalogować się nowym hasłem. Jeśli go nie pamiętasz, nowe ustawi admin.
+
 ## 2. Gra
 
 - Na ekranie **Start** są serwery (paczki modów) udostępnione przez admina. Wybierz jeden i kliknij **Zainstaluj**: launcher

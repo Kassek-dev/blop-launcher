@@ -44,6 +44,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::auth::session_get,
             commands::auth::auth_login,
             commands::auth::auth_register,
+            commands::auth::auth_change_password,
             commands::auth::auth_logout,
             commands::packs::catalog_get,
             commands::packs::pack_play,

@@ -72,7 +72,7 @@ do usunięcia.
    - [ ] 🧑 na serwerze `sudo blopctl update`, wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
 13. [x] **1.0.1** — menu pod prawym przyciskiem (F-52), usuwanie paczek serwera (F-53), Zainstaluj/Zaktualizuj (F-54), ikona w instalatorze na Linuksa; wydane 2026-12-15.
 14. [x] **1.0.2** — wybór wersji moda (F-55), adres serwera w panelu (F-56), przeglądarka modów jak w panelu (F-57), zapis czasu gry; wydane 2026-12-15. Właściciel: `sudo blopctl update`, prawdziwy adres w `test-pack` i nowe wydanie paczki.
-15. [~] **1.0.3** — beta/alfa w panelu (F-58), „Odśwież stronę” po aktualizacji; gotowe lokalnie, czeka na wydanie.
+15. [~] **1.0.3** — zmiana hasła w launcherze (F-59), beta/alfa w panelu (F-58), „Odśwież stronę” po aktualizacji; gotowe lokalnie, czeka na wydanie.
 16. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

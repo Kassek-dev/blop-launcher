@@ -79,6 +79,7 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-56 | Adres serwera gry i auto-łączenie jako formularz w panelu; wydanie z przykładowym adresem (`*.example.com`) jest blokowane | Should | panel | R-07 | 1.0.2 (2026-12-15) |
 | F-57 | Dodawanie zawartości do własnej paczki jak w panelu www: zakładka na całą szerokość, filtry po lewej (wszystkie kategorie Modrinth), karty, okno moda z wyborem wersji; zastępuje wąski panel boczny | Should | V-12 | R-07 | 1.0.2 (właściciel 2026-12-15) |
 | F-58 | Mody bez stabilnego wydania: „Najnowsza” = beta, potem alfa, z ostrzeżeniem w panelu; bez terminala, także dla zależności i przy wydaniu | Should | panel | R-07 | 1.0.3 (właściciel 2026-12-16) |
+| F-59 | Zmiana hasła konta Blop w launcherze (obecne + nowe hasło); ten komputer zostaje zalogowany, pozostałe nie | Should | V-11 | R-11 | 1.0.3 (właściciel 2026-12-16) |
 | F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | ✅ 0.6.0 |
@@ -103,7 +104,7 @@ spoza MVP zrobione 2026-12-11 i wydane razem z 0.1.0. Daty wydań: [GitHub Relea
 ## Wpływ na launcher
 
 - Funkcje Must → kandydaci do [MVP](mvp.md) (MVP domknięte w 0.1.x).
-- Nowe funkcje dostają kolejne ID (`F-59`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
+- Nowe funkcje dostają kolejne ID (`F-60`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
 - Kolejne wersje: 0.8.0 wg [ADR-0018](../01-project/decisions/ADR-0018.md); przed 1.0.0 F-48; 1.0.0: F-50, F-51; po 1.0.0 F-12, F-15, F-16.
 
 ## Otwarte pytania
