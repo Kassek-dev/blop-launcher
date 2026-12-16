@@ -25,6 +25,19 @@
     ready = true;
   }
 
+  // The page is kept open for days: after `blopctl update` the server has a new one, under another script name.
+  let outdated = $state(false);
+  async function checkVersion() {
+    const mine = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute("src");
+    if (!mine || outdated) return;
+    try {
+      const r = await fetch("/", { cache: "no-store" });
+      if (r.ok) outdated = !(await r.text()).includes(mine);
+    } catch {
+      /* offline: next time */
+    }
+  }
+
   async function refreshBadges() {
     if (!ui.user) return;
     try {
@@ -39,8 +52,16 @@
   onMount(() => {
     setUnauthorized(() => (ui.user = null));
     loadSession().then(refreshBadges);
-    const t = setInterval(refreshBadges, 60_000);
-    return () => clearInterval(t);
+    const t = setInterval(() => {
+      refreshBadges();
+      checkVersion();
+    }, 60_000);
+    const back = () => document.visibilityState === "visible" && checkVersion();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", back);
+    };
   });
 
   const parts = $derived(ui.route.split("/").filter(Boolean));
@@ -85,11 +106,28 @@
   </div>
 {/if}
 
+{#if outdated}
+  <div class="newer" role="status">Panel został zaktualizowany. <button class="btn primary sm" onclick={() => location.reload()}>Odśwież stronę</button></div>
+{/if}
+
 {#if ui.toast}
   <div class="toast" class:bad={ui.toast.bad} role="status">{ui.toast.text}</div>
 {/if}
 
 <style>
+  .newer {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-accent-500);
+  }
   .shell {
     display: flex;
     min-height: 100vh;

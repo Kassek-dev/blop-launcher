@@ -92,6 +92,7 @@
   let addHit: any = $state(null);
   let addSide = $state("");
   let addVersion = $state("");
+  let addNone = $state(false);
   let addOptional = $state(false);
   let addOff = $state(false);
   let addDesc = $state("");
@@ -186,7 +187,7 @@
 
 <Dialog bind:open={addOpen} title="Dodaj {addHit?.title ?? ''}">
   <form class="stack" onsubmit={add}>
-    {#if addHit}<VersionSelect pack={id} project={addHit.slug} bind:value={addVersion} />{/if}
+    {#if addHit}<VersionSelect pack={id} project={addHit.slug} bind:value={addVersion} bind:none={addNone} />{/if}
     <div class="field">
       <label for="side">Gdzie</label>
       <select id="side" class="input" bind:value={addSide}>
@@ -201,7 +202,7 @@
       <input class="input" placeholder="Opis dla graczy (opcjonalnie)" bind:value={addDesc} maxlength="200" />
     {/if}
     <p class="small muted" style="margin: 0">Wymagane zależności dodadzą się same. Pojawi się u graczy po wydaniu.</p>
-    <div class="row"><button class="btn primary" disabled={addBusy}>{addBusy ? "Dodaję…" : "Dodaj"}</button><button type="button" class="btn" onclick={() => (addOpen = false)}>Anuluj</button></div>
+    <div class="row"><button class="btn primary" disabled={addBusy || addNone}>{addBusy ? "Dodaję…" : "Dodaj"}</button><button type="button" class="btn" onclick={() => (addOpen = false)}>Anuluj</button></div>
   </form>
 </Dialog>
 

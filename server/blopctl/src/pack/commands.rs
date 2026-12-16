@@ -243,11 +243,23 @@ pub fn add(
         }
         pack.append_mod(&fields, item.comment.as_deref());
         present.insert(project.id.clone());
-        added.push(format!("modrinth:{} ({})", project.slug, v.version_number));
+        let kind = match v.version_type.as_str() {
+            "release" => "",
+            "beta" => ", beta",
+            _ => ", alfa",
+        };
+        added.push(format!(
+            "modrinth:{} ({}{kind})",
+            project.slug, v.version_number
+        ));
         log(&format!(
-            "+ {} {}{}{}",
+            "+ {} {}{}{}{}",
             project.title,
             v.version_number,
+            match v.version_type.as_str() {
+                "release" => String::new(),
+                t => format!(" ({t})"),
+            },
             match effective {
                 "server" => " [tylko serwer]",
                 "client" => " [tylko gracze]",

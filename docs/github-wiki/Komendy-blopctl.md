@@ -444,7 +444,8 @@ Options:
       --path <PATH>                Folder docelowy, np. shaderpacks/ (domyślnie wg typu projektu na
                                    Modrinth)
       --name <NAME>                Nazwa wyświetlana
-      --allow-beta                 Przyjmij wersje beta, gdy nie ma wydania
+      --allow-beta                 Przyjmij też betę nowszą niż wydanie (gdy wydania nie ma, beta
+                                   lub alfa wchodzi sama)
       --server-only                Tylko serwer gry (gracze go nie pobierają), np. Chunky
       --client-only                Tylko gracze (serwer gry go pomija); dla modów tak oznaczonych na
                                    Modrinth — automatycznie

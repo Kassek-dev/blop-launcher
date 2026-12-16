@@ -91,6 +91,20 @@ fn loaders_for(project_type: &str, loader: &str) -> Vec<String> {
     }
 }
 
+/// What "latest" means: the newest release; a project without one for this Minecraft and loader gives its newest beta,
+/// then alpha. `allow_beta` lets a beta newer than the release win.
+pub fn newest(mut versions: Vec<Version>, allow_beta: bool) -> Option<Version> {
+    versions.sort_by(|a, b| b.date_published.cmp(&a.date_published));
+    let rank = |v: &Version| match v.version_type.as_str() {
+        "release" => 0,
+        "beta" if allow_beta => 0,
+        "beta" => 1,
+        _ => 2,
+    };
+    // Stable: the first (newest) one of the best rank.
+    versions.into_iter().min_by_key(rank)
+}
+
 pub struct Modrinth<'a> {
     pub fetch: &'a dyn Fetch,
 }
@@ -119,7 +133,7 @@ impl Modrinth<'_> {
         Ok(v)
     }
 
-    /// Pinned (version id or version_number) or the newest release for Minecraft + loader.
+    /// Pinned (version id or version_number) or the newest for Minecraft + loader (see [`newest`]).
     pub fn pick_version(
         &self,
         p: &Project,
@@ -158,24 +172,12 @@ impl Modrinth<'_> {
                     )
                 });
         }
-        let any = !versions.is_empty();
-        let mut ok: Vec<Version> = versions
-            .into_iter()
-            .filter(|v| v.version_type == "release" || allow_beta && v.version_type == "beta")
-            .collect();
-        ok.sort_by(|a, b| b.date_published.cmp(&a.date_published));
-        match ok.into_iter().next() {
-            Some(v) => Ok(v),
-            None => bail!(
-                "{}: no release for Minecraft {minecraft} / {loader}{}",
-                p.slug,
-                if any {
-                    " (only beta/alpha builds exist: use --allow-beta or pin a version)"
-                } else {
-                    ""
-                }
-            ),
-        }
+        newest(versions, allow_beta).ok_or_else(|| {
+            anyhow::anyhow!(
+                "{}: brak wersji dla Minecraft {minecraft} / {loader}",
+                p.slug
+            )
+        })
     }
 
     /// The version a file belongs to (`GET /version_file/<sha1>`); None when Modrinth does not know it.
@@ -268,5 +270,38 @@ impl Modrinth<'_> {
             size: f.size,
             side: Some(side(&p)?.into()),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn newest_prefers_release_then_beta_then_alpha() {
+        let v = |id: &str, kind: &str, day: u32| Version {
+            id: id.into(),
+            project_id: String::new(),
+            version_number: id.into(),
+            version_type: kind.into(),
+            date_published: format!("2026-01-{day:02}T00:00:00Z"),
+            files: vec![],
+            dependencies: vec![],
+        };
+        let pick = |l: &[Version], beta| newest(l.to_vec(), beta).map(|v| v.id);
+        let all = [
+            v("a", "alpha", 5),
+            v("b", "beta", 4),
+            v("r1", "release", 1),
+            v("r2", "release", 2),
+        ];
+        assert_eq!(pick(&all, false).as_deref(), Some("r2"));
+        assert_eq!(pick(&all, true).as_deref(), Some("b"));
+        assert_eq!(pick(&all[..2], false).as_deref(), Some("b"));
+        assert_eq!(
+            pick(&[v("a1", "alpha", 1), v("a2", "alpha", 3)], false).as_deref(),
+            Some("a2")
+        );
+        assert_eq!(pick(&[], false), None);
     }
 }

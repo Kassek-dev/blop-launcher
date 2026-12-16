@@ -32,7 +32,7 @@ następnym otwarciu launchera.
 | `pack add <id> direct:files/<plik>.jar --name "…"` | własny plik: najpierw skopiuj go do `packs-src/<id>/files/` |
 | `pack remove <id> <mod>` | usuwa mod (`sodium`, `modrinth:sodium`, `direct:files/x.jar`) |
 | `pack update <id> [mody…]` | odświeża wersje (wszystkie albo wskazane) do najnowszych zgodnych |
-| `--allow-beta` | przy `add`/`update`/`release`: przyjmij wersję beta, gdy nie ma wydania |
+| `--allow-beta` | przy `add`/`update`/`release`: przyjmij też betę nowszą niż wydanie. Od 1.0.3 mod bez stabilnego wydania dodaje się bez tej opcji: najnowsza beta, a gdy jej nie ma — alfa |
 
 Mody z CurseForge nie są jeszcze obsługiwane — użyj ich odpowiednika z Modrinth.
 

@@ -76,7 +76,7 @@ uruchamia `verify`. W planie 0.8.0 (ADR-0018): `pack import-mrpack`, `pack propo
 
 ### Rozwiązywanie źródeł
 - **Modrinth** (`modrinth.rs`): wersje projektu filtrowane po loaderze i wersji MC; wybór: przypięta wersja (id albo
-  `version_number`) albo najnowsza `version_type = "release"` (`beta` tylko z `--allow-beta`); plik `primary` (inaczej pierwszy);
+  `version_number`) albo najnowsza `version_type = "release"` (od 1.0.3 bez wydania: najnowsza `beta`, potem `alpha`; `--allow-beta` = beta nowsza niż wydanie wygrywa); plik `primary` (inaczej pierwszy);
   hashe z API. Endpoint `GET /v2/project/{id|slug}/version` — [Modrinth API](../03-modding/modrinth-api.md).
 - **Zależności**: wymagane (`required`) dodawane automatycznie; opcjonalne — nie.
 - **CurseForge**: nie zaimplementowane (`add cf:…` kończy się błędem; w lockfile `source = "curseforge"` też odrzucane).

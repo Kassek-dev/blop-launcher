@@ -70,7 +70,7 @@ pub enum PackCmd {
         /// Nazwa wyświetlana
         #[arg(long)]
         name: Option<String>,
-        /// Przyjmij wersje beta, gdy nie ma wydania
+        /// Przyjmij też betę nowszą niż wydanie (gdy wydania nie ma, beta lub alfa wchodzi sama)
         #[arg(long)]
         allow_beta: bool,
         /// Tylko serwer gry (gracze go nie pobierają), np. Chunky

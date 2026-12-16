@@ -60,6 +60,9 @@ Wszystkie sesje się kończą, a przy następnym logowaniu ustawisz kod od nowa.
   **Configi**, **Wydania**, **Ustawienia** (adres serwera gry, ikona — wbudowana animowana albo własny PNG, baner, `pack.toml`).
 - **Wersja moda** (od 1.0.2): przy dodawaniu wybierasz **Najnowszą** albo konkretną wersję z listy; w **Zawartości**
   zmienisz ją przyciskiem **Wersja…**. Wybrana wersja jest przypięta: **Sprawdź aktualizacje** ją pomija.
+- **Beta i alfa** (od 1.0.3): gdy mod nie ma stabilnego wydania dla Twojej paczki, „Najnowsza” oznacza najnowszą betę, a potem
+  alfę; panel ostrzega o tym przy wyborze. Tak samo działają zależności. Terminal nie jest do tego potrzebny.
+- Po aktualizacji serwera otwarta strona panelu pokaże przycisk **Odśwież stronę** (od 1.0.3).
 - **Serwer gry** (od 1.0.2, w Ustawieniach): adres i „Łącz z serwerem od razu po starcie gry”. Paczki z przykładowym
   adresem (`mc.example.com`) nie da się wydać. Zmiana adresu dociera do graczy z następnym wydaniem.
 - **Wydaj…** zawsze pokazuje podgląd zmian i prosi o hasło.

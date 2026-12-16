@@ -4,6 +4,12 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-16 · Beta i alfa w panelu (F-58, lokalnie, do 1.0.3)
+- `modrinth::newest`: wydanie → beta → alfa, jedna zasada dla dodawania, zależności, aktualizacji i wydania (panel i `blopctl`).
+- Właściciel nie widział wyboru wersji w panelu, choć serwer podaje już stronę 1.0.2 — prawdopodobnie karta sprzed
+  aktualizacji. Panel wykrywa teraz nową stronę i pokazuje „Odśwież stronę”.
+- Sprawdzone w lokalnym panelu na 26.3: Simple Voice Chat i TerraBlender (tylko beta), Better Advancements (alfa).
+
 ## 2026-12-15 · Wydanie 1.0.2
 - Wydane i opublikowane **1.0.2** (F-55, F-56, F-57, zapis czasu gry); wiki GitHuba opublikowana. Właściciel: „wygląda w porządku”.
 - Otwarte: aktualizacja serwera do 1.0.2 i prawdziwy adres w `test-pack`.
