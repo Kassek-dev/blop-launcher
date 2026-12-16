@@ -5,6 +5,7 @@
   import { categoryName as catName, GROUP_PL, LOADER_TAGS } from "../../../../app/src/lib/design/modrinthCategories";
   import { enc, get, post } from "../lib/api";
   import Dialog from "../lib/Dialog.svelte";
+  import ModSettings from "../lib/ModSettings.svelte";
   import { act, toast } from "../lib/ui.svelte";
   import VersionSelect from "../lib/VersionSelect.svelte";
 
@@ -99,12 +100,18 @@
   let addBusy = $state(false);
   function openAdd(h: any) {
     addHit = h;
-    addSide = h.serverSide === "unsupported" ? "client" : h.clientSide === "unsupported" ? "server" : "";
+    addSide = "";
     addVersion = "";
     addOptional = false;
     addOff = false;
     addDesc = "";
     addOpen = true;
+  }
+  /** The server's rule (`modrinth::side`): everything but mods is for players only. */
+  function modrinthSide(h: any): string {
+    if (h.type !== "mod") return "client";
+    if (h.clientSide === "unsupported") return h.serverSide === "unsupported" ? "both" : "server";
+    return h.serverSide === "unsupported" ? "client" : "both";
   }
   async function add(e: SubmitEvent) {
     e.preventDefault();
@@ -188,19 +195,7 @@
 <Dialog bind:open={addOpen} title="Dodaj {addHit?.title ?? ''}">
   <form class="stack" onsubmit={add}>
     {#if addHit}<VersionSelect pack={id} project={addHit.slug} bind:value={addVersion} bind:none={addNone} />{/if}
-    <div class="field">
-      <label for="side">Gdzie</label>
-      <select id="side" class="input" bind:value={addSide}>
-        <option value="">wg Modrinth (klient i/lub serwer)</option>
-        <option value="client">tylko gracze</option>
-        <option value="server">tylko serwer gry</option>
-      </select>
-    </div>
-    <label class="row"><input type="checkbox" bind:checked={addOptional} /> Gracz może go wyłączyć</label>
-    {#if addOptional}
-      <label class="row"><input type="checkbox" bind:checked={addOff} /> Domyślnie wyłączony</label>
-      <input class="input" placeholder="Opis dla graczy (opcjonalnie)" bind:value={addDesc} maxlength="200" />
-    {/if}
+    {#if addHit}<ModSettings auto={modrinthSide(addHit)} bind:side={addSide} bind:optional={addOptional} bind:off={addOff} bind:description={addDesc} />{/if}
     <p class="small muted" style="margin: 0">Wymagane zależności dodadzą się same. Pojawi się u graczy po wydaniu.</p>
     <div class="row"><button class="btn primary" disabled={addBusy || addNone}>{addBusy ? "Dodaję…" : "Dodaj"}</button><button type="button" class="btn" onclick={() => (addOpen = false)}>Anuluj</button></div>
   </form>

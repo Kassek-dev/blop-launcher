@@ -386,6 +386,8 @@ Commands:
   init           Nowa paczka: folder ze wzorem pack.toml
   add            Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo
                  direct:files/<nazwa>.jar
+  set            Zmień ustawienia moda z paczki: strona (gracze / serwer gry) i opcjonalność;
+                 publikacja: release
   remove         Usuń mod po kluczu (np. sodium, modrinth:sodium, direct:files/x.jar)
   delete         Usuń paczkę: znika z katalogu (graczom z launchera), pliki 30 dni w archiwum (pack
                  removed / pack restore)
@@ -464,6 +466,29 @@ Options:
       --server-only                Tylko serwer gry (gracze go nie pobierają), np. Chunky
       --client-only                Tylko gracze (serwer gry go pomija); dla modów tak oznaczonych na
                                    Modrinth — automatycznie
+      --both-sides                 Gracze i serwer gry, niezależnie od tego, co mówi Modrinth
+  -h, --help                       Print help
+```
+
+### `blopctl pack set`
+
+```
+Zmień ustawienia moda z paczki: strona (gracze / serwer gry) i opcjonalność; publikacja: release
+
+Usage: blopctl pack set [OPTIONS] <--side <SIDE>|--optional|--required> <ID> <MOD>
+
+Arguments:
+  <ID>   Id paczki (nazwa folderu w packs-src)
+  <MOD>  Klucz moda, np. sodium, modrinth:sodium, direct:files/x.jar
+
+Options:
+      --side <SIDE>                Gdzie ma być: both (gracze i serwer gry), client (tylko gracze),
+                                   server (tylko serwer gry), auto (wg Modrinth) [possible values:
+                                   auto, both, client, server]
+      --optional                   Gracz może go wyłączyć w ustawieniach paczki
+      --off                        Z --optional: domyślnie wyłączony
+      --description <DESCRIPTION>  Z --optional: opis dla graczy
+      --required                   Obowiązkowy: gracz nie może go wyłączyć
   -h, --help                       Print help
 ```
 

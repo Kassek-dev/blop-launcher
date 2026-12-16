@@ -30,7 +30,7 @@ pub struct ModSpec {
     pub name: Option<String>,
     #[serde(default)]
     pub optional: Option<Optional>,
-    /// "client" = players only, "server" = game server only (ADR-0012); overrides Modrinth's side.
+    /// "client" = players only, "server" = game server only, "both" (ADR-0012); overrides Modrinth's side.
     #[serde(default)]
     pub side: Option<String>,
 }
@@ -256,6 +256,12 @@ impl Pack {
 
     /// Pins a Modrinth mod to a version, or lets it follow the newest one again (`None`).
     pub fn set_mod_version(&mut self, key: &str, version: Option<&str>) -> Result<bool> {
+        self.set_mod_field(key, "version", version.map(Value::from).as_ref())
+    }
+
+    /// Sets a field of a [[mods]] entry, or takes it out (`None`); also when it was written as a sub-table
+    /// ([mods.optional]) or with dotted keys. Comments and other fields stay. False = no such mod.
+    pub fn set_mod_field(&mut self, key: &str, field: &str, value: Option<&Value>) -> Result<bool> {
         let mut lines: Vec<String> = self.text.split('\n').map(String::from).collect();
         let starts: Vec<usize> = (0..lines.len())
             .filter(|&i| lines[i].trim_start().starts_with("[[mods]]"))
@@ -274,20 +280,66 @@ impl Pack {
         let end = (start + 1..lines.len())
             .find(|&i| is_header(&lines[i]))
             .unwrap_or(lines.len());
-        let at = (start + 1..end).find(|&i| {
-            lines[i]
-                .trim_start()
-                .strip_prefix("version")
-                .is_some_and(|r| r.trim_start().starts_with('='))
-        });
-        let line = version.map(|v| format!("version = {}", toml_inline(&Value::from(v))));
-        match (at, line) {
-            (Some(i), Some(l)) => lines[i] = l,
-            (Some(i), None) => {
-                lines.remove(i);
+        // Sub-tables of this entry first: they come after `end`, so the indexes above stay right.
+        let mut next = starts
+            .iter()
+            .copied()
+            .find(|&s| s > start)
+            .unwrap_or(lines.len());
+        let mut i = end;
+        while i < next && lines[i].trim_start().starts_with("[mods.") {
+            let stop = (i + 1..next)
+                .find(|&j| is_header(&lines[j]))
+                .unwrap_or(next);
+            let name = lines[i].trim_start()["[mods.".len()..].trim_start();
+            let ours = name
+                .strip_prefix(field)
+                .is_some_and(|r| r.trim_start().starts_with([']', '.']));
+            if ours {
+                // Trailing comments belong to the next block.
+                let mut to = stop;
+                while to > i + 1 && is_blank_or_comment(&lines[to - 1]) {
+                    to -= 1;
+                }
+                lines.drain(i..to);
+                next -= to - i;
+                i = stop - (to - i);
+            } else {
+                i = stop;
             }
-            (None, Some(l)) => lines.insert(start + 1, l),
-            (None, None) => {}
+        }
+        self.finish_field(lines, start, end, field, value)
+    }
+
+    fn finish_field(
+        &mut self,
+        mut lines: Vec<String>,
+        start: usize,
+        end: usize,
+        field: &str,
+        value: Option<&Value>,
+    ) -> Result<bool> {
+        let at: Vec<usize> = (start + 1..end)
+            .filter(|&i| {
+                lines[i]
+                    .trim_start()
+                    .strip_prefix(field)
+                    .is_some_and(|r| r.trim_start().starts_with(['=', '.']))
+            })
+            .collect();
+        for &i in at.iter().rev() {
+            lines.remove(i);
+        }
+        if let Some(v) = value {
+            let line = format!("{field} = {}", toml_inline(v));
+            // In place, else after the entry's last field.
+            let to = at.first().copied().unwrap_or_else(|| {
+                (start..end)
+                    .rev()
+                    .find(|&i| !is_blank_or_comment(&lines[i]))
+                    .map_or(start + 1, |i| i + 1)
+            });
+            lines.insert(to, line);
         }
         self.text = lines.join("\n");
         Ok(true)
@@ -542,5 +594,31 @@ mod tests {
         assert!(!set("modrinth:c", Some("x")).0);
         assert!(p.text.contains("# note"));
         assert!(p.data.mods[1].optional.is_some());
+    }
+
+    #[test]
+    fn mod_fields_in_every_spelling() {
+        let mut t = template("demo", "1.21.4", "fabric");
+        t.push_str("\n[[mods]]\nsource = \"modrinth\"\nid = \"a\"\noptional.default = true\noptional.description = \"d\"\n\n# b note\n[[mods]]\nsource = \"modrinth\"\nid = \"b\"\n[mods.optional]\ndefault = true\n[mods.optional.description]\npl = \"p\"\nen = \"e\"\n\n# c note\n[[mods]]\nsource = \"modrinth\"\nid = \"c\"\nside = \"client\"\n");
+        let (mut p, schemas) = pack(&t);
+        let off = json!({ "default": false });
+        for k in ["modrinth:a", "modrinth:b", "modrinth:c"] {
+            assert!(p.set_mod_field(k, "optional", Some(&off)).unwrap());
+            p.data = parse(&p.text, Path::new("x"), &schemas).unwrap();
+            assert!(p.set_mod_field(k, "side", Some(&json!("both"))).unwrap());
+            p.data = parse(&p.text, Path::new("x"), &schemas).unwrap();
+        }
+        for m in &p.data.mods {
+            let o = m.optional.as_ref().unwrap();
+            assert!(!o.default && o.description.is_none(), "{}", p.text);
+            assert_eq!(m.side.as_deref(), Some("both"));
+        }
+        assert!(p.text.contains("# b note") && p.text.contains("# c note"));
+        for f in ["optional", "side"] {
+            assert!(p.set_mod_field("modrinth:b", f, None).unwrap());
+        }
+        p.data = parse(&p.text, Path::new("x"), &schemas).unwrap();
+        assert!(p.data.mods[1].optional.is_none() && p.data.mods[1].side.is_none());
+        assert!(p.data.mods[0].optional.is_some() && p.data.mods[2].side.is_some());
     }
 }

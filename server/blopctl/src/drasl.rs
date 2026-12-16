@@ -213,6 +213,19 @@ impl Drasl {
         Ok(())
     }
 
+    /// A new password set by the admin. Drasl ends the player's sessions, but keeps the API token, so that goes too:
+    /// whoever had the account could use it to change the password back. Not for blopctl's own account
+    /// (`admin rotate-token` does it and saves the new one); returns whether the token was replaced.
+    pub fn set_password(&self, cfg: &Config, u: &User, password: &str) -> Result<bool> {
+        let reset = !u.username.eq_ignore_ascii_case(&cfg.admin);
+        let mut patch = json!({ "password": password });
+        if reset {
+            patch["resetApiToken"] = json!(true);
+        }
+        self.update_user(&u.uuid, patch)?;
+        Ok(reset)
+    }
+
     pub fn delete_user(&self, uuid: &str) -> Result<()> {
         Self::check(
             self.req(self.http.delete(format!("{}/users/{uuid}", self.base)))

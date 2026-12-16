@@ -59,9 +59,13 @@ Wszystkie sesje się kończą, a przy następnym logowaniu ustawisz kod od nowa.
   mody, resourcepacki, shadery, datapacki; kategorie, sortowanie, od razu dla wersji i loadera paczki),
   **Configi**, **Wydania**, **Ustawienia** (adres serwera gry, ikona — wbudowana animowana albo własny PNG, baner, `pack.toml`).
 - **Wersja moda** (od 1.0.2): przy dodawaniu wybierasz **Najnowszą** albo konkretną wersję z listy; w **Zawartości**
-  zmienisz ją przyciskiem **Wersja…**. Wybrana wersja jest przypięta: **Sprawdź aktualizacje** ją pomija.
+  zmienisz ją przyciskiem **Zmień…** (do 1.0.3: **Wersja…**). Wybrana wersja jest przypięta: **Sprawdź aktualizacje** ją pomija.
 - **Beta i alfa** (od 1.0.3): gdy mod nie ma stabilnego wydania dla Twojej paczki, „Najnowsza” oznacza najnowszą betę, a potem
   alfę; panel ostrzega o tym przy wyborze. Tak samo działają zależności. Terminal nie jest do tego potrzebny.
+- **Zmień…** przy modzie (od 1.0.4) ustawia też, **gdzie** mod trafia: gracze i serwer gry, tylko gracze, tylko serwer gry albo
+  „Według Modrinth” (w nawiasie widać, co mówi Modrinth). Gdy Modrinth się myli, wybierz stronę ręcznie; to samo pole jest przy
+  dodawaniu moda. Tam też zaznaczysz **Gracz może go wyłączyć** i **Domyślnie wyłączony**. Gracze dostaną zmianę po wydaniu.
+- Mod domyślnie wyłączony nie trafia też na serwer gry.
 - Po aktualizacji serwera otwarta strona panelu pokaże przycisk **Odśwież stronę** (od 1.0.3).
 - **Serwer gry** (od 1.0.2, w Ustawieniach): adres i „Łącz z serwerem od razu po starcie gry”. Paczki z przykładowym
   adresem (`mc.example.com`) nie da się wydać. Zmiana adresu dociera do graczy z następnym wydaniem.

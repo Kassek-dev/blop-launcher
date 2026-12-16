@@ -43,7 +43,8 @@ Pełna pomoc: `docs/github-wiki/Komendy-blopctl.md`.
 |---------|-----------|
 | `list` | paczki (foldery z `pack.toml`) |
 | `init <id> [--minecraft 1.21.4] [--loader fabric\|neoforge\|forge]` | szkielet paczki: `pack.toml` + `overrides/`, `files/`, `server-overrides/` (bez ikony — launcher rysuje ją z id) |
-| `add <id> <mod> [--optional [--off] [--description …]] [--path shaderpacks/] [--name …] [--allow-beta] [--server-only \| --client-only]` | `modrinth:<slug>[@wersja]`, sam `<slug>` albo `direct:files/<plik>`; dopisuje blok `[[mods]]` i rozwiązuje wymagane zależności; `cf:`/`curseforge:` — **błąd** (nie zaimplementowane) |
+| `add <id> <mod> [--optional [--off] [--description …]] [--path shaderpacks/] [--name …] [--allow-beta] [--server-only \| --client-only \| --both-sides]` | `modrinth:<slug>[@wersja]`, sam `<slug>` albo `direct:files/<plik>`; dopisuje blok `[[mods]]` i rozwiązuje wymagane zależności; `cf:`/`curseforge:` — **błąd** (nie zaimplementowane) |
+| `set <id> <mod> [--side auto\|both\|client\|server] [--optional [--off] [--description …] \| --required]` | zmienia stronę i opcjonalność moda z paczki (panel: „Zmień…”, `PUT /packs/{id}/mod-settings`). Gdy mod „tylko serwer” trafia też do graczy, jego wymagane zależności z `side = "server"` tracą to nadpisanie. Zmianę widać jako niewydaną i w changelogu: porównanie z opublikowanym manifestem (`release::setting_changes`), bo pliki są te same. Od 1.0.4 |
 | `remove <id> <mod>` | usuwa blok moda (klucz `sodium`, `modrinth:sodium`, `direct:files/x.jar`) |
 | `set-server <id> <host[:port]>` | adres serwera gry w launcherze (używa go `game add`) |
 | `update <id> [mody…] [--allow-beta]` | odświeża wersje w lockfile (puste = wszystkie) |

@@ -51,19 +51,29 @@ fn prev_lock(pack: &Pack) -> Option<Lock> {
     read_json(&p).ok()
 }
 
-fn released_at(env: &Env, pack: &Pack) -> Option<i64> {
-    let m = env
-        .public
+fn manifest_path(env: &Env, pack: &Pack) -> PathBuf {
+    env.public
         .join("packs")
         .join(&pack.data.pack.id)
         .join(&pack.data.pack.version)
-        .join("manifest.json");
-    let t = std::fs::metadata(m).ok()?.modified().ok()?;
+        .join("manifest.json")
+}
+
+fn released_at(env: &Env, pack: &Pack) -> Option<i64> {
+    let t = std::fs::metadata(manifest_path(env, pack))
+        .ok()?
+        .modified()
+        .ok()?;
     Some(chrono::DateTime::<chrono::Utc>::from(t).timestamp_millis())
 }
 
 /// Changes since the last release that can be told without the network: pack.toml against the release snapshot.
-fn pending_changes(pack: &Pack, prev: Option<&Lock>, current: Option<&Lock>) -> Vec<Value> {
+fn pending_changes(
+    env: &Env,
+    pack: &Pack,
+    prev: Option<&Lock>,
+    current: Option<&Lock>,
+) -> Vec<Value> {
     let Some(prev) = prev else {
         return vec![json!({ "kind": "added", "text": "Pierwsze wydanie" })];
     };
@@ -92,6 +102,12 @@ fn pending_changes(pack: &Pack, prev: Option<&Lock>, current: Option<&Lock>) -> 
     for m in &prev.mods {
         if !now_keys.contains(&m.key) {
             out.push(json!({ "kind": "removed", "key": m.key, "text": m.name }));
+        }
+    }
+    if let Some(cur) = current {
+        let manifest: Option<Value> = read_json(&manifest_path(env, pack)).ok();
+        for (k, c) in release::setting_changes(pack, Some(prev), manifest.as_ref(), cur) {
+            out.push(json!({ "kind": "changed", "key": k, "text": c["text"]["pl"] }));
         }
     }
     out
@@ -128,7 +144,7 @@ pub fn list(env: &Env, schemas: &Schemas) -> Value {
                     "released": prev.is_some(),
                     "releasedAt": released_at(env, &p),
                     "inCatalog": order.contains(id),
-                    "pending": pending_changes(&p, prev.as_ref(), cur.as_ref()).len(),
+                    "pending": pending_changes(env, &p, prev.as_ref(), cur.as_ref()).len(),
                     "icon": p.data.pack.icon,
                     "iconItem": p.data.pack.icon_item,
                 })
@@ -160,7 +176,7 @@ pub fn detail(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
     let p = Pack::load(&env.src, id, schemas)?;
     let cur = lock::read(&p.dir)?;
     let prev = prev_lock(&p);
-    let changes = pending_changes(&p, prev.as_ref(), cur.as_ref());
+    let changes = pending_changes(env, &p, prev.as_ref(), cur.as_ref());
     let changed: HashMap<String, String> = changes
         .iter()
         .filter_map(|c| {
@@ -195,6 +211,9 @@ pub fn detail(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
                 "project": m.id_str(),
                 "path": l.map(|l| l.path.clone()).or(m.path.clone()),
                 "side": m.side.clone().or(l.and_then(|l| l.side.clone())),
+                // For "Zmień…": what pack.toml says itself, and what Modrinth says.
+                "ownSide": m.side,
+                "autoSide": l.and_then(|l| l.side.clone()),
                 "source": l.map(|l| source_json(&l.source)).unwrap_or(json!({ "type": m.source })),
                 "optional": m.optional.as_ref().map(|o| json!({ "default": o.default, "description": text_of(&o.description) })),
                 "status": changed.get(&k),
@@ -280,12 +299,13 @@ pub struct AddRequest {
     pub allow_beta: bool,
 }
 
+pub const SIDES: [&str; 3] = ["client", "server", "both"];
+
 pub fn add(env: &Env, schemas: &Schemas, id: &str, r: AddRequest) -> Result<Vec<String>> {
     if let Some(s) = &r.side
-        && s != "client"
-        && s != "server"
+        && !SIDES.contains(&s.as_str())
     {
-        bail!("strona: client albo server");
+        bail!("strona: client, server albo both");
     }
     let net = Net::new()?;
     locked(|| {
@@ -355,6 +375,62 @@ pub fn set_mod_version(
             commands::set_version(env, schemas, &net, id, &r.key, r.version.as_deref(), &quiet)?;
         relock(env, schemas, &net, id);
         Ok(added)
+    })
+}
+
+#[derive(Deserialize)]
+pub struct SettingsRequest {
+    pub key: String,
+    /// client | server | both; None = Modrinth's.
+    pub side: Option<String>,
+    pub optional: bool,
+    /// Optional, but off until the player turns it on.
+    #[serde(default)]
+    pub off: bool,
+    pub description: Option<String>,
+}
+
+pub fn set_mod_settings(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    r: SettingsRequest,
+) -> Result<Vec<String>> {
+    if let Some(s) = &r.side
+        && !SIDES.contains(&s.as_str())
+    {
+        bail!("strona: client, server albo both");
+    }
+    let net = Net::new()?;
+    locked(|| {
+        let p = Pack::load(&env.src, id, schemas)?;
+        // The page shows the Polish text only: unchanged, a {pl, en} description stays as it is.
+        let old = p
+            .data
+            .mods
+            .iter()
+            .find(|m| m.key() == r.key)
+            .and_then(|m| m.optional.as_ref())
+            .and_then(|o| o.description.clone());
+        let typed = r
+            .description
+            .as_deref()
+            .map(str::trim)
+            .filter(|d| !d.is_empty());
+        let description = match typed {
+            Some(d) if text_of(&old).as_deref() == Some(d) => old,
+            d => d.map(Value::from),
+        };
+        let s = commands::ModSettings {
+            side: r.side,
+            optional: r.optional.then_some(super::source::Optional {
+                default: !r.off,
+                description,
+            }),
+        };
+        let widened = commands::set_settings(env, schemas, &net, id, &r.key, s)?;
+        relock(env, schemas, &net, id);
+        Ok(widened)
     })
 }
 

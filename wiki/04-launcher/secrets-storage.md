@@ -89,6 +89,8 @@ fallback — plik `0600`. Po stronie serwera CLAUDE.md (pkt 8) zabrania trzymani
   wysyła też `resetApiToken` — poza kontem admina, bo jego tokenu (`/etc/blop/admin.token`) używa `blopctl`.
   Ten token wymienia `blopctl admin rotate-token` (`PATCH /user` z `resetApiToken`, ponowne logowanie, zapis); launcher
   podpowiada to po zmianie hasła na koncie admina. `admin login` zwraca ten sam token, więc go nie unieważnia.
+- **Reset hasła gracza przez admina** (panel, `blopctl user password`; od 1.0.4) też wysyła `resetApiToken` — poza kontem, którego
+  używa `blopctl`: tam komenda podpowiada `admin rotate-token`.
 - **Token w procesie gry**: `--accessToken` trafia do argumentów JVM ([mc-launch-process](../02-minecraft/mc-launch-process.md));
   w `<data>/logs/game-*.log` linia komendy jest maskowana (`CommandLine::display_masked`), ale argumenty procesu są
   widoczne dla innych procesów tego użytkownika (np. `ps`, Menedżer zadań) — ograniczenie wspólne dla launcherów MC.

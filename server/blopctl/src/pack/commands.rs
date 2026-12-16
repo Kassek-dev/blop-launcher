@@ -10,7 +10,7 @@ use super::modrinth::{self, Modrinth};
 use super::release::{Refresh, ResolveOptions, resolve_lock};
 use super::schema::Schemas;
 use super::sign;
-use super::source::{self, Pack};
+use super::source::{self, Optional, Pack};
 use super::util::{Env, Fetch, valid_pack_id, write_atomic};
 
 pub struct Keys {
@@ -292,15 +292,20 @@ pub fn add(
     Ok(added)
 }
 
-pub fn remove(env: &Env, schemas: &Schemas, id: &str, reference: &str) -> Result<String> {
-    let mut pack = Pack::load(&env.src, id, schemas)?;
-    let key = if reference.contains(':') {
+/// `sodium`, `mr:sodium` → `modrinth:sodium`.
+pub fn mod_key(reference: &str) -> String {
+    if reference.contains(':') {
         reference
             .replacen("mr:", "modrinth:", 1)
             .replacen("cf:", "curseforge:", 1)
     } else {
         format!("modrinth:{reference}")
-    };
+    }
+}
+
+pub fn remove(env: &Env, schemas: &Schemas, id: &str, reference: &str) -> Result<String> {
+    let mut pack = Pack::load(&env.src, id, schemas)?;
+    let key = mod_key(reference);
     if !pack.remove_mod(&key)? {
         let keys: Vec<String> = pack.data.mods.iter().map(|m| m.key()).collect();
         bail!("{key} nie ma w paczce (klucze: {})", keys.join(", "));
@@ -396,6 +401,97 @@ pub fn set_version(
     Ok(added)
 }
 
+/// Side and optional setting of a mod already in the pack.
+#[derive(Default)]
+pub struct ModSettings {
+    /// "client" | "server" | "both"; None = Modrinth's.
+    pub side: Option<String>,
+    /// Some = players may turn it off.
+    pub optional: Option<Optional>,
+}
+
+/// Replaces the settings of `key`. A mod that now also goes to players takes along the dependencies that were kept on
+/// the game server only because of it; returns those keys.
+pub fn set_settings(
+    env: &Env,
+    schemas: &Schemas,
+    f: &dyn Fetch,
+    id: &str,
+    key: &str,
+    s: ModSettings,
+) -> Result<Vec<String>> {
+    let mut pack = Pack::load(&env.src, id, schemas)?;
+    let Some(spec) = pack.data.mods.iter().find(|m| m.key() == key).cloned() else {
+        bail!("{key} nie ma w paczce");
+    };
+    let mr = Modrinth { fetch: f };
+    let locked = lock::read(&pack.dir)?;
+    let lock_of = |k: &str| {
+        locked
+            .as_ref()
+            .and_then(|l| l.mods.iter().find(|m| m.key == k))
+    };
+    let own = match lock_of(key).and_then(|l| l.side.clone()) {
+        Some(s) => s,
+        None if spec.source == "modrinth" => modrinth::side(&mr.project(&spec.id_str())?)?.into(),
+        None => "both".into(),
+    };
+    let before = spec.side.clone().unwrap_or_else(|| own.clone());
+    let after = s.side.clone().unwrap_or(own);
+    if after == "server" && s.optional.is_some() {
+        bail!("opcjonalny może być tylko mod, który mają gracze — ten jest tylko na serwerze gry");
+    }
+    pack.set_mod_field(key, "side", s.side.map(Value::from).as_ref())?;
+    let optional = s.optional.map(|o| {
+        let mut v = json!({ "default": o.default });
+        if let Some(d) = o.description {
+            v["description"] = d;
+        }
+        v
+    });
+    pack.set_mod_field(key, "optional", optional.as_ref())?;
+
+    let mut widened = vec![];
+    if before == "server" && after != "server" && spec.source == "modrinth" {
+        let p = pack.data.pack.clone();
+        let mut queue = VecDeque::from([spec]);
+        while let Some(m) = queue.pop_front() {
+            let pin = match lock_of(&m.key()).map(|l| &l.source) {
+                Some(Source::Modrinth { version_id, .. }) => version_id.clone(),
+                _ => m.version.clone().unwrap_or_else(|| "latest".into()),
+            };
+            let v = mr.pick_version(
+                &mr.project(&m.id_str())?,
+                &p.minecraft,
+                &p.loader.kind,
+                &pin,
+                false,
+            )?;
+            for d in &v.dependencies {
+                let (Some(pid), "required") = (&d.project_id, d.dependency_type.as_str()) else {
+                    continue;
+                };
+                let dep = pack.data.mods.iter().find(|x| {
+                    x.side.as_deref() == Some("server")
+                        && x.source == "modrinth"
+                        && !widened.contains(&x.key())
+                        && (x.id_str() == *pid
+                            || matches!(lock_of(&x.key()).map(|l| &l.source),
+                                Some(Source::Modrinth { project_id, .. }) if project_id == pid))
+                });
+                if let Some(dep) = dep.cloned() {
+                    let k = dep.key();
+                    pack.set_mod_field(&k, "side", None)?;
+                    widened.push(k);
+                    queue.push_back(dep);
+                }
+            }
+        }
+    }
+    pack.save(schemas)?;
+    Ok(widened)
+}
+
 /// Re-resolves "latest" for the given keys (or all) into pack.lock.json; does not publish.
 pub fn update(
     env: &Env,
@@ -434,4 +530,129 @@ pub fn update(
     )?;
     lock::write(&pack.dir, &l)?;
     Ok(l)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pack::release::setting_changes;
+
+    /// `tool` (server-only on Modrinth) needs `lib`, `lib` needs `core`; both work on either side.
+    struct Fake;
+    impl Fetch for Fake {
+        fn json(&self, url: &str) -> Result<Value> {
+            for (slug, dep, client) in [
+                ("tool", Some("lib"), "unsupported"),
+                ("lib", Some("core"), "required"),
+                ("core", None, "required"),
+            ] {
+                if url.ends_with(&format!("/project/{slug}")) {
+                    return Ok(
+                        json!({"id": slug, "slug": slug, "title": slug, "project_type": "mod",
+                                     "client_side": client, "server_side": "required"}),
+                    );
+                }
+                if url.contains(&format!("/project/{slug}/version")) {
+                    let deps: Vec<Value> = dep
+                        .iter()
+                        .map(|d| json!({"project_id": d, "dependency_type": "required"}))
+                        .collect();
+                    return Ok(
+                        json!([{"id": format!("{slug}-v1"), "project_id": slug, "version_number": "1",
+                        "version_type": "release", "date_published": "2026-01-01T00:00:00Z", "dependencies": deps,
+                        "game_versions": ["1.21.1"], "loaders": ["fabric"], "files": []}]),
+                    );
+                }
+            }
+            bail!("404 {url}")
+        }
+    }
+
+    fn lock_of(pack: &Pack) -> Lock {
+        serde_json::from_value(json!({
+            "lockVersion": 1, "minecraft": "1.21.1", "loader": {"type": "fabric", "version": "0.16"}, "javaMajor": 21,
+            "mods": pack.data.mods.iter().map(|m| { let id = m.id_str(); json!({
+                "key": m.key(), "spec": "latest", "name": id, "versionNumber": "1", "path": format!("mods/{id}.jar"),
+                "source": {"type": "modrinth", "projectId": id, "versionId": format!("{id}-v1")}, "url": "https://x",
+                "hashes": {"sha1": "a".repeat(40)}, "size": 1, "side": if id == "tool" { "server" } else { "both" },
+            })}).collect::<Vec<_>>(),
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn settings_of_a_mod_in_the_pack() {
+        let t = tempfile::tempdir().unwrap();
+        let env = Env {
+            src: t.path().join("src"),
+            public: t.path().join("public"),
+            secrets: t.path().join("secrets"),
+            public_url: "https://packs.example.org".into(),
+            auth_url: "https://auth.example.org".into(),
+            hub_url: None,
+        };
+        let schemas = Schemas::load().unwrap();
+        init(&env, "demo", "1.21.1", "fabric").unwrap();
+        add(
+            &env,
+            &schemas,
+            &Fake,
+            "demo",
+            "tool",
+            AddOptions::default(),
+            &|_| {},
+        )
+        .unwrap();
+        let load = || Pack::load(&env.src, "demo", &schemas).unwrap();
+        let side = |p: &Pack, n: usize| p.data.mods[n].side.clone();
+        // Dependencies of a server-only mod stay on the server.
+        let p = load();
+        assert_eq!(side(&p, 1).as_deref(), Some("server"));
+        let locked = lock_of(&p);
+        lock::write(&p.dir, &locked).unwrap();
+
+        let set = |side: Option<&str>, optional: Option<bool>| {
+            let s = ModSettings {
+                side: side.map(String::from),
+                optional: optional.map(|default| Optional {
+                    default,
+                    description: None,
+                }),
+            };
+            set_settings(&env, &schemas, &Fake, "demo", "modrinth:tool", s)
+        };
+        // Optional needs players; a refusal writes nothing.
+        set(None, Some(true)).unwrap_err();
+        assert!(load().data.mods[0].optional.is_none());
+        // On both sides: what it needs goes to players too, also indirectly.
+        assert_eq!(
+            set(Some("both"), Some(false)).unwrap(),
+            ["modrinth:lib", "modrinth:core"]
+        );
+        let p = load();
+        assert_eq!(side(&p, 0).as_deref(), Some("both"));
+        assert!(side(&p, 1).is_none() && side(&p, 2).is_none());
+
+        // The same files, so only the settings tell the releases apart.
+        let manifest = json!({
+            "files": [{"path": "mods/lib.jar"}],
+            "serverFiles": [{"path": "mods/tool.jar"}, {"path": "mods/core.jar"}],
+        });
+        let texts = |p: &Pack| -> Vec<String> {
+            setting_changes(p, Some(&locked), Some(&manifest), &locked)
+                .iter()
+                .map(|(_, c)| c["text"]["pl"].as_str().unwrap().to_string())
+                .collect()
+        };
+        assert_eq!(
+            texts(&p),
+            [
+                "tool: u graczy i na serwerze gry, opcjonalny, domyślnie wyłączony",
+                "core: u graczy i na serwerze gry"
+            ]
+        );
+        // Back to Modrinth's side: server only again.
+        assert!(set(None, None).unwrap().is_empty());
+        assert_eq!(texts(&load()), ["core: u graczy i na serwerze gry"]);
+    }
 }

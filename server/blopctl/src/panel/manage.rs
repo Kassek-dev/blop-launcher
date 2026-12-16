@@ -34,6 +34,7 @@ pub fn routes() -> Router<Shared> {
             "/packs/{id}/mod-versions",
             get(mod_versions).put(mod_version_set),
         )
+        .route("/packs/{id}/mod-settings", put(mod_settings_set))
         .route("/packs/{id}/server", put(pack_server_set))
         .route("/packs/{id}/mod-icons", get(mod_icons))
         .route("/packs/{id}/search", get(mod_search))
@@ -381,6 +382,30 @@ async fn mod_version_set(
     );
     pack_op(&app, &a, Some(what), move |env, s| {
         packs::set_mod_version(env, s, &id, &b)
+    })
+    .await
+    .map(|v| Json(json!(v)))
+}
+
+async fn mod_settings_set(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+    Json(b): Json<packs::SettingsRequest>,
+) -> ApiResult<Json<Value>> {
+    let what = format!(
+        "Ustawienia {} w paczce {id}: {}{}",
+        b.key,
+        match b.side.as_deref() {
+            Some("client") => "tylko gracze",
+            Some("server") => "tylko serwer gry",
+            Some(_) => "gracze i serwer gry",
+            None => "strona wg Modrinth",
+        },
+        if b.optional { ", opcjonalny" } else { "" }
+    );
+    pack_op(&app, &a, Some(what), move |env, s| {
+        packs::set_mod_settings(env, s, &id, b)
     })
     .await
     .map(|v| Json(json!(v)))

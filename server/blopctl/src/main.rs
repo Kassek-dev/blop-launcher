@@ -1701,11 +1701,16 @@ fn user(cfg: &Config, paths: &Paths, c: UserCmd) -> Result<()> {
             if p.chars().count() < 8 {
                 bail!("hasło musi mieć co najmniej 8 znaków");
             }
-            d.update_user(&u.uuid, serde_json::json!({ "password": p }))?;
+            let token_replaced = d.set_password(cfg, &u, &p)?;
             ui::ok(&format!(
                 "hasło {} zmienione — przekaż je graczowi bezpiecznym kanałem",
                 u.username
             ));
+            if !token_replaced {
+                ui::hint(
+                    "jeśli ktoś mógł poznać stare hasło, wymień też token: blopctl admin rotate-token",
+                );
+            }
         }
         UserCmd::Delete { name, yes } => {
             let u = d.user_by_name(&name)?;

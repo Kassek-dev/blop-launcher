@@ -299,6 +299,9 @@ jobs:
           systemctl is-enabled blop-game-watch.timer
           # New pack version with a server-only mod: the watch service installs it by itself.
           sudo blopctl pack add demo modrinth:chunky --server-only
+          ! sudo blopctl pack set demo chunky --optional
+          sudo blopctl pack set demo chunky --side both --optional
+          sudo blopctl pack set demo chunky --side server --required
           sudo blopctl pack release demo --no-announce
           for i in $(seq 90); do sudo grep -q '"version": "1.0.1"' /var/lib/blop/game/demo/state.json && break; sleep 5; done
           sudo blopctl game status demo

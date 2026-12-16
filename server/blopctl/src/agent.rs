@@ -642,7 +642,7 @@ fn user_op(cfg: &Config, paths: &Paths, req: &Request) -> Result<Value> {
             let pw = temp_password()?;
             (
                 format!("Nowe hasło tymczasowe dla {}", u.username),
-                d.update_user(&u.uuid, json!({ "password": pw }))
+                d.set_password(cfg, &u, &pw)
                     .map(|_| json!({ "password": pw })),
             )
         }

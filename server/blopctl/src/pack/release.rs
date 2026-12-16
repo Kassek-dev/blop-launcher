@@ -256,6 +256,96 @@ pub fn diff_releases(
     items
 }
 
+/// Where a mod goes: pack.toml, else Modrinth's side from the lockfile, else both.
+pub fn side_of(spec: Option<&super::source::ModSpec>, locked: &LockedMod) -> String {
+    spec.and_then(|s| s.side.clone())
+        .or(locked.side.clone())
+        .unwrap_or_else(|| "both".into())
+}
+
+fn optional_json(o: &super::source::Optional) -> Value {
+    let mut v = json!({"default": o.default});
+    if let Some(d) = &o.description {
+        v["description"] = d.clone();
+    }
+    v
+}
+
+/// Mods whose side or optional setting differs from the published manifest: (key, changelog item). The files are the
+/// same then, so [`diff_releases`] does not see it.
+pub fn setting_changes(
+    pack: &Pack,
+    prev: Option<&Lock>,
+    prev_manifest: Option<&Value>,
+    next: &Lock,
+) -> Vec<(String, Value)> {
+    let (Some(prev), Some(manifest)) = (prev, prev_manifest) else {
+        return vec![];
+    };
+    let mut published: HashMap<&str, (&str, &Value)> = HashMap::new();
+    for (list, server) in [("files", false), ("serverFiles", true)] {
+        for f in manifest[list].as_array().into_iter().flatten() {
+            if let Some(path) = f["path"].as_str() {
+                let side = match f["side"].as_str() {
+                    _ if server => "server",
+                    Some(s) => s,
+                    None => "both",
+                };
+                published.insert(path, (side, &f["optional"]));
+            }
+        }
+    }
+    let mut out = vec![];
+    for m in &next.mods {
+        let Some((old_side, old_opt)) = prev
+            .mods
+            .iter()
+            .find(|p| p.key == m.key)
+            .and_then(|p| published.get(p.path.as_str()))
+        else {
+            continue;
+        };
+        let spec = pack.data.mods.iter().find(|s| s.key() == m.key);
+        let side = side_of(spec, m);
+        let opt = spec
+            .and_then(|s| s.optional.as_ref())
+            .filter(|_| side != "server")
+            .map_or(Value::Null, optional_json);
+        let (mut pl, mut en) = (vec![], vec![]);
+        if side != *old_side {
+            let (p, e) = match side.as_str() {
+                "server" => ("tylko na serwerze gry", "game server only"),
+                "client" => ("tylko u graczy", "players only"),
+                _ => ("u graczy i na serwerze gry", "players and game server"),
+            };
+            pl.push(p);
+            en.push(e);
+        }
+        if side != "server" && opt != **old_opt {
+            let (p, e) = match (opt["default"].as_bool(), old_opt["default"].as_bool()) {
+                (None, None) => continue,
+                (None, Some(_)) => ("już nie opcjonalny", "no longer optional"),
+                (a, b) if a == b => ("nowy opis", "new description"),
+                (Some(true), _) => ("opcjonalny", "optional"),
+                (Some(false), _) => (
+                    "opcjonalny, domyślnie wyłączony",
+                    "optional, off by default",
+                ),
+            };
+            pl.push(p);
+            en.push(e);
+        }
+        if !pl.is_empty() {
+            let text = both(
+                format!("{}: {}", m.name, pl.join(", ")),
+                format!("{}: {}", m.name, en.join(", ")),
+            );
+            out.push((m.key.clone(), json!({"kind": "changed", "text": text})));
+        }
+    }
+    out
+}
+
 fn policy_for(path: &str, default: &str, rules: &[super::source::Rule]) -> String {
     let mut p = default.to_string();
     for r in rules {
@@ -305,13 +395,18 @@ pub fn preview(
     } else {
         None
     };
-    let changes = diff_releases(
+    let mut changes = diff_releases(
         prev_lock.as_ref(),
         &lock,
         prev_manifest
             .as_ref()
             .and_then(|m| m["memory"]["minMb"].as_u64()),
         pack.data.memory.min_mb,
+    );
+    changes.extend(
+        setting_changes(&pack, prev_lock.as_ref(), prev_manifest.as_ref(), &lock)
+            .into_iter()
+            .map(|(_, c)| c),
     );
     // Overrides: compare with the published manifest by sha1.
     let mut files = vec![];
@@ -431,13 +526,7 @@ pub fn release(
 
     let spec_by_key: HashMap<String, &super::source::ModSpec> =
         pack.data.mods.iter().map(|m| (m.key(), m)).collect();
-    let side_of = |m: &LockedMod| -> String {
-        spec_by_key
-            .get(&m.key)
-            .and_then(|s| s.side.clone())
-            .or(m.side.clone())
-            .unwrap_or_else(|| "both".into())
-    };
+    let side_of = |m: &LockedMod| side_of(spec_by_key.get(&m.key).copied(), m);
     let file_entry = |m: &LockedMod| -> Result<Value> {
         let side = side_of(m);
         let mut e = json!({
@@ -446,11 +535,7 @@ pub fn release(
         if let Some(opt) = spec_by_key.get(&m.key).and_then(|s| s.optional.as_ref())
             && side != "server"
         {
-            let mut v = json!({"default": opt.default});
-            if let Some(d) = &opt.description {
-                v["description"] = d.clone();
-            }
-            e["optional"] = v;
+            e["optional"] = optional_json(opt);
         }
         if side == "client" {
             e["side"] = json!("client");
@@ -507,13 +592,18 @@ pub fn release(
     } else {
         None
     };
-    let changes = diff_releases(
+    let mut changes = diff_releases(
         prev_lock.as_ref(),
         &lock,
         prev_manifest
             .as_ref()
             .and_then(|m| m["memory"]["minMb"].as_u64()),
         pack.data.memory.min_mb,
+    );
+    changes.extend(
+        setting_changes(&pack, prev_lock.as_ref(), prev_manifest.as_ref(), &lock)
+            .into_iter()
+            .map(|(_, c)| c),
     );
     let notes_file = pack.dir.join("NOTES.md");
     let note = match &o.note {

@@ -29,6 +29,9 @@ następnym otwarciu launchera.
 | `pack add <id> <slug> --path shaderpacks/` | shadery, resourcepacki — inny folder (zwykle wykrywany sam z typu projektu) |
 | `pack add <id> <slug> --server-only` | tylko serwer gry (np. Chunky) — gracze go nie pobierają |
 | `pack add <id> <slug> --client-only` | tylko gracze (mody oznaczone tak na Modrinth — automatycznie) |
+| `pack add <id> <slug> --both-sides` | gracze i serwer gry, nawet gdy Modrinth mówi inaczej (od 1.0.4) |
+| `pack set <id> <mod> --side both\|client\|server\|auto` | zmienia, gdzie trafia mod z paczki; `auto` = według Modrinth (od 1.0.4) |
+| `pack set <id> <mod> --optional [--off]` / `--required` | mod staje się opcjonalny albo obowiązkowy (od 1.0.4) |
 | `pack add <id> direct:files/<plik>.jar --name "…"` | własny plik: najpierw skopiuj go do `packs-src/<id>/files/` |
 | `pack remove <id> <mod>` | usuwa mod (`sodium`, `modrinth:sodium`, `direct:files/x.jar`) |
 | `pack update <id> [mody…]` | odświeża wersje (wszystkie albo wskazane) do najnowszych zgodnych |

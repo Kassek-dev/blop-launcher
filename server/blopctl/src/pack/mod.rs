@@ -77,8 +77,35 @@ pub enum PackCmd {
         #[arg(long, conflicts_with = "client_only")]
         server_only: bool,
         /// Tylko gracze (serwer gry go pomija); dla modów tak oznaczonych na Modrinth — automatycznie
-        #[arg(long)]
+        #[arg(long, conflicts_with = "both_sides")]
         client_only: bool,
+        /// Gracze i serwer gry, niezależnie od tego, co mówi Modrinth
+        #[arg(long, conflicts_with = "server_only")]
+        both_sides: bool,
+    },
+    /// Zmień ustawienia moda z paczki: strona (gracze / serwer gry) i opcjonalność; publikacja: release
+    #[command(group(ArgGroup::new("change").args(["side", "optional", "required"]).required(true).multiple(true)))]
+    Set {
+        /// Id paczki (nazwa folderu w packs-src)
+        id: String,
+        /// Klucz moda, np. sodium, modrinth:sodium, direct:files/x.jar
+        #[arg(value_name = "MOD")]
+        reference: String,
+        /// Gdzie ma być: both (gracze i serwer gry), client (tylko gracze), server (tylko serwer gry), auto (wg Modrinth)
+        #[arg(long, value_parser = ["auto", "both", "client", "server"])]
+        side: Option<String>,
+        /// Gracz może go wyłączyć w ustawieniach paczki
+        #[arg(long, conflicts_with = "required")]
+        optional: bool,
+        /// Z --optional: domyślnie wyłączony
+        #[arg(long, requires = "optional")]
+        off: bool,
+        /// Z --optional: opis dla graczy
+        #[arg(long, requires = "optional")]
+        description: Option<String>,
+        /// Obowiązkowy: gracz nie może go wyłączyć
+        #[arg(long)]
+        required: bool,
     },
     /// Usuń mod po kluczu (np. sodium, modrinth:sodium, direct:files/x.jar)
     Remove {
@@ -405,12 +432,15 @@ fn pack(
             allow_beta,
             server_only,
             client_only,
+            both_sides,
         } => {
             let net = util::Net::new()?;
             let side = if server_only {
                 Some("server".into())
             } else if client_only {
                 Some("client".into())
+            } else if both_sides {
+                Some("both".into())
             } else {
                 None
             };
@@ -427,6 +457,50 @@ fn pack(
             };
             let added = commands::add(env, &schemas()?, &net, &id, &reference, o, &log)?;
             ui::ok(&format!("dodano do pack.toml: {}", added.join(", ")));
+            ui::hint(&format!("publikacja: blopctl pack release {id}"));
+        }
+        PackCmd::Set {
+            id,
+            reference,
+            side,
+            optional,
+            off,
+            description,
+            required,
+        } => {
+            let (net, schemas) = (util::Net::new()?, schemas()?);
+            let key = commands::mod_key(&reference);
+            let pack = source::Pack::load(&env.src, &id, &schemas)?;
+            let Some(m) = pack.data.mods.iter().find(|m| m.key() == key) else {
+                bail!("{key} nie ma w paczce");
+            };
+            let s = commands::ModSettings {
+                side: match side.as_deref() {
+                    Some("auto") => None,
+                    Some(s) => Some(s.to_string()),
+                    None => m.side.clone(),
+                },
+                optional: if required {
+                    None
+                } else if optional {
+                    Some(source::Optional {
+                        default: !off,
+                        description: description
+                            .map(serde_json::Value::from)
+                            .or(m.optional.as_ref().and_then(|o| o.description.clone())),
+                    })
+                } else {
+                    m.optional.clone()
+                },
+            };
+            let widened = commands::set_settings(env, &schemas, &net, &id, &key, s)?;
+            ui::ok(&format!("zmieniono ustawienia {key}"));
+            if !widened.is_empty() {
+                ui::ok(&format!(
+                    "wymagane przez niego mody też trafią do graczy: {}",
+                    widened.join(", ")
+                ));
+            }
             ui::hint(&format!("publikacja: blopctl pack release {id}"));
         }
         PackCmd::Remove { id, reference } => {

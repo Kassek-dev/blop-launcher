@@ -61,13 +61,14 @@ pub struct VersionDeps {
     pub dependencies: Vec<Dependency>,
 }
 
-/// Side of a project (ADR-0012): non-mod types (resource packs, shaders) are client-only.
+/// Side of a project (ADR-0012): non-mod types (resource packs, shaders) are client-only. "Neither side" is a mistake
+/// on Modrinth: both, and the admin narrows it.
 pub fn side(p: &Project) -> Result<&'static str> {
     if p.project_type != "mod" {
         return Ok("client");
     }
     Ok(match (p.client_side.as_str(), p.server_side.as_str()) {
-        ("unsupported", "unsupported") => bail!("{} supports neither client nor server", p.slug),
+        ("unsupported", "unsupported") => "both",
         ("unsupported", _) => "server",
         (_, "unsupported") => "client",
         _ => "both",

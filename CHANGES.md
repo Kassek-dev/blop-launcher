@@ -4,6 +4,15 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-16 · Ustawienia moda w paczce, reset hasła gracza (F-60, lokalnie, do 1.0.4)
+- Panel: „Wersja…” → **„Zmień…”**: wersja, gdzie trafia mod (nowe: „Gracze i serwer gry”) i opcjonalność; te same pola przy dodawaniu.
+  W terminalu `pack set` i `pack add --both-sides`.
+- Sama zmiana ustawień nie była dotąd widoczna jako zmiana (te same pliki); teraz jest w „niewydanych” i w changelogu.
+- Gdy mod „tylko serwer” trafia do graczy, jego zależności trzymane tylko na serwerze idą z nim. Projekt oznaczony na Modrinth jako
+  „ani klient, ani serwer” nie blokuje już dodania (traktowany jak obie strony).
+- Nowe hasło ustawione graczowi przez admina unieważnia stary token API gracza (luka opisana przy 1.0.3).
+- Sprawdzone: lokalny panel z Modrinth (1.21.1 Fabric, dwa wydania, manifest), reset hasła na Draslu z dev-stacku.
+
 ## 2026-12-16 · Wydanie 1.0.3
 - Wydane i opublikowane **1.0.3** (F-58, F-59, `blopctl admin rotate-token`); wiki GitHuba opublikowana. CI sprawdza wymianę
   tokenu na prawdziwej instalacji.

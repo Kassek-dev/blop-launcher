@@ -5,6 +5,7 @@
   import { date, plural } from "../lib/format";
   import { act, go, toast } from "../lib/ui.svelte";
   import Dialog from "../lib/Dialog.svelte";
+  import ModSettings from "../lib/ModSettings.svelte";
   import VersionSelect from "../lib/VersionSelect.svelte";
   import Configs from "./Configs.svelte";
   import ModBrowser from "./ModBrowser.svelte";
@@ -64,25 +65,55 @@
     if (await act(() => del(`/packs/${enc(id!)}/mods?key=${enc(m.key)}`), `Usunięto ${m.name}`)) reload();
   }
 
-  // ---- Version of a mod ----
-  let verOpen = $state(false);
-  let verMod: any = $state(null);
-  let verValue = $state("");
-  let verBusy = $state(false);
-  function openVersion(m: any) {
-    verMod = m;
-    verValue = m.pinnedId ?? "";
-    verOpen = true;
+  // ---- Change a mod: version, side, optional ----
+  let modOpen = $state(false);
+  let mod: any = $state(null);
+  let modVersion = $state("");
+  let modSide = $state("");
+  let modOptional = $state(false);
+  let modOff = $state(false);
+  let modDesc = $state("");
+  let modBusy = $state(false);
+  /** Modrinth's side; null for files of the admin's own, which have no such information. */
+  const autoSide = (m: any): string | null => (m.canPin ? (m.autoSide ?? "both") : null);
+  const savedSide = (m: any): string => m.ownSide ?? (autoSide(m) ? "" : "both");
+  function openMod(m: any) {
+    mod = m;
+    modVersion = m.pinnedId ?? "";
+    modSide = savedSide(m);
+    modOptional = !!m.optional;
+    modOff = m.optional ? !m.optional.default : false;
+    modDesc = m.optional?.description ?? "";
+    modOpen = true;
   }
-  async function saveVersion(e: SubmitEvent) {
+  const versionChanged = $derived(!!mod?.canPin && modVersion !== (mod.pinnedId ?? ""));
+  const settingsChanged = $derived(
+    !!mod &&
+      (modSide !== savedSide(mod) ||
+        modOptional !== !!mod.optional ||
+        (modOptional && (modOff !== !mod.optional.default || modDesc.trim() !== (mod.optional.description ?? "")))),
+  );
+  async function saveMod(e: SubmitEvent) {
     e.preventDefault();
-    verBusy = true;
-    const r = await act(() => put(`/packs/${enc(id!)}/mod-versions`, { key: verMod.key, version: verValue || null }));
-    verBusy = false;
-    if (!r) return;
-    verOpen = false;
-    toast(r.length ? `Zmieniono wersję; doszły zależności: ${r.join(", ")}` : "Zmieniono wersję — gracze dostaną ją po wydaniu");
-    updates = null;
+    modBusy = true;
+    const notes: string[] = [];
+    let ok = true;
+    if (settingsChanged) {
+      const r = await act(() => put(`/packs/${enc(id!)}/mod-settings`, { key: mod.key, side: modSide || null, optional: modOptional, off: modOff, description: modDesc.trim() || null }));
+      ok = !!r;
+      if (r?.length) notes.push(`do graczy trafią też wymagane mody: ${r.map((k: string) => k.replace("modrinth:", "")).join(", ")}`);
+    }
+    if (ok && versionChanged) {
+      const r = await act(() => put(`/packs/${enc(id!)}/mod-versions`, { key: mod.key, version: modVersion || null }));
+      ok = !!r;
+      if (r?.length) notes.push(`doszły zależności: ${r.join(", ")}`);
+      if (r) updates = null;
+    }
+    modBusy = false;
+    if (ok) {
+      modOpen = false;
+      toast(notes.length ? `Zapisano; ${notes.join("; ")}` : "Zapisano — gracze dostaną zmianę po wydaniu");
+    }
     reload();
   }
 
@@ -150,7 +181,7 @@
   }
 
   const loaderName = (t: string) => ({ fabric: "Fabric", neoforge: "NeoForge", forge: "Forge" })[t] ?? t;
-  const sideText = (s: string | null) => (s === "client" ? "tylko klient" : s === "server" ? "tylko serwer" : "klient i serwer");
+  const sideText = (s: string | null) => (s === "client" ? "tylko gracze" : s === "server" ? "tylko serwer gry" : "gracze i serwer gry");
 
   // ---- Icon (F-49): built-in animated item, own PNG, or the one picked from the id ----
   let iconStamp = $state(0);
@@ -244,12 +275,12 @@
                 <td>
                   {#if updateOf[m.key]}<span class="tag ok">aktualizacja {updateOf[m.key].to}</span>
                   {:else if m.status === "added"}<span class="tag warn">nowy, niewydany</span>
-                  {:else if m.status === "updated"}<span class="tag warn">zmieniony, niewydany</span>
-                  {:else if m.optional}<span class="small muted">opcjonalny{m.optional.default ? "" : ", domyślnie wyłączony"}</span>
-                  {:else if m.side === "server"}<span class="small muted">tylko na serwerze gry</span>
-                  {:else if m.path && !m.path.startsWith("mods/")}<span class="small muted">{m.path.split("/")[0]}</span>{/if}
+                  {:else if m.status === "updated" || m.status === "changed"}<span class="tag warn">zmieniony, niewydany</span>
+                  {/if}
+                  {#if m.optional}<span class="small muted">opcjonalny{m.optional.default ? "" : ", domyślnie wyłączony"}</span>
+                  {:else if !m.status && m.path && !m.path.startsWith("mods/")}<span class="small muted">{m.path.split("/")[0]}</span>{/if}
                 </td>
-                <td class="r">{#if m.canPin}<button class="btn sm" onclick={() => openVersion(m)} aria-label="Wersja: {m.name}">Wersja…</button> {/if}<button class="btn sm" onclick={() => remove(m)} aria-label="Usuń {m.name}">Usuń</button></td>
+                <td class="r"><button class="btn sm" onclick={() => openMod(m)} aria-label="Zmień {m.name}">Zmień…</button> <button class="btn sm" onclick={() => remove(m)} aria-label="Usuń {m.name}">Usuń</button></td>
               </tr>
             {:else}
               <tr><td colspan="5" class="empty">Paczka jest pusta — <button class="link" onclick={() => setTab("dodaj")}>dodaj mody</button>.</td></tr>
@@ -342,11 +373,14 @@
   {/if}
 </div>
 
-<Dialog bind:open={verOpen} title="Wersja: {verMod?.name ?? ''}">
-  <form class="stack" onsubmit={saveVersion}>
-    {#if verMod && verOpen}<VersionSelect id="mver" pack={id!} project={verMod.project} bind:value={verValue} />{/if}
-    <p class="small muted" style="margin: 0">Teraz w paczce: <span class="mono">{verMod?.version ?? "—"}</span>. Brakujące zależności dodadzą się same.</p>
-    <div class="row"><button class="btn primary" disabled={verBusy || verValue === (verMod?.pinnedId ?? "")}>{verBusy ? "Zmieniam…" : "Zmień"}</button><button type="button" class="btn" onclick={() => (verOpen = false)}>Anuluj</button></div>
+<Dialog bind:open={modOpen} title="Zmień: {mod?.name ?? ''}">
+  <form class="stack" onsubmit={saveMod}>
+    {#if mod && modOpen}
+      {#if mod.canPin}<VersionSelect id="mver" pack={id!} project={mod.project} bind:value={modVersion} />{/if}
+      <ModSettings id="mside" auto={autoSide(mod)} bind:side={modSide} bind:optional={modOptional} bind:off={modOff} bind:description={modDesc} />
+    {/if}
+    <p class="small muted" style="margin: 0">{#if mod?.version}Teraz w paczce: <span class="mono">{mod.version}</span>.{" "}{/if}Zmiany trafią do graczy po wydaniu.</p>
+    <div class="row"><button class="btn primary" disabled={modBusy || !(versionChanged || settingsChanged)}>{modBusy ? "Zapisuję…" : "Zapisz"}</button><button type="button" class="btn" onclick={() => (modOpen = false)}>Anuluj</button></div>
   </form>
 </Dialog>
 
