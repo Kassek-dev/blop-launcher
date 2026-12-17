@@ -102,6 +102,8 @@ z `BLOPCTL_REQUIRE_PANEL=1` (CI, wydanie) brak `dist` przerywa budowę.
 
 - `cargo test` (`src/panel/tests.rs`): logowanie, TOTP, blokady, Origin, sesje — z udawanym Draslem.
 - `npm run check && npm test` w `server/panel`.
+- Podgląd w przeglądarce: `python3 server/scripts/panel-local.py` (po `npm run build` i `cargo build`) — atrapa Drasla, prawdziwy
+  Modrinth, dane w folderze tymczasowym; bez agenta, więc gracze i serwery gry są puste.
 - CI (`blopctl` job, runner z systemd): `panel enable`, jednostki aktywne, `server/scripts/panel-smoke.py` przez
   prawdziwy Caddy z lokalnym CA (strona, złe hasło, obcy Origin, TOTP, przegląd przez agenta, wylogowanie), wpisy
   dziennika, `doctor`; po `uninstall --purge` + `setup --restore` ponownie (po `panel reset-2fa`).

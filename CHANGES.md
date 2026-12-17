@@ -4,6 +4,12 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-17 · Zamknięcie sesji, narzędzia do podglądu
+- `server/scripts/panel-local.py`: panel na atrapie Drasla w folderze tymczasowym (wypisuje ciasteczko sesji i `BLOP_ROOT`).
+- `tools/ui-check/launcher.js`: interfejs launchera w przeglądarce na danych przykładowych (Playwright). Oba były dotąd tylko w `/tmp`.
+- Sprawdzone z zewnątrz: produkcja podaje panel 1.0.4, `test-pack` ma adres `mc.bloppo.pl`. Lista do sprawdzenia przez właściciela
+  jest w TODO („Teraz”).
+
 ## 2026-12-16 · Wydanie 1.0.4
 - Wydane i opublikowane **1.0.4** (F-60, reset hasła gracza z unieważnieniem tokenu API); wiki GitHuba opublikowana.
 - Do zrobienia przez właściciela: `sudo blopctl update` na VPS.

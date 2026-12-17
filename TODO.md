@@ -7,10 +7,22 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-15):** wydane **1.0.2** (latest; wybór wersji moda, przeglądarka modów jak w panelu, adres serwera w panelu; w 1.0.1: menu pod prawym przyciskiem, usuwanie paczek, Zainstaluj/Zaktualizuj; w 1.0.0: czas gry, opis nowej wersji w launcherze, nowe ikony/skiny/peleryny, ikony modów w panelu), wiki GitHuba opublikowana; serwer czeka na `sudo blopctl update` (🧑).
-Produkcja `bloppo.pl` na `blopctl` 0.9.1 z panelem `admin.bloppo.pl` (właściciel: „Wszystko działa”, 2026-12-14; VPS aarch64 za systemowym Caddy, tryb proxy
-`127.0.0.1:8480`), serwer gry `initial-pack` (NeoForge 1.21.1, port 25565). Stary `~/blop-launcher` na VPS — plan awaryjny,
-do usunięcia.
+**Stan (2026-12-17):** wydane **1.0.4** (latest), wiki GitHuba opublikowana, żadna funkcja nie jest w połowie.
+Ostatni commit (dokumentacja i narzędzia podglądu, 2026-12-17) jest tylko lokalny: wypchnąć razem z następną zmianą, wtedy też `gh_wiki.py publish`.
+Produkcja `bloppo.pl` (VPS aarch64 za systemowym Caddy, tryb proxy `127.0.0.1:8480`) podaje panel 1.0.4 pod `admin.bloppo.pl`.
+Paczki w katalogu: `initial-pack` 1.0.3 (NeoForge 1.21.1) i `test-pack` 2.0.0 (NeoForge 26.3), obie z adresem `mc.bloppo.pl`.
+Stary `~/blop-launcher` na VPS — plan awaryjny, do usunięcia.
+
+**Od czego zacząć:** zapytać właściciela o uwagi do 1.0.4. Następne poprawki = 1.0.5; push i wydanie dopiero po jego zgodzie na tę
+wersję (procedura: [ci-release](wiki/08-architecture/ci-release.md)). Podgląd zmian bez serwera i konta:
+`server/scripts/panel-local.py` (panel), `tools/ui-check/launcher.js` (launcher).
+
+**Czeka na sprawdzenie przez właściciela** (nie testowane poza atrapami i dev-stackiem):
+- [ ] 🧑 zmiana hasła w zainstalowanym launcherze (F-59);
+- [ ] 🧑 „Nowe hasło” gracza w panelu (przycisk; sama operacja sprawdzona przez `blopctl user password`);
+- [ ] 🧑 „Zmień…” przy modzie → wydanie → mod u gracza i na serwerze gry (F-60);
+- [ ] 🧑 auto-łączenie na 26.3 po wydaniu `test-pack` 2.0.0 z prawdziwym adresem (F-56);
+- [ ] 🧑 ikona aplikacji na Linuksie po instalacji skryptem.
 
 1. [ ] 🧑 Kopia poza VPS: `sudo blopctl config set backup.remote …` + `sudo blopctl backup` (konta, paczki i świat na jednej maszynie).
 2. [ ] 🧑 Kopia kluczy `~/.tauri` (podpis aktualizacji launchera + `blopctl-release.key`) poza komputer.
@@ -69,11 +81,11 @@ do usunięcia.
    - [x] czas gry (F-50) i opis nowej wersji w launcherze (F-51); reszta pomysłów w [features](wiki/07-product/features.md);
    - [x] push → CI → wydanie 1.0.0 opublikowane (2026-12-15), wiki GitHuba opublikowana;
    - [ ] 🧑 po wydaniu: test „nowy gracz” < 10 min, beta 2–3 osób, „Czas gry” z prawdziwą grą;
-   - [ ] 🧑 na serwerze `sudo blopctl update`, wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
+   - [ ] 🧑 wgranie nowych skinów i peleryn na serwer (`server/gallery/README.md`).
 13. [x] **1.0.1** — menu pod prawym przyciskiem (F-52), usuwanie paczek serwera (F-53), Zainstaluj/Zaktualizuj (F-54), ikona w instalatorze na Linuksa; wydane 2026-12-15.
-14. [x] **1.0.2** — wybór wersji moda (F-55), adres serwera w panelu (F-56), przeglądarka modów jak w panelu (F-57), zapis czasu gry; wydane 2026-12-15. Właściciel: `sudo blopctl update`, prawdziwy adres w `test-pack` i nowe wydanie paczki.
+14. [x] **1.0.2** — wybór wersji moda (F-55), adres serwera w panelu (F-56), przeglądarka modów jak w panelu (F-57), zapis czasu gry; wydane 2026-12-15. Prawdziwy adres w `test-pack` ✅.
 15. [x] **1.0.3** (wydane 2026-12-16) — zmiana hasła w launcherze (F-59), beta/alfa w panelu (F-58), „Odśwież stronę” po aktualizacji, `blopctl admin rotate-token`.
-16. [x] **1.0.4** (wydane 2026-12-16) — ustawienia moda w paczce (F-60), reset hasła gracza unieważnia jego token API. Właściciel: `sudo blopctl update`.
+16. [x] **1.0.4** (wydane 2026-12-16) — ustawienia moda w paczce (F-60), reset hasła gracza unieważnia jego token API. Serwer zaktualizowany (sprawdzone 2026-12-17).
 17. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

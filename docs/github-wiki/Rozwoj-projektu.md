@@ -54,6 +54,9 @@ python3 tools/schemas.py check              # schematy i przykłady
 python3 tools/gh_wiki.py gen --check        # ta wiki: strona Komendy-blopctl aktualna
 ```
 
+Podgląd interfejsu bez serwera i konta: `python3 server/scripts/panel-local.py` (panel www) i `tools/ui-check/launcher.js`
+(launcher na danych przykładowych, przez Playwright; opis w nagłówku pliku).
+
 CI (`.github/workflows/ci.yml`) uruchamia to samo, a dodatkowo instaluje `blopctl` na czystym runnerze
 (paczki, ogłoszenia, serwer gry, kopie) i sprawdza skrypt instalacyjny launchera.
 

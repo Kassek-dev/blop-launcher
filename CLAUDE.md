@@ -42,6 +42,7 @@ blop-launcher/        (lokalny folder: mcblop/)
 ├── tools/wiki.py      ← narzędzie do wiki: check / index / new
 ├── tools/schemas.py   ← walidacja schematów i przykładów: check
 ├── tools/design_tokens.py ← generuje app/src/lib/design/tokens.css z wiki/05-design/design-tokens.json (--check w CI)
+├── tools/ui-check/launcher.js ← interfejs launchera w przeglądarce na danych przykładowych (Playwright); panel www: `server/scripts/panel-local.py`
 ├── .github/workflows/ci.yml ← testy: docs, core (Linux+Windows), app, server (smoke dev-stacku), blopctl
 └── .claude/
     ├── skills/wiki/            ← skill: tworzenie i aktualizacja stron wiki wg konwencji
