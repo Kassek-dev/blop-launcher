@@ -13,6 +13,10 @@ Zaproszenie jest jednorazowe. Następnym razem logujesz się nazwą i hasłem; l
 **Zmiana hasła** (od 1.0.3): kliknij swój awatar → **Konto** → **Zmień hasło…**. Najpierw zamknij grę. Na innych komputerach
 trzeba potem zalogować się nowym hasłem. Jeśli go nie pamiętasz, nowe ustawi admin.
 
+**Zmiana nicku** (od 1.0.5): **Konto** → **Zmień nick…**, wpisz nowy nick i hasło. Nick można zmieniać raz na 30 dni.
+Znajomi, światy, uprawnienia na serwerze i czas gry zostają, a znajomi przez 14 dni widzą „dawniej: …”. Potem logujesz
+się nowym nickiem albo dotychczasowym loginem. Stary nick przez 30 dni zostaje zarezerwowany dla Ciebie.
+
 ## 2. Gra
 
 - Na ekranie **Start** są serwery (paczki modów) udostępnione przez admina. Wybierz jeden i kliknij **Zainstaluj**: launcher
@@ -27,7 +31,9 @@ trzeba potem zalogować się nowym hasłem. Jeśli go nie pamiętasz, nowe ustaw
 W **Przeglądzie** jest też **czas gry**: łącznie, ostatnie 7 dni i ostatnie sesje (od wersji 1.0.0, tylko na Twoim komputerze).
 
 Zakładki paczki: **Przegląd**, **Mody**, **Zmiany**, **Ustawienia**. W ustawieniach:
-- **RAM** — ile pamięci dostaje gra (launcher podpowiada wartość zalecaną przez admina),
+- **RAM** — ile pamięci dostaje gra. Bez własnego ustawienia paczka bierze RAM z Ustawień launchera (Gra → Domyślny RAM),
+  a przy „Według paczki” wartość zalecaną przez admina (od 1.0.5). Na suwaku widać obie wartości, a **Jak globalne**
+  wraca do ustawienia z launchera,
 - argumenty JVM i rozdzielczość,
 - **mody opcjonalne** — włącz lub wyłącz dodatki, które admin oznaczył jako opcjonalne (np. shadery, minimapa),
 - **Napraw pliki** — sprawdza wszystkie pliki paczki i pobiera uszkodzone,
@@ -50,7 +56,9 @@ powiadomienia systemowe (zaproszenia, ważne ogłoszenia, nowa wersja paczki).
 ## 4. Wygląd
 
 W **Konto** zmienisz skin (klasyczny albo „slim”) z pliku albo z galerii serwera i wybierzesz pelerynę z galerii.
-Podgląd postaci jest na żywo.
+Od 1.0.5 postać jest w 3D: przeciągnij ją, żeby obrócić, wybierz animację (stoi, chodzi, biegnie, pauza), a pelerynę
+obejrzysz też jako elytrę. Skin z pliku albo z galerii najpierw widzisz w podglądzie i zapisujesz go przyciskiem
+**Zapisz ten skin**.
 
 ## 5. Gdy gra się wyłączy
 

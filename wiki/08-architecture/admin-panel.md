@@ -97,6 +97,15 @@ Od 0.9.1 (uwagi właściciela 2026-12-14):
   i `PUT …/mod-file?key=…&name=…` (treść = bajty pliku): „Wgraj plik…” i upuszczanie na listę w zakładce Zawartość,
   „Podmień plik…” w oknie „Zmień…”. Odpowiedź `{key, name, warnings}` (np. plik dla innego loadera); `GET /api/packs/{id}`
   podaje `file` przy modach z serwera, a „Gdzie” ma opcję „Według pliku moda” (Fabric `environment`).
+- **Modpacki** (od 1.0.5, F-65) — `GET /api/modrinth/modpacks?q=&mc=&loader=&categories=&sort=&offset=`,
+  `GET /api/modrinth/modpacks/{projekt}` (opis, galeria, wersje dla Fabric/NeoForge/Forge),
+  `GET /api/modrinth/modpack-preview?slug=&version=` (pobiera `.mrpack` i liczy, co import weźmie, wgra na serwer,
+  pominie); strona `#/modpacki`, import przez `POST /api/packs/import?slug=<slug>@<wersja>`.
+- **Propozycje** (od 1.0.5, F-64) — `GET /api/proposals/{nr}` zamienia zip configów na listę plików (podgląd tekstu do
+  64 KB, razem do 1 MB) i dokłada różnice z paczką serwera (`pack.basedOn` → migawka `releases/<wersja>.lock.json`);
+  `GET /api/proposals/{nr}/check` — które wersje zniknęły z Modrinth (`/v2/versions?ids=`).
+- **Nick gracza** (od 1.0.5, F-66, [ADR-0022](../01-project/decisions/ADR-0022.md)) — `POST /api/players/{login}/rename`
+  `{name}` → operacja agenta `user.rename`; `GET /api/players` dokłada `playerId` i `names` (historia z huba, `cli.ts names`).
 - **Ikona** (F-49) — `PUT /api/packs/{id}/icon-item` → `pack.toml` `icon_item` → katalog `iconItem`.
 - **Główki** — `GET /api/head/{nick}`: nick → id → tekstury z Drasla przez loopback (`network.api`), z adresu tekstury
   brana tylko ścieżka `…/texture/skin/…`; PNG 64×64/64×32, pamiętane 10 min; bez skina 204 i domyślna główka. PWA (manifest + service worker

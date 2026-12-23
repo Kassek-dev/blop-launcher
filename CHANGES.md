@@ -4,6 +4,27 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-23 · Implementacja F-62…F-66 (1.0.5, lokalnie)
+- **F-63 RAM**: `play::pack_memory_mb` (własne → globalne → zalecane, nie mniej niż minimum); Ustawienia: „Według paczki”
+  (`defaultMemoryMb: null`); suwak paczki ze znacznikiem „globalne” i „Jak globalne”. Uwaga: kto zapisał kiedyś Ustawienia,
+  ma zapisane 4 GB jako globalne — teraz to działa też na paczki serwera (minimum paczki zostaje).
+- **F-65 modpacki**: `blop-core::modrinth::ModpackQuery` (MC, loader, kategorie, sortowanie), `Project` z `body`,
+  `downloads`, `followers`; launcher: przeglądarka z filtrami w szerokim oknie kreatora, karta modpacka, podgląd
+  zawartości (`modpack_preview`: `.mrpack` zostaje w `.modpacks/`, import go nie pobiera drugi raz); panel: strona
+  `#/modpacki`, `/api/modrinth/modpacks`, `…/{projekt}`, `…/modpack-preview`.
+- **F-64 propozycje**: `SharedPack.basedOn` (launcher, schemat, hub); panel: `proposal_view` (lista configów z podglądem,
+  różnice z migawką wydania), `/proposals/{nr}/check` (wersje usunięte z Modrinth), okno `ProposalDialog`.
+- **F-66 nick** (ADR-0022): hub `names.ts` (historia, loginy, prośby, limit 30 dni, rezerwacja 30 dni, „dawniej” 14 dni,
+  hasło przez Drasla), plik zlecenia → `blop-agent` (`rename.rs`: weryfikacja tokenu, `rename-claim`, admin PATCH,
+  `rename-done`); `blopctl user rename`, panel Gracze (zmiana, historia), launcher (logowanie nickiem → login z huba,
+  okno „Zmień nick…”, „dawniej” u znajomych); Drasl `AllowChangingPlayerName = false` (sprawdzone na czystym 4.0.2:
+  gracz 400, admin 200); test huba `names.test.ts`, krok CI z prawdziwym agentem.
+- **F-62 skin 3D**: `Skin3D.svelte` (skinview3d 3.4.2, MIT; ładowany dopiero w Koncie), animacje, peleryna/elytra,
+  podgląd skina z pliku i galerii przed zapisem; panel: podgląd 3D w galerii (kopia komponentu, osobny plik JS).
+- Naprawione po drodze: testy `blop-core` nie kompilowały się po commicie F-65 (nowe pola `Project` w danych testowych).
+- Sprawdzone: testy wszystkich modułów, `panel-local.py` + Playwright (modpacki, propozycje z podstawionymi danymi,
+  galeria 3D), `tools/ui-check` (modpacki, nick, skin 3D). Niesprawdzone poza CI: zmiana nicku przez agenta.
+
 ## 2026-12-23 · Pętla ustaleń: skin 3D, propozycje w panelu, RAM, modpacki
 - Analiza: podgląd skina jest płaski (2D, tylko przód); okno propozycji w panelu pokazuje tylko tekstową listę; globalny RAM
   nie działa dla paczek serwera (błąd w `play.rs`); wyszukiwarka modpacków w launcherze zwraca 20 wyników bez filtrów,

@@ -20,10 +20,16 @@ Wyślij graczowi link i odsyłacz do [instalacji launchera](Instalacja-launchera
 sudo blopctl user list
 sudo blopctl user ban <nick>          # nie zaloguje się (unban — odblokowanie)
 sudo blopctl user password <nick>     # nowe hasło (gracz zapomniał albo ktoś przejął konto)
+sudo blopctl user rename <nick> <nowy> # od 1.0.5: nowy nick (login zostaje), bez limitu 30 dni gracza
 sudo blopctl user delete <nick>       # nieodwracalne
 sudo blopctl admin login              # zaloguj blopctl na konto admina (gdy stracił dostęp)
 sudo blopctl admin rotate-token       # od 1.0.3: unieważnij token admina i zapisz nowy
 ```
+
+**Zmiana nicku** (od 1.0.5): gracz zmienia nick sam w launcherze (raz na 30 dni), admin w panelu (Gracze → ⋯ →
+**Zmień nick…**) albo `blopctl user rename`. Zmianę wykonuje serwer (`blop-agent`), bo w Draslu gracz nie może zmienić
+nicku sam. Login konta się nie zmienia, a gracz loguje się nowym nickiem albo starym loginem. Historia nicków jest
+w panelu, a każda zmiana trafia do dziennika działań.
 
 **Ktoś mógł poznać hasło admina?** Najpierw je zmień (w launcherze: Konto → **Zmień hasło…**), potem uruchom
 `sudo blopctl admin rotate-token`. Sama zmiana hasła nie unieważnia tokenu, którego `blopctl` używa na serwerze.

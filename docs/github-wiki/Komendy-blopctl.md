@@ -256,6 +256,8 @@ Commands:
   ban       Zablokuj konto (nie zaloguje się)
   unban     Odblokuj konto
   password  Ustaw nowe hasło
+  rename    Zmień nick gracza (login konta zostaje; gracz loguje się nowym nickiem); bez limitu 30
+            dni
   delete    Usuń konto razem z graczem (nieodwracalne)
   help      Print this message or the help of the given subcommand(s)
 
@@ -315,6 +317,21 @@ Arguments:
 Options:
       --password-file <PLIK>  Hasło z pliku (bez pytania)
   -h, --help                  Print help
+```
+
+### `blopctl user rename`
+
+```
+Zmień nick gracza (login konta zostaje; gracz loguje się nowym nickiem); bez limitu 30 dni
+
+Usage: blopctl user rename <NAME> <NEW_NAME>
+
+Arguments:
+  <NAME>      Obecny nick albo login
+  <NEW_NAME>  Nowy nick (3–16 znaków: litery, cyfry, _)
+
+Options:
+  -h, --help     Print help
 ```
 
 ### `blopctl user delete`

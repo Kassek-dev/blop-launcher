@@ -3,7 +3,7 @@ id: blopctl
 title: blopctl — instalator i program zarządzania serwerem
 category: architecture
 status: verified
-updated: 2026-12-14
+updated: 2026-12-23
 depends_on: [ADR-0011, vps-server, deployment]
 related: [ADR-0020, pack-builder, server-setup-guide, game-server, ci-release, drasl-auth-server, ADR-0009, ADR-0010, ADR-0017, app-structure]
 sources: [server/blopctl/src/main.rs, server/blopctl/src/config.rs, server/blopctl/src/render.rs, server/blopctl/src/setup.rs, server/blopctl/src/paths.rs, server/blopctl/src/service.rs, server/install.sh, docs/github-wiki/Komendy-blopctl.md, https://github.com/unmojang/drasl/blob/v4.0.2/main.go, https://github.com/unmojang/drasl/blob/v4.0.2/api.go, https://github.com/unmojang/drasl/blob/v4.0.2/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/usage.md, https://caddyserver.com/docs/automatic-https]
@@ -97,6 +97,7 @@ z `--remote`): `blopctl setup --restore <kopia.tar.gz>` — ten sam kreator, ale
 | `/var/lib/blop/compose.yaml`, `Caddyfile`, `drasl/config.toml` | **generowane** przez `blopctl` (nagłówek „nie edytuj”) | 0644 |
 | `/var/lib/blop/{drasl/state,hub,packs-src,public}/` | dane usług (`packs-src/<id>/pack.toml`, `overrides/`, `announcements.json`) — nazwy jak `server/data/` z `prod.sh`, więc jego kopie przywracają się bez zmian | `hub`, `packs-src`, `public`, `secrets`: uid 1000 (użytkownik `node` w obrazie huba) |
 | `/var/lib/blop/caddy/{data,config}` | certyfikaty i stan Caddy (bind mount, nie wolumen Dockera) | |
+| `/var/lib/blop/hub/renames/` | zlecenia zmiany nicku od huba (F-66): `<id>.json` z tokenem gracza, 0600; `blop-agent` sprawdza je co 2 s ([ADR-0022](../01-project/decisions/ADR-0022.md)) | 0700, uid 1000 |
 | `/var/lib/blop/secrets/` | `catalog-signing.key` (+ `.pub`) — tutaj, nie w `/etc`, bo pisze je `blopctl pack` jako uid 1000 | 0700, uid 1000 |
 | `/var/lib/blop/hub/game-token` | token raportów serwerów gry (tworzy `blopctl` przy renderze usług) | |
 | `/var/lib/blop/game/<paczka>/{data,state.json,staging}`, `game/.authlib`, `game/.trust`, `game/.hub-token`, `game/.lock` | serwery gry ([game-server](game-server.md)) | `.hub-token` 0600 |

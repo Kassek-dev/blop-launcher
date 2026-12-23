@@ -26,7 +26,9 @@ Dodatkowo, jeśli chcesz, może zawierać:
 Kopia nie aktualizuje się razem z serwerem.
 
 **Modpack (od 0.8.0).** Zakładka **Modpack**:
-- wyszukaj modpack na Modrinth i wybierz jego wersję, albo
+- wyszukaj modpack na Modrinth (od 1.0.5: filtry po lewej — wersja Minecrafta, loader, kategorie — sortowanie i
+  **Pokaż więcej** aż do końca listy). Kliknięty modpack otwiera kartę z opisem, zrzutami, wersjami i informacją, ile
+  plików zostanie pominiętych. Albo
 - kliknij **Z pliku .mrpack…** i wskaż plik pobrany ze strony Modrinth lub wyeksportowany z innego launchera.
 
 Przed importem widać wersję Minecrafta, loader, liczbę modów i listę plików, które launcher pominie. Launcher bierze

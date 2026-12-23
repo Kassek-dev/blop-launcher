@@ -7,9 +7,9 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-23):** wydane **1.0.4** (latest). Lokalnie gotowe (commit, bez pushu) **1.0.5: F-61 mody z pliku**
-([ADR-0021](wiki/01-project/decisions/ADR-0021.md)): „Wgraj plik…” / „Podmień plik…” w panelu, `blopctl pack add-file|replace-file`,
-import `.mrpack` z plikami z GitHuba/GitLaba i jarami z overrides; CurseForge usunięty z kodu, schematów i dokumentacji.
+**Stan (2026-12-23):** wydane **1.0.4** (latest). Lokalnie gotowe (commity, bez pushu) **1.0.5**: F-61 mody z pliku
+([ADR-0021](wiki/01-project/decisions/ADR-0021.md), bez CurseForge), F-62 skin 3D, F-63 RAM, F-64 propozycje w panelu,
+F-65 wyszukiwarka modpacków, F-66 zmiana nicku ([ADR-0022](wiki/01-project/decisions/ADR-0022.md)).
 Opis wydania: `docs/release-notes/1.0.5.md`. Po wydaniu: `gh_wiki.py publish`, na serwerze `sudo blopctl update`.
 Produkcja `bloppo.pl` (VPS aarch64 za systemowym Caddy, tryb proxy `127.0.0.1:8480`) podaje panel 1.0.4 pod `admin.bloppo.pl`.
 Paczki w katalogu: `initial-pack` 1.0.3 (NeoForge 1.21.1) i `test-pack` 2.0.0 (NeoForge 26.3), obie z adresem `mc.bloppo.pl`.
@@ -89,12 +89,14 @@ wersję (procedura: [ci-release](wiki/08-architecture/ci-release.md)). Podgląd 
 14. [x] **1.0.2** — wybór wersji moda (F-55), adres serwera w panelu (F-56), przeglądarka modów jak w panelu (F-57), zapis czasu gry; wydane 2026-12-15. Prawdziwy adres w `test-pack` ✅.
 15. [x] **1.0.3** (wydane 2026-12-16) — zmiana hasła w launcherze (F-59), beta/alfa w panelu (F-58), „Odśwież stronę” po aktualizacji, `blopctl admin rotate-token`.
 16. [x] **1.0.4** (wydane 2026-12-16) — ustawienia moda w paczce (F-60), reset hasła gracza unieważnia jego token API. Serwer zaktualizowany (sprawdzone 2026-12-17).
-17. [~] **1.0.5** — F-61 mody z pliku (ADR-0021, właściciel 2026-12-23), bez CurseForge; kod, testy, wiki gotowe lokalnie; 🧑 zgoda na wydanie.
-   - [ ] F-63 globalny RAM dla paczek serwera (błąd: `play.rs` bierze `recommended_mb` z manifestu) + suwak z oznaczeniami w ustawieniach paczki;
-   - [ ] F-65 wyszukiwarka modpacków jak przeglądarka modów (filtry, „Pokaż więcej”, karta modpacka) — launcher (dziś 20 wyników) i panel (dziś tylko pole na slug);
-   - [ ] F-64 propozycja w panelu: pełna lista, informacje, configi, zgodność, różnice z paczką serwera (sprawdzić, czy launcher wysyła id paczki-źródła kopii — inaczej nowe pole w `shared-pack`);
-   - [ ] F-62 skin 3D (skinview3d, MIT) w Koncie i w galerii panelu.
-   - [ ] F-66 zmiana nicku (ADR-0022): hub (limit 30 dni, rezerwacje, historia, „dawniej”), wykonanie tokenem admina Drasla (który proces — do ustalenia), `AllowChangingPlayerName = false` (sprawdzić, czy admin dalej może), launcher (logowanie nickiem, okno zmiany), panel (Gracze), `blopctl user rename`.
+17. [~] **1.0.5** — gotowe lokalnie (commity, bez pushu), 🧑 zgoda na wydanie:
+   - [x] F-61 mody z pliku (ADR-0021), bez CurseForge;
+   - [x] F-63 globalny RAM dla paczek serwera + suwak z oznaczeniami;
+   - [x] F-65 wyszukiwarka modpacków (filtry, „Pokaż więcej”, karta, podgląd zawartości) — launcher i panel;
+   - [x] F-64 propozycja w panelu (zawartość, configi, zgodność z Modrinth, różnice; `basedOn` w opisie udostępnienia);
+   - [x] F-66 zmiana nicku (ADR-0022): hub + `blop-agent`, launcher, panel, `blopctl user rename`; krok w CI;
+   - [x] F-62 skin 3D (skinview3d) w Koncie z podglądem przed zapisem, 3D w galerii panelu;
+   - [ ] 🧑 po wydaniu sprawdzić na prawdziwym serwerze: zmiana nicku z launchera (agent), wgranie pliku moda, propozycja z różnicami.
 18. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

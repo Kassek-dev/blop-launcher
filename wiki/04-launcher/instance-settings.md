@@ -3,7 +3,7 @@ id: instance-settings
 title: Ustawienia instancji (per paczka)
 category: launcher
 status: verified
-updated: 2026-12-14
+updated: 2026-12-23
 depends_on: [modpack-manifest]
 related: [mc-launch-process, mc-java-runtime, mod-sync]
 sources: [https://minecraft.wiki/w/Client.json]
@@ -28,12 +28,13 @@ Schematy: `schemas/instance.schema.json` (`$defs.overrides`), `schemas/launcher-
 ### Hierarchia wartości
 Dla paczek z serwera: `nadpisanie gracza (instance.json settings)` → `wartość z manifestu` → stała w kodzie.
 Ustawienia globalne launchera (`settings.json` `defaults`) **nie** biorą udziału dla paczek z serwera —
-`defaults.memoryMb` (domyślnie 4096) jest używane tylko dla paczek lokalnych (`local.rs`, `play.rs`).
+`defaults.memoryMb` (brak = „Według paczki”) jest od 1.0.5 domyślny **dla wszystkich paczek** bez własnego ustawienia
+(F-63, `play::pack_memory_mb`); paczki lokalne bez niego dostają 4096.
 
 ### Pola `instance.json` → `settings` (wszystkie opcjonalne; brak = wartość domyślna)
 | Pole | Schemat | Skutek w kodzie (paczka z serwera) |
 |------|---------|-----------------------------------|
-| `memoryMb` | int ≥ 1024 | `-Xmx` = `memoryMb` ?? `memory.recommendedMb`, potem `max(…, memory.minMb)`; `-Xms` = `min(1024, Xmx)` |
+| `memoryMb` | int ≥ 1024 | `-Xmx` = `memoryMb` ?? `defaults.memoryMb` ?? `memory.recommendedMb`, potem `max(…, memory.minMb)`; `-Xms` = `min(1024, Xmx)` |
 | `jvmArgs` | string[] | **dopisywane** po `jvmArgs` z manifestu (nie zastępują ich) |
 | `javaPath` | string | zastępuje Javę dobraną automatycznie ([mc-java-runtime](../02-minecraft/mc-java-runtime.md)) |
 | `resolution` | `{width ≥ 320, height ≥ 240, fullscreen?}` | włącza feature `has_custom_resolution` w regułach `client.json`; bez niej 854×480; `fullscreen` **nieużywane** |
@@ -54,7 +55,8 @@ Wybór modów opcjonalnych to osobne pole `optional` w `instance.json` (F-10) �
 
 ### UI (zakładka paczki, `Server.svelte`)
 - Suwak RAM: minimum = `memory.minMb` zaokrąglone w górę do 512 MB (≥ 1024), maksimum = min(32 GB, RAM systemu − 2 GB);
-  znacznik „zalecane” na `recommendedMb`; ostrzeżenie gdy > RAM systemu − 4 GB lub < zalecanej wartości.
+  znacznik „zalecane” na `recommendedMb` i „globalne” na `defaults.memoryMb` (F-63), link „Jak globalne” / „Przywróć
+  zalecane” kasuje własne ustawienie; ostrzeżenie gdy > RAM systemu − 4 GB lub < zalecanej wartości.
 - Jeśli gracz zostawi wartość zalecaną i nie miał wcześniej nadpisania, `memoryMb` zapisuje się jako `null`
   (dalej śledzi manifest).
 - Pola: argumenty JVM (tekst dzielony po białych znakach), rozdzielczość (szer./wys.), auto-połączenie.
