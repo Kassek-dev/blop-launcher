@@ -99,6 +99,12 @@ impl Settings {
             .clamp(1, 16) as usize
     }
 
+    /// RAM chosen in the launcher settings, if any: the default for every pack without its own setting (F-63).
+    pub fn global_memory_mb(&self) -> Option<u32> {
+        self.defaults.as_ref().and_then(|d| d.memory_mb)
+    }
+
+    /// Local packs: the global RAM, else 4 GB.
     pub fn default_memory_mb(&self) -> u32 {
         self.defaults
             .as_ref()

@@ -599,7 +599,8 @@ export type LauncherSettings_Deserialize = {
 	parallelDownloads: number,
 	/**  KB/s, 0 = unlimited */
 	downloadLimitKbps: number,
-	defaultMemoryMb: number,
+	/**  None = each server pack uses its recommended RAM ("Według paczki"); local packs then get 4 GB. */
+	defaultMemoryMb?: number | null,
 	lastPack?: string | null,
 };
 
@@ -614,7 +615,8 @@ export type LauncherSettings_Serialize = {
 	parallelDownloads: number,
 	/**  KB/s, 0 = unlimited */
 	downloadLimitKbps: number,
-	defaultMemoryMb: number,
+	/**  None = each server pack uses its recommended RAM ("Według paczki"); local packs then get 4 GB. */
+	defaultMemoryMb: number | null,
 	lastPack: string | null,
 };
 

@@ -11,7 +11,7 @@
   let saved = $state(false);
   // svelte-ignore state_referenced_locally
   let s = $state<LauncherSettings>(
-    app.settings ? { ...app.settings } : { language: "system", afterLaunch: "minimize", onClose: "quit", parallelDownloads: 6, downloadLimitKbps: 0, defaultMemoryMb: 4096, lastPack: null },
+    app.settings ? { ...app.settings } : { language: "system", afterLaunch: "minimize", onClose: "quit", parallelDownloads: 6, downloadLimitKbps: 0, defaultMemoryMb: null, lastPack: null },
   );
 
   async function save() {
@@ -172,7 +172,8 @@
             <div class="sub">{t("settings.defaultRamHint")}</div>
           </div>
           <select id="ram" class="input sm sel num" bind:value={s.defaultMemoryMb} onchange={save}>
-            {#if !ramOptions.includes(s.defaultMemoryMb)}<option value={s.defaultMemoryMb}>{s.defaultMemoryMb / 1024} GB</option>{/if}
+            <option value={null}>{t("settings.ramPerPack")}</option>
+            {#if s.defaultMemoryMb !== null && !ramOptions.includes(s.defaultMemoryMb)}<option value={s.defaultMemoryMb}>{s.defaultMemoryMb / 1024} GB</option>{/if}
             {#each ramOptions as mb (mb)}<option value={mb}>{mb / 1024} GB</option>{/each}
           </select>
         </div>

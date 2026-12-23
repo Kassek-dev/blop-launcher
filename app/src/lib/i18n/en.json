@@ -178,7 +178,7 @@
   "settings.parallelHint": "Fewer = gentler on a slow connection",
   "settings.game": "Game defaults",
   "settings.defaultRam": "Default RAM",
-  "settings.defaultRamHint": "When a server gives no recommendation",
+  "settings.defaultRamHint": "For every pack without its own setting; “Per pack” = the admin's recommendation (own packs: 4 GB)",
   "settings.javaHint": "The launcher downloads the right version",
   "settings.javaAuto": "Automatic",
   "settings.account": "Account",
@@ -635,5 +635,11 @@
   "settings.licensesApp": "Blop Launcher is MIT-licensed. It uses libraries and fonts under their authors' licences:",
   "settings.licensesAuthlib": "The launcher downloads authlib-injector before the first game (Blop account sign-in); it is not part of the installer.",
   "settings.licensesFonts": "Font licence (SIL OFL 1.1)",
-  "error.local.neoforgeOld": "NeoForge is available from Minecraft 1.20.2, and this modpack is for {name}. Pick its Forge version or a newer Minecraft version."
+  "error.local.neoforgeOld": "NeoForge is available from Minecraft 1.20.2, and this modpack is for {name}. Pick its Forge version or a newer Minecraft version.",
+  "settings.ramPerPack": "Per pack",
+  "server.global": "global {ram}",
+  "server.ramFollowsGlobal": "Follows the launcher settings (Settings → Game).",
+  "server.ramFollowsPack": "Follows the pack's recommendation.",
+  "server.ramUseGlobal": "Same as global",
+  "server.ramUsePack": "Back to recommended"
 }

@@ -22,7 +22,8 @@ pub struct LauncherSettings {
     pub parallel_downloads: u32,
     /// KB/s, 0 = unlimited
     pub download_limit_kbps: u32,
-    pub default_memory_mb: u32,
+    /// None = each server pack uses its recommended RAM ("Według paczki"); local packs then get 4 GB.
+    pub default_memory_mb: Option<u32>,
     pub last_pack: Option<String>,
 }
 
@@ -39,7 +40,7 @@ pub fn settings_get(state: State<'_, AppState>) -> Result<LauncherSettings, AppE
         on_close: s.on_close.clone().unwrap_or_else(|| "quit".into()),
         parallel_downloads: s.parallel_downloads() as u32,
         download_limit_kbps: s.download.as_ref().and_then(|d| d.limit_k_bps).unwrap_or(0),
-        default_memory_mb: s.default_memory_mb(),
+        default_memory_mb: s.global_memory_mb(),
         last_pack: s.last_pack.clone(),
     })
 }
@@ -71,7 +72,7 @@ pub fn settings_set(
         .get_or_insert_with(DownloadSettings::default)
         .parallel = Some(settings.parallel_downloads.clamp(1, 16));
     s.defaults.get_or_insert_with(Defaults::default).memory_mb =
-        Some(settings.default_memory_mb.max(1024));
+        settings.default_memory_mb.map(|m| m.max(1024));
     s.save(&paths)?;
     Ok(())
 }

@@ -34,7 +34,7 @@
       const d = await packs.details(packId);
       if (packId !== id) return;
       details = d;
-      memoryMb = d.settings.memoryMb ?? d.memoryRecommendedMb;
+      memoryMb = d.settings.memoryMb ?? defaultMb(d);
       jvmArgs = (d.settings.jvmArgs ?? []).join(" ");
       resW = d.settings.resolution ? String(d.settings.resolution[0]) : "";
       resH = d.settings.resolution ? String(d.settings.resolution[1]) : "";
@@ -84,6 +84,19 @@
     if (memoryMb === details.memoryRecommendedMb) return { text: t("server.ramRecommended"), warn: false };
     return { text: "", warn: false };
   });
+  /** RAM without the pack's own setting (F-63): the launcher-wide one, else the admin's recommendation; not below the minimum. */
+  function defaultMb(d: { memoryRecommendedMb: number; memoryMinMb: number }): number {
+    return Math.max(app.settings?.defaultMemoryMb ?? d.memoryRecommendedMb, d.memoryMinMb, 1024);
+  }
+  const globalMb = $derived(app.settings?.defaultMemoryMb ?? null);
+  const globalPos = $derived(details && globalMb !== null ? ((globalMb - minMb) / (maxMb - minMb)) * 100 : -1);
+  const followsDefault = $derived(!!details && details.settings.memoryMb === null);
+  async function useGlobal() {
+    if (!details) return;
+    details.settings.memoryMb = null;
+    memoryMb = defaultMb(details);
+    await save(true);
+  }
   const recommendedPos = $derived(details ? ((details.memoryRecommendedMb - minMb) / (maxMb - minMb)) * 100 : 0);
 
   async function copyAddress() {
@@ -93,18 +106,18 @@
     setTimeout(() => (copied = false), 1500);
   }
 
-  async function save() {
+  async function save(asDefault = false) {
     if (!details || !installed) return;
     const w = Number(resW);
     const h = Number(resH);
     try {
       await packs.setSettings(id, {
-        memoryMb: memoryMb === details.memoryRecommendedMb && details.settings.memoryMb === null ? null : memoryMb,
+        memoryMb: asDefault || (memoryMb === defaultMb(details) && details.settings.memoryMb === null) ? null : memoryMb,
         jvmArgs: jvmArgs.trim() ? jvmArgs.trim().split(/\s+/) : null,
         resolution: w >= 320 && h >= 240 ? [w, h] : null,
         autoConnect,
       });
-      details.settings.memoryMb = memoryMb;
+      details.settings.memoryMb = asDefault ? null : memoryMb;
       saved = true;
       setTimeout(() => (saved = false), 1500);
     } catch (e) {
@@ -222,7 +235,7 @@
             max={maxMb}
             step="512"
             bind:value={memoryMb}
-            onchange={save}
+            onchange={() => save()}
             disabled={!installed}
             aria-label={t("server.ram")}
             aria-valuetext={gb(memoryMb)}
@@ -232,7 +245,14 @@
             {#if recommendedPos >= 0 && recommendedPos <= 100}
               <span class="rec" style:left="{recommendedPos}%">▲ {t("server.recommended", { ram: gb(details.memoryRecommendedMb) })}</span>
             {/if}
+            {#if globalMb !== null && globalMb !== details.memoryRecommendedMb && globalPos >= 0 && globalPos <= 100}
+              <span class="rec glob" style:left="{globalPos}%">▲ {t("server.global", { ram: gb(globalMb) })}</span>
+            {/if}
             <span>{gb(maxMb)}</span>
+          </div>
+          <div class="hint">
+            {#if followsDefault}{globalMb !== null ? t("server.ramFollowsGlobal") : t("server.ramFollowsPack")}
+            {:else}<button class="link" onclick={useGlobal} disabled={!installed}>{globalMb !== null ? t("server.ramUseGlobal") : t("server.ramUsePack")}</button>{/if}
           </div>
           {#if system}<div class="hint">{t("server.ramSystem", { total: gb(system.totalMemoryMb) })}</div>{/if}
         </section>
@@ -270,7 +290,7 @@
                   id="jvm"
                   class="input sm mono"
                   bind:value={jvmArgs}
-                  onchange={save}
+                  onchange={() => save()}
                   disabled={!installed}
                   placeholder={details.jvmArgs.join(" ") || "-XX:+UseG1GC"}
                   spellcheck="false"
@@ -279,9 +299,9 @@
               <div class="field">
                 <span class="label">{t("server.resolution")}</span>
                 <div class="res">
-                  <input class="input sm num" inputmode="numeric" bind:value={resW} onchange={save} disabled={!installed} placeholder="1280" aria-label={t("server.width")} />
+                  <input class="input sm num" inputmode="numeric" bind:value={resW} onchange={() => save()} disabled={!installed} placeholder="1280" aria-label={t("server.width")} />
                   ×
-                  <input class="input sm num" inputmode="numeric" bind:value={resH} onchange={save} disabled={!installed} placeholder="720" aria-label={t("server.height")} />
+                  <input class="input sm num" inputmode="numeric" bind:value={resH} onchange={() => save()} disabled={!installed} placeholder="720" aria-label={t("server.height")} />
                 </div>
               </div>
               {#if details.server}
@@ -488,6 +508,10 @@
     justify-content: space-between;
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
+  }
+  .rec.glob {
+    color: var(--color-text-secondary);
+    top: 1.2em;
   }
   .rec {
     position: absolute;

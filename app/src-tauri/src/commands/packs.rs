@@ -302,6 +302,7 @@ pub async fn pack_play(
             &player,
             verify,
             join,
+            launcher_settings.global_memory_mb(),
             env!("CARGO_PKG_VERSION"),
         )
         .await?;

@@ -117,6 +117,15 @@ pub struct PreparedPack {
     pub manifest: Manifest,
 }
 
+/// RAM for a server pack (F-63): the pack's own setting, else the launcher-wide one, else the admin's recommended
+/// value; never below the pack's minimum.
+pub fn pack_memory_mb(own: Option<u32>, global: Option<u32>, m: &packs::Memory) -> u32 {
+    own.or(global)
+        .unwrap_or(m.recommended_mb)
+        .max(m.min_mb)
+        .max(1024)
+}
+
 /// The whole Play path for a pack. `catalog` = `None` or a stale catalog when offline.
 #[allow(clippy::too_many_arguments)]
 pub async fn prepare_pack(
@@ -130,6 +139,8 @@ pub async fn prepare_pack(
     verify: Verify,
     // "Join a friend" (ADR-0013): connect to the pack's server even when auto-connect is off.
     connect: bool,
+    // RAM from the launcher settings (F-63); None = the pack's recommended value.
+    global_memory_mb: Option<u32>,
     launcher_version: &str,
 ) -> Result<PreparedPack> {
     packs::check_pack_id(pack_id)?;
@@ -251,10 +262,7 @@ pub async fn prepare_pack(
     let state = InstanceState::load(paths, pack_id)?
         .ok_or_else(|| Error::Invalid("instance state missing".into()))?;
     let s = &state.settings;
-    let memory = s
-        .memory_mb
-        .unwrap_or(manifest.memory.recommended_mb)
-        .max(manifest.memory.min_mb);
+    let memory = pack_memory_mb(s.memory_mb, global_memory_mb, &manifest.memory);
     let mut jvm_args = manifest.jvm_args.clone();
     jvm_args.extend(s.jvm_args.clone().unwrap_or_default());
     jvm_args.extend(dev_trust_args());
@@ -403,4 +411,24 @@ pub async fn prepare_local(
         pack,
         repaired: broken.len(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn server_pack_memory() {
+        let m = packs::Memory {
+            min_mb: 4096,
+            recommended_mb: 6144,
+        };
+        // Nothing chosen: the admin's recommendation.
+        assert_eq!(pack_memory_mb(None, None, &m), 6144);
+        // The launcher-wide setting wins over the recommendation (F-63), the pack's own over both.
+        assert_eq!(pack_memory_mb(None, Some(8192), &m), 8192);
+        assert_eq!(pack_memory_mb(Some(5120), Some(8192), &m), 5120);
+        // Never below the pack's minimum.
+        assert_eq!(pack_memory_mb(None, Some(2048), &m), 4096);
+    }
 }
