@@ -5,6 +5,9 @@
   import CapePanel from "../components/CapePanel.svelte";
   import NameDialog from "../components/NameDialog.svelte";
   import PasswordDialog from "../components/PasswordDialog.svelte";
+  import type { Pose } from "../components/Skin3D.svelte";
+  // three.js only for this view (it is most of the 3D viewer's size).
+  const skin3d = import("../components/Skin3D.svelte");
   import SkinPreview from "../components/SkinPreview.svelte";
   import { t } from "../i18n";
   import { app, describe } from "../state/app.svelte";
@@ -20,6 +23,23 @@
   let changing = $state(false);
   let passwordDone = $state(false);
   let renaming = $state(false);
+
+  // ---- F-62: 3D view and a preview before saving (gallery or file) ----
+  let pose = $state<Pose>("idle");
+  let elytra = $state(false);
+  let preview = $state<{ src: string; slim: boolean; name: string; gallery: boolean } | null>(null);
+  const poses: { id: Pose; key: "skin3d.idle" | "skin3d.walk" | "skin3d.run" | "skin3d.still" }[] = [
+    { id: "idle", key: "skin3d.idle" },
+    { id: "walk", key: "skin3d.walk" },
+    { id: "run", key: "skin3d.run" },
+    { id: "still", key: "skin3d.still" },
+  ];
+  async function savePreview() {
+    if (!preview) return;
+    const p = preview;
+    await run(() => skins.set(b64(p.src), p.slim), t("account.skinSaved"));
+    if (!error) preview = null;
+  }
   let nameDone = $state(false);
 
   onMount(() => {
@@ -68,7 +88,8 @@
       img.src = url;
     });
     if (!url.startsWith("data:image/png;base64,") || !ok) return void (error = t("account.skinBadFile"));
-    await run(() => skins.set(url.slice("data:image/png;base64,".length), skin?.slim ?? false), t("account.skinSaved"));
+    error = done = "";
+    preview = { src: url, slim: skin?.slim ?? false, name: file.name, gallery: false };
   }
 
   /** Model change re-uploads the current image with the other arm width. */
@@ -84,7 +105,39 @@
 
   <div class="cols">
     <section class="panel skin">
-      <div class="figure" class:dim={loading || busy}><SkinPreview src={skin?.image ?? null} slim={skin?.slim ?? false} /></div>
+      <div class="figure" class:dim={loading || busy}>
+        {#await skin3d}
+          <SkinPreview src={preview?.src ?? skin?.image ?? null} slim={preview?.slim ?? skin?.slim ?? false} />
+        {:then { default: Skin3D }}
+          <Skin3D src={preview?.src ?? skin?.image ?? null} slim={preview?.slim ?? skin?.slim ?? false} cape={skin?.cape ?? null} {elytra} {pose} label={t("skin3d.label")}>
+            {#snippet fallback()}<SkinPreview src={preview?.src ?? skin?.image ?? null} slim={preview?.slim ?? skin?.slim ?? false} />{/snippet}
+          </Skin3D>
+        {/await}
+      </div>
+      <div class="seg small3d" role="group" aria-label={t("skin3d.pose")}>
+        {#each poses as p (p.id)}<button aria-pressed={pose === p.id} onclick={() => (pose = p.id)}>{t(p.key)}</button>{/each}
+      </div>
+      {#if skin?.cape}
+        <div class="seg small3d" role="group" aria-label={t("skin3d.back")}>
+          <button aria-pressed={!elytra} onclick={() => (elytra = false)}>{t("skin3d.cape")}</button>
+          <button aria-pressed={elytra} onclick={() => (elytra = true)}>{t("skin3d.elytra")}</button>
+        </div>
+      {/if}
+      {#if preview}
+        <div class="previewbar" role="status">
+          <span>{t("skin3d.preview", { name: preview.name })}</span>
+          {#if !preview.gallery}
+            <div class="seg" role="group" aria-label={t("account.model")}>
+              <button aria-pressed={!preview.slim} disabled={busy} onclick={() => preview && (preview.slim = false)}>{t("account.classic")}</button>
+              <button aria-pressed={preview.slim} disabled={busy} onclick={() => preview && (preview.slim = true)}>{t("account.slim")}</button>
+            </div>
+          {/if}
+          <div class="row">
+            <button class="btn primary sm" disabled={busy} onclick={savePreview}>{t("skin3d.save")}</button>
+            <button class="btn sm" disabled={busy} onclick={() => (preview = null)}>{t("common.cancel")}</button>
+          </div>
+        </div>
+      {/if}
       <div class="name">{app.session?.playerName}</div>
       <input bind:this={input} type="file" accept="image/png" hidden onchange={picked} />
       <div class="row">
@@ -111,7 +164,7 @@
               aria-label={g.name}
               aria-pressed={current}
               disabled={busy || loading || current}
-              onclick={() => run(() => skins.set(b64(g.image), g.slim), t("account.skinSaved"))}
+              onclick={() => ((error = done = ""), (preview = { src: g.image, slim: g.slim, name: g.name, gallery: true }))}
             >
               <SkinPreview src={g.image} slim={g.slim} scale={2} />
               <span>{g.name}</span>
@@ -169,6 +222,20 @@
 {/if}
 
 <style>
+  .small3d {
+    align-self: center;
+  }
+  .previewbar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-accent-500);
+    font-size: var(--font-size-sm);
+  }
   .account {
     flex: 1;
     padding: 28px 40px;

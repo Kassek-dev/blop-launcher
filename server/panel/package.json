@@ -14,7 +14,8 @@
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/pixelify-sans": "^5.3.1",
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "skinview3d": "3.4.2"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

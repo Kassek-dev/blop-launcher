@@ -681,5 +681,16 @@
   "error.hub.name_cooldown": "Nick można zmieniać raz na 30 dni.",
   "error.hub.name_pending": "Zmiana nicku już trwa.",
   "error.hub.rename_unavailable": "Serwer nie odpowiedział — spróbuj za chwilę albo napisz do administratora.",
-  "error.hub.rename_failed": "Nie udało się zmienić nicku na serwerze. Spróbuj ponownie albo napisz do administratora."
+  "error.hub.rename_failed": "Nie udało się zmienić nicku na serwerze. Spróbuj ponownie albo napisz do administratora.",
+  "skin3d.label": "Twoja postać w 3D — przeciągnij, żeby obrócić",
+  "skin3d.pose": "Animacja",
+  "skin3d.idle": "Stoi",
+  "skin3d.walk": "Chodzi",
+  "skin3d.run": "Biegnie",
+  "skin3d.still": "Pauza",
+  "skin3d.back": "Na plecach",
+  "skin3d.cape": "Peleryna",
+  "skin3d.elytra": "Elytra",
+  "skin3d.preview": "Podgląd: {name} — jeszcze niezapisany",
+  "skin3d.save": "Zapisz ten skin"
 }

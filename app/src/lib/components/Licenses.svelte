@@ -10,6 +10,7 @@
     ["reqwest, serde, keyring, sha1, sha2", "MIT OR Apache-2.0"],
     ["rustls", "Apache-2.0 OR ISC OR MIT"],
     ["zip, specta, tauri-specta", "MIT"],
+    ["skinview3d, three.js", "MIT"],
     ["Inter, Pixelify Sans, JetBrains Mono", "SIL OFL 1.1"],
     ["authlib-injector 1.2.8", "AGPL-3.0"],
   ];

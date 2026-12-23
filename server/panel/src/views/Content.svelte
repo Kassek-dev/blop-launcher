@@ -3,6 +3,10 @@
   import { del, enc, get, post, upload } from "../lib/api";
   import { date } from "../lib/format";
   import { act } from "../lib/ui.svelte";
+  import Dialog from "../lib/Dialog.svelte";
+  import type { Pose } from "../lib/Skin3D.svelte";
+  // three.js only when a 3D preview opens (keeps the panel's first load small).
+  const skin3d = () => import("../lib/Skin3D.svelte");
 
   let list: any[] = $state([]);
   let packs: string[] = $state([]);
@@ -58,6 +62,16 @@
   async function removeImage(id: string) {
     if (!confirm(`Usunąć ${id} z galerii? Gracze, którzy go używają, zachowają go.`)) return;
     if (await act(() => del(`/gallery/${kind}/${enc(id)}`), "Usunięto")) load();
+  }
+  // F-62: a gallery item in 3D (a cape on the default figure).
+  let view: any = $state(null);
+  let viewOpen = $state(false);
+  let pose = $state<Pose>("idle");
+  let elytra = $state(false);
+  function show(g: any) {
+    view = { ...g, kind };
+    elytra = false;
+    viewOpen = true;
   }
   const textPl = (a: any) => (typeof a.text === "string" ? a.text : a.text?.pl);
 </script>
@@ -124,7 +138,7 @@
         <div class="gal">
           {#each gallery[kind] as g (g.id)}
             <div class="tile">
-              <img src="/api/gallery/{kind}/{g.id}/png" alt="" class="pix" onerror={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />
+              <button class="look" title="Podgląd 3D" onclick={() => show(g)}><img src="/api/gallery/{kind}/{g.id}/png" alt="Podgląd 3D: {g.name}" class="pix" onerror={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} /></button>
               <span class="small">{g.name}</span>
               <button class="link muted small" onclick={() => removeImage(g.id)}>Usuń</button>
             </div>
@@ -148,7 +162,44 @@
   </div>
 </div>
 
+<Dialog bind:open={viewOpen} title={view ? `${view.name} — podgląd 3D` : ""}>
+  {#if view && viewOpen}
+    <div class="stack" style="align-items: center">
+      {#await skin3d()}
+        <p class="muted">Wczytuję podgląd…</p>
+      {:then { default: Skin3D }}
+      <Skin3D
+        src={view.kind === "skins" ? `/api/gallery/skins/${view.id}/png` : null}
+        slim={!!view.slim}
+        cape={view.kind === "capes" ? `/api/gallery/capes/${view.id}/png` : null}
+        {elytra}
+        {pose}
+        width={260}
+        height={340}
+        label="Przeciągnij, żeby obrócić"
+      />
+      {/await}
+      <div class="seg" role="group" aria-label="Animacja">
+        {#each [["idle", "Stoi"], ["walk", "Chodzi"], ["run", "Biegnie"], ["still", "Pauza"]] as [k, l]}<button aria-pressed={pose === k} onclick={() => (pose = k as Pose)}>{l}</button>{/each}
+      </div>
+      {#if view.kind === "capes"}
+        <div class="seg" role="group" aria-label="Na plecach">
+          <button aria-pressed={!elytra} onclick={() => (elytra = false)}>Peleryna</button>
+          <button aria-pressed={elytra} onclick={() => (elytra = true)}>Elytra</button>
+        </div>
+      {/if}
+      <p class="small muted" style="margin: 0">Przeciągnij postać, żeby ją obrócić.{view.kind === "capes" ? " Peleryna na domyślnej postaci." : ""}</p>
+    </div>
+  {/if}
+</Dialog>
+
 <style>
+  .look {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: zoom-in;
+  }
   .preview {
     display: flex;
     gap: 10px;

@@ -27,6 +27,7 @@ Licencje z metadanych pakietów (`cargo metadata`, `package.json`), stan 0.8.0. 
 | rustls | Apache-2.0 OR ISC OR MIT |
 | zip | MIT |
 | specta, tauri-specta | MIT |
+| skinview3d 3.4.2, three.js (podgląd skina 3D, F-62; też w panelu www) | MIT |
 
 ## Pobierane w czasie działania (nie są częścią instalatora)
 

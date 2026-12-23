@@ -681,5 +681,16 @@
   "error.hub.name_cooldown": "The name can be changed once every 30 days.",
   "error.hub.name_pending": "A name change is in progress.",
   "error.hub.rename_unavailable": "The server did not answer — try again shortly or ask the admin.",
-  "error.hub.rename_failed": "The server could not change the name. Try again or ask the admin."
+  "error.hub.rename_failed": "The server could not change the name. Try again or ask the admin.",
+  "skin3d.label": "Your character in 3D — drag to turn",
+  "skin3d.pose": "Animation",
+  "skin3d.idle": "Stand",
+  "skin3d.walk": "Walk",
+  "skin3d.run": "Run",
+  "skin3d.still": "Pause",
+  "skin3d.back": "On the back",
+  "skin3d.cape": "Cape",
+  "skin3d.elytra": "Elytra",
+  "skin3d.preview": "Preview: {name} — not saved yet",
+  "skin3d.save": "Save this skin"
 }
