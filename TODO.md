@@ -90,6 +90,10 @@ wersję (procedura: [ci-release](wiki/08-architecture/ci-release.md)). Podgląd 
 15. [x] **1.0.3** (wydane 2026-12-16) — zmiana hasła w launcherze (F-59), beta/alfa w panelu (F-58), „Odśwież stronę” po aktualizacji, `blopctl admin rotate-token`.
 16. [x] **1.0.4** (wydane 2026-12-16) — ustawienia moda w paczce (F-60), reset hasła gracza unieważnia jego token API. Serwer zaktualizowany (sprawdzone 2026-12-17).
 17. [~] **1.0.5** — F-61 mody z pliku (ADR-0021, właściciel 2026-12-23), bez CurseForge; kod, testy, wiki gotowe lokalnie; 🧑 zgoda na wydanie.
+   - [ ] F-63 globalny RAM dla paczek serwera (błąd: `play.rs` bierze `recommended_mb` z manifestu) + suwak z oznaczeniami w ustawieniach paczki;
+   - [ ] F-65 wyszukiwarka modpacków jak przeglądarka modów (filtry, „Pokaż więcej”, karta modpacka) — launcher (dziś 20 wyników) i panel (dziś tylko pole na slug);
+   - [ ] F-64 propozycja w panelu: pełna lista, informacje, configi, zgodność, różnice z paczką serwera (sprawdzić, czy launcher wysyła id paczki-źródła kopii — inaczej nowe pole w `shared-pack`);
+   - [ ] F-62 skin 3D (skinview3d, MIT) w Koncie i w galerii panelu.
 18. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.

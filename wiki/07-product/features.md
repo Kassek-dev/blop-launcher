@@ -82,6 +82,10 @@ Etap 5. Każda funkcja musi być powiązana z wymaganiem `R-xx` i widokiem `V-xx
 | F-59 | Zmiana hasła konta Blop w launcherze (obecne + nowe hasło); ten komputer zostaje zalogowany, pozostałe nie | Should | V-11 | R-11 | 1.0.3 (właściciel 2026-12-16) |
 | F-60 | Zmiana ustawień moda w paczce: gracze i serwer gry / tylko gracze / tylko serwer / wg Modrinth, opcjonalny, domyślnie wyłączony („Zmień…” w panelu, `pack set`) | Should | panel | R-07 | 1.0.4 (właściciel 2026-12-16) |
 | F-61 | Mody z pliku w paczkach serwera: „Wgraj plik…” / przeciągnięcie w panelu, `blopctl pack add-file`; nazwa, wersja, loader i strona z pliku; „Podmień plik…” zachowuje ustawienia; import `.mrpack` bierze też pliki z GitHuba/GitLaba i jary z overrides. Jedyne zewnętrzne źródło modów: Modrinth | Should | panel | R-06 | 1.0.5 ([ADR-0021](../01-project/decisions/ADR-0021.md), właściciel 2026-12-23) |
+| F-62 | Podgląd skina 3D w Koncie: postać 3D z obrotem myszką i animacją do wyboru (stoi / chodzi / biegnie / pauza; przy „ogranicz ruch” bez animacji), peleryna albo elytra; też dla skina z galerii i pliku przed zapisaniem; ten sam podgląd w panelu przy galerii skinów i peleryn (wzór: Modrinth App, NameMC; biblioteka skinview3d) | Should | V-11 | R-11 | 1.0.5 (właściciel 2026-12-23) |
+| F-63 | Globalny RAM (Ustawienia launchera) jest domyślny także dla paczek serwera bez własnego ustawienia; minimum paczki obowiązuje, zalecany RAM admina jako podpowiedź (dotąd błąd: brany zalecany z manifestu); w ustawieniach paczki suwak z oznaczeniami „zalecane przez admina” i „globalne” oraz przycisk „Jak globalne” | Must | V-06, V-07 | R-08 | 1.0.5 (właściciel 2026-12-23) |
+| F-64 | Propozycja paczki w panelu: lista pozycji jak w Zawartości (ikony, wersja, typ, rozmiar, „wymagany przez”, link do Modrinth), informacje ogólne (loader, MC, serwer, rozmiar, liczby wg typu, pominięte, data), pliki configów z podglądem, sprawdzenie zgodności z Modrinth przed utworzeniem (problemy jako ostrzeżenie, utworzenie dalej możliwe, problematyczne pozycje pominięte i wypisane), różnice względem paczki serwera, gdy propozycja jest jej kopią | Should | panel | R-20 | 1.0.5 (właściciel 2026-12-23) |
+| F-65 | Wyszukiwarka modpacków z Modrinth jak przeglądarka modów: filtry (wersja MC, loader, kategorie), sortowanie, karty, „Pokaż więcej” do końca wyników; po kliknięciu karta modpacka (opis, galeria, autor, pobrania, wybór wersji, ile plików i ile zostanie pominiętych, nazwa, „Utwórz”); w kreatorze launchera i w panelu („Nowa paczka → Z modpacka” zamiast pola na slug) | Should | V-12, panel | R-20 | 1.0.5 (właściciel 2026-12-23) |
 | F-42 | Duplikuj lokalną paczkę (kopia z modami i configami; światy opcjonalnie, jak F-33) — punkt wyjścia dla innej konfiguracji, skoro wersji MC nie da się zmienić | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-43 | Wyłącz mod / resourcepack bez usuwania (przełącznik przy pozycji w zakładce Mody paczki lokalnej) | Should | V-12 | R-20 | ✅ 0.6.0 |
 | F-44 | Nazwa i ikona lokalnej paczki do zmiany w każdej chwili: generowana ikona-przedmiot (F-41) albo własny obrazek | Should | V-12 | R-20 | ✅ 0.6.0 |
@@ -106,10 +110,12 @@ spoza MVP zrobione 2026-12-11 i wydane razem z 0.1.0. Daty wydań: [GitHub Relea
 ## Wpływ na launcher
 
 - Funkcje Must → kandydaci do [MVP](mvp.md) (MVP domknięte w 0.1.x).
-- Nowe funkcje dostają kolejne ID (`F-62`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
+- Nowe funkcje dostają kolejne ID (`F-66`…); ID nie są przenumerowywane, także po odrzuceniu (F-01, F-02, F-39).
 - Kolejne wersje: 0.8.0 wg [ADR-0018](../01-project/decisions/ADR-0018.md); przed 1.0.0 F-48; 1.0.0: F-50, F-51; po 1.0.0 F-12, F-15, F-16.
 
 ## Otwarte pytania
+
+- [x] Runda 2026-12-23 (F-62…F-65): skin 3D → obrót + animacja do wyboru + peleryna/elytra, też w panelu (bez przybliżania i bez 3D przy kafelkach galerii); RAM → globalny wygrywa, suwak z oznaczeniami; propozycja → pełna lista, informacje, configi, zgodność jako ostrzeżenie, różnice z paczką serwera; modpacki → jak przeglądarka modów + karta modpacka. Odrzucone: zapamiętane wyszukiwanie modpacków.
 
 - [x] Runda widoków (2026-12-11): F-21…F-28.
 - [x] Podział na MVP — [mvp](mvp.md), [ADR-0005](../01-project/decisions/ADR-0005.md) (2026-12-11).

@@ -4,6 +4,13 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-23 · Pętla ustaleń: skin 3D, propozycje w panelu, RAM, modpacki
+- Analiza: podgląd skina jest płaski (2D, tylko przód); okno propozycji w panelu pokazuje tylko tekstową listę; globalny RAM
+  nie działa dla paczek serwera (błąd w `play.rs`); wyszukiwarka modpacków w launcherze zwraca 20 wyników bez filtrów,
+  w panelu jej nie ma (pole na slug).
+- Ustalenia (2 rundy) → `features.md` F-62…F-65, do 1.0.5 razem z F-61. Odrzucone: zapamiętywanie wyszukiwania modpacków,
+  przybliżanie w podglądzie 3D.
+
 ## 2026-12-23 · F-61 mody z pliku, bez CurseForge (1.0.5, lokalnie)
 - Decyzja właściciela: drugie zewnętrzne źródło odpada (warunki API), mody spoza Modrinth wgrywa admin jako pliki →
   **ADR-0021** (accepted), F-61. Pętla pytań: tylko paczki serwera (panel + `blopctl`), dane z pliku, „Podmień plik”,
