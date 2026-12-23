@@ -1768,6 +1768,9 @@ mod tests {
                 icon_url: None,
                 categories: vec![],
                 gallery: vec![],
+                body: String::new(),
+                downloads: 0,
+                followers: 0,
             },
             kind,
             version: Version {
@@ -2380,6 +2383,7 @@ mod tests {
             ],
             skipped: 1,
             configs: Some(info1.clone()),
+            based_on: None,
         };
         let from = SharedFrom {
             player_id: "a".repeat(32),

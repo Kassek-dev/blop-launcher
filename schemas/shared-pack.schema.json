@@ -30,6 +30,16 @@
       "required": ["host"],
       "additionalProperties": false
     },
+    "basedOn": {
+      "type": "object",
+      "description": "F-64: paczka serwera, z której powstała kopia (origin.packId paczki lokalnej) — panel pokazuje różnice w propozycji.",
+      "properties": {
+        "packId": { "$ref": "common.schema.json#/$defs/packId" },
+        "version": { "$ref": "common.schema.json#/$defs/semver" }
+      },
+      "required": ["packId", "version"],
+      "additionalProperties": false
+    },
     "content": {
       "type": "array",
       "maxItems": 500,

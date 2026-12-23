@@ -37,6 +37,16 @@ pub struct SharedPack {
     pub skipped: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub configs: Option<ConfigsInfo>,
+    /// The server pack this local pack was copied from (F-33), for the admin's diff of a proposal (F-64).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub based_on: Option<BasedOn>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BasedOn {
+    pub pack_id: String,
+    pub version: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -152,6 +162,13 @@ pub fn describe(pack: &LocalPack) -> SharedPack {
         content,
         skipped,
         configs: None,
+        based_on: match &pack.origin {
+            Some(local::Origin::Server { pack_id, version }) => Some(BasedOn {
+                pack_id: pack_id.clone(),
+                version: version.clone(),
+            }),
+            _ => None,
+        },
     }
 }
 

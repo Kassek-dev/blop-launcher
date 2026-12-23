@@ -71,6 +71,7 @@ pub fn routes() -> Router<Shared> {
         .route("/proposals", get(proposals))
         .route("/proposals/{nr}", get(proposal).delete(proposal_remove))
         .route("/proposals/{nr}/import", post(proposal_import))
+        .route("/proposals/{nr}/check", get(proposal_check))
         // Content
         .route("/announcements", get(announcements).post(announce_add))
         .route(
@@ -883,7 +884,23 @@ async fn proposal(
     a: Admin,
     Path(nr): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    ag(&app, &a, "hub", hub_args("proposal", Some(nr))).await
+    let Json(v) = ag(&app, &a, "hub", hub_args("proposal", Some(nr))).await?;
+    pack_op(&app, &a, None, move |env, s| {
+        packs::proposal_view(env, s, v)
+    })
+    .await
+    .map(Json)
+}
+
+async fn proposal_check(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(nr): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let Json(v) = ag(&app, &a, "hub", hub_args("proposal", Some(nr))).await?;
+    crate::panel::blocking(move || packs::proposal_check(&v))
+        .await
+        .map(Json)
 }
 
 async fn proposal_remove(

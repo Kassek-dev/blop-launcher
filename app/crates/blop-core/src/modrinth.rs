@@ -805,6 +805,9 @@ mod tests {
                 icon_url: None,
                 categories: vec![],
                 gallery: vec![],
+                body: String::new(),
+                downloads: 0,
+                followers: 0,
             })
         }
         async fn versions(&self, id: &str, _l: &[String], _mc: &str) -> Result<Vec<Version>> {

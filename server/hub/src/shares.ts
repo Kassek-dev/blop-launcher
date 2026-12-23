@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from "node:path";
 import type { Player } from "./auth.ts";
 import type { Db } from "./db.ts";
-import { HubError, touch } from "./hub.ts";
+import { HubError, PACK_ID, touch } from "./hub.ts";
 
 export const SHARE_DAYS = 7;
 export const MAX_RECIPIENTS = 20;
@@ -57,6 +57,8 @@ export interface SharedPack {
   minecraft: string;
   loader: { type: string; version: string } | null;
   server?: { host: string; port?: number };
+  /** F-64: the server pack a copy came from. */
+  basedOn?: { packId: string; version: string };
   content: {
     type: string;
     projectId: string;
@@ -98,6 +100,13 @@ export function checkPack(v: unknown): SharedPack {
     const port = (s as Obj).port;
     if (port !== undefined && !isInt(port, 1, 65535)) bad("server.port");
     server = { host: (s as Obj).host as string, ...(port !== undefined ? { port: port as number } : {}) };
+  }
+  let basedOn: SharedPack["basedOn"];
+  if (b.basedOn !== undefined) {
+    const o = b.basedOn;
+    if (!isObj(o) || typeof o.packId !== "string" || !PACK_ID.test(o.packId) || typeof o.version !== "string" || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/.test(o.version) || o.version.length > 64)
+      bad("basedOn");
+    basedOn = { packId: (o as Obj).packId as string, version: (o as Obj).version as string };
   }
   if (!Array.isArray(b.content) || b.content.length > 500) bad("content");
   const content = (b.content as unknown[]).map((it, i) => {
@@ -145,6 +154,7 @@ export function checkPack(v: unknown): SharedPack {
     minecraft: b.minecraft as string,
     loader,
     ...(server ? { server } : {}),
+    ...(basedOn ? { basedOn } : {}),
     content,
     skipped: b.skipped as number,
     ...(configs ? { configs } : {}),

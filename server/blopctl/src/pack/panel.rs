@@ -679,6 +679,168 @@ pub fn import_mrpack(
     })
 }
 
+// ---- Proposal details (F-64) ----
+
+/// Text config files shown in the panel: each at most this big, all together at most `MAX_PREVIEW_TOTAL`.
+const MAX_PREVIEW_FILE: u64 = 64 << 10;
+const MAX_PREVIEW_TOTAL: u64 = 1 << 20;
+
+/// The files of a proposal's `config/` zip: path, size and (small text files) the content. Nothing is written.
+fn config_files(zip_bytes: &[u8]) -> Result<Vec<Value>> {
+    let mut z = zip::ZipArchive::new(Cursor::new(zip_bytes)).context("zip configów")?;
+    let mut out = vec![];
+    let mut shown = 0u64;
+    for i in 0..z.len().min(2000) {
+        let mut f = z.by_index(i)?;
+        if f.is_dir() {
+            continue;
+        }
+        let Some(name) = f
+            .enclosed_name()
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+        else {
+            continue;
+        };
+        let size = f.size();
+        let mut e = json!({ "path": proposal::clean(&name, 240), "size": size });
+        if size <= MAX_PREVIEW_FILE && shown + size <= MAX_PREVIEW_TOTAL {
+            let mut b = vec![];
+            (&mut f).take(MAX_PREVIEW_FILE + 1).read_to_end(&mut b)?;
+            if let Ok(t) = String::from_utf8(b)
+                && !t.contains('\0')
+            {
+                shown += size;
+                e["text"] = json!(t);
+            }
+        }
+        out.push(e);
+    }
+    out.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
+    Ok(out)
+}
+
+/// What differs from the server pack the player copied (`basedOn`), by Modrinth project: added, removed, other
+/// versions. Files from the server (not Modrinth) are never in a proposal; they are counted apart.
+fn proposal_diff(env: &Env, schemas: &Schemas, pack: &Value) -> Option<Value> {
+    let based = &pack["basedOn"];
+    let id = based["packId"].as_str()?;
+    if !valid_pack_id(id) {
+        return None;
+    }
+    let p = Pack::load(&env.src, id, schemas).ok()?;
+    let version = based["version"].as_str().unwrap_or_default();
+    let snap = p.dir.join("releases").join(format!("{version}.lock.json"));
+    let (lock, exact): (Lock, bool) = match read_json(&snap) {
+        Ok(l) => (l, true),
+        Err(_) => (prev_lock(&p).or(lock::read(&p.dir).ok().flatten())?, false),
+    };
+    let mut server: HashMap<String, (&str, &str, &str)> = HashMap::new();
+    let mut files = 0;
+    for m in &lock.mods {
+        match &m.source {
+            Source::Modrinth {
+                project_id,
+                version_id,
+                ..
+            } => {
+                server.insert(
+                    project_id.clone(),
+                    (
+                        m.name.as_str(),
+                        version_id.as_str(),
+                        m.version_number.as_str(),
+                    ),
+                );
+            }
+            Source::Direct => files += 1,
+        }
+    }
+    let mut added = vec![];
+    let mut changed = vec![];
+    let mut same = 0;
+    let mut seen = HashSet::new();
+    for it in pack["content"].as_array().into_iter().flatten() {
+        let (Some(pid), Some(vid)) = (it["projectId"].as_str(), it["versionId"].as_str()) else {
+            continue;
+        };
+        seen.insert(pid.to_string());
+        let name = proposal::clean(it["name"].as_str().unwrap_or(pid), 128);
+        let num = it["versionNumber"].as_str().map(|v| proposal::clean(v, 64));
+        match server.get(pid) {
+            None => added.push(json!({ "name": name, "projectId": pid, "version": num })),
+            Some((_, sv, snum)) if *sv != vid => {
+                changed.push(json!({ "name": name, "projectId": pid, "from": snum, "to": num }))
+            }
+            Some(_) => same += 1,
+        }
+    }
+    let mut removed: Vec<Value> = server
+        .iter()
+        .filter(|(pid, _)| !seen.contains(*pid))
+        .map(|(pid, (n, _, num))| json!({ "name": n, "projectId": pid, "version": num }))
+        .collect();
+    removed.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    Some(json!({
+        "packId": id, "packName": p.data.pack.name, "version": version, "exact": exact,
+        "added": added, "removed": removed, "changed": changed, "same": same, "serverFiles": files,
+    }))
+}
+
+/// A proposal for the panel: the hub's JSON with the configs zip replaced by its file list, plus the diff.
+pub fn proposal_view(env: &Env, schemas: &Schemas, mut v: Value) -> Result<Value> {
+    use base64::Engine;
+    let files = match v["configs"].as_str() {
+        Some(b64) => {
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(b64)
+                .context("configi w base64")?;
+            config_files(&bytes).unwrap_or_default()
+        }
+        None => vec![],
+    };
+    v["configs"] = json!(!files.is_empty());
+    v["configFiles"] = json!(files);
+    v["diff"] = proposal_diff(env, schemas, &v["pack"]).unwrap_or(Value::Null);
+    Ok(v)
+}
+
+/// "Sprawdź zgodność": which versions of the proposal Modrinth no longer has (removed project or version).
+pub fn proposal_check(v: &Value) -> Result<Value> {
+    let items: Vec<(&str, &str, &str)> = v["pack"]["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|i| {
+            Some((
+                i["versionId"].as_str()?,
+                i["projectId"].as_str()?,
+                i["name"].as_str().unwrap_or(""),
+            ))
+        })
+        .filter(|(vid, _, _)| vid.len() == 8 && vid.bytes().all(|b| b.is_ascii_alphanumeric()))
+        .collect();
+    let net = Net::new()?;
+    let mut found: HashSet<String> = HashSet::new();
+    for chunk in items.chunks(100) {
+        let ids: Vec<&str> = chunk.iter().map(|(v, _, _)| *v).collect();
+        let url = format!(
+            "https://api.modrinth.com/v2/versions?ids={}",
+            encode_component(&serde_json::to_string(&ids)?)
+        );
+        for ver in net.json(&url)?.as_array().into_iter().flatten() {
+            if let Some(id) = ver["id"].as_str() {
+                found.insert(id.to_string());
+            }
+        }
+    }
+    let missing: Vec<Value> = items
+        .iter()
+        .filter(|(vid, _, _)| !found.contains(*vid))
+        .map(|(vid, pid, n)| json!({ "name": proposal::clean(n, 128), "projectId": pid, "versionId": vid }))
+        .collect();
+    Ok(json!({ "checked": items.len(), "missing": missing }))
+}
+
 /// A player's proposal (JSON from the hub, read through the agent) → packs-src/<id>.
 pub fn import_proposal(env: &Env, schemas: &Schemas, id: &str, json: &[u8]) -> Result<Value> {
     let net = Net::new()?;
@@ -1323,6 +1485,62 @@ mod tests {
             auth_url: "https://auth.example.org".into(),
             hub_url: None,
         }
+    }
+
+    #[test]
+    fn proposal_view_lists_configs_and_diff() {
+        use base64::Engine;
+        let d = tempfile::tempdir().unwrap();
+        let e = env(d.path());
+        let s = Schemas::load().unwrap();
+        commands::init(&e, "srv", "1.21.1", "fabric").unwrap();
+        let dir = e.src.join("srv");
+        let m = |pid: &str, vid: &str, name: &str| {
+            json!({"key": format!("modrinth:{pid}"), "spec": "latest", "name": name, "versionNumber": format!("{vid}-n"),
+                   "path": format!("mods/{pid}.jar"), "source": {"type": "modrinth", "projectId": pid, "versionId": vid},
+                   "url": "https://x", "hashes": {"sha1": "a".repeat(40)}, "size": 1})
+        };
+        let lock = json!({"lockVersion": 1, "minecraft": "1.21.1", "loader": {"type": "fabric", "version": "0.16"}, "javaMajor": 21,
+            "mods": [m("AAAAAAAA", "aaaaaav1", "Keep"), m("BBBBBBBB", "bbbbbbv1", "Old"), m("CCCCCCCC", "ccccccv1", "Gone"),
+                     {"key": "direct:x", "spec": "latest", "name": "X", "versionNumber": "1", "path": "mods/x.jar",
+                      "source": {"type": "direct"}, "url": "https://x", "hashes": {"sha1": "a".repeat(40)}, "size": 1}]});
+        std::fs::create_dir_all(dir.join("releases")).unwrap();
+        std::fs::write(dir.join("releases/1.0.2.lock.json"), lock.to_string()).unwrap();
+        let mut zip = Cursor::new(Vec::new());
+        {
+            use std::io::Write;
+            let mut z = zip::ZipWriter::new(&mut zip);
+            let o = zip::write::SimpleFileOptions::default();
+            z.start_file("sodium.json", o).unwrap();
+            z.write_all(b"{\"x\":1}").unwrap();
+            z.start_file("bin.dat", o).unwrap();
+            z.write_all(&[0, 1, 2]).unwrap();
+            z.finish().unwrap();
+        }
+        let item = |pid: &str, vid: &str, n: &str| json!({"type": "mod", "projectId": pid, "versionId": vid, "name": n, "versionNumber": format!("{vid}-n")});
+        let v = json!({"nr": 3, "from": "Kuba", "comment": "", "configs": base64::engine::general_purpose::STANDARD.encode(zip.into_inner()),
+            "pack": {"basedOn": {"packId": "srv", "version": "1.0.2"},
+                     "content": [item("AAAAAAAA", "aaaaaav1", "Keep"), item("BBBBBBBB", "bbbbbbv2", "Old"), item("DDDDDDDD", "ddddddv1", "New")]}});
+        let r = proposal_view(&e, &s, v).unwrap();
+        assert_eq!(r["configs"], true);
+        let files = r["configFiles"].as_array().unwrap();
+        assert_eq!(files.len(), 2);
+        assert_eq!(files[1]["path"], "sodium.json");
+        assert_eq!(files[1]["text"], "{\"x\":1}");
+        assert!(
+            files[0].get("text").is_none(),
+            "binary files have no preview"
+        );
+        let diff = &r["diff"];
+        assert_eq!(diff["exact"], true);
+        assert_eq!(diff["same"], 1);
+        assert_eq!(diff["added"][0]["name"], "New");
+        assert_eq!(diff["changed"][0]["to"], "bbbbbbv2-n");
+        assert_eq!(diff["removed"][0]["name"], "Gone");
+        assert_eq!(diff["serverFiles"], 1);
+        // Without basedOn (older launcher) there is no diff.
+        let r = proposal_view(&e, &s, json!({"pack": {"content": []}, "configs": null})).unwrap();
+        assert!(r["diff"].is_null());
     }
 
     #[test]

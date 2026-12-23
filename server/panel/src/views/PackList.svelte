@@ -4,6 +4,7 @@
   import PackIcon from "../lib/PackIcon.svelte";
   import { del, enc, get, post, upload } from "../lib/api";
   import Dialog from "../lib/Dialog.svelte";
+  import ProposalDialog from "./ProposalDialog.svelte";
   import { ago, date, plural, size } from "../lib/format";
   import { act, go, toast } from "../lib/ui.svelte";
 
@@ -94,28 +95,12 @@
     newBusy = false;
   }
 
-  // ---- Proposals ----
+  // ---- Proposals (F-64: ProposalDialog) ----
   let propOpen = $state(false);
   let prop: any = $state(null);
-  let propId = $state("");
-  let propBusy = $state(false);
   async function showProposal(nr: number) {
     prop = await act(() => get(`/proposals/${nr}`));
-    if (prop) {
-      propId = (prop.pack?.name ?? "paczka").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "paczka";
-      propOpen = true;
-    }
-  }
-  async function importProposal(e: SubmitEvent) {
-    e.preventDefault();
-    propBusy = true;
-    const r = await act(() => post(`/proposals/${prop.nr}/import`, { id: propId }));
-    propBusy = false;
-    if (r) {
-      toast(`Utworzono ${propId}: ${r.added} pozycji${r.configs ? `, ${r.configs} plików configu` : ""}`);
-      propOpen = false;
-      go(`/paczki/${enc(propId)}`);
-    }
+    if (prop) propOpen = true;
   }
   async function removeProposal(nr: number) {
     if (!confirm(`Usunąć propozycję nr ${nr}?`)) return;
@@ -237,20 +222,7 @@
   </form>
 </Dialog>
 
-<Dialog bind:open={propOpen} title="Propozycja nr {prop?.nr}">
-  {#if prop}
-    <form class="stack" onsubmit={importProposal}>
-      <p style="margin: 0"><b>{prop.from}</b>: „{prop.pack?.name}” · {prop.pack?.minecraft}{#if prop.comment}<br /><span class="muted">„{prop.comment}”</span>{/if}</p>
-      <div class="console" style="max-height: 200px">{(prop.pack?.content ?? []).map((i: any) => `${i.name}${i.versionNumber ? " " + i.versionNumber : ""}`).join("\n")}</div>
-      {#if prop.configs}<p class="small muted" style="margin: 0">Z folderem config ({size(Math.floor((prop.configs.length * 3) / 4))}).</p>{/if}
-      <div class="field">
-        <label for="pid">Identyfikator nowej paczki</label>
-        <input id="pid" class="input" bind:value={propId} required pattern="[a-z0-9][a-z0-9\-]{'{'}1,47{'}'}" />
-      </div>
-      <div class="row"><button class="btn primary" disabled={propBusy}>{propBusy ? "Tworzę…" : "Utwórz paczkę"}</button><button type="button" class="btn" onclick={() => (propOpen = false)}>Anuluj</button></div>
-    </form>
-  {/if}
-</Dialog>
+<ProposalDialog bind:open={propOpen} {prop} />
 
 <style>
   .removed-h {
