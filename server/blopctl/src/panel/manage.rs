@@ -48,6 +48,9 @@ pub fn routes() -> Router<Shared> {
         .route("/removed-packs/{name}/restore", post(removed_restore))
         .route("/removed-packs/{name}/zip", get(removed_zip))
         .route("/modrinth/categories", get(modrinth_categories))
+        .route("/modrinth/modpacks", get(modpack_search))
+        .route("/modrinth/modpacks/{project}", get(modpack_card))
+        .route("/modrinth/modpack-preview", get(modpack_preview))
         .route("/versions", get(mc_versions))
         .route(
             "/packs/{id}/updates",
@@ -489,6 +492,33 @@ async fn mod_icons(
 
 async fn modrinth_categories(_a: Admin) -> ApiResult<Json<Value>> {
     crate::panel::blocking(packs::categories).await.map(Json)
+}
+
+async fn modpack_search(
+    _a: Admin,
+    Query(q): Query<packs::ModpackBrowse>,
+) -> ApiResult<Json<Value>> {
+    crate::panel::blocking(move || packs::modpack_search(&q))
+        .await
+        .map(Json)
+}
+
+async fn modpack_card(_a: Admin, Path(project): Path<String>) -> ApiResult<Json<Value>> {
+    crate::panel::blocking(move || packs::modpack_card(&project))
+        .await
+        .map(Json)
+}
+
+#[derive(Deserialize)]
+struct PreviewQuery {
+    slug: String,
+    version: String,
+}
+
+async fn modpack_preview(_a: Admin, Query(q): Query<PreviewQuery>) -> ApiResult<Json<Value>> {
+    crate::panel::blocking(move || packs::modpack_preview(&q.slug, &q.version))
+        .await
+        .map(Json)
 }
 
 async fn mc_versions(_a: Admin) -> ApiResult<Json<Value>> {

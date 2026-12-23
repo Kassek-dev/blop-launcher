@@ -82,7 +82,15 @@ export const commands = {
 	localUpdateApply: (id: string, only: string[], options?: InvokeOptions) => __TAURI_INVOKE<AddResult>("local_update_apply", { id, only }, options),
 	/** Native file picker for a `.mrpack` and its preview; None when cancelled. */
 	modpackPick: (options?: InvokeOptions) => __TAURI_INVOKE<ModpackPreview_Serialize | null>("modpack_pick", undefined, options),
-	modpackSearch: (query: string, sort: string, offset: number, options?: InvokeOptions) => __TAURI_INVOKE<SearchView_Serialize>("modpack_search", { query, sort, offset }, options),
+	/** F-65: the modpack browser (filters like "Dodaj zawartość"), 20 at a time. */
+	modpackSearch: (query: string, sort: string, offset: number, minecraft: string | null, loader: string | null, categories: string[], options?: InvokeOptions) => __TAURI_INVOKE<SearchView_Serialize>("modpack_search", { query, sort, offset, minecraft, loader, categories }, options),
+	/** F-65 modpack card: description, gallery, numbers. */
+	modpackProject: (project: string, options?: InvokeOptions) => __TAURI_INVOKE<ModpackCard_Serialize>("modpack_project", { project }, options),
+	/**
+	 * F-65: what a Modrinth modpack version contains (files taken / skipped), before importing. The `.mrpack` stays in
+	 * `.modpacks/`, so "Utwórz" does not download it again (the downloader skips a file whose sha1 matches).
+	 */
+	modpackPreview: (versionId: string, options?: InvokeOptions) => __TAURI_INVOKE<ModpackPreview_Serialize>("modpack_preview", { versionId }, options),
 	/** Versions of a modpack the launcher can import (Fabric, NeoForge, Forge), newest first. */
 	modpackVersions: (project: string, options?: InvokeOptions) => __TAURI_INVOKE<ModpackVersionView[]>("modpack_versions", { project }, options),
 	/** F-47 "Z pliku .mrpack". */
@@ -741,6 +749,36 @@ export type ModView_Serialize = {
 	size: number | null,
 	optional: boolean,
 	enabled: boolean,
+};
+
+export type ModpackCard = ModpackCard_Serialize | ModpackCard_Deserialize;
+
+export type ModpackCard_Deserialize = {
+	id: string,
+	title: string,
+	description: string,
+	/**  The project's long description (Markdown source, at most 6000 characters), shown as plain text. */
+	body: string,
+	iconUrl?: string | null,
+	gallery: string[],
+	categories: string[],
+	downloads: number | null,
+	followers: number | null,
+	pageUrl: string,
+};
+
+export type ModpackCard_Serialize = {
+	id: string,
+	title: string,
+	description: string,
+	/**  The project's long description (Markdown source, at most 6000 characters), shown as plain text. */
+	body: string,
+	iconUrl: string | null,
+	gallery: string[],
+	categories: string[],
+	downloads: number | null,
+	followers: number | null,
+	pageUrl: string,
 };
 
 /**  What a `.mrpack` file holds, shown before importing it. */

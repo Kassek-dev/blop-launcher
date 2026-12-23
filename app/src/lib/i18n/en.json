@@ -641,5 +641,15 @@
   "server.ramFollowsGlobal": "Follows the launcher settings (Settings → Game).",
   "server.ramFollowsPack": "Follows the pack's recommendation.",
   "server.ramUseGlobal": "Same as global",
-  "server.ramUsePack": "Back to recommended"
+  "server.ramUsePack": "Back to recommended",
+  "modpack.backToList": "Back to the list",
+  "modpack.fullDescription": "Full description",
+  "modpack.matching": "Matching the filters",
+  "modpack.otherVersions": "Other versions",
+  "modpack.checking": "Checking the modpack's contents…",
+  "modpack.nothingSkipped": "nothing will be skipped",
+  "modpack.anyVersion": "Any version",
+  "modpack.loader": "Loader",
+  "modpack.anyLoader": "Any",
+  "modpack.results": "Modrinth modpacks · results: {n}"
 }

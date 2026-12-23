@@ -223,7 +223,11 @@
       {/if}
     {:else}
       <div class="field"><label for="nf">Plik .mrpack</label><input id="nf" type="file" accept=".mrpack" bind:files={newFile} /></div>
-      <div class="field"><label for="ns">…albo projekt z Modrinth (slug[@wersja])</label><input id="ns" class="input" bind:value={newSlug} placeholder="np. fabulously-optimized" /></div>
+      <div class="row"><a class="btn" href="#/modpacki" onclick={() => (newOpen = false)}>Przeglądaj modpacki z Modrinth…</a></div>
+      <details class="small">
+        <summary class="muted">Albo wpisz projekt ręcznie (slug[@wersja])</summary>
+        <input id="ns" class="input" style="margin-top: 8px" bind:value={newSlug} placeholder="np. fabulously-optimized" aria-label="Projekt z Modrinth" />
+      </details>
     {/if}
     {#if newError}<div class="err">{newError}</div>{/if}
     <div class="row">

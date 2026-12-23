@@ -251,6 +251,14 @@ fn fill(
     })
 }
 
+/// Names of the jars [`override_jars`] takes (the panel's preview).
+pub fn override_jar_names(bytes: &[u8]) -> Result<Vec<String>> {
+    Ok(override_jars(bytes)?
+        .into_iter()
+        .map(|(n, _, _)| n)
+        .collect())
+}
+
 /// A jar from the overrides: name, side (None = both), bytes.
 type OverrideJar = (String, Option<&'static str>, Vec<u8>);
 

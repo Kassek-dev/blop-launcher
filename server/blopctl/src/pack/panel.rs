@@ -860,6 +860,172 @@ fn cached(key: &str, f: impl FnOnce() -> Result<Value>) -> Result<Value> {
     Ok(v)
 }
 
+// ---- Modpacks from Modrinth (F-65) ----
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct ModpackBrowse {
+    pub q: String,
+    /// Minecraft version; empty = any.
+    pub mc: String,
+    /// fabric | neoforge | forge; empty = any of them.
+    pub loader: String,
+    /// Comma-separated, all must match.
+    pub categories: String,
+    pub sort: String,
+    pub offset: u32,
+}
+
+fn safe_tag(s: &str, max: usize) -> bool {
+    !s.is_empty()
+        && s.len() <= max
+        && s.bytes()
+            .all(|x| x.is_ascii_alphanumeric() || b"._-+".contains(&x))
+}
+
+/// "Z modpacka": the browser's search (like "Dodaj mody", for every Minecraft version unless one is chosen).
+pub fn modpack_search(b: &ModpackBrowse) -> Result<Value> {
+    use blop_core::modrinth::{ModpackQuery, Sort, modpack_search_url};
+    use blop_core::packs::LoaderType;
+    let q = b.q.trim();
+    if q.len() > 100 {
+        bail!("wpisz najwyżej 100 znaków");
+    }
+    let cats: Vec<String> = b
+        .categories
+        .split(',')
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .take(5)
+        .map(String::from)
+        .collect();
+    if cats.iter().any(|c| !safe_tag(c, 40)) || (!b.mc.is_empty() && !safe_tag(&b.mc, 32)) {
+        bail!("nieprawidłowy filtr");
+    }
+    let query = ModpackQuery {
+        query: q.to_string(),
+        minecraft: (!b.mc.is_empty()).then(|| b.mc.clone()),
+        loader: match b.loader.as_str() {
+            "" => None,
+            "fabric" => Some(LoaderType::Fabric),
+            "neoforge" => Some(LoaderType::Neoforge),
+            "forge" => Some(LoaderType::Forge),
+            l => bail!("nieznany loader: {l}"),
+        },
+        categories: cats,
+        sort: match b.sort.as_str() {
+            "" if q.is_empty() => Sort::Downloads,
+            "" | "relevance" => Sort::Relevance,
+            "downloads" => Sort::Downloads,
+            "follows" => Sort::Follows,
+            "newest" => Sort::Newest,
+            "updated" => Sort::Updated,
+            s => bail!("nieznane sortowanie: {s}"),
+        },
+        offset: b.offset.min(10_000),
+        limit: BROWSE_PAGE,
+    };
+    let r = Net::new()?.json(&modpack_search_url("https://api.modrinth.com/v2", &query))?;
+    let hits: Vec<Value> = r["hits"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|h| {
+            json!({
+                "id": h["project_id"], "slug": h["slug"], "title": h["title"], "author": h["author"],
+                "description": h["description"], "icon": h["icon_url"], "downloads": h["downloads"],
+                "categories": h["categories"],
+            })
+        })
+        .collect();
+    Ok(json!({ "total": r["total_hits"], "hits": hits }))
+}
+
+/// The modpack card: project (description, gallery, numbers) and the versions with a supported loader.
+pub fn modpack_card(project: &str) -> Result<Value> {
+    if !safe_tag(project, 64) {
+        bail!("zły identyfikator projektu");
+    }
+    let net = Net::new()?;
+    let p = net.json(&format!("https://api.modrinth.com/v2/project/{project}"))?;
+    if p["project_type"] != "modpack" {
+        bail!("{project} nie jest modpackiem");
+    }
+    let loaders = encode_component(r#"["fabric","neoforge","forge"]"#);
+    let versions = net.json(&format!(
+        "https://api.modrinth.com/v2/project/{project}/version?loaders={loaders}"
+    ))?;
+    let versions: Vec<Value> = versions
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(60)
+        .map(|v| {
+            let file = v["files"]
+                .as_array()
+                .and_then(|f| f.iter().find(|f| f["filename"].as_str().is_some_and(|n| n.ends_with(".mrpack"))))
+                .cloned()
+                .unwrap_or(Value::Null);
+            json!({
+                "id": v["id"], "number": v["version_number"], "minecraft": v["game_versions"],
+                "loaders": v["loaders"], "type": v["version_type"], "date": v["date_published"], "size": file["size"],
+            })
+        })
+        .collect();
+    let body: String = p["body"]
+        .as_str()
+        .unwrap_or_default()
+        .chars()
+        .take(6000)
+        .collect();
+    Ok(json!({
+        "id": p["id"], "slug": p["slug"], "title": p["title"], "description": p["description"], "body": body,
+        "icon": p["icon_url"], "downloads": p["downloads"], "followers": p["followers"], "categories": p["categories"],
+        "gallery": p["gallery"].as_array().into_iter().flatten().filter_map(|g| g["url"].as_str()).take(8).collect::<Vec<_>>(),
+        "url": format!("https://modrinth.com/modpack/{}", p["slug"].as_str().unwrap_or(project)),
+        "versions": versions,
+    }))
+}
+
+/// What importing a modpack version brings (ADR-0021 rules): files from Modrinth, files downloaded to the server
+/// (GitHub/GitLab, jars in `*/mods` of the overrides) and what is skipped.
+pub fn modpack_preview(slug: &str, version: &str) -> Result<Value> {
+    if !safe_tag(slug, 64) || !safe_tag(version, 64) {
+        bail!("zły identyfikator");
+    }
+    let net = Net::new()?;
+    let data = mrpack::download(&net, &format!("{slug}@{version}"))?;
+    let m =
+        blop_core::mrpack::read(std::io::Cursor::new(&data)).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let jars = mrpack::override_jar_names(&data)?;
+    let skipped: Vec<Value> = m
+        .skipped
+        .iter()
+        .filter(|s| {
+            !(matches!(s.reason, blop_core::mrpack::SkipReason::Jar) && jars.contains(&s.name))
+                && !(matches!(s.reason, blop_core::mrpack::SkipReason::NotModrinth)
+                    && m.external.iter().any(|e| e.file_name() == s.name))
+        })
+        .map(|s| json!({ "name": s.name, "reason": format!("{:?}", s.reason) }))
+        .collect();
+    let mods = m
+        .files
+        .iter()
+        .filter(|f| f.kind == blop_core::modrinth::ContentType::Mod)
+        .count();
+    Ok(json!({
+        "name": proposal::clean(&m.name, 64),
+        "version": proposal::clean(&m.version, 32),
+        "minecraft": m.minecraft,
+        "loader": m.loader.as_ref().map(|l| json!({ "type": format!("{:?}", l.kind).to_lowercase(), "version": l.version })),
+        "mods": mods,
+        "others": m.files.len() - mods,
+        "fromServer": m.external.len() + jars.len(),
+        "size": m.files.iter().chain(&m.external).map(|f| f.size).sum::<u64>(),
+        "skipped": skipped,
+    }))
+}
+
 /// Modrinth's categories by project type, with their group (features, resolutions, performance impact) for the
 /// browser's filters. Loader names are left out (the pack fixes the loader).
 pub fn categories() -> Result<Value> {
@@ -874,7 +1040,10 @@ pub fn categories() -> Result<Value> {
             ) else {
                 continue;
             };
-            if !matches!(t, "mod" | "resourcepack" | "shader" | "datapack") {
+            if !matches!(
+                t,
+                "mod" | "resourcepack" | "shader" | "datapack" | "modpack"
+            ) {
                 continue;
             }
             out.entry(t)

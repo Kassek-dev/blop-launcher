@@ -10,6 +10,8 @@ const CAT_PL: Record<string, string> = {
   pbr: "PBR", foliage: "roślinność", potato: "bardzo słabe PC", low: "słabe PC", medium: "średnie PC", high: "mocne PC",
   audio: "dźwięki", blocks: "bloki", entities: "stworzenia", environment: "otoczenie", fonts: "czcionki", gui: "interfejs",
   items: "przedmioty", locale: "języki", models: "modele", "core-shaders": "core shadery", "combat": "walka",
+  challenging: "wyzwanie", "kitchen-sink": "wszystkiego po trochu", lightweight: "lekkie", multiplayer: "dla wielu graczy",
+  quests: "zadania",
 };
 
 export const GROUP_PL: Record<string, string> = { categories: "Kategorie", features: "Cechy", resolutions: "Rozdzielczość", "performance impact": "Wymagania" };

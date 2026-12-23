@@ -185,6 +185,13 @@ pub struct Project {
     pub categories: Vec<String>,
     #[serde(default)]
     pub gallery: Vec<GalleryImage>,
+    #[serde(default)]
+    pub downloads: u64,
+    #[serde(default)]
+    pub followers: u64,
+    /// Long description (Markdown); shown as text in the modpack card.
+    #[serde(default)]
+    pub body: String,
 }
 
 impl Project {
@@ -286,20 +293,46 @@ pub fn facets(q: &SearchQuery) -> String {
 /// Loaders a modpack may use to be importable (ADR-0018; Quilt is not supported).
 pub const MODPACK_LOADERS: [&str; 3] = ["fabric", "neoforge", "forge"];
 
-pub fn modpack_search_url(api: &str, query: &str, sort: Sort, offset: u32, limit: u32) -> String {
-    let facets = serde_json::json!([
-        ["project_type:modpack"],
-        MODPACK_LOADERS
-            .iter()
-            .map(|l| format!("categories:{l}"))
-            .collect::<Vec<_>>(),
-    ]);
+/// Modpack search (F-65): Minecraft version, one loader (else any the launcher supports), categories (all of them).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ModpackQuery {
+    pub query: String,
+    pub minecraft: Option<String>,
+    pub loader: Option<LoaderType>,
+    pub categories: Vec<String>,
+    pub sort: Sort,
+    pub offset: u32,
+    pub limit: u32,
+}
+
+pub fn modpack_facets(q: &ModpackQuery) -> String {
+    let mut groups: Vec<Vec<String>> = vec![
+        vec!["project_type:modpack".into()],
+        match q.loader {
+            Some(l) => vec![format!("categories:{}", loader_name(l))],
+            None => MODPACK_LOADERS
+                .iter()
+                .map(|l| format!("categories:{l}"))
+                .collect(),
+        },
+    ];
+    if let Some(mc) = q.minecraft.as_deref().filter(|m| !m.is_empty()) {
+        groups.push(vec![format!("versions:{mc}")]);
+    }
+    for c in &q.categories {
+        groups.push(vec![format!("categories:{c}")]);
+    }
+    serde_json::to_string(&groups).expect("facets serialize")
+}
+
+pub fn modpack_search_url(api: &str, q: &ModpackQuery) -> String {
     format!(
-        "{api}/search?query={}&facets={}&index={}&offset={offset}&limit={}",
-        encode(query),
-        encode(&facets.to_string()),
-        sort.index(),
-        limit.clamp(1, 100)
+        "{api}/search?query={}&facets={}&index={}&offset={}&limit={}",
+        encode(&q.query),
+        encode(&modpack_facets(q)),
+        q.sort.index(),
+        q.offset,
+        q.limit.clamp(1, 100)
     )
 }
 
@@ -399,16 +432,8 @@ impl Modrinth {
     }
 
     /// Modpacks for the loaders the launcher supports (F-47), most downloaded first unless `sort` says otherwise.
-    pub async fn search_modpacks(
-        &self,
-        query: &str,
-        sort: Sort,
-        offset: u32,
-        limit: u32,
-    ) -> Result<SearchResult> {
-        self.http
-            .get_json(&modpack_search_url(&self.api, query, sort, offset, limit))
-            .await
+    pub async fn search_modpacks(&self, q: &ModpackQuery) -> Result<SearchResult> {
+        self.http.get_json(&modpack_search_url(&self.api, q)).await
     }
 
     /// All versions of a modpack for the supported loaders, newest first.
@@ -814,6 +839,29 @@ mod tests {
         assert_eq!(pick_version(&vs).unwrap().id, "2");
         assert_eq!(pick_version(&vs[2..]).unwrap().id, "3");
         assert!(pick_version(&vs[3..]).is_none());
+    }
+
+    #[test]
+    fn modpack_facets_and_url() {
+        let mut q = ModpackQuery {
+            query: "fo".into(),
+            sort: Sort::Downloads,
+            limit: 20,
+            ..Default::default()
+        };
+        assert_eq!(
+            modpack_facets(&q),
+            r#"[["project_type:modpack"],["categories:fabric","categories:neoforge","categories:forge"]]"#
+        );
+        q.minecraft = Some("1.21.1".into());
+        q.loader = Some(LoaderType::Fabric);
+        q.categories = vec!["optimization".into()];
+        q.offset = 40;
+        assert_eq!(
+            modpack_facets(&q),
+            r#"[["project_type:modpack"],["categories:fabric"],["versions:1.21.1"],["categories:optimization"]]"#
+        );
+        assert!(modpack_search_url(API, &q).ends_with("&index=downloads&offset=40&limit=20"));
     }
 
     #[test]

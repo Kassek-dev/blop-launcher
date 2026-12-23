@@ -199,7 +199,7 @@ pub(super) fn loader_name(l: LoaderType) -> &'static str {
     modrinth::loader_name(l)
 }
 
-fn parse_loader(s: Option<&str>) -> Result<Option<LoaderType>, AppError> {
+pub(super) fn parse_loader(s: Option<&str>) -> Result<Option<LoaderType>, AppError> {
     match s {
         None | Some("vanilla") => Ok(None),
         Some("fabric") => Ok(Some(LoaderType::Fabric)),
@@ -690,7 +690,12 @@ pub async fn local_categories(state: State<'_, AppState>) -> Result<Vec<Category
         .categories()
         .await?
         .into_iter()
-        .filter(|c| matches!(c.project_type.as_str(), "mod" | "resourcepack" | "shader"))
+        .filter(|c| {
+            matches!(
+                c.project_type.as_str(),
+                "mod" | "resourcepack" | "shader" | "modpack"
+            )
+        })
         .map(|c| CategoryView {
             name: c.name,
             kind: c.project_type,

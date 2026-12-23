@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use blop_core::{
     local::{self, Icon, MrpackImport},
-    modrinth::{Modrinth, Sort},
+    modrinth::{Api, ModpackQuery, Modrinth, Sort},
     mrpack::{Mrpack, SkipReason},
 };
 use serde::Serialize;
@@ -14,7 +14,8 @@ use tauri::{AppHandle, State};
 use super::{
     AppError,
     local::{
-        HitView, LocalSummary, SearchView, downloader, end_job, loader_name, start_job, summary,
+        HitView, LocalSummary, SearchView, downloader, end_job, loader_name, parse_loader,
+        start_job, summary,
     },
     packs::deps,
 };
@@ -144,23 +145,50 @@ pub async fn modpack_pick(app: AppHandle) -> Result<Option<ModpackPreview>, AppE
     Ok(Some(preview(&path, &m)))
 }
 
+/// F-65: the modpack browser (filters like "Dodaj zawartość"), 20 at a time.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn modpack_search(
     state: State<'_, AppState>,
     query: String,
     sort: String,
     offset: u32,
+    minecraft: Option<String>,
+    loader: Option<String>,
+    categories: Vec<String>,
 ) -> Result<SearchView, AppError> {
     let (_, http) = deps(&state)?;
-    let sort = match sort.as_str() {
-        "relevance" => Sort::Relevance,
-        "updated" => Sort::Updated,
-        _ => Sort::Downloads,
+    let q = ModpackQuery {
+        query: query.chars().take(100).collect(),
+        minecraft: minecraft.filter(|m| {
+            (1..=32).contains(&m.len())
+                && m.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        }),
+        loader: match loader.as_deref() {
+            None | Some("") => None,
+            l => parse_loader(l)?,
+        },
+        categories: categories
+            .into_iter()
+            .filter(|c| {
+                (1..=32).contains(&c.len())
+                    && c.bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"+-".contains(&b))
+            })
+            .take(5)
+            .collect(),
+        sort: match sort.as_str() {
+            "relevance" => Sort::Relevance,
+            "updated" => Sort::Updated,
+            "follows" => Sort::Follows,
+            "newest" => Sort::Newest,
+            _ => Sort::Downloads,
+        },
+        offset: offset.min(10_000),
+        limit: 20,
     };
-    let q: String = query.chars().take(100).collect();
-    let r = Modrinth::new(http)
-        .search_modpacks(&q, sort, offset, 20)
-        .await?;
+    let r = Modrinth::new(http).search_modpacks(&q).await?;
     Ok(SearchView {
         total: r.total_hits,
         hits: r
@@ -179,6 +207,85 @@ pub async fn modpack_search(
             })
             .collect(),
     })
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ModpackCard {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    /// The project's long description (Markdown source, at most 6000 characters), shown as plain text.
+    pub body: String,
+    pub icon_url: Option<String>,
+    pub gallery: Vec<String>,
+    pub categories: Vec<String>,
+    pub downloads: f64,
+    pub followers: f64,
+    pub page_url: String,
+}
+
+/// F-65 modpack card: description, gallery, numbers.
+#[tauri::command]
+pub async fn modpack_project(
+    state: State<'_, AppState>,
+    project: String,
+) -> Result<ModpackCard, AppError> {
+    let (_, http) = deps(&state)?;
+    let p = Modrinth::new(http).project(&project).await?;
+    if p.project_type != "modpack" {
+        return Err(AppError::new("data", "not a modpack"));
+    }
+    Ok(ModpackCard {
+        page_url: p.url(),
+        id: p.id,
+        title: p.title,
+        description: p.description,
+        body: p.body.chars().take(6000).collect(),
+        icon_url: p.icon_url.filter(|u| u.starts_with("https://")),
+        gallery: p
+            .gallery
+            .into_iter()
+            .map(|g| g.url)
+            .filter(|u| u.starts_with("https://"))
+            .take(12)
+            .collect(),
+        categories: p.categories,
+        downloads: p.downloads as f64,
+        followers: p.followers as f64,
+    })
+}
+
+/// F-65: what a Modrinth modpack version contains (files taken / skipped), before importing. The `.mrpack` stays in
+/// `.modpacks/`, so "Utwórz" does not download it again (the downloader skips a file whose sha1 matches).
+#[tauri::command]
+pub async fn modpack_preview(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    version_id: String,
+) -> Result<ModpackPreview, AppError> {
+    let (paths, http) = deps(&state)?;
+    let tmp = paths.local_packs().join(".modpacks");
+    // One preview at a time on disk.
+    if let Ok(rd) = std::fs::read_dir(&tmp) {
+        for e in rd.flatten() {
+            if e.file_name() != std::ffi::OsString::from(format!("{version_id}.mrpack")) {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
+    let job = start_job(&state)?;
+    let sink = TauriSink(app.clone());
+    let r = async {
+        let dl = downloader(&http, &sink, &paths, job);
+        let (path, _) =
+            local::download_mrpack(&dl, &Modrinth::new(http.clone()), &version_id, &tmp).await?;
+        let m = local::inspect_mrpack(&path)?;
+        Ok::<_, blop_core::Error>(preview(&path, &m))
+    }
+    .await;
+    end_job(&state);
+    Ok(r?)
 }
 
 /// Versions of a modpack the launcher can import (Fabric, NeoForge, Forge), newest first.

@@ -80,6 +80,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::local::local_update_apply,
             commands::modpacks::modpack_pick,
             commands::modpacks::modpack_search,
+            commands::modpacks::modpack_project,
+            commands::modpacks::modpack_preview,
             commands::modpacks::modpack_versions,
             commands::modpacks::modpack_import_file,
             commands::modpacks::modpack_import_modrinth,

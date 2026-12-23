@@ -343,6 +343,9 @@ dialog {
   padding: 24px;
   width: min(480px, calc(100vw - 32px));
 }
+dialog.wide {
+  width: min(880px, calc(100vw - 32px));
+}
 dialog::backdrop {
   background: var(--color-bg-overlay);
 }

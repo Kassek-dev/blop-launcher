@@ -7,6 +7,7 @@
   import Dashboard from "./views/Dashboard.svelte";
   import Players from "./views/Players.svelte";
   import PackList from "./views/PackList.svelte";
+  import Modpacks from "./views/Modpacks.svelte";
   import Packs from "./views/Packs.svelte";
   import Release from "./views/Release.svelte";
   import Content from "./views/Content.svelte";
@@ -79,12 +80,14 @@
   <Login onlogin={() => loadSession().then(refreshBadges)} />
 {:else}
   <div class="shell">
-    <Nav {section} onlogout={logout} />
+    <Nav section={section === "modpacki" ? "paczki" : section} onlogout={logout} />
     <main class="main">
       {#if section === "" }
         <Dashboard />
       {:else if section === "gracze"}
         <Players />
+      {:else if section === "modpacki"}
+        <Modpacks />
       {:else if section === "paczki" && parts[2] === "wydanie"}
         <Release id={decodeURIComponent(parts[1])} />
       {:else if section === "paczki" && parts[1]}

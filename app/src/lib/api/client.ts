@@ -97,6 +97,7 @@ export type {
   SharePreview_Serialize as SharePreview,
   DiffView_Serialize as DiffView,
   ModpackPreview_Serialize as ModpackPreview,
+  ModpackCard_Serialize as ModpackCard,
   ModpackResult_Serialize as ModpackResult,
   ModpackVersionView,
   SkippedView,
@@ -165,7 +166,10 @@ export const shares = {
 
 export const modpacks = {
   pick: () => call(commands.modpackPick()),
-  search: (query: string, sort: string, offset: number) => call(commands.modpackSearch(query, sort, offset)),
+  search: (query: string, sort: string, offset: number, minecraft: string | null = null, loader: string | null = null, categories: string[] = []) =>
+    call(commands.modpackSearch(query, sort, offset, minecraft, loader, categories)),
+  project: (project: string) => call(commands.modpackProject(project)),
+  preview: (versionId: string) => call(commands.modpackPreview(versionId)),
   versions: (project: string) => call(commands.modpackVersions(project)),
   importFile: (path: string, name: string, iconSeed: string) => call(commands.modpackImportFile(path, name, iconSeed)),
   importModrinth: (versionId: string, name: string, iconSeed: string) => call(commands.modpackImportModrinth(versionId, name, iconSeed)),

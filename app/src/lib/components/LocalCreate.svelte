@@ -114,7 +114,7 @@
 </script>
 
 <div class="scrim" role="presentation" onkeydown={onKey}>
-  <div class="dialog" bind:this={dialog} role="dialog" aria-modal="true" aria-labelledby="new-title" tabindex="-1">
+  <div class="dialog" class:wide={mode === "modpack"} bind:this={dialog} role="dialog" aria-modal="true" aria-labelledby="new-title" tabindex="-1">
     <div class="head">
       <h1 id="new-title">{t("local.new")}</h1>
       <button class="btn sm icon" aria-label={t("common.close")} onclick={close}>✕</button>
@@ -241,6 +241,10 @@
     flex-direction: column;
     gap: 16px;
     outline: none;
+  }
+  .dialog.wide {
+    width: min(1080px, calc(100% - 48px));
+    height: calc(100% - 48px);
   }
   .head {
     display: flex;
