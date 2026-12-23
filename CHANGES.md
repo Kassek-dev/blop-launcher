@@ -8,6 +8,9 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 - Analiza: podgląd skina jest płaski (2D, tylko przód); okno propozycji w panelu pokazuje tylko tekstową listę; globalny RAM
   nie działa dla paczek serwera (błąd w `play.rs`); wyszukiwarka modpacków w launcherze zwraca 20 wyników bez filtrów,
   w panelu jej nie ma (pole na slug).
+- Zmiana nicku (F-66, **ADR-0022** accepted): test na czystym Draslu 4.0.2 — nick zmienia `PATCH /players/{uuid}`, loginu się
+  nie da; logowanie do gry starym loginem i nowym nickiem działa, API `login` tylko loginem; Drasl nie ma limitu. Decyzja:
+  zmiana przez serwer Blop (limit 30 dni, rezerwacja 30 dni, „dawniej” 14 dni, historia w panelu), launcher loguje nickiem.
 - Ustalenia (2 rundy) → `features.md` F-62…F-65, do 1.0.5 razem z F-61. Odrzucone: zapamiętywanie wyszukiwania modpacków,
   przybliżanie w podglądzie 3D.
 

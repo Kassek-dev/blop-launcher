@@ -3,7 +3,7 @@ id: drasl-auth-server
 title: Drasl — serwer kont Blop (Yggdrasil)
 category: minecraft
 status: verified
-updated: 2026-12-15
+updated: 2026-12-23
 depends_on: [mc-auth-offline]
 related: [ADR-0003, mc-auth-microsoft, vps-server, mc-launch-process]
 sources: [https://github.com/unmojang/drasl, https://github.com/unmojang/drasl/blob/master/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/release-notes.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/usage.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/api.go, https://github.com/unmojang/drasl/blob/v4.0.2/main.go, https://github.com/unmojang/drasl/blob/v4.0.2/auth.go, https://github.com/unmojang/drasl/blob/v4.0.2/user.go, https://github.com/unmojang/drasl/blob/v4.0.2/model.go, https://github.com/unmojang/drasl/blob/v4.0.2/config.go, https://github.com/unmojang/drasl/blob/v4.0.2/authlib_injector.go, https://api.github.com/repos/unmojang/drasl/tags, https://yushijinhun.github.io/authlib-injector/en/yggdrasil-server-technical-specification.html, https://yushijinhun.github.io/authlib-injector/en/launcher-technical-specification.html, https://github.com/yushijinhun/authlib-injector/blob/develop/README.en.md, https://login.microsoftonline.com/consumers/v2.0/.well-known/openid-configuration, https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app, https://learn.microsoft.com/en-us/entra/fundamentals/create-new-tenant, https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/microsoft-entra-id-free]
@@ -154,7 +154,10 @@ top-level `[ImportExistingPlayer]` (pojedyncza tabela), globalne `ForwardSkins`.
 - [ ] Czy UX „wklej Minecraft Token” jest akceptowalny, czy po MVP potrzebny własny flow OIDC → token (F-15)?
 - [x] Rejestracja → **w launcherze**: `POST /drasl/api/v3/users` bez tokenu admina, z `inviteCode` (zweryfikowane w kodzie i **na 4.0.2 w dev-stacku** — S-1 zaliczony) (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 - [ ] Czy import skina premium do Drasl jest możliwy (nie tylko forward)? Dokumentacja opisuje `ForwardSkins` i import gracza (UUID), nie kopiowanie skina — nie znaleziono potwierdzenia.
-- [ ] `AllowChangingPlayerName` jest domyślnie `true` — czy pozwalamy graczom zmieniać nick (launcher zakłada `playerName = username`)?
+- [x] `AllowChangingPlayerName` → **`false`**, a nick zmienia serwer Blop z limitem 30 dni ([ADR-0022](../01-project/decisions/ADR-0022.md), 2026-12-23).
+  Sprawdzone na 4.0.2: `PATCH /players/{uuid}` `name` zmienia nick (UUID bez zmian, `nameLastChangedAt`); loginu (`username`)
+  API nie zmienia; Yggdrasil `authenticate` (`/auth/authenticate`) przyjmuje login i nowy nick, `POST /drasl/api/v3/login`
+  tylko login; Drasl nie ma limitu zmian i nie pozwala zająć cudzego loginu ani nicku.
 - [ ] `PlayerUUIDGeneration`: zostać przy `random` czy `offline` (te same UUID co na serwerze `online-mode=false`, łatwiejsza migracja światów)?
 - [ ] Czy na naszym serwerze gry można włączyć `enforce-secure-profile=true` (Drasl ma `SignPublicKeys = true`)?
 - [ ] Konfiguracja serwera gry z authlib-injector/Loki dla Forge 1.12.2 / NeoForge / Fabric.

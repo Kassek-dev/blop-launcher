@@ -94,6 +94,7 @@ wersję (procedura: [ci-release](wiki/08-architecture/ci-release.md)). Podgląd 
    - [ ] F-65 wyszukiwarka modpacków jak przeglądarka modów (filtry, „Pokaż więcej”, karta modpacka) — launcher (dziś 20 wyników) i panel (dziś tylko pole na slug);
    - [ ] F-64 propozycja w panelu: pełna lista, informacje, configi, zgodność, różnice z paczką serwera (sprawdzić, czy launcher wysyła id paczki-źródła kopii — inaczej nowe pole w `shared-pack`);
    - [ ] F-62 skin 3D (skinview3d, MIT) w Koncie i w galerii panelu.
+   - [ ] F-66 zmiana nicku (ADR-0022): hub (limit 30 dni, rezerwacje, historia, „dawniej”), wykonanie tokenem admina Drasla (który proces — do ustalenia), `AllowChangingPlayerName = false` (sprawdzić, czy admin dalej może), launcher (logowanie nickiem, okno zmiany), panel (Gracze), `blopctl user rename`.
 18. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
