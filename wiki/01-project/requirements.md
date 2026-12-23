@@ -30,7 +30,7 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 | R-03 | Obsługa kont **non-premium (offline)** — realizowane przez konta Blop (R-11), nie przez czyste konta offline | [mc-auth-offline](../02-minecraft/mc-auth-offline.md) |
 | R-04 | Gracz po instalacji **wybiera paczkę modów i gra** (hub dla znajomych) | [views](../07-product/views.md) |
 | R-05 | Lista paczek i modów **pobierana z VPS właściciela** (manifest JSON) | [modpack-manifest](../03-modding/modpack-manifest.md) |
-| R-06 | Pobieranie modów przez **Modrinth / CurseForge** (preferowane) lub bezpośrednio z VPS — stan 0.7.0: Modrinth i pliki z serwera; CurseForge jest w formacie manifestu, ale `blopctl pack add` go odrzuca (brak klucza API) | [modrinth-api](../03-modding/modrinth-api.md), [curseforge-api](../03-modding/curseforge-api.md) |
+| R-06 | Pobieranie modów z **Modrinth** lub bezpośrednio z VPS (pliki wgrane przez admina w panelu albo `blopctl pack add-file`) | [modrinth-api](../03-modding/modrinth-api.md), [ADR-0021](decisions/ADR-0021.md) |
 | R-07 | **Aktualizacja modów** w paczce na podstawie manifestu z serwera (dodaj/aktualizuj/usuń) | [mod-sync](../04-launcher/mod-sync.md) |
 | R-08 | **Ustawienia per paczka**: RAM, dodatkowe opcje (argumenty JVM itd.) | [instance-settings](../04-launcher/instance-settings.md) |
 | R-09 | **Samoaktualizacja launchera** z GitHub Releases | [self-update](../04-launcher/self-update.md) |
@@ -66,7 +66,7 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 | R-01, R-04, R-05, R-07, R-08, R-09, R-15, R-18, R-19 | ✅ od MVP (0.1.x) | [mvp](../07-product/mvp.md) |
 | R-02, R-13 | ⏳ po 1.0.0 (F-15, F-16) | [ADR-0018](decisions/ADR-0018.md) pkt 9 |
 | R-03, R-11, R-14 | ✅ konta Blop (Drasl) z kodem zaproszenia, authlib-injector | [ADR-0003](decisions/ADR-0003.md) |
-| R-06 | ✅ Modrinth + pliki z serwera; ⏳ CurseForge (brak klucza API, bez terminu) | [curseforge-api](../03-modding/curseforge-api.md) |
+| R-06 | ✅ Modrinth + pliki z serwera (od 1.0.5 wgrywane w panelu, z odczytem danych moda z pliku) | [ADR-0021](decisions/ADR-0021.md) |
 | R-12 | ✅ Fabric, NeoForge (MVP), Forge od 1.12.2 (0.5.0) | [mod-loaders](../03-modding/mod-loaders.md) |
 | R-17 | ✅ wysyłka logów do blop-hub (po MVP, 2026-12-11) | [ADR-0009](decisions/ADR-0009.md) |
 | R-20 | ✅ paczki lokalne (0.6.0), udostępnianie i propozycje (0.7.0); ⏳ import `.mrpack` (0.8.0, w toku) | [ADR-0010](decisions/ADR-0010.md), [ADR-0016](decisions/ADR-0016.md), [ADR-0018](decisions/ADR-0018.md) |
@@ -89,7 +89,7 @@ wymaganie realizuje; każde wymaganie powinno mieć co najmniej jedną funkcję.
 - [x] N-01: na jakich systemach grają znajomi? → Windows + Linux, bez macOS (2026-12-11)
 - [x] Czy paczki mogą być prywatne? → **nie, wszyscy zalogowani widzą wszystkie** (2026-12-11).
 - [x] Wiele kont → po MVP (F-12, [ADR-0005](decisions/ADR-0005.md)); od 2026-12-14 przesunięte na **po 1.0.0** ([ADR-0018](decisions/ADR-0018.md)).
-- [ ] R-06 CurseForge — czy w ogóle potrzebne (wymaga klucza API i zgody na ToS)? Dotąd bez terminu (TODO: „gdy potrzebne”).
+- [x] R-06 mody spoza Modrinth → pliki wgrywane na serwer, bez kolejnych zewnętrznych API ([ADR-0021](decisions/ADR-0021.md), 2026-12-23).
 
 ## Powiązane
 

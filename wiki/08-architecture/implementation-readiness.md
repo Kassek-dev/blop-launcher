@@ -61,7 +61,6 @@ M0–M5 działały w całości lokalnie na `server/compose.dev.yaml`. Stan zada�
 
 | Zadanie | Stan (2026-12-14) |
 |---------|-------------------|
-| 🧑 Klucz API CurseForge | nieużywany — `blopctl pack` nie obsługuje jeszcze CurseForge; wszystkie mody z Modrinth |
 | 🧑 Subdomeny `auth.`, `packs.`, `hub.` w DNS | ✅ (produkcja, „DNS only”) |
 | 🧑 Serwer Blop | ✅ tymczasowo publiczny VPS (aarch64) za systemowym Caddy, instalacja `blopctl setup` (ADR-0011); VM na Proxmoxie w domu — docelowo, otwarte |
 | 🧑 Maszyna dla serwera gry z `-javaagent` | ✅ serwer gry `blopctl game` na tym samym VPS (ADR-0012) |
@@ -71,7 +70,7 @@ M0–M5 działały w całości lokalnie na `server/compose.dev.yaml`. Stan zada�
 |--------|-------|-----------|
 | Awaria serwera Blop | brak aktualizacji, logowania i funkcji huba | gra offline na zainstalowanej wersji; ważne tokeny; `blopctl backup` + timer, `setup --restore` |
 | Zmiany API Drasla między wersjami | rejestracja/logowanie/peleryny | przypięta wersja obrazu Drasla; `dev.sh smoke` w CI |
-| Mody CF bez dystrybucji | brak moda w paczce | dziś tylko Modrinth; przy CF: kontrola w `blopctl pack` + zamienniki |
+| Mod spoza Modrinth | brak moda w paczce | plik wgrany na serwer (panel / `pack add-file`, ADR-0021); licencję pliku sprawdza admin |
 | SmartScreen na Windows | nieufność graczy | instrukcja w treści wydania; ewentualny certyfikat później |
 | Utrata kluczy (updater, katalog, wydania serwera) | koniec auto-update / zaufania do katalogu | kopie zapasowe u właściciela ([ci-release](ci-release.md)), wiele kluczy katalogu (`keyId`) |
 

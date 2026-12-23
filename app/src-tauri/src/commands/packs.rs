@@ -621,9 +621,9 @@ pub struct ModView {
     pub file: String,
     /// mods | resourcepacks | shaderpacks | other (from the path)
     pub kind: String,
-    /// modrinth | curseforge | direct
+    /// modrinth | direct
     pub source: String,
-    /// Project page on Modrinth / CurseForge (only built from safe ids).
+    /// Project page on Modrinth (only built from safe ids).
     pub page_url: Option<String>,
     pub size: f64,
     pub optional: bool,
@@ -662,12 +662,6 @@ fn mod_view(f: &packs::FileEntry, choices: &std::collections::BTreeMap<String, b
                 id.map(|id| format!("https://modrinth.com/project/{id}")),
             )
         }
-        Source::Curseforge { slug, .. } => (
-            "curseforge",
-            slug.as_deref()
-                .and_then(safe_id)
-                .map(|s| format!("https://www.curseforge.com/minecraft/mc-mods/{s}")),
-        ),
         Source::Direct => ("direct", None),
     };
     ModView {

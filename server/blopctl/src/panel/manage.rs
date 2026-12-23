@@ -35,6 +35,10 @@ pub fn routes() -> Router<Shared> {
             get(mod_versions).put(mod_version_set),
         )
         .route("/packs/{id}/mod-settings", put(mod_settings_set))
+        .route(
+            "/packs/{id}/mod-file",
+            post(mod_file_add).put(mod_file_replace),
+        )
         .route("/packs/{id}/server", put(pack_server_set))
         .route("/packs/{id}/mod-icons", get(mod_icons))
         .route("/packs/{id}/search", get(mod_search))
@@ -335,6 +339,43 @@ async fn mod_add(
 #[derive(Deserialize)]
 struct Key {
     key: String,
+}
+
+/// Body = the file's bytes; settings in the query (`?name=x.jar&optional=true&side=client`).
+async fn mod_file_add(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+    Query(q): Query<packs::FileRequest>,
+    body: Bytes,
+) -> ApiResult<Json<Value>> {
+    let what = format!("Wgrano plik {} do paczki {id}", q.name);
+    pack_op(&app, &a, Some(what), move |env, s| {
+        packs::add_file(env, s, &id, q, &body)
+    })
+    .await
+    .map(Json)
+}
+
+#[derive(Deserialize)]
+struct ReplaceQuery {
+    key: String,
+    name: String,
+}
+
+async fn mod_file_replace(
+    State(app): State<Shared>,
+    a: Admin,
+    Path(id): Path<String>,
+    Query(q): Query<ReplaceQuery>,
+    body: Bytes,
+) -> ApiResult<Json<Value>> {
+    let what = format!("Podmieniono plik {} na {} w paczce {id}", q.key, q.name);
+    pack_op(&app, &a, Some(what), move |env, s| {
+        packs::replace_file(env, s, &id, &q.key, &q.name, &body)
+    })
+    .await
+    .map(Json)
 }
 
 async fn mod_remove(

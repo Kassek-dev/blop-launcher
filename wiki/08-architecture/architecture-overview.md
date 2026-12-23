@@ -95,8 +95,8 @@ pierwotne założenie ADR-0007 („VM na Proxmoxie w domu przez WireGuard”) po
 - Ufa tylko podpisanemu katalogowi; wszystkie pliki weryfikowane hashem. Opis paczki od znajomego nie jest podpisany —
   launcher waliduje go (`share::check`) i pobiera tylko pliki z Modrinth po ich hashach.
 - Adres katalogu i klucze w konfiguracji builda; adresy Drasla i huba w katalogu.
-- CurseForge: kontrakt manifestu przewiduje źródło `curseforge`, ale `blopctl pack` jeszcze go nie obsługuje (brak klucza API) —
-  w praktyce wszystkie mody pochodzą z Modrinth.
+- Źródła modów: Modrinth i pliki wgrane przez admina na serwer Blop (`direct`,
+  [ADR-0021](../01-project/decisions/ADR-0021.md)).
 - Gotowość i niewiadome: [implementation-readiness](implementation-readiness.md).
 
 ## Otwarte pytania
@@ -106,7 +106,7 @@ pierwotne założenie ADR-0007 („VM na Proxmoxie w domu przez WireGuard”) po
       ([ADR-0011](../01-project/decisions/ADR-0011.md), [pack-builder](pack-builder.md)); panel www (F-48) przed 1.0.0 (ADR-0018).
 - [x] Monorepo → **tak** ([ADR-0007](../01-project/decisions/ADR-0007.md), 2026-12-11).
 - [ ] Docelowe miejsce serwera Blop: zostaje publiczny VPS czy przeprowadzka na VM w domu (ADR-0007)?
-- [ ] Obsługa CurseForge w `blopctl pack` (klucz API) — czy w ogóle potrzebna, skoro wszystko działa z Modrinth?
+- [x] Mody spoza Modrinth → pliki wgrywane na serwer, bez kolejnych zewnętrznych API ([ADR-0021](../01-project/decisions/ADR-0021.md), 2026-12-23).
 
 ## Powiązane
 

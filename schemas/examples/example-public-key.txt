@@ -1,2 +1,2 @@
 # Klucz publiczny TYLKO dla przykładu (klucz prywatny wyrzucony). Base64 surowych 32 bajtów.
-ES5icIm83sjvnp2QlpuoHPuAllfxgdKw3L7YrAmgH+w=
+gPdfyAN8S869vB7WDtmcI8xhCqep9asTMOYtsn81Clg=

@@ -170,29 +170,6 @@
           "type": "object",
           "properties": {
             "type": {
-              "const": "curseforge"
-            },
-            "projectId": {
-              "type": "integer"
-            },
-            "fileId": {
-              "type": "integer"
-            },
-            "slug": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "projectId",
-            "fileId"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "type": {
               "const": "direct"
             }
           },

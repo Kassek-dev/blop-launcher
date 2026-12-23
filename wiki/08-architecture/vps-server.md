@@ -5,7 +5,7 @@ category: architecture
 status: verified
 updated: 2026-12-14
 depends_on: [modpack-manifest, ADR-0007]
-related: [server-setup-guide, architecture-overview, curseforge-api, mc-auth-offline, drasl-auth-server, pack-builder, blopctl, game-server, deployment, ADR-0005, ADR-0006]
+related: [server-setup-guide, architecture-overview, mc-auth-offline, drasl-auth-server, pack-builder, blopctl, game-server, deployment, ADR-0005, ADR-0006]
 sources: [server/compose.yaml, server/compose.dev.yaml, server/compose.proxy.yaml, server/caddy/Caddyfile, server/drasl/config.toml.tmpl, server/dev.sh, server/hub/Dockerfile, server/blopctl/src/render.rs, https://caddyserver.com/docs/automatic-https, https://caddyserver.com/docs/caddyfile/directives/reverse_proxy, https://caddyserver.com/docs/caddyfile/options, https://github.com/unmojang/drasl/blob/v4.0.2/doc/configuration.md, https://github.com/unmojang/drasl/blob/v4.0.2/doc/usage.md]
 ---
 
@@ -82,7 +82,7 @@ public/                       # serwowane jako https://packs.<domena>/
   packs/<id>/<version>/manifest.json
   packs/<id>/<version>/overrides/...
   packs/<id>/files/<plik-direct>.jar
-secrets/                      # (0700, uid 1000) catalog-signing.key (Ed25519, PKCS#8 PEM) + .pub, opcjonalnie curseforge.key
+secrets/                      # (0700, uid 1000) catalog-signing.key (Ed25519, PKCS#8 PEM) + .pub
 drasl/state/                  # baza SQLite Drasla, skiny (drasl/config.toml — generowany)
 hub/                          # hub.sqlite, reports/, game-token
 ```
@@ -166,5 +166,4 @@ automatyczne aktualizacje). Wymagane: `-javaagent:authlib-injector.jar=https://a
 - [pack-builder](pack-builder.md) — jak publikujemy; [blopctl](blopctl.md) — instalacja i obsługa; [game-server](game-server.md) — serwery gry.
 - [server-setup-guide](server-setup-guide.md), [deployment](deployment.md) — wdrożenie (dawne `prod.sh`) i przeprowadzki.
 - [Architektura](architecture-overview.md), [ADR-0007](../01-project/decisions/ADR-0007.md), [ADR-0005](../01-project/decisions/ADR-0005.md).
-- [CurseForge API](../03-modding/curseforge-api.md) — klucz API na serwerze (źródła CF jeszcze niezaimplementowane).
 - [Drasl](../02-minecraft/drasl-auth-server.md), [Konto offline](../02-minecraft/mc-auth-offline.md).

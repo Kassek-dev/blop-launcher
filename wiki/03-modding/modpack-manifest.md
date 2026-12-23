@@ -5,8 +5,8 @@ category: modding
 status: verified
 updated: 2026-12-14
 depends_on: [modpack-formats, mod-loaders]
-related: [modrinth-api, curseforge-api, mod-sync, instance-settings, vps-server]
-sources: [https://docs.modrinth.com/api/operations/getversion/, https://docs.curseforge.com/rest-api/, https://minecraft.wiki/w/Client.json]
+related: [modrinth-api, mod-sync, instance-settings, vps-server]
+sources: [https://docs.modrinth.com/api/operations/getversion/, https://minecraft.wiki/w/Client.json]
 ---
 
 # Manifest paczki Blop Launcher (format serwera)
@@ -70,11 +70,11 @@ w katalogu ([ADR-0009](../01-project/decisions/ADR-0009.md), F-34).
 
 **`source`** (jedno z):
 - `{ "type": "modrinth", "projectId": "…", "versionId": "…", "slug"? }` — string-owe ID Modrinth,
-- `{ "type": "curseforge", "projectId": 238222, "fileId": 6075247, "slug"? }` — liczbowe ID CF,
-- `{ "type": "direct" }` — plik z VPS.
+- `{ "type": "direct" }` — plik z VPS, wgrany przez admina ([ADR-0021](../01-project/decisions/ADR-0021.md));
+  `url` = `packs/<id>/files/<sha1[0..16]>/<nazwa>` (starsze wydania: `packs/<id>/files/<nazwa>`).
 
-**`hashes`**: `sha1` wymagany (40 hex), `sha512` opcjonalny (128 hex). sha1 jest wspólnym mianownikiem:
-Modrinth podaje w `files[].hashes` `sha1` i `sha512`, CurseForge — `sha1` i `md5` (`HashAlgo` 1/2).
+**`hashes`**: `sha1` wymagany (40 hex), `sha512` opcjonalny (128 hex). Modrinth podaje w
+`files[].hashes` `sha1` i `sha512`; dla plików z serwera oba liczy `blopctl pack release`.
 
 **Override** (`overrides[]`, `serverOverrides[]`): `path`, `url`, `hashes`, `size`, `policy`:
 `always` (nadpisuj zawsze) · `if-unmodified` (tylko gdy gracz nie zmienił pliku) · `once` (tylko przy pierwszej instalacji).
@@ -133,9 +133,9 @@ brak `en` → polski.
 
 ## Powiązane
 
-- [Formaty paczek](modpack-formats.md) — wzorce (.mrpack, CF).
+- [Formaty paczek](modpack-formats.md) — wzorce (.mrpack).
 - [Loadery](mod-loaders.md) — pole `loader`.
-- [Modrinth API](modrinth-api.md), [CurseForge API](curseforge-api.md) — typy `source`.
+- [Modrinth API](modrinth-api.md), [ADR-0021](../01-project/decisions/ADR-0021.md) — typy `source`.
 - [Synchronizacja modów](../04-launcher/mod-sync.md) — jak launcher stosuje manifest.
 - [Ustawienia instancji](../04-launcher/instance-settings.md) — `memory`, `jvmArgs`, `server`.
 - [Serwer VPS](../08-architecture/vps-server.md) — hosting i generowanie.

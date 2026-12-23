@@ -38,7 +38,9 @@ pub struct ModSpec {
 impl ModSpec {
     /// Stable identity: lockfile key and changelog diffs.
     pub fn key(&self) -> String {
-        if self.source == "direct" {
+        // Files from the server (ADR-0021): by mod id when known, so "Podmień plik" keeps the identity; older
+        // entries without one by file.
+        if self.source == "direct" && self.id.is_none() {
             return format!("direct:{}", self.file.as_deref().unwrap_or(""));
         }
         let id = match &self.id {
@@ -197,6 +199,20 @@ impl Pack {
 
     pub fn has_mod(&self, key: &str) -> bool {
         self.data.mods.iter().any(|m| m.key() == key)
+    }
+
+    /// The key of the mod a reference names: the key itself, or `direct:files/x.jar` for a file from the server.
+    pub fn key_of(&self, reference: &str) -> Option<String> {
+        let key = super::commands::mod_key(reference);
+        if self.has_mod(&key) {
+            return Some(key);
+        }
+        let file = reference.strip_prefix("direct:")?;
+        self.data
+            .mods
+            .iter()
+            .find(|m| m.source == "direct" && m.file.as_deref() == Some(file))
+            .map(ModSpec::key)
     }
 
     /// Appends a [[mods]] block at the end of the file (valid TOML anywhere at top level).

@@ -17,7 +17,7 @@
     ),
   );
   const total = $derived(shown.reduce((a, m) => a + (m.size ?? 0), 0));
-  const sourceName: Record<string, string> = { modrinth: "Modrinth", curseforge: "CurseForge", direct: "Blop" };
+  const sourceName: Record<string, string> = { modrinth: "Modrinth", direct: "Blop" };
 </script>
 
 <section class="panel mods">
@@ -122,9 +122,6 @@
   }
   .src.modrinth {
     color: var(--color-accent-400);
-  }
-  .src.curseforge {
-    color: #f28c5b;
   }
   .size {
     text-align: right;

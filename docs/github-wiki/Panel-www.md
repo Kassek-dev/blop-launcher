@@ -55,7 +55,7 @@ Wszystkie sesje się kończą, a przy następnym logowaniu ustawisz kod od nowa.
 - **Paczki** pokazuje kafelki wszystkich paczek: ikona, loader i wersja Minecrafta, ostatnie wydanie, liczba
   niewydanych zmian. Kafelek „Nowa paczka” tworzy pustą paczkę (wersja Minecrafta z listy; widać tylko loadery, które
   ją mają — np. dla 1.20.1 nie ma NeoForge) albo paczkę z modpacka `.mrpack` / z Modrinth.
-- Strona paczki ma zakładki: **Zawartość** (lista, aktualizacje, usuwanie), **Dodaj mody** (przeglądarka Modrinth:
+- Strona paczki ma zakładki: **Zawartość** (lista, aktualizacje, usuwanie, **Wgraj plik…**), **Dodaj mody** (przeglądarka Modrinth:
   mody, resourcepacki, shadery, datapacki; kategorie, sortowanie, od razu dla wersji i loadera paczki),
   **Configi**, **Wydania**, **Ustawienia** (adres serwera gry, ikona — wbudowana animowana albo własny PNG, baner, `pack.toml`).
 - **Wersja moda** (od 1.0.2): przy dodawaniu wybierasz **Najnowszą** albo konkretną wersję z listy; w **Zawartości**
@@ -66,6 +66,10 @@ Wszystkie sesje się kończą, a przy następnym logowaniu ustawisz kod od nowa.
   „Według Modrinth” (w nawiasie widać, co mówi Modrinth). Gdy Modrinth się myli, wybierz stronę ręcznie; to samo pole jest przy
   dodawaniu moda. Tam też zaznaczysz **Gracz może go wyłączyć** i **Domyślnie wyłączony**. Gracze dostaną zmianę po wydaniu.
 - Mod domyślnie wyłączony nie trafia też na serwer gry.
+- **Mody z pliku** (od 1.0.5): **Wgraj plik…** w Zawartości albo przeciągnięcie plików `.jar`/`.zip` na listę. Nazwa
+  i wersja są brane z pliku, a przy modzie widać „plik z serwera”. Gdy plik jest dla innego loadera niż paczka, panel
+  ostrzega. Nowszą wersję wgrasz przez **Zmień… → Podmień plik…**: ustawienia moda zostają. Więcej:
+  [Paczki modów](Paczki-modow#mody-z-pliku).
 - Po aktualizacji serwera otwarta strona panelu pokaże przycisk **Odśwież stronę** (od 1.0.3).
 - **Serwer gry** (od 1.0.2, w Ustawieniach): adres i „Łącz z serwerem od razu po starcie gry”. Paczki z przykładowym
   adresem (`mc.example.com`) nie da się wydać. Zmiana adresu dociera do graczy z następnym wydaniem.

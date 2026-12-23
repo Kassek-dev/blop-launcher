@@ -695,6 +695,12 @@ fn with_config(cmd: Cmd, paths: &Paths) -> Result<ExitCode> {
                         })?;
                     pack::print_proposal(&json)?;
                 }
+                pack::PackCmd::AddFile { ref file, .. }
+                | pack::PackCmd::ReplaceFile { ref file, .. } => {
+                    let data = pack::read_mod_file(file)?;
+                    let argv: Vec<String> = std::env::args().skip(1).collect();
+                    pack::exec_with(&cfg, paths, &argv, pack::Run::Pack(c.clone()), Some(data))?;
+                }
                 pack::PackCmd::ImportMrpack { ref source, .. } if pack::is_mrpack_file(source) => {
                     let data = pack::read_mrpack(source)?;
                     let argv: Vec<String> = std::env::args().skip(1).collect();

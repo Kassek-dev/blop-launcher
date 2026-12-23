@@ -97,6 +97,9 @@ pub fn resolve_lock(
                 .and_then(|n| n.to_str())
                 .unwrap_or(file)
                 .to_string();
+            let meta = super::jarmeta::read(&data)
+                .map(|(_, m)| m)
+                .unwrap_or_default();
             let folder = spec.path.clone().unwrap_or_else(|| "mods/".into());
             let folder = if folder.ends_with('/') {
                 folder
@@ -106,22 +109,30 @@ pub fn resolve_lock(
             mods.push(LockedMod {
                 key,
                 spec: pin,
-                name: spec.name.clone().unwrap_or_else(|| name.clone()),
-                version_number: h.sha1[..8].to_string(),
+                name: spec
+                    .name
+                    .clone()
+                    .or(meta.name.clone())
+                    .unwrap_or_else(|| name.clone()),
+                version_number: meta
+                    .version
+                    .clone()
+                    .unwrap_or_else(|| h.sha1[..8].to_string()),
                 path: format!("{folder}{name}"),
                 source: Source::Direct,
                 url: format!(
-                    "{}/packs/{}/files/{}",
+                    "{}/packs/{}/{}",
                     env.public_url,
                     p.id,
-                    url_path(&name)
+                    url_path(&direct_public_path(&h.sha1, &name))
                 ),
                 hashes: FileHashes {
                     sha1: h.sha1,
                     sha512: Some(h.sha512),
                 },
                 size: data.len() as u64,
-                side: None,
+                // As with Modrinth's side: what the file says (Fabric `environment`), pack.toml `side` wins.
+                side: meta.side.map(String::from),
             });
             continue;
         }
@@ -148,11 +159,6 @@ pub fn resolve_lock(
             m.side = side;
             mods.push(m);
             continue;
-        }
-        if spec.source == "curseforge" {
-            bail!(
-                "źródła CurseForge nie są jeszcze obsługiwane (wymagają klucza API) — użyj projektu z Modrinth"
-            );
         }
         let r = mr.resolve(
             &key,
@@ -257,6 +263,11 @@ pub fn diff_releases(
 }
 
 /// Where a mod goes: pack.toml, else Modrinth's side from the lockfile, else both.
+/// Where a file from the server is published, relative to `packs/<id>/` (not URL-encoded).
+pub fn direct_public_path(sha1: &str, name: &str) -> String {
+    format!("files/{}/{name}", &sha1[..16])
+}
+
 pub fn side_of(spec: Option<&super::source::ModSpec>, locked: &LockedMod) -> String {
     spec.and_then(|s| s.side.clone())
         .or(locked.side.clone())
@@ -506,21 +517,18 @@ pub fn release(
     let _ = std::fs::remove_dir_all(&stage);
     std::fs::create_dir_all(&stage)?;
 
-    // Direct files: shared across versions under packs/<id>/files/<name>; a name must never change content.
+    // Files from the server: under packs/<id>/files/<sha1>/<name>, shared by every version that has them, so a new
+    // file of the same name ("Podmień plik") never changes what an older version downloads.
     for spec in pack.data.mods.iter().filter(|m| m.source == "direct") {
         let file = spec.file.as_deref().unwrap_or_default();
-        let src = pack.dir.join(file);
-        let name = Path::new(file).file_name().unwrap_or_default();
-        let dst = pack_public.join("files").join(name);
-        if dst.exists() {
-            if hashes(&std::fs::read(&dst)?).sha1 != hashes(&std::fs::read(&src)?).sha1 {
-                bail!(
-                    "{} już opublikowany z inną zawartością — dodaj wersję do nazwy pliku",
-                    dst.display()
-                );
-            }
-        } else {
-            write_atomic(&dst, &std::fs::read(&src)?)?;
+        let data = std::fs::read(pack.dir.join(file))?;
+        let name = Path::new(file)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        let dst = pack_public.join(direct_public_path(&hashes(&data).sha1, name));
+        if !dst.exists() {
+            write_atomic(&dst, &data)?;
         }
     }
 

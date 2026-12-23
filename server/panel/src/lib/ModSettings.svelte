@@ -6,6 +6,7 @@
     off = $bindable(false),
     description = $bindable(""),
     auto,
+    autoFrom = "Modrinth",
     id = "side",
   }: {
     /** "" = Modrinth's. */
@@ -13,8 +14,10 @@
     optional?: boolean;
     off?: boolean;
     description?: string;
-    /** Modrinth's side; null = the mod is not from Modrinth. */
+    /** Modrinth's side (or what the mod file says); null = nothing known. */
     auto: string | null;
+    /** Where `auto` comes from, for the first option. */
+    autoFrom?: string;
     id?: string;
   } = $props();
 
@@ -28,7 +31,7 @@
 <div class="field">
   <label for={id}>Gdzie</label>
   <select {id} class="input" bind:value={side}>
-    {#if auto}<option value="">Według Modrinth ({NAMES[auto]})</option>{/if}
+    {#if auto}<option value="">Według {autoFrom} ({NAMES[auto]})</option>{/if}
     <option value="both">Gracze i serwer gry</option>
     <option value="client">Tylko gracze</option>
     <option value="server">Tylko serwer gry</option>

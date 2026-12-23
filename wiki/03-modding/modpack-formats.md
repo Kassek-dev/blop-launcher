@@ -1,24 +1,24 @@
 ---
 id: modpack-formats
-title: Istniejące formaty paczek (.mrpack, CurseForge)
+title: Istniejące formaty paczek (.mrpack)
 category: modding
 status: verified
-updated: 2026-12-14
-depends_on: [modrinth-api, curseforge-api]
+updated: 2026-12-23
+depends_on: [modrinth-api]
 related: [modpack-manifest]
-sources: [https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack, https://github.com/modrinth/code/blob/main/apps/labrinth/src/models/v3/pack.rs, https://github.com/modrinth/code/blob/main/apps/labrinth/src/validate/modpack.rs, https://github.com/modrinth/code/blob/main/apps/labrinth/.env.local, https://github.com/modrinth/code/blob/main/packages/path-util/src/lib.rs, https://github.com/modrinth/code/blob/main/packages/app-lib/src/api/pack/install_mrpack.rs, https://github.com/PrismLauncher/PrismLauncher/blob/develop/launcher/modplatform/modrinth/ModrinthInstanceCreationTask.cpp, https://github.com/PrismLauncher/PrismLauncher/blob/develop/launcher/modplatform/flame/PackManifest.cpp, https://docs.curseforge.com/rest-api/]
+sources: [https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack, https://github.com/modrinth/code/blob/main/apps/labrinth/src/models/v3/pack.rs, https://github.com/modrinth/code/blob/main/apps/labrinth/src/validate/modpack.rs, https://github.com/modrinth/code/blob/main/apps/labrinth/.env.local, https://github.com/modrinth/code/blob/main/packages/path-util/src/lib.rs, https://github.com/modrinth/code/blob/main/packages/app-lib/src/api/pack/install_mrpack.rs, https://github.com/PrismLauncher/PrismLauncher/blob/develop/launcher/modplatform/modrinth/ModrinthInstanceCreationTask.cpp]
 ---
 
-# Istniejące formaty paczek (.mrpack, CurseForge)
+# Istniejące formaty paczek (.mrpack)
 
 > **TL;DR:** `.mrpack` (Modrinth) to zip z `modrinth.index.json` + `overrides/` (+ `client-overrides/`,
 > `server-overrides/`); ma URL-e, hashe sha1+sha512 i podział client/server (`env`). Ścieżki muszą zostać w katalogu
 > instancji. Lista dozwolonych domen dotyczy **wysyłki na Modrinth**, a nie launchera — launcher sam decyduje, komu ufa
-> (my: tylko `cdn.modrinth.com`, ADR-0018). CurseForge `manifest.json` ma tylko ID projektów/plików.
+> (launcher: tylko `cdn.modrinth.com`, ADR-0018; `blopctl` pobiera też z GitHuba/GitLaba na serwer, ADR-0021).
 
 ## Kontekst
 
-Zamiast wymyślać format od zera, korzystamy z doświadczeń istniejących. Dodatkowo import `.mrpack`/CF zip
+Zamiast wymyślać format od zera, korzystamy z doświadczeń istniejących. Dodatkowo import `.mrpack`
 może ułatwić właścicielowi tworzenie paczek. Od 0.8.0 launcher i `blopctl` importują `.mrpack`
 ([ADR-0018](../01-project/decisions/ADR-0018.md)) — dlatego reguły bezpieczeństwa (ścieżki, domeny) są tu kluczowe.
 
@@ -108,38 +108,22 @@ może ułatwić właścicielowi tworzenie paczek. Od 0.8.0 launcher i `blopctl` 
   `overrides/resourcepacks`, `server-overrides/resourcepacks`, `overrides/shaderpacks`,
   `client-overrides/shaderpacks` (pliki dołączone wprost — do kontroli uprawnień).
 
-### CurseForge `manifest.json`
-```json
-{
-  "minecraft": { "version": "1.20.1", "modLoaders": [{ "id": "forge-47.2.0", "primary": true }] },
-  "manifestType": "minecraftModpack", "manifestVersion": 1,
-  "name": "…", "version": "…", "author": "…",
-  "files": [{ "projectID": 238222, "fileID": 4712345, "required": true }],
-  "overrides": "overrides"
-}
-```
-- `files[]` zawiera tylko `projectID` + `fileID` (+ `required`); bez URL-i i hashy — **wymaga API z kluczem**
-  ([CurseForge API](curseforge-api.md)), by zamienić ID na URL-e i hashe; pliki z `allowModDistribution=false` nie mają
-  `downloadUrl`.
-- `modLoaders[].id` w formacie `<loader>-<wersja>` (`forge-47.2.0`, `neoforge-…`, `fabric-…`).
-- Struktura `manifest.json` **nie jest opisana** w dokumentacji CurseForge REST API (sprawdzone 2026-12-14); źródłem
-  jest implementacja Prism (`flame/PackManifest.cpp`): wymagane `manifestType == "minecraftModpack"`,
-  `manifestVersion` (Prism akceptuje tylko `1`), `minecraft.version`, `modLoaders[].id`; `files[].projectID` +
-  `fileID` wymagane, `required` domyślnie `true`; `overrides` domyślnie `"overrides"`; opcjonalnie
-  `minecraft.recommendedRam`.
-
 ## Wpływ na launcher
 
 - Nasz [manifest](modpack-manifest.md) = nadzbiór `.mrpack` (pliki z hashami, env, URL-e) + pola specyficzne
   (źródło moda, domyślne ustawienia, wersja paczki, overrides jako osobne pliki zamiast zipa).
-- Narzędzie admina może importować `.mrpack` i CF zip jako punkt startowy.
+- Narzędzie admina importuje `.mrpack` jako punkt startowy paczki serwera (`blopctl pack import-mrpack`, panel).
 - Import `.mrpack` (0.8.0, `blop-core::mrpack`) — zgodność z powyższym (stan kodu 2026-12-14):
   - `formatVersion` ≠ 1 lub `game` ≠ `minecraft` → odrzucenie (zgodnie z Prism);
   - `files[].path` przez `packs::check_rel_path` (zakaz `..`, `.`, pustych segmentów, `/` na początku, `\`, `:` —
     co pokrywa też `C:/`), a i tak przyjmowane tylko pliki wprost w `mods/`, `resourcepacks/`, `shaderpacks/`;
   - overrides przez `safe_rel` (tylko segmenty `Normal`/`.`, zakaz `\` i NUL) + limity rozmiaru; jary pomijane;
-  - **biała lista = tylko `cdn.modrinth.com`** (prefiks `https://cdn.modrinth.com/`), węższa niż Modrinth — świadoma
-    decyzja ADR-0018; pozostałe pozycje (np. `github.com`) pomijane z ostrzeżeniem;
+  - **launcher: biała lista = tylko `cdn.modrinth.com`** (prefiks `https://cdn.modrinth.com/`), węższa niż Modrinth —
+    świadoma decyzja ADR-0018; pozostałe pozycje (np. `github.com`) pomijane z ostrzeżeniem;
+  - **`blopctl` (paczki serwera, ADR-0021)**: pozycje z `https://github.com/`, `https://raw.githubusercontent.com/`,
+    `https://gitlab.com/` (`mrpack::EXTERNAL_HOSTS`) są pobierane, sprawdzane sha1 z indeksu i wgrywane na serwer
+    jako pliki paczki; jary wprost w `overrides/mods/`, `client-overrides/mods/`, `server-overrides/mods/` też
+    (strona wg folderu). Inne hosty — pominięte z ostrzeżeniem;
   - `env` brak → obie strony `required`; `unsupported` → pomijane dla tej strony; `optional` → instalowane
     (jak Modrinth App, bez okna wyboru);
   - kolejność overrides: `overrides/` → `client-overrides/` (launcher) / `server-overrides/` (`blopctl`) — zgodnie ze spec;
@@ -158,10 +142,10 @@ może ułatwić właścicielowi tworzenie paczek. Od 0.8.0 launcher i `blopctl` 
 - [ ] Nieznany klucz w `dependencies` (spec: „obsłuż nowe ID”): odrzucać cały import (dziś) czy ignorować klucze
   niebędące loaderami? (`quilt-loader` i tak poza zakresem.)
 - [ ] Pliki `optional` w `.mrpack`: instalować domyślnie (dziś), pominąć, czy pokazać wybór jak Prism?
-- [ ] Czy `blopctl import-mrpack` ma akceptować też `github.com`/`raw.githubusercontent.com` (biała lista Modrinth), czy
-  zostaje tylko `cdn.modrinth.com` jak w launcherze?
+- [x] Czy `blopctl import-mrpack` ma akceptować też `github.com`/`raw.githubusercontent.com` (biała lista Modrinth)?
+  → **tak**, oraz `gitlab.com` i jary z `*/mods` w overrides — jako pliki na serwerze ([ADR-0021](../01-project/decisions/ADR-0021.md), 2026-12-23).
 
 ## Powiązane
 
-- [Modrinth API](modrinth-api.md), [CurseForge API](curseforge-api.md) — skąd biorą się dane plików.
+- [Modrinth API](modrinth-api.md) — skąd biorą się dane plików.
 - [Manifest paczki](modpack-manifest.md) — nasz format, oparty na tych wzorcach.

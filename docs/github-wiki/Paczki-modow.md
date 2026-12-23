@@ -32,12 +32,34 @@ następnym otwarciu launchera.
 | `pack add <id> <slug> --both-sides` | gracze i serwer gry, nawet gdy Modrinth mówi inaczej (od 1.0.4) |
 | `pack set <id> <mod> --side both\|client\|server\|auto` | zmienia, gdzie trafia mod z paczki; `auto` = według Modrinth (od 1.0.4) |
 | `pack set <id> <mod> --optional [--off]` / `--required` | mod staje się opcjonalny albo obowiązkowy (od 1.0.4) |
-| `pack add <id> direct:files/<plik>.jar --name "…"` | własny plik: najpierw skopiuj go do `packs-src/<id>/files/` |
-| `pack remove <id> <mod>` | usuwa mod (`sodium`, `modrinth:sodium`, `direct:files/x.jar`) |
+| `pack add-file <id> <plik.jar>` | mod z Twojego dysku, gdy nie ma go na Modrinth (od 1.0.5); opcje jak przy `add` (`--optional`, `--server-only`…) |
+| `pack replace-file <id> direct:<mod> <plik.jar>` | nowsza wersja moda dodanego z pliku; ustawienia zostają (od 1.0.5) |
+| `pack remove <id> <mod>` | usuwa mod (`sodium`, `modrinth:sodium`, `direct:create`) |
 | `pack update <id> [mody…]` | odświeża wersje (wszystkie albo wskazane) do najnowszych zgodnych |
 | `--allow-beta` | przy `add`/`update`/`release`: przyjmij też betę nowszą niż wydanie. Od 1.0.3 mod bez stabilnego wydania dodaje się bez tej opcji: najnowsza beta, a gdy jej nie ma — alfa |
 
-Mody z CurseForge nie są jeszcze obsługiwane — użyj ich odpowiednika z Modrinth.
+
+## Mody z pliku
+
+Mod, którego nie ma na Modrinth, dodajesz jako plik (od 1.0.5; w panelu: **Wgraj plik…** albo przeciągnij plik na
+listę w zakładce Zawartość). Plik trafia na serwer Blop, a launchery pobierają go stamtąd i sprawdzają sumy, tak jak
+pliki z Modrinth.
+
+```bash
+sudo blopctl pack add-file survival ~/Pobrane/create-6.0.4.jar
+#   ✓ dodano Create (direct:create)
+sudo blopctl pack replace-file survival direct:create ~/Pobrane/create-6.0.5.jar
+```
+
+- Nazwa, wersja i id moda są odczytywane z pliku (Fabric, NeoForge, Forge). Klucz moda to `direct:<id>`.
+- Mod Fabric oznaczony w pliku jako tylko kliencki trafia tylko do graczy, chyba że wybierzesz inaczej
+  (`--both-sides`, `pack set … --side`).
+- Plik dla innego loadera niż paczka zostanie dodany z ostrzeżeniem: sprawdź, czy to na pewno ten plik.
+- `.zip` z `pack.mcmeta` trafia do `resourcepacks/`, z folderem `shaders/` do `shaderpacks/`.
+- Pliku do 256 MB; nazwa bez `/`, tylko `.jar` albo `.zip`.
+- **Sprawdź aktualizacje** obejmuje tylko mody z Modrinth: nowszą wersję moda z pliku wgrywasz sam przez
+  `replace-file` (w panelu **Zmień… → Podmień plik…**). Lista zmian pokaże ją jako aktualizację.
+- Upewnij się, że licencja moda pozwala go rozpowszechniać.
 
 ## Wydanie
 
@@ -152,8 +174,9 @@ Powstaje `packs-src/<id>` z wersją Minecrafta i loadera z modpacka. Każdy plik
 u graczy są opcjonalne w paczce. `overrides/` i `client-overrides/` trafiają do `overrides/`, `server-overrides/` do
 `server-overrides/`.
 
-Tak jak w launcherze: brane są **tylko pliki z Modrinth**. Pliki z innych adresów i pliki `.jar` w overrides są
-wypisane jako pominięte. Modpack na Quilt nie zostanie zaimportowany. Import niczego nie publikuje: ustaw opis, RAM
+Pliki z Modrinth są dodane jak przez `pack add`. Od 1.0.5 pliki modpacka z GitHuba i GitLaba oraz pliki `.jar`
+z `overrides/mods/` są pobierane na serwer i dodane jak przez `pack add-file`. Pliki z innych adresów są wypisane jako
+pominięte (w launcherze, przy imporcie do własnej paczki, nadal brane są tylko pliki z Modrinth). Modpack na Quilt nie zostanie zaimportowany. Import niczego nie publikuje: ustaw opis, RAM
 i serwer w `pack.toml`, sprawdź `sudo blopctl pack release <id> --dry-run`, potem wydaj.
 
 ## Inne

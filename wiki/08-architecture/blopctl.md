@@ -97,7 +97,7 @@ z `--remote`): `blopctl setup --restore <kopia.tar.gz>` — ten sam kreator, ale
 | `/var/lib/blop/compose.yaml`, `Caddyfile`, `drasl/config.toml` | **generowane** przez `blopctl` (nagłówek „nie edytuj”) | 0644 |
 | `/var/lib/blop/{drasl/state,hub,packs-src,public}/` | dane usług (`packs-src/<id>/pack.toml`, `overrides/`, `announcements.json`) — nazwy jak `server/data/` z `prod.sh`, więc jego kopie przywracają się bez zmian | `hub`, `packs-src`, `public`, `secrets`: uid 1000 (użytkownik `node` w obrazie huba) |
 | `/var/lib/blop/caddy/{data,config}` | certyfikaty i stan Caddy (bind mount, nie wolumen Dockera) | |
-| `/var/lib/blop/secrets/` | `catalog-signing.key` (+ `.pub`), opcjonalnie `curseforge.key` — tutaj, nie w `/etc`, bo pisze je `blopctl pack` jako uid 1000 | 0700, uid 1000 |
+| `/var/lib/blop/secrets/` | `catalog-signing.key` (+ `.pub`) — tutaj, nie w `/etc`, bo pisze je `blopctl pack` jako uid 1000 | 0700, uid 1000 |
 | `/var/lib/blop/hub/game-token` | token raportów serwerów gry (tworzy `blopctl` przy renderze usług) | |
 | `/var/lib/blop/game/<paczka>/{data,state.json,staging}`, `game/.authlib`, `game/.trust`, `game/.hub-token`, `game/.lock` | serwery gry ([game-server](game-server.md)) | `.hub-token` 0600 |
 | `/var/lib/blop/.update-check.json` | wynik ostatniego sprawdzenia nowej wersji (dla `status`) | |

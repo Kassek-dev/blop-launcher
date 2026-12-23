@@ -219,13 +219,7 @@ pub enum Source {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slug: Option<String>,
     },
-    #[serde(rename_all = "camelCase")]
-    Curseforge {
-        project_id: u64,
-        file_id: u64,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        slug: Option<String>,
-    },
+    /// A file from the Blop server (uploaded by the admin, ADR-0021).
     Direct,
 }
 

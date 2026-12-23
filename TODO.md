@@ -7,13 +7,15 @@ Legenda: `[ ]` do zrobienia · `[~]` w toku · `[x]` zrobione · 🧑 wymaga dec
 
 ## Teraz (następna sesja)
 
-**Stan (2026-12-17):** wydane **1.0.4** (latest), wiki GitHuba opublikowana, żadna funkcja nie jest w połowie.
-Ostatni commit (dokumentacja i narzędzia podglądu, 2026-12-17) jest tylko lokalny: wypchnąć razem z następną zmianą, wtedy też `gh_wiki.py publish`.
+**Stan (2026-12-23):** wydane **1.0.4** (latest). Lokalnie gotowe (commit, bez pushu) **1.0.5: F-61 mody z pliku**
+([ADR-0021](wiki/01-project/decisions/ADR-0021.md)): „Wgraj plik…” / „Podmień plik…” w panelu, `blopctl pack add-file|replace-file`,
+import `.mrpack` z plikami z GitHuba/GitLaba i jarami z overrides; CurseForge usunięty z kodu, schematów i dokumentacji.
+Opis wydania: `docs/release-notes/1.0.5.md`. Po wydaniu: `gh_wiki.py publish`, na serwerze `sudo blopctl update`.
 Produkcja `bloppo.pl` (VPS aarch64 za systemowym Caddy, tryb proxy `127.0.0.1:8480`) podaje panel 1.0.4 pod `admin.bloppo.pl`.
 Paczki w katalogu: `initial-pack` 1.0.3 (NeoForge 1.21.1) i `test-pack` 2.0.0 (NeoForge 26.3), obie z adresem `mc.bloppo.pl`.
 Stary `~/blop-launcher` na VPS — plan awaryjny, do usunięcia.
 
-**Od czego zacząć:** zapytać właściciela o uwagi do 1.0.4. Następne poprawki = 1.0.5; push i wydanie dopiero po jego zgodzie na tę
+**Od czego zacząć:** zapytać właściciela o zgodę na wydanie 1.0.5 (push → CI → tag); push i wydanie dopiero po jego zgodzie na tę
 wersję (procedura: [ci-release](wiki/08-architecture/ci-release.md)). Podgląd zmian bez serwera i konta:
 `server/scripts/panel-local.py` (panel), `tools/ui-check/launcher.js` (launcher).
 
@@ -22,7 +24,8 @@ wersję (procedura: [ci-release](wiki/08-architecture/ci-release.md)). Podgląd 
 - [ ] 🧑 „Nowe hasło” gracza w panelu (przycisk; sama operacja sprawdzona przez `blopctl user password`);
 - [ ] 🧑 „Zmień…” przy modzie → wydanie → mod u gracza i na serwerze gry (F-60);
 - [ ] 🧑 auto-łączenie na 26.3 po wydaniu `test-pack` 2.0.0 z prawdziwym adresem (F-56);
-- [ ] 🧑 ikona aplikacji na Linuksie po instalacji skryptem.
+- [ ] 🧑 ikona aplikacji na Linuksie po instalacji skryptem;
+- [ ] 🧑 po 1.0.5: „Wgraj plik…” z prawdziwym modem spoza Modrinth → wydanie → mod u gracza i na serwerze gry (F-61).
 
 1. [ ] 🧑 Kopia poza VPS: `sudo blopctl config set backup.remote …` + `sudo blopctl backup` (konta, paczki i świat na jednej maszynie).
 2. [ ] 🧑 Kopia kluczy `~/.tauri` (podpis aktualizacji launchera + `blopctl-release.key`) poza komputer.
@@ -86,7 +89,8 @@ wersję (procedura: [ci-release](wiki/08-architecture/ci-release.md)). Podgląd 
 14. [x] **1.0.2** — wybór wersji moda (F-55), adres serwera w panelu (F-56), przeglądarka modów jak w panelu (F-57), zapis czasu gry; wydane 2026-12-15. Prawdziwy adres w `test-pack` ✅.
 15. [x] **1.0.3** (wydane 2026-12-16) — zmiana hasła w launcherze (F-59), beta/alfa w panelu (F-58), „Odśwież stronę” po aktualizacji, `blopctl admin rotate-token`.
 16. [x] **1.0.4** (wydane 2026-12-16) — ustawienia moda w paczce (F-60), reset hasła gracza unieważnia jego token API. Serwer zaktualizowany (sprawdzone 2026-12-17).
-17. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
+17. [~] **1.0.5** — F-61 mody z pliku (ADR-0021, właściciel 2026-12-23), bez CurseForge; kod, testy, wiki gotowe lokalnie; 🧑 zgoda na wydanie.
+18. [ ] Po 1.0.0: F-12, F-15/F-16 Microsoft (OIDC).
 
 Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach etapów niżej i w `CHANGES.md`.
 
@@ -113,7 +117,7 @@ Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach 
 ## Etap 2 — Biblioteka wiedzy: skrypty, mody, wersje
 - [~] `03-modding/*` — treść draft
 - [x] Zweryfikować instalację NeoForge/Forge (processory wykonywane samodzielnie; 2026-12-11 / 2026-12-13)
-- [ ] Zweryfikować Modrinth API (rate limit, `version_files/update`) i CurseForge API (ID loaderów, ToS klucza)
+- [ ] Zweryfikować Modrinth API (rate limit, `version_files/update`)
 - [ ] Nowa strona: packwiz jako wzorzec dla źródła paczki (`pack.toml`)
 - [x] Nowa strona: Drasl (`drasl-auth-server.md`) — draft
 - [x] Forge 1.12.2: launchwrapper, Java 8 — aktualne buildy mają nowy format instalatora (2026-12-13)
@@ -171,7 +175,7 @@ Historia wcześniejszej listy „Teraz” (etapy 1–8, M0–M6) — w sekcjach 
   - [x] 🧑 Na produkcji: rekord DNS `hub.` i `PB_HUB_URL`
 - [x] 0.1.2 (2026-12-12): F-34 ogłoszenia, pobieranie aktualizacji w tle, `blop://` w AppImage.
 - [ ] Po MVP — plan (pętla 2026-12-12): **0.2.0: `blopctl`** (niżej); potem serwer gry + `pack-builder export-server`; F-35 „Dołącz do znajomego”, F-36 powiadomienia ✅ (0.4.1); lokalne paczki F-30/F-33/F-31/F-32/F-37
-      (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); CurseForge, Forge, F-12, peleryny — gdy potrzebne
+      (ADR-0010: najpierw architektura + makieta V-12); F-15/F-16 Microsoft (spike); Forge, F-12, peleryny — gdy potrzebne
 - [x] **F-40 folder danych** (2026-12-12): `blop-core::paths::{inspect_target, relocate}` (ten sam dysk: rename z wycofaniem; inny dysk: kopia → przełączenie → usunięcie), Ustawienia → Gra „Zmień…”/„Przywróć domyślny”; 🧑 do sprawdzenia ręcznie na Windows (przeniesienie na inny dysk).
 - [x] **0.4.0 F-35 „Dołącz do znajomego”** (wydane 2026-12-13) ([ADR-0013](wiki/01-project/decisions/ADR-0013.md), pętla 2026-12-12): hub ✅ (2026-12-12: `join` przy znajomym, `/v1/play-invites`, raport co 30 s w `blopctl`); launcher ✅ (2026-12-12) — „Dołącz” (Start, Znajomi), okno z rozmiarem, start z połączeniem, pasek zaproszenia + powiadomienie systemowe, „Zaproś do gry” w menu zasobnika; 🧑 test ręczny na dwóch kontach. Bez zasobnika: przycisk „Zaproś” w widoku Znajomi (0.4.1, decyzja 2026-12-13).
 - [x] **0.3.0 serwer gry** (wydane 2026-12-12) (ADR-0012, R-23, F-38): (1) ✅ strona architektury `game-server.md` (2026-12-12) (kontener itzg + authlib-injector,

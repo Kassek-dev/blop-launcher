@@ -30,6 +30,7 @@ graph LR
     ADR_0018["ADR-0018"]
     ADR_0019["ADR-0019"]
     ADR_0020["ADR-0020"]
+    ADR_0021["ADR-0021"]
   end
   subgraph minecraft[02-minecraft]
     drasl_auth_server["drasl-auth-server"]
@@ -42,7 +43,6 @@ graph LR
     mc_version_manifest["mc-version-manifest"]
   end
   subgraph modding[03-modding]
-    curseforge_api["curseforge-api"]
     mod_loaders["mod-loaders"]
     modpack_formats["modpack-formats"]
     modpack_manifest["modpack-manifest"]
@@ -120,6 +120,10 @@ graph LR
   ADR_0020 --> ADR_0019
   ADR_0020 --> ADR_0011
   ADR_0020 --> ADR_0012
+  ADR_0021 --> ADR_0006
+  ADR_0021 --> ADR_0011
+  ADR_0021 --> ADR_0018
+  ADR_0021 --> ADR_0020
   requirements --> vision
   drasl_auth_server --> mc_auth_offline
   mc_game_files --> mc_version_manifest
@@ -129,10 +133,8 @@ graph LR
   mc_launch_process --> mc_java_runtime
   mc_logs_crashes --> mc_launch_process
   mc_logs_crashes --> mc_game_files
-  curseforge_api --> mod_loaders
   mod_loaders --> mc_version_manifest
   modpack_formats --> modrinth_api
-  modpack_formats --> curseforge_api
   modpack_manifest --> modpack_formats
   modpack_manifest --> mod_loaders
   modrinth_api --> mod_loaders

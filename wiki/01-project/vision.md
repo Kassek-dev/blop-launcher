@@ -19,7 +19,7 @@ sources: [https://github.com/Kassek-dev/blop-launcher/releases, https://github.c
 ## Kontekst
 
 Ręczne przygotowanie modowanego Minecrafta (właściwa wersja gry, loader, kilkadziesiąt modów w zgodnych
-wersjach, configi) jest dla większości znajomych barierą. Istniejące launchery (Prism, CurseForge App,
+wersjach, configi) jest dla większości znajomych barierą. Istniejące launchery (Prism,
 Modrinth App, ATLauncher) to rozwiązują, ale nie dają **centralnego sterowania paczkami** przez jedną osobę
 (właściciela serwera) ani spójnego doświadczenia „kliknij i graj” dla konkretnej grupy.
 

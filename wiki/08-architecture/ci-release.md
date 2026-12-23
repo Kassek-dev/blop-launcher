@@ -82,7 +82,6 @@ bez GPU) — sprawdzenie spike'ów S-4/S-5/S-6 ([implementation-readiness](imple
 | `BLOPCTL_RELEASE_PUBKEY` | GitHub Variables | klucz publiczny w `blopctl` (`self-verify`, `update`) |
 | ~~`AUR_SSH_PRIVATE_KEY`~~ | — | nieaktualne: AUR odrzucony |
 | `catalog-signing.key` | **tylko serwer** (`/var/lib/blop/secrets/`, w dev `server/data/secrets/`) | nigdy w CI |
-| `CURSEFORGE_API_KEY` | tylko serwer | nieużywany: `blopctl pack` jeszcze nie obsługuje CurseForge |
 | `GITHUB_TOKEN` | automatyczny | `contents: write` (wydanie), `packages: write` (GHCR) |
 
 ### Wersjonowanie

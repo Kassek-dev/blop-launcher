@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use std::collections::{HashSet, VecDeque};
 use std::os::unix::fs::PermissionsExt;
 
+use super::jarmeta;
 use super::lock::{self, Lock, Source};
 use super::modrinth::{self, Modrinth};
 use super::release::{Refresh, ResolveOptions, resolve_lock};
@@ -110,9 +111,6 @@ pub fn add(
     let source = match src_raw {
         "modrinth" | "mr" => "modrinth",
         "direct" => "direct",
-        "curseforge" | "cf" => bail!(
-            "źródła CurseForge nie są jeszcze obsługiwane (wymagają klucza API) — użyj projektu z Modrinth"
-        ),
         s => bail!("nieznane źródło \"{s}\" (modrinth:, direct:)"),
     };
     let optional = o.optional.then(|| {
@@ -124,33 +122,22 @@ pub fn add(
     });
 
     if source == "direct" {
-        let key = format!("direct:{target}");
-        if !pack.dir.join(target).is_file() {
-            bail!(
-                "nie ma {} (włóż plik do folderu files/ paczki)",
+        // A file already put in files/ by hand: the same as an upload, without copying.
+        let data = std::fs::read(pack.dir.join(target)).map_err(|_| {
+            anyhow::anyhow!(
+                "nie ma {} (włóż plik do folderu files/ paczki albo użyj: blopctl pack add-file)",
                 pack.dir.join(target).display()
-            );
-        }
-        if pack.has_mod(&key) {
-            bail!("{key} już jest w paczce");
-        }
-        let mut fields: Vec<(&str, Value)> =
-            vec![("source", json!("direct")), ("file", json!(target))];
-        if let Some(p) = &o.path {
-            fields.push(("path", json!(p)));
-        }
-        if let Some(n) = &o.name {
-            fields.push(("name", json!(n)));
-        }
-        if let Some(opt) = &optional {
-            fields.push(("optional", opt.clone()));
-        }
-        if let Some(s) = &o.side {
-            fields.push(("side", json!(s)));
-        }
-        pack.append_mod(&fields, None);
+            )
+        })?;
+        let Some(name) = target.strip_prefix("files/").filter(|n| !n.contains('/')) else {
+            bail!("plik musi leżeć bezpośrednio w files/ (direct:files/<plik>)");
+        };
+        let a = add_direct(&mut pack, name, &data, &o)?;
         pack.save(schemas)?;
-        return Ok(vec![key]);
+        for w in &a.warnings {
+            log(&format!("uwaga: {w}"));
+        }
+        return Ok(vec![a.key]);
     }
 
     let p = pack.data.pack.clone();
@@ -292,12 +279,292 @@ pub fn add(
     Ok(added)
 }
 
+// --- Files from the server (ADR-0021) ------------------------------------------------------------------------------
+
+/// Largest mod file taken (upload or download).
+pub const MAX_MOD_FILE: u64 = 256 << 20;
+
+pub struct AddedFile {
+    pub key: String,
+    pub name: String,
+    /// Things the admin should check (a file for another loader…); the file is added anyway.
+    pub warnings: Vec<String>,
+}
+
+/// A file name usable in `files/` and in the player's `mods/`: one segment, .jar or .zip, nothing Windows rewrites.
+pub fn check_file_name(name: &str) -> Result<()> {
+    let lower = name.to_ascii_lowercase();
+    if name.is_empty()
+        || name.len() > 128
+        || name.starts_with('.')
+        || name.ends_with('.')
+        || name.ends_with(' ')
+        || !name
+            .chars()
+            .all(|c| c.is_alphanumeric() || " +-_.()[]~!,'".contains(c))
+        || blop_core::packs::check_rel_path(&format!("mods/{name}")).is_err()
+    {
+        bail!("zła nazwa pliku \"{name}\" (litery, cyfry, spacja, - _ . + ( ) [ ])");
+    }
+    if !lower.ends_with(".jar") && !lower.ends_with(".zip") {
+        bail!("{name}: tylko pliki .jar (mody) i .zip (resourcepacki, shadery)");
+    }
+    // Device names Windows will not create (`CON.jar`, `com1.zip`).
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or(name)
+        .trim_end()
+        .to_ascii_uppercase();
+    let device = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.len() == 4
+            && matches!(stem.as_bytes()[3], b'1'..=b'9'));
+    if device {
+        bail!("{name}: nazwy zarezerwowanej przez Windows nie można użyć");
+    }
+    Ok(())
+}
+
+/// Warnings about a file for this pack: the loader it was made for.
+fn file_warnings(
+    pack: &Pack,
+    name: &str,
+    kind: jarmeta::Kind,
+    meta: &jarmeta::JarMeta,
+) -> Vec<String> {
+    let mut w = vec![];
+    let pack_loader = pack.data.pack.loader.kind.as_str();
+    if let Some(l) = meta.loader
+        && !jarmeta::loader_fits(pack_loader, l)
+    {
+        w.push(format!(
+            "{name} jest dla loadera {l}, a paczka używa {pack_loader} — gra może się nie uruchomić"
+        ));
+    }
+    if kind == jarmeta::Kind::Unknown && name.to_ascii_lowercase().ends_with(".jar") {
+        w.push(format!(
+            "{name}: brak danych moda w pliku (fabric.mod.json, mods.toml) — sprawdź, czy to na pewno mod"
+        ));
+    }
+    w
+}
+
+/// Mod id for the key: from the file, else from the file name (`My Mod-1.2.jar` → `my-mod-1.2`).
+fn file_id(name: &str, meta: &jarmeta::JarMeta) -> String {
+    meta.id.clone().unwrap_or_else(|| {
+        let stem = name.rsplit_once('.').map_or(name, |(s, _)| s);
+        let mut id: String = stem
+            .to_ascii_lowercase()
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '.' || c == '_' {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect();
+        id = id.trim_matches('-').chars().take(64).collect();
+        if id.is_empty() { "plik".into() } else { id }
+    })
+}
+
+/// Adds `files/<name>` (already in place) as a mod of the pack; pack.toml is saved by the caller.
+fn add_direct(pack: &mut Pack, name: &str, data: &[u8], o: &AddOptions) -> Result<AddedFile> {
+    check_file_name(name)?;
+    let file = format!("files/{name}");
+    let (kind, meta) = jarmeta::read(data).unwrap_or((jarmeta::Kind::Unknown, Default::default()));
+    let id = file_id(name, &meta);
+    let key = format!("direct:{id}");
+    if pack.has_mod(&key) {
+        bail!(
+            "{key} już jest w paczce — nową wersję wgraj przez „Podmień plik” (blopctl pack replace-file)"
+        );
+    }
+    if pack
+        .data
+        .mods
+        .iter()
+        .any(|m| m.file.as_deref() == Some(file.as_str()))
+    {
+        bail!("{file} już jest w paczce");
+    }
+    let mut fields: Vec<(&str, Value)> = vec![
+        ("source", json!("direct")),
+        ("id", json!(id)),
+        ("file", json!(file)),
+    ];
+    let folder = o.path.clone().unwrap_or_else(|| kind.folder().to_string());
+    if folder != "mods/" {
+        fields.push(("path", json!(folder)));
+    }
+    let shown = o
+        .name
+        .clone()
+        .or(meta.name.clone())
+        .unwrap_or_else(|| name.to_string());
+    fields.push(("name", json!(shown)));
+    if o.optional {
+        let mut v = json!({"default": o.optional_default});
+        if let Some(d) = &o.description {
+            v["description"] = json!(d);
+        }
+        fields.push(("optional", v));
+    }
+    if let Some(s) = &o.side {
+        fields.push(("side", json!(s)));
+    }
+    let warnings = file_warnings(pack, name, kind, &meta);
+    pack.append_mod(&fields, None);
+    Ok(AddedFile {
+        key,
+        name: shown,
+        warnings,
+    })
+}
+
+/// Writes `data` as `files/<name>`; a different file of that name already there is an error.
+fn put_file(pack: &Pack, name: &str, data: &[u8], replacing: Option<&str>) -> Result<()> {
+    if data.len() as u64 > MAX_MOD_FILE {
+        bail!("{name}: plik większy niż {} MB", MAX_MOD_FILE >> 20);
+    }
+    let dst = pack.dir.join("files").join(name);
+    let rel = format!("files/{name}");
+    if dst.exists() && replacing != Some(rel.as_str()) {
+        let same = std::fs::read(&dst).is_ok_and(|d| d == data);
+        let used = pack
+            .data
+            .mods
+            .iter()
+            .any(|m| m.file.as_deref() == Some(rel.as_str()));
+        if used || !same {
+            bail!("{rel} już jest w paczce — zmień nazwę pliku albo podmień tamten mod");
+        }
+    }
+    if std::fs::symlink_metadata(pack.dir.join("files")).is_ok_and(|m| m.file_type().is_symlink()) {
+        bail!("files/ jest dowiązaniem symbolicznym");
+    }
+    write_atomic(&dst, data)
+}
+
+/// Removes `files/<x>` when no mod of the pack uses it any more.
+fn drop_unused_file(pack: &Pack, file: &str) {
+    let used = pack
+        .data
+        .mods
+        .iter()
+        .any(|m| m.file.as_deref() == Some(file));
+    if !used && file.starts_with("files/") && !file[6..].contains('/') {
+        let _ = std::fs::remove_file(pack.dir.join(file));
+    }
+}
+
+/// `pack add-file` / panel „Wgraj plik”: copies the file to files/ and adds it, with what the file says about itself.
+pub fn add_file(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    name: &str,
+    data: &[u8],
+    o: &AddOptions,
+) -> Result<AddedFile> {
+    check_file_name(name)?;
+    if let Some(s) = &o.side
+        && !["client", "server", "both"].contains(&s.as_str())
+    {
+        bail!("strona: client, server albo both");
+    }
+    let mut pack = Pack::load(&env.src, id, schemas)?;
+    // pack.toml changes in memory first: a refused file must not land in files/.
+    let a = add_direct(&mut pack, name, data, o)?;
+    put_file(&pack, name, data, None)?;
+    if let Err(e) = pack.save(schemas) {
+        let _ = std::fs::remove_file(pack.dir.join("files").join(name));
+        return Err(e);
+    }
+    Ok(a)
+}
+
+/// `pack replace-file` / panel „Podmień plik”: a new file for a mod from the server; settings stay.
+pub fn replace_file(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    reference: &str,
+    name: &str,
+    data: &[u8],
+) -> Result<AddedFile> {
+    check_file_name(name)?;
+    let mut pack = Pack::load(&env.src, id, schemas)?;
+    let Some(key) = pack.key_of(reference) else {
+        bail!("{} nie ma w paczce", mod_key(reference));
+    };
+    let spec = pack
+        .data
+        .mods
+        .iter()
+        .find(|m| m.key() == key)
+        .cloned()
+        .expect("key_of");
+    if spec.source != "direct" {
+        bail!("{key} jest z Modrinth — zmień jego wersję zamiast podmieniać plik");
+    }
+    let old = spec.file.clone().unwrap_or_default();
+    let new = format!("files/{name}");
+    let (kind, meta) = jarmeta::read(data).unwrap_or((jarmeta::Kind::Unknown, Default::default()));
+    let mut warnings = file_warnings(&pack, name, kind, &meta);
+    if let (Some(was), Some(now)) = (
+        spec.id.as_ref().and_then(|v| v.as_str()),
+        meta.id.as_deref(),
+    ) && was != now
+    {
+        warnings.push(format!(
+            "nowy plik to mod „{now}”, a podmieniany to „{was}” — sprawdź, czy to ten sam mod"
+        ));
+    }
+    put_file(&pack, name, data, Some(old.as_str()))?;
+    // Entries without an id (added before ADR-0021) get one, so the key stays the same from now on.
+    let key = if spec.id.is_none() {
+        let new_id = file_id(name, &meta);
+        let new_key = format!("direct:{new_id}");
+        if pack.has_mod(&new_key) {
+            bail!("{new_key} już jest w paczce");
+        }
+        pack.set_mod_field(&key, "id", Some(&json!(new_id)))?;
+        pack.save(schemas)?;
+        new_key
+    } else {
+        key
+    };
+    if old != new {
+        pack.set_mod_field(&key, "file", Some(&json!(new)))?;
+    }
+    // The name follows the file when it was the file's own (or the file name).
+    let shown = match (&spec.name, &meta.name) {
+        (Some(n), Some(m)) if n == m => m.clone(),
+        (Some(n), _) if n != old.trim_start_matches("files/") => n.clone(),
+        (_, Some(m)) => m.clone(),
+        _ => name.to_string(),
+    };
+    if spec.name.as_deref() != Some(shown.as_str()) {
+        pack.set_mod_field(&key, "name", Some(&json!(shown)))?;
+    }
+    pack.save(schemas)?;
+    if old != new {
+        drop_unused_file(&pack, &old);
+    }
+    Ok(AddedFile {
+        key,
+        name: shown,
+        warnings,
+    })
+}
+
 /// `sodium`, `mr:sodium` → `modrinth:sodium`.
 pub fn mod_key(reference: &str) -> String {
     if reference.contains(':') {
-        reference
-            .replacen("mr:", "modrinth:", 1)
-            .replacen("cf:", "curseforge:", 1)
+        reference.replacen("mr:", "modrinth:", 1)
     } else {
         format!("modrinth:{reference}")
     }
@@ -305,12 +572,26 @@ pub fn mod_key(reference: &str) -> String {
 
 pub fn remove(env: &Env, schemas: &Schemas, id: &str, reference: &str) -> Result<String> {
     let mut pack = Pack::load(&env.src, id, schemas)?;
-    let key = mod_key(reference);
-    if !pack.remove_mod(&key)? {
+    let Some(key) = pack.key_of(reference) else {
         let keys: Vec<String> = pack.data.mods.iter().map(|m| m.key()).collect();
-        bail!("{key} nie ma w paczce (klucze: {})", keys.join(", "));
-    }
+        bail!(
+            "{} nie ma w paczce (klucze: {})",
+            mod_key(reference),
+            keys.join(", ")
+        );
+    };
+    let file = pack
+        .data
+        .mods
+        .iter()
+        .find(|m| m.key() == key && m.source == "direct")
+        .and_then(|m| m.file.clone());
+    pack.remove_mod(&key)?;
     pack.save(schemas)?;
+    // A file from the server nothing else uses goes too (published copies stay for older versions).
+    if let Some(f) = file {
+        drop_unused_file(&pack, &f);
+    }
     Ok(key)
 }
 
@@ -578,6 +859,213 @@ mod tests {
             })}).collect::<Vec<_>>(),
         }))
         .unwrap()
+    }
+
+    fn fabric_jar(id: &str, version: &str, env: &str) -> Vec<u8> {
+        jarmeta::tests::zip_of(&[(
+            "fabric.mod.json",
+            &format!(
+                r#"{{"id":"{id}","name":"Cool Mod","version":"{version}","environment":"{env}"}}"#
+            ),
+        )])
+    }
+
+    #[test]
+    fn files_from_the_server() {
+        let t = tempfile::tempdir().unwrap();
+        let env = Env {
+            src: t.path().join("src"),
+            public: t.path().join("public"),
+            secrets: t.path().join("secrets"),
+            public_url: "https://packs.example.org".into(),
+            auth_url: "https://auth.example.org".into(),
+            hub_url: None,
+        };
+        let schemas = Schemas::load().unwrap();
+        let dir = init(&env, "demo", "1.21.1", "fabric").unwrap();
+        // A lock with the same base: resolving needs no network for the loader and Java.
+        let base = Pack::load(&env.src, "demo", &schemas).unwrap();
+        lock::write(&dir, &lock_of(&base)).unwrap();
+        let resolve = || {
+            let p = Pack::load(&env.src, "demo", &schemas).unwrap();
+            let o = ResolveOptions {
+                allow_beta: false,
+                refresh: Refresh::None,
+            };
+            resolve_lock(&env, &p, &Fake, &o, &|_| {}).unwrap().mods
+        };
+
+        for bad in ["../x.jar", "x.exe", "a/b.jar", ".jar", "CON.jar", "x.jar."] {
+            assert!(check_file_name(bad).is_err(), "{bad}");
+        }
+
+        let v1 = fabric_jar("coolmod", "1.0", "client");
+        let a = add_file(
+            &env,
+            &schemas,
+            "demo",
+            "Cool Mod-1.0.jar",
+            &v1,
+            &AddOptions::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            (a.key.as_str(), a.name.as_str()),
+            ("direct:coolmod", "Cool Mod")
+        );
+        assert!(a.warnings.is_empty(), "{:?}", a.warnings);
+        assert!(dir.join("files/Cool Mod-1.0.jar").exists());
+        // The same mod again, or another file of that name: refused, nothing written.
+        assert!(
+            add_file(
+                &env,
+                &schemas,
+                "demo",
+                "other.jar",
+                &v1,
+                &AddOptions::default()
+            )
+            .is_err()
+        );
+        assert!(!dir.join("files/other.jar").exists());
+        let neo = jarmeta::tests::zip_of(&[(
+            "META-INF/neoforge.mods.toml",
+            "[[mods]]\nmodId=\"neo\"\nversion=\"2\"\n",
+        )]);
+        assert!(
+            add_file(
+                &env,
+                &schemas,
+                "demo",
+                "Cool Mod-1.0.jar",
+                &neo,
+                &AddOptions::default()
+            )
+            .is_err()
+        );
+        let w = add_file(
+            &env,
+            &schemas,
+            "demo",
+            "neo.jar",
+            &neo,
+            &AddOptions::default(),
+        )
+        .unwrap();
+        assert!(w.warnings[0].contains("neoforge"), "{:?}", w.warnings);
+
+        let m = resolve();
+        let cool = m.iter().find(|m| m.key == "direct:coolmod").unwrap();
+        assert_eq!(cool.version_number, "1.0");
+        assert_eq!(cool.side.as_deref(), Some("client"));
+        assert_eq!(cool.path, "mods/Cool Mod-1.0.jar");
+        let sha = blop_core::hash::sha1_hex(&v1);
+        assert_eq!(
+            cool.url,
+            format!(
+                "https://packs.example.org/packs/demo/files/{}/Cool%20Mod-1.0.jar",
+                &sha[..16]
+            )
+        );
+
+        // "Podmień plik": the key and settings stay, the old file goes.
+        set_settings(
+            &env,
+            &schemas,
+            &Fake,
+            "demo",
+            "direct:coolmod",
+            ModSettings {
+                side: Some("both".into()),
+                optional: None,
+            },
+        )
+        .unwrap();
+        let v2 = fabric_jar("coolmod", "1.1", "client");
+        let r = replace_file(
+            &env,
+            &schemas,
+            "demo",
+            "direct:coolmod",
+            "Cool Mod-1.1.jar",
+            &v2,
+        )
+        .unwrap();
+        assert_eq!(r.key, "direct:coolmod");
+        assert!(!dir.join("files/Cool Mod-1.0.jar").exists());
+        let text = std::fs::read_to_string(dir.join("pack.toml")).unwrap();
+        assert!(
+            text.contains(r#"file = "files/Cool Mod-1.1.jar""#),
+            "{text}"
+        );
+        assert!(text.contains(r#"side = "both""#), "{text}");
+        assert_eq!(
+            resolve()
+                .iter()
+                .find(|m| m.key == "direct:coolmod")
+                .unwrap()
+                .version_number,
+            "1.1"
+        );
+        // The same name with new content is fine too (published under its own hash).
+        let v3 = fabric_jar("coolmod", "1.1.1", "*");
+        replace_file(
+            &env,
+            &schemas,
+            "demo",
+            "direct:coolmod",
+            "Cool Mod-1.1.jar",
+            &v3,
+        )
+        .unwrap();
+        assert_eq!(
+            resolve()
+                .iter()
+                .find(|m| m.key == "direct:coolmod")
+                .unwrap()
+                .version_number,
+            "1.1.1"
+        );
+        // Only files from the server can be replaced.
+        assert!(replace_file(&env, &schemas, "demo", "modrinth:core", "x.jar", &v3).is_err());
+
+        // An entry from before ADR-0021 (by file, no id) gets an id on its first replacement.
+        std::fs::write(dir.join("files/old.jar"), b"PK").unwrap();
+        add(
+            &env,
+            &schemas,
+            &Fake,
+            "demo",
+            "direct:files/old.jar",
+            AddOptions::default(),
+            &|_| {},
+        )
+        .unwrap();
+        let mut p = Pack::load(&env.src, "demo", &schemas).unwrap();
+        p.set_mod_field("direct:old", "id", None).unwrap();
+        p.save(&schemas).unwrap();
+        assert!(
+            Pack::load(&env.src, "demo", &schemas)
+                .unwrap()
+                .has_mod("direct:files/old.jar")
+        );
+        let r = replace_file(
+            &env,
+            &schemas,
+            "demo",
+            "direct:files/old.jar",
+            "old-2.jar",
+            &fabric_jar("oldmod", "2", "*"),
+        )
+        .unwrap();
+        assert_eq!(r.key, "direct:oldmod");
+        assert!(!dir.join("files/old.jar").exists());
+
+        // Removing takes the file along.
+        remove(&env, &schemas, "demo", "direct:coolmod").unwrap();
+        assert!(!dir.join("files/Cool Mod-1.1.jar").exists());
+        remove(&env, &schemas, "demo", "direct:files/old-2.jar").unwrap();
+        assert!(!dir.join("files/old-2.jar").exists());
     }
 
     #[test]

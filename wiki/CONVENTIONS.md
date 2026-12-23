@@ -34,7 +34,7 @@ category: modding
 status: draft
 updated: 2026-12-11
 depends_on: [mod-loaders]
-related: [curseforge-api, modpack-formats]
+related: [modrinth-api, modpack-formats]
 sources: [https://docs.modrinth.com/api/]
 ---
 ```

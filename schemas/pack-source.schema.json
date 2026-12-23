@@ -118,7 +118,6 @@
           "source": {
             "enum": [
               "modrinth",
-              "curseforge",
               "direct"
             ]
           },
@@ -127,7 +126,7 @@
               "string",
               "integer"
             ],
-            "description": "Modrinth: slug lub project id; CurseForge: project id; direct: pomijane."
+            "description": "Modrinth: slug lub project id; direct: id moda z pliku (klucz direct:<id>, nadaje go add-file / panel)."
           },
           "version": {
             "type": "string",
@@ -136,7 +135,7 @@
           },
           "file": {
             "type": "string",
-            "description": "direct: ścieżka do pliku w folderze files/ paczki."
+            "description": "direct: plik w folderze files/ paczki (files/<nazwa>.jar); publikowany jako packs/<id>/files/<sha1>/<nazwa>."
           },
           "path": {
             "type": "string",
@@ -159,10 +158,6 @@
               "default"
             ],
             "additionalProperties": false
-          },
-          "replaces": {
-            "type": "string",
-            "description": "Notatka: zamiennik moda CF bez zgody na dystrybucję."
           },
           "side": {
             "enum": [

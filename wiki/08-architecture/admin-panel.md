@@ -3,7 +3,7 @@ id: admin-panel
 title: Panel www admina (blop-panel, blop-agent)
 category: architecture
 status: draft
-updated: 2026-12-14
+updated: 2026-12-23
 depends_on: [ADR-0019, ADR-0020, blopctl]
 related: [vps-server, game-server, ci-release, deployment, design-system]
 sources: [server/blopctl/src/panel/mod.rs, server/blopctl/src/panel/heads.rs, server/panel/src/views/ModBrowser.svelte, server/blopctl/src/agent.rs, server/blopctl/src/audit.rs, server/blopctl/src/service.rs, server/blopctl/src/render.rs, server/panel/src/App.svelte, server/scripts/panel-smoke.py]
@@ -69,7 +69,8 @@ przeglądarka ──HTTPS──▶ Caddy (kontener, sites/admin.caddy)
 - Adres klienta: tylko `X-Real-IP` i tylko z gniazda/loopback (Caddy nadpisuje go zawsze).
 - Panel nie zmienia hasła admina ani kont chronionych; wydanie paczki i usunięcie konta wymagają hasła.
 - Wgrywanie: zip configów max 64 MB / 2000 plików, liczone faktycznie rozpakowane bajty, wszystko albo nic; pliki
-  `.jar` odrzucane w configach.
+  `.jar` odrzucane w configach (mody idą przez „Wgraj plik”). Plik moda: max 256 MB, nazwa sprawdzana
+  (`commands::check_file_name`: jeden segment, `.jar`/`.zip`, bez nazw urządzeń Windows).
 
 ### Strona
 
@@ -92,6 +93,10 @@ Od 0.9.1 (uwagi właściciela 2026-12-14):
   `GET …/{name}/zip` (źródła). CLI: `pack removed`, `pack restore`.
 - **Ikony modów** (od 1.0.0) — `GET /api/packs/{id}/mod-icons`: ikona i nazwa projektów Modrinth wg klucza moda, pamiętane
   1 h; osobno od `GET /api/packs/{id}`, żeby strona paczki działała bez Modrinth.
+- **Pliki modów** (od 1.0.5, [ADR-0021](../01-project/decisions/ADR-0021.md)) — `POST /api/packs/{id}/mod-file?name=…[&optional=&off=&side=]`
+  i `PUT …/mod-file?key=…&name=…` (treść = bajty pliku): „Wgraj plik…” i upuszczanie na listę w zakładce Zawartość,
+  „Podmień plik…” w oknie „Zmień…”. Odpowiedź `{key, name, warnings}` (np. plik dla innego loadera); `GET /api/packs/{id}`
+  podaje `file` przy modach z serwera, a „Gdzie” ma opcję „Według pliku moda” (Fabric `environment`).
 - **Ikona** (F-49) — `PUT /api/packs/{id}/icon-item` → `pack.toml` `icon_item` → katalog `iconItem`.
 - **Główki** — `GET /api/head/{nick}`: nick → id → tekstury z Drasla przez loopback (`network.api`), z adresu tekstury
   brana tylko ścieżka `…/texture/skin/…`; PNG 64×64/64×32, pamiętane 10 min; bez skina 204 i domyślna główka. PWA (manifest + service worker

@@ -282,7 +282,15 @@ jobs:
           id=$(sudo blopctl announce list | awk '/Witajcie/{print $1}')
           sudo blopctl announce remove "$id"
           ! sudo blopctl announce list | grep -q 'Witajcie w CI'
-          ! sudo blopctl pack add demo cf:123
+          # A mod file from disk (ADR-0021): root reads it, the app user stores it; then replaced and removed again.
+          sudo python3 -c "import zipfile; z=zipfile.ZipFile('/root/ci-mod-1.jar','w'); z.writestr('fabric.mod.json','{\"id\":\"cimod\",\"name\":\"CI Mod\",\"version\":\"1\"}'); z.close()"
+          sudo cp /root/ci-mod-1.jar /root/ci-mod-2.jar
+          sudo blopctl pack add-file demo /root/ci-mod-1.jar | grep -q 'direct:cimod'
+          sudo test -f /var/lib/blop/packs-src/demo/files/ci-mod-1.jar
+          sudo blopctl pack replace-file demo direct:cimod /root/ci-mod-2.jar
+          sudo grep -q 'files/ci-mod-2.jar' /var/lib/blop/packs-src/demo/pack.toml
+          sudo blopctl pack remove demo direct:cimod
+          ! sudo test -e /var/lib/blop/packs-src/demo/files/ci-mod-2.jar
           sudo blopctl game add demo --accept-eula --memory 1G --yes
           sudo blopctl game list | grep -q 'demo.*działa'
           # Healthy = authlib-injector reached auth.ci.localhost through Caddy (it stops the server otherwise).

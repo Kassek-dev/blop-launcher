@@ -36,11 +36,6 @@ id = "create-fabric"
 version = "latest"
 
 [[mods]]
-source = "curseforge"
-id = 238222
-name = "JEI"
-
-[[mods]]
 source = "modrinth"
 id = "xaeros-minimap"
 optional = { default = true, description = { pl = "Minimapa w rogu ekranu", en = "Corner minimap" } }
@@ -51,10 +46,18 @@ id = "complementary-reimagined"
 path = "shaderpacks/"
 optional = { default = false, description = "Shadery (wymaga Iris i mocnej karty)" }
 
+# Pliki z serwera (ADR-0021): blopctl pack add-file albo „Wgraj plik” w panelu.
 [[mods]]
 source = "direct"
+id = "blop-welcome"
 file = "files/blop-welcome-1.0.0.jar"
 name = "Blop Welcome"
+
+[[mods]]
+source = "direct"
+id = "blop-tweaks"
+file = "files/blop-tweaks-2.1.0.jar"
+name = "Blop Tweaks"
 
 [overrides]
 default_policy = "if-unmodified"

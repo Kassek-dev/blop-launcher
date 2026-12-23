@@ -5,7 +5,7 @@ category: modding
 status: verified
 updated: 2026-12-14
 depends_on: [mod-loaders]
-related: [curseforge-api, modpack-formats, modpack-manifest, mod-sync]
+related: [modpack-formats, modpack-manifest, mod-sync]
 sources: [https://docs.modrinth.com/api/, https://docs.modrinth.com/openapi.yaml]
 ---
 
@@ -98,7 +98,6 @@ Realizuje część [R-06](../01-project/requirements.md). Modrinth pozwala na be
 ## Powiązane
 
 - [Loadery](mod-loaders.md) — filtrowanie po loaderze.
-- [CurseForge API](curseforge-api.md) — drugie źródło.
 - [Formaty paczek](modpack-formats.md) — `.mrpack`.
 - [Manifest paczki](modpack-manifest.md) — jak odwołujemy się do modów Modrinth.
 - [Synchronizacja modów](../04-launcher/mod-sync.md) — użycie hashy.

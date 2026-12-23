@@ -17,12 +17,6 @@ pub enum Source {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slug: Option<String>,
     },
-    Curseforge {
-        project_id: u64,
-        file_id: u64,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        slug: Option<String>,
-    },
     Direct,
 }
 
@@ -36,7 +30,7 @@ pub struct FileHashes {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LockedMod {
-    /// `modrinth:sodium`, `direct:files/x.jar`.
+    /// `modrinth:sodium`, `direct:create` (older files from the server: `direct:files/x.jar`).
     pub key: String,
     /// Requested version ("latest" or a pin) — re-resolved when it changes.
     pub spec: String,

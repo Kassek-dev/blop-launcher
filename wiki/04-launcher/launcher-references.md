@@ -3,10 +3,10 @@ id: launcher-references
 title: Istniejące launchery — referencje
 category: launcher
 status: verified
-updated: 2026-12-14
+updated: 2026-12-23
 depends_on: []
 related: [tech-stack-options, design-references, features]
-sources: [https://github.com/PrismLauncher/PrismLauncher, https://github.com/PrismLauncher/PrismLauncher/blob/develop/launcher/ui/dialogs/BlockedModsDialog.cpp, https://github.com/modrinth/code, https://github.com/modrinth/code/blob/main/packages/app-lib/COPYING.md, https://github.com/modrinth/code/blob/main/apps/app/Cargo.toml, https://github.com/HMCL-dev/HMCL, https://github.com/Voxelum/x-minecraft-launcher, https://github.com/Voxelum/minecraft-launcher-core-node, https://github.com/ATLauncher/ATLauncher, https://github.com/gorilla-devs/GDLauncher, https://github.com/gorilla-devs/GDLauncher-Carbon, https://flathub.org/apps/com.overwolf.curseforge]
+sources: [https://github.com/PrismLauncher/PrismLauncher, https://github.com/modrinth/code, https://github.com/modrinth/code/blob/main/packages/app-lib/COPYING.md, https://github.com/modrinth/code/blob/main/apps/app/Cargo.toml, https://github.com/HMCL-dev/HMCL, https://github.com/Voxelum/x-minecraft-launcher, https://github.com/Voxelum/minecraft-launcher-core-node, https://github.com/ATLauncher/ATLauncher, https://github.com/gorilla-devs/GDLauncher, https://github.com/gorilla-devs/GDLauncher-Carbon]
 ---
 
 # Istniejące launchery — referencje
@@ -25,23 +25,17 @@ Stan repozytoriów sprawdzony przez GitHub API 2026-12-14 (pole `license`, języ
 
 | Launcher | Technologia | Licencja | Co warto podpatrzeć |
 |----------|-------------|----------|---------------------|
-| Prism Launcher | C++ / Qt (fork MultiMC) | GPL-3.0 | instalacja Forge/NeoForge, instancje, obsługa modów CF zablokowanych dla API (okno „Blocked mods”) |
+| Prism Launcher | C++ / Qt (fork MultiMC) | GPL-3.0 | instalacja Forge/NeoForge, instancje |
 | Modrinth App (Theseus) | Rust (`theseus`, `theseus_gui`) + Tauri 2 + Vue 3; monorepo `modrinth/code` | backend aplikacji GPL-3.0-only (inne pakiety monorepo — własne licencje; branding Modrinth zastrzeżony) | architektura Tauri, auth MS, mrpack, nowoczesny UI |
 | HMCL | Java / JavaFX | GPL-3.0 | konta: Microsoft, offline, Yggdrasil, **authlib-injector** (osobne pakiety w `HMCLCore/.../auth/`) |
 | X Minecraft Launcher (XMCL) | Electron + Vue 3, TypeScript (monorepo) | MIT | biblioteki `@xmcl/*` (MIT) do launchowania |
 | ATLauncher | Java | GPL-3.0 | paczki zarządzane centralnie (opis repo: „integrates multiple different ModPacks”; mechanizm dystrybucji ⚠️ do weryfikacji) |
 | GDLauncher (stary) | JavaScript (Electron) | GPL-3.0, **zarchiwizowany** | — |
 | GDLauncher Carbon (nowy) | Rust + Electron + SolidJS | **Business Source License 1.1** (po 4 latach od wydania → GPL-3.0) — kod niedostępny do ponownego użycia w produkcji | UX, onboarding |
-| CurseForge App | aplikacja Overwolf; jest też wersja standalone (bez Overwolf), na Linux przez Flathub `com.overwolf.curseforge` | **własnościowa** (Overwolf) | katalog CF, profile z loaderami |
 
 ### Szczegóły warte uwagi
-- **Prism — zablokowane mody CurseForge**: gdy autor moda zabronił dystrybucji przez API, Prism pokazuje
-  `BlockedModsDialog` — linki do pobrania w przeglądarce, obserwuje katalog (np. Pobrane) przez
-  `QFileSystemWatcher` i rozpoznaje pobrane pliki po hashu. Wzorzec dla naszej obsługi CF bez dystrybucji
-  (zob. [mod-sync](mod-sync.md)).
 - **Modrinth App** — backend `theseus` (crate Rust) z opcjonalną funkcją `tauri`; frontend Vue 3 + `@tauri-apps/api` 2.
 - **GDLauncher Carbon** — tylko inspiracja wizualna; licencja BSL wyklucza użycie kodu.
-- **CurseForge App** — technologia wersji standalone (Electron?) nie potwierdzona w źródle pierwotnym. ⚠️ do weryfikacji
 
 ### Biblioteki, które mogą skrócić pracę
 - JS/TS: `@xmcl/core`, `@xmcl/installer`, `@xmcl/user` (MIT). Repo `Voxelum/minecraft-launcher-core-node`
@@ -54,8 +48,7 @@ Stan repozytoriów sprawdzony przez GitHub API 2026-12-14 (pole `license`, języ
 
 - Licencja Blop Launchera to MIT — kod Prism, Modrinth App, HMCL, ATLauncher (GPL) i GDLauncher Carbon (BSL)
   służy tylko jako dokumentacja zachowań, nie jako źródło kodu.
-- Obsługa modów CF bez zgody na dystrybucję: wzorzec Prism (ręczne pobranie + rozpoznanie pliku po hashu) jest
-  sprawdzoną alternatywą dla hostowania pliku na VPS.
+- Mody spoza Modrinth: admin wgrywa plik na serwer Blop ([ADR-0021](../01-project/decisions/ADR-0021.md)).
 
 ## Otwarte pytania
 

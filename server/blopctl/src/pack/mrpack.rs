@@ -1,12 +1,13 @@
 //! `blopctl pack import-mrpack` (F-47, ADR-0018): a server pack source from a Modrinth modpack.
-//! Same rules as in the launcher (`blop_core::mrpack`): only files from cdn.modrinth.com, overrides without jars;
-//! each file is pinned to the modpack's version, its side taken from the modpack's `env`.
+//! Files from cdn.modrinth.com are pinned to the modpack's version, their side taken from the modpack's `env`.
+//! Unlike the launcher, files from the other hosts the format allows (GitHub, GitLab) and jars in `*/mods/` of the
+//! overrides are copied to the server as files of the pack (ADR-0021).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Cursor;
 
 use anyhow::{Result, bail};
-use blop_core::mrpack::{self, Side, Skipped, Target};
+use blop_core::mrpack::{self, Side, SkipReason, Skipped, Target};
 
 use super::commands::{self, AddOptions};
 use super::modrinth::Modrinth;
@@ -176,14 +177,117 @@ fn fill(
             Err(e) => failed.push((file.file_name().to_string(), format!("{e:#}"))),
         }
     }
+
+    // Files from elsewhere: onto the server, checked against the modpack's hashes.
+    let mut taken: BTreeSet<String> = BTreeSet::new();
+    for file in &m.external {
+        let name = file.file_name().to_string();
+        let r = (|| -> Result<Vec<String>> {
+            let data = f.bytes(&file.url, commands::MAX_MOD_FILE)?;
+            if blop_core::hash::sha1_hex(&data) != file.sha1 {
+                bail!("suma sha1 pobranego pliku się nie zgadza");
+            }
+            let side = match (file.client, file.server) {
+                (Side::Unsupported, Side::Unsupported) => bail!("env: żadna strona"),
+                (Side::Unsupported, _) => Some("server".to_string()),
+                (_, Side::Unsupported) => Some("client".to_string()),
+                _ => None,
+            };
+            let folder = file.kind.folder();
+            let o = AddOptions {
+                optional: file.client == Side::Optional && side.as_deref() != Some("server"),
+                optional_default: true,
+                path: (folder != "mods/").then(|| folder.to_string()),
+                side,
+                ..AddOptions::default()
+            };
+            log(&format!("pobieranie {name}…"));
+            let a = commands::add_file(env, schemas, id, &name, &data, &o)?;
+            for w in &a.warnings {
+                log(&format!("uwaga: {w}"));
+            }
+            Ok(vec![a.key])
+        })();
+        match r {
+            Ok(a) => {
+                added.extend(a);
+                taken.insert(name);
+            }
+            Err(e) => failed.push((name, format!("{e:#}"))),
+        }
+    }
+    for (name, side, data) in override_jars(bytes)? {
+        let o = AddOptions {
+            side: side.map(String::from),
+            ..AddOptions::default()
+        };
+        match commands::add_file(env, schemas, id, &name, &data, &o) {
+            Ok(a) => {
+                for w in &a.warnings {
+                    log(&format!("uwaga: {w}"));
+                }
+                added.push(a.key);
+                taken.insert(name);
+            }
+            Err(e) => failed.push((name, format!("{e:#}"))),
+        }
+    }
+    let skipped = m
+        .skipped
+        .iter()
+        .filter(|s| {
+            !(matches!(s.reason, SkipReason::NotModrinth | SkipReason::Jar)
+                && taken.contains(&s.name))
+        })
+        .cloned()
+        .collect();
     Ok(Imported {
         name: m.name.clone(),
         version: m.version.clone(),
         added,
         failed,
-        skipped: m.skipped.clone(),
+        skipped,
         overrides: u.files,
     })
+}
+
+/// A jar from the overrides: name, side (None = both), bytes.
+type OverrideJar = (String, Option<&'static str>, Vec<u8>);
+
+/// Jars directly in `overrides/mods/`, `client-overrides/mods/`, `server-overrides/mods/`: (name, side, bytes).
+fn override_jars(bytes: &[u8]) -> Result<Vec<OverrideJar>> {
+    use std::io::Read;
+    let mut z = zip::ZipArchive::new(Cursor::new(bytes))?;
+    let mut out = vec![];
+    for i in 0..z.len() {
+        let f = z.by_index(i)?;
+        let Some(entry) = f.enclosed_name() else {
+            continue;
+        };
+        let entry = entry.to_string_lossy().replace('\\', "/");
+        let (side, rest) = if let Some(r) = entry.strip_prefix("overrides/mods/") {
+            (None, r)
+        } else if let Some(r) = entry.strip_prefix("client-overrides/mods/") {
+            (Some("client"), r)
+        } else if let Some(r) = entry.strip_prefix("server-overrides/mods/") {
+            (Some("server"), r)
+        } else {
+            continue;
+        };
+        if f.is_dir() || rest.contains('/') || !rest.to_ascii_lowercase().ends_with(".jar") {
+            continue;
+        }
+        if f.size() > commands::MAX_MOD_FILE {
+            bail!(
+                "{rest}: plik większy niż {} MB",
+                commands::MAX_MOD_FILE >> 20
+            );
+        }
+        let mut data = vec![];
+        f.take(commands::MAX_MOD_FILE + 1).read_to_end(&mut data)?;
+        out.push((rest.to_string(), side, data));
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -240,12 +344,25 @@ mod tests {
             }
             bail!("404 {url}")
         }
+        fn bytes(&self, url: &str, _max: u64) -> Result<Vec<u8>> {
+            if url == "https://github.com/o/r/releases/download/1/ext.jar" {
+                return Ok(b"EXT".to_vec());
+            }
+            bail!("404 {url}")
+        }
     }
 
     fn file(path: &str, sha: &str, env: &str) -> String {
         format!(
             r#"{{"path":"{path}","hashes":{{"sha1":"{sha}","sha512":"{}"}},{env}"downloads":["https://cdn.modrinth.com/x/{path}"],"fileSize":4}}"#,
             "b".repeat(128)
+        )
+    }
+
+    fn file_at(path: &str, url: &str) -> String {
+        format!(
+            r#"{{"path":"{path}","hashes":{{"sha1":"{}"}},"downloads":["{url}"],"fileSize":3}}"#,
+            "d".repeat(40)
         )
     }
 
@@ -292,6 +409,7 @@ mod tests {
             &[
                 ("overrides/config/b.toml", b"x=1"),
                 ("overrides/mods/own.jar", b"PK"),
+                ("server-overrides/mods/srv.jar", b"SRV"),
                 ("client-overrides/options.txt", b"fov:1"),
                 ("server-overrides/server.properties", b"motd=hi"),
             ],
@@ -303,14 +421,21 @@ mod tests {
                     r#""env":{"client":"unsupported","server":"required"},"#,
                 ),
                 file("mods/unknown.jar", &"c".repeat(40), ""),
+                format!(
+                    r#"{{"path":"mods/ext.jar","hashes":{{"sha1":"{}"}},"env":{{"client":"required","server":"unsupported"}},"downloads":["https://github.com/o/r/releases/download/1/ext.jar"],"fileSize":3}}"#,
+                    blop_core::hash::sha1_hex(b"EXT")
+                ),
+                file_at("mods/far.jar", "https://example.com/far.jar"),
             ],
         );
         let r = import(&env, &s, &Fake, "big", &data, "big.mrpack", &|_| {}).unwrap();
         assert_eq!(r.name, "Big Pack");
-        assert_eq!(r.added.len(), 2, "{:?} {:?}", r.added, r.failed);
+        // Two from Modrinth, one from GitHub, two jars from the overrides; far.jar (other host) is skipped.
+        assert_eq!(r.added.len(), 5, "{:?} {:?}", r.added, r.failed);
         assert_eq!(r.failed.len(), 1);
         assert_eq!(r.failed[0].0, "unknown.jar");
-        assert_eq!(r.skipped[0].name, "own.jar");
+        let skipped: Vec<&str> = r.skipped.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(skipped, ["far.jar"]);
         assert_eq!(r.overrides, 3);
         let dir = env.src.join("big");
         let text = std::fs::read_to_string(dir.join("pack.toml")).unwrap();
@@ -333,6 +458,14 @@ mod tests {
         assert!(dir.join("overrides/config/b.toml").exists());
         assert!(dir.join("overrides/options.txt").exists());
         assert!(!dir.join("overrides/mods/own.jar").exists());
+        for f in ["own.jar", "srv.jar", "ext.jar"] {
+            assert!(dir.join("files").join(f).exists(), "{f}");
+        }
+        assert!(text.contains(r#"file = "files/ext.jar""#), "{text}");
+        let srv = &text[text.find(r#"file = "files/srv.jar""#).unwrap()..];
+        assert!(srv.contains(r#"side = "server""#), "{text}");
+        let ext = &text[text.find(r#"file = "files/ext.jar""#).unwrap()..];
+        assert!(ext.contains(r#"side = "client""#), "{text}");
         assert!(dir.join("server-overrides/server.properties").exists());
         assert!(import(&env, &s, &Fake, "big", &data, "x", &|_| {}).is_err());
     }

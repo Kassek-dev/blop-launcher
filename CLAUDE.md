@@ -7,7 +7,7 @@ Instrukcja dla Claude (i ludzi) pracujących w tym repozytorium. Czytaj w cało�
 **Blop Launcher** (repo: `blop-launcher`) to desktopowy launcher do **Minecraft: Java Edition**, który służy jako hub dla grupy znajomych:
 gracz instaluje launcher, loguje się (konto premium Microsoft **lub** konto non-premium/offline), wybiera
 paczkę modów i gra. Lista paczek i ich zawartość (mody, wersje, configi) jest publikowana na **VPS właściciela**
-w postaci manifestów JSON. Mody są pobierane z **Modrinth / CurseForge** (preferowane) albo bezpośrednio z VPS.
+w postaci manifestów JSON. Mody są pobierane z **Modrinth** albo bezpośrednio z VPS (pliki wgrane przez admina, ADR-0021).
 Launcher sam się aktualizuje na podstawie wydań na **GitHub Releases**.
 
 Pełna wizja i wymagania: [wiki/01-project/vision.md](wiki/01-project/vision.md), [wiki/01-project/requirements.md](wiki/01-project/requirements.md).
@@ -26,7 +26,7 @@ blop-launcher/        (lokalny folder: mcblop/)
 │   ├── _templates/    ← szablony stron (page.md, adr.md)
 │   ├── 01-project/    ← wizja, wymagania, słownik, decyzje (ADR)
 │   ├── 02-minecraft/  ← vanilla: wersje, pliki gry, Java, uruchamianie, logowanie
-│   ├── 03-modding/    ← loadery, Modrinth, CurseForge, formaty paczek, nasz manifest
+│   ├── 03-modding/    ← loadery, Modrinth, formaty paczek, nasz manifest
 │   ├── 04-launcher/   ← mechanizmy launchera: synchronizacja modów, ustawienia instancji, self-update
 │   ├── 05-design/     ← referencje wizualne, design system (kolory, typografia, komponenty)
 │   ├── 06-tech/       ← wybór technologii
@@ -88,7 +88,7 @@ Aktualny stan i kolejne kroki: **zawsze w [TODO.md](TODO.md)**.
    ale zawsze zapisujemy też ich kopię w repo (`wiki/05-design/mockups/`).
 7. **Kod** (`app/`) powstaje dopiero w etapie 9, na podstawie `wiki/08-architecture/`. Wyjątek: małe
    prototypy/spike'i dla weryfikacji (np. logowanie MS) — w `app/spikes/`, opisane w CHANGES.md.
-8. **Bezpieczeństwo**: żadnych sekretów w repo (klucz CurseForge API, Azure client secret, klucze podpisu
+8. **Bezpieczeństwo**: żadnych sekretów w repo (Azure client secret, klucze podpisu
    aktualizacji). Trzymaj je w `.env` / sekretach CI; `.env` musi być w `.gitignore`.
 
 ## Wiki — jak działa
@@ -128,7 +128,7 @@ python3 tools/wiki.py new 01-project/decisions ADR-0002 "Wybór stosu technologi
 - Konta: **wszyscy przez konta Blop** na serwerze Drasl (VPS), rejestracja z kodem zaproszenia, opcjonalne połączenie z Microsoft przez OIDC — ADR-0003.
 - Loadery: **Fabric, Forge (od 1.12.2), NeoForge**. Launcher pokazuje **tylko paczki z VPS**.
 - **MVP** (ADR-0005): Windows + Linux, Fabric + NeoForge, kamienie M0–M6 w `wiki/07-product/mvp.md`; serwer = Caddy + Drasl + blop-hub + `blopctl pack` (do 0.4.x pack-builder w TS) + testowy MC, lokalnie w docker-compose (R-19).
-- Paczki modów definiowane na VPS: manifest JSON z listą modów (źródło: Modrinth / CurseForge / URL z VPS),
+- Paczki modów definiowane na VPS: manifest JSON z listą modów (źródło: Modrinth albo plik wgrany na VPS — `blopctl pack add-file` / „Wgraj plik” w panelu),
   wersjami, hashami, loaderem i domyślnymi ustawieniami (RAM, argumenty JVM).
 - Launcher synchronizuje mody z manifestem (dodaje, aktualizuje, usuwa), weryfikując hashe — przycisk „Zainstaluj” / „Zaktualizuj” / „Graj” (F-54), z changelogiem.
 - Ustawienia per paczka: RAM, argumenty JVM, Java, rozdzielczość itd.

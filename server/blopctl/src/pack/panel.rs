@@ -162,11 +162,6 @@ fn source_json(s: &Source) -> Value {
         } => {
             json!({ "type": "modrinth", "project": slug.clone().unwrap_or(project_id.clone()) })
         }
-        Source::Curseforge {
-            project_id, slug, ..
-        } => {
-            json!({ "type": "curseforge", "project": slug.clone().unwrap_or(project_id.to_string()) })
-        }
         Source::Direct => json!({ "type": "direct" }),
     }
 }
@@ -208,6 +203,8 @@ pub fn detail(env: &Env, schemas: &Schemas, id: &str) -> Result<Value> {
                     _ => v.clone(),
                 }),
                 "canPin": m.source == "modrinth",
+                // Files from the server: "Podmień plik" instead of "Wersja…".
+                "file": m.file.as_ref().map(|f| f.trim_start_matches("files/").to_string()),
                 "project": m.id_str(),
                 "path": l.map(|l| l.path.clone()).or(m.path.clone()),
                 "side": m.side.clone().or(l.and_then(|l| l.side.clone())),
@@ -323,6 +320,55 @@ pub fn add(env: &Env, schemas: &Schemas, id: &str, r: AddRequest) -> Result<Vec<
         let added = commands::add(env, schemas, &net, id, &r.reference, o, &quiet)?;
         relock(env, schemas, &net, id);
         Ok(added)
+    })
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FileRequest {
+    /// The uploaded file's name (`create-6.0.4.jar`).
+    pub name: String,
+    pub optional: bool,
+    pub off: bool,
+    pub side: Option<String>,
+}
+
+/// "Wgraj plik": a mod file from the admin's computer (ADR-0021).
+pub fn add_file(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    r: FileRequest,
+    data: &[u8],
+) -> Result<Value> {
+    let net = Net::new()?;
+    locked(|| {
+        let o = commands::AddOptions {
+            optional: r.optional,
+            optional_default: !r.off,
+            side: r.side,
+            ..Default::default()
+        };
+        let a = commands::add_file(env, schemas, id, &r.name, data, &o)?;
+        relock(env, schemas, &net, id);
+        Ok(json!({ "key": a.key, "name": a.name, "warnings": a.warnings }))
+    })
+}
+
+/// "Podmień plik": a newer file for a mod from the server.
+pub fn replace_file(
+    env: &Env,
+    schemas: &Schemas,
+    id: &str,
+    key: &str,
+    name: &str,
+    data: &[u8],
+) -> Result<Value> {
+    let net = Net::new()?;
+    locked(|| {
+        let a = commands::replace_file(env, schemas, id, key, name, data)?;
+        relock(env, schemas, &net, id);
+        Ok(json!({ "key": a.key, "name": a.name, "warnings": a.warnings }))
     })
 }
 
@@ -994,7 +1040,7 @@ pub fn write_file(env: &Env, id: &str, rel: &str, data: &[u8]) -> Result<()> {
         bail!("plik większy niż 16 MB");
     }
     if rel.to_ascii_lowercase().ends_with(".jar") {
-        bail!("mody dodaje się z Modrinth albo do files/, nie do overrides/");
+        bail!("mody dodaje się z Modrinth albo przyciskiem „Wgraj plik”, nie do overrides/");
     }
     let p = file_path(env, id, rel)?;
     locked(|| {

@@ -5,8 +5,8 @@ category: launcher
 status: verified
 updated: 2026-12-14
 depends_on: [modpack-manifest, mc-game-files]
-related: [modrinth-api, curseforge-api, instance-settings]
-sources: [https://docs.modrinth.com/api/operations/getversion/, https://docs.curseforge.com/rest-api/]
+related: [modrinth-api, instance-settings, ADR-0021]
+sources: [https://docs.modrinth.com/api/operations/getversion/]
 ---
 
 # Synchronizacja paczki z manifestem
@@ -86,8 +86,8 @@ względna w `.minecraft` instancji. Zapis atomowy (`.tmp` + `rename`).
   (bez hashowania); overrides zawsze hashowane.
 - `Verify::Full` („Napraw pliki”): sha1 wszystkiego.
 - Hashe: launcher używa tylko `sha1` (wymagany w schemacie); `sha512` w manifeście jest opcjonalny i dziś
-  nieużywany. sha1 jest wspólny dla Modrinth (`files[].hashes` zawiera `sha1` i `sha512`) i CurseForge
-  (`HashAlgo`: `1=Sha1`, `2=Md5`).
+  nieużywany. sha1 podaje Modrinth (`files[].hashes` zawiera `sha1` i `sha512`), dla plików z serwera liczy go
+  `blopctl pack release`.
 
 ### Offline
 - Katalog niedostępny → kopia z `<data>/cache/` (znów weryfikowana podpisem i `serial`).
@@ -126,5 +126,5 @@ cache zasobów katalogu (ikony, banery, manifesty) w `<data>/cache/assets/<sha25
 
 - [Manifest paczki](../03-modding/modpack-manifest.md) — wejście synchronizacji.
 - [Pliki gry](../02-minecraft/mc-game-files.md) — ten sam wzorzec pobierania i weryfikacji.
-- [Modrinth API](../03-modding/modrinth-api.md), [CurseForge API](../03-modding/curseforge-api.md) — źródła plików.
+- [Modrinth API](../03-modding/modrinth-api.md), [ADR-0021](../01-project/decisions/ADR-0021.md) — źródła plików (Modrinth, pliki z serwera).
 - [Ustawienia instancji](instance-settings.md) — przechowywane obok stanu sync.

@@ -5,6 +5,7 @@
 
 mod announce;
 mod commands;
+mod jarmeta;
 mod lock;
 mod minecraft;
 mod modrinth;
@@ -48,11 +49,11 @@ pub enum PackCmd {
         #[arg(long, default_value = "fabric", value_parser = ["fabric", "neoforge", "forge"])]
         loader: String,
     },
-    /// Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo direct:files/<nazwa>.jar
+    /// Dodaj mod z Modrinth: modrinth:<slug>[@wersja] (z wymaganymi zależnościami); plik z dysku: add-file
     Add {
         /// Id paczki (nazwa folderu w packs-src)
         id: String,
-        /// modrinth:<slug>[@wersja], <slug> albo direct:files/<plik>
+        /// modrinth:<slug>[@wersja] albo <slug> (direct:files/<plik> — plik już włożony do files/)
         #[arg(value_name = "MOD")]
         reference: String,
         /// Gracz może go wyłączyć w ustawieniach paczki
@@ -82,6 +83,47 @@ pub enum PackCmd {
         /// Gracze i serwer gry, niezależnie od tego, co mówi Modrinth
         #[arg(long, conflicts_with = "server_only")]
         both_sides: bool,
+    },
+    /// Dodaj plik moda z dysku (.jar, albo .zip z resourcepackiem/shaderem): trafia na serwer, gracze pobierają go stamtąd
+    AddFile {
+        /// Id paczki (nazwa folderu w packs-src)
+        id: String,
+        /// Plik .jar lub .zip
+        file: std::path::PathBuf,
+        /// Gracz może go wyłączyć w ustawieniach paczki
+        #[arg(long)]
+        optional: bool,
+        /// Z --optional: domyślnie wyłączony
+        #[arg(long, requires = "optional")]
+        off: bool,
+        /// Z --optional: opis dla graczy
+        #[arg(long, requires = "optional")]
+        description: Option<String>,
+        /// Folder docelowy, np. shaderpacks/ (domyślnie wg zawartości pliku)
+        #[arg(long)]
+        path: Option<String>,
+        /// Nazwa wyświetlana (domyślnie z pliku moda)
+        #[arg(long)]
+        name: Option<String>,
+        /// Tylko serwer gry (gracze go nie pobierają)
+        #[arg(long, conflicts_with = "client_only")]
+        server_only: bool,
+        /// Tylko gracze (serwer gry go pomija); mody Fabric oznaczone jako klienckie — automatycznie
+        #[arg(long, conflicts_with = "both_sides")]
+        client_only: bool,
+        /// Gracze i serwer gry, niezależnie od tego, co mówi plik
+        #[arg(long, conflicts_with = "server_only")]
+        both_sides: bool,
+    },
+    /// Podmień plik moda dodanego z dysku na nowszy; ustawienia (strona, opcjonalny) zostają
+    ReplaceFile {
+        /// Id paczki (nazwa folderu w packs-src)
+        id: String,
+        /// Klucz moda, np. direct:create (pokazuje go add-file i panel)
+        #[arg(value_name = "MOD")]
+        reference: String,
+        /// Nowy plik .jar lub .zip
+        file: std::path::PathBuf,
     },
     /// Zmień ustawienia moda z paczki: strona (gracze / serwer gry) i opcjonalność; publikacja: release
     #[command(group(ArgGroup::new("change").args(["side", "optional", "required"]).required(true).multiple(true)))]
@@ -371,6 +413,32 @@ fn read_stdin(max: u64) -> Result<Vec<u8>> {
     Ok(d)
 }
 
+/// `add-file` / `replace-file`: the file named on the command line (read as root, like a `.mrpack`).
+pub fn read_mod_file(path: &std::path::Path) -> Result<Vec<u8>> {
+    let meta = std::fs::metadata(path).with_context(|| path.display().to_string())?;
+    if !meta.is_file() {
+        bail!("{}: to nie jest plik", path.display());
+    }
+    if meta.len() > commands::MAX_MOD_FILE {
+        bail!(
+            "{}: plik większy niż {} MB",
+            path.display(),
+            commands::MAX_MOD_FILE >> 20
+        );
+    }
+    std::fs::read(path).with_context(|| path.display().to_string())
+}
+
+fn file_name_of(path: &std::path::Path) -> Result<String> {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .context("nazwa pliku")?
+        .to_string();
+    commands::check_file_name(&name)?;
+    Ok(name)
+}
+
 /// Reads a `.mrpack` given on the command line (as root: the app user may not see the admin's files).
 pub fn read_mrpack(path: &str) -> Result<Vec<u8>> {
     let meta = std::fs::metadata(path).with_context(|| path.to_string())?;
@@ -459,6 +527,74 @@ fn pack(
             ui::ok(&format!("dodano do pack.toml: {}", added.join(", ")));
             ui::hint(&format!("publikacja: blopctl pack release {id}"));
         }
+        PackCmd::AddFile {
+            id,
+            file,
+            optional,
+            off,
+            description,
+            path,
+            name,
+            server_only,
+            client_only,
+            both_sides,
+        } => {
+            let data = match input {
+                Some(d) => d,
+                // As the app user under sudo: the root process read the file and sent it on stdin.
+                None if child_env().is_some() => read_stdin(commands::MAX_MOD_FILE)?,
+                None => read_mod_file(&file)?,
+            };
+            let side = if server_only {
+                Some("server".into())
+            } else if client_only {
+                Some("client".into())
+            } else if both_sides {
+                Some("both".into())
+            } else {
+                None
+            };
+            let o = commands::AddOptions {
+                optional,
+                optional_default: !off,
+                description,
+                path,
+                name,
+                side,
+                ..Default::default()
+            };
+            let a = commands::add_file(env, &schemas()?, &id, &file_name_of(&file)?, &data, &o)?;
+            for w in &a.warnings {
+                ui::warn(w);
+            }
+            ui::ok(&format!("dodano {} ({})", a.name, a.key));
+            ui::hint(&format!("publikacja: blopctl pack release {id}"));
+        }
+        PackCmd::ReplaceFile {
+            id,
+            reference,
+            file,
+        } => {
+            let data = match input {
+                Some(d) => d,
+                // As the app user under sudo: the root process read the file and sent it on stdin.
+                None if child_env().is_some() => read_stdin(commands::MAX_MOD_FILE)?,
+                None => read_mod_file(&file)?,
+            };
+            let a = commands::replace_file(
+                env,
+                &schemas()?,
+                &id,
+                &reference,
+                &file_name_of(&file)?,
+                &data,
+            )?;
+            for w in &a.warnings {
+                ui::warn(w);
+            }
+            ui::ok(&format!("podmieniono plik {} ({})", a.name, a.key));
+            ui::hint(&format!("publikacja: blopctl pack release {id}"));
+        }
         PackCmd::Set {
             id,
             reference,
@@ -469,11 +605,16 @@ fn pack(
             required,
         } => {
             let (net, schemas) = (util::Net::new()?, schemas()?);
-            let key = commands::mod_key(&reference);
             let pack = source::Pack::load(&env.src, &id, &schemas)?;
-            let Some(m) = pack.data.mods.iter().find(|m| m.key() == key) else {
-                bail!("{key} nie ma w paczce");
+            let Some(key) = pack.key_of(&reference) else {
+                bail!("{} nie ma w paczce", commands::mod_key(&reference));
             };
+            let m = pack
+                .data
+                .mods
+                .iter()
+                .find(|m| m.key() == key)
+                .expect("key_of");
             let s = commands::ModSettings {
                 side: match side.as_deref() {
                     Some("auto") => None,

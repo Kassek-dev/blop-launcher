@@ -94,7 +94,7 @@ pobierać tych samych plików dla każdej paczki.
 
 - [x] Lokalizacja `<data>` → Windows `%APPDATA%\blop-launcher`, Linux `$XDG_DATA_HOME/blop-launcher` (2026-12-11, [ADR-0008](../01-project/decisions/ADR-0008.md)).
 - [x] Czy pozwalamy graczowi zmienić folder danych? → **nie** (stała lokalizacja per system), 2026-12-11.
-- [x] Linux: `~/.local/share` (XDG) zamiast widocznego `~/blop-launcher` → **XDG**; podfolder paczek nazywa się **`instances`** jak w Modrinth/CurseForge/Prism (potwierdzone przez właściciela po teście M1, 2026-12-11). Łatwy dostęp: F-29 „Otwórz folder paczki”.
+- [x] Linux: `~/.local/share` (XDG) zamiast widocznego `~/blop-launcher` → **XDG**; podfolder paczek nazywa się **`instances`** jak w Modrinth App i Prism (potwierdzone przez właściciela po teście M1, 2026-12-11). Łatwy dostęp: F-29 „Otwórz folder paczki”.
 - [x] Gdzie instaluje się sam program? → osobno od danych: Windows NSIS `%LOCALAPPDATA%\Programs\Blop Launcher`, Linux AppImage dowolnie (skrypt: `~/.local/opt/blop-launcher/`) / .deb `/usr/bin` — aktualizacja ani odinstalowanie nie ruszają światów.
 - [x] Od której wersji nowy format natives → **1.19-pre1** (22w18a tylko Windows ARM), 2026-12-14.
 - [ ] Czy `natives/` dla nowych wersji (26.2+: podkatalogi `java/jna/lwjgl/netty`) czyścić przy starcie jak w starym formacie, czy zostawić grze?

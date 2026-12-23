@@ -4,6 +4,27 @@ Dziennik prac nad Blop Launcher. Najnowsze wpisy na górze. Format wpisu: data �
 
 ---
 
+## 2026-12-23 · F-61 mody z pliku, bez CurseForge (1.0.5, lokalnie)
+- Decyzja właściciela: drugie zewnętrzne źródło odpada (warunki API), mody spoza Modrinth wgrywa admin jako pliki →
+  **ADR-0021** (accepted), F-61. Pętla pytań: tylko paczki serwera (panel + `blopctl`), dane z pliku, „Podmień plik”,
+  import `.mrpack` pobiera pliki spoza Modrinth na serwer.
+- `blopctl`: `jarmeta.rs` (fabric.mod.json, neoforge.mods.toml, mods.toml, mcmod.info, pack.mcmeta, shaders/);
+  `pack add-file` / `replace-file` (plik czyta root, stdin do uid 1000); wpisy `direct` z `id` → klucz `direct:<id>`
+  (starsze `direct:files/…` działają, dostają `id` przy podmianie); `remove` usuwa nieużywany plik z `files/`;
+  publikacja pod `files/<sha1[0..16]>/<nazwa>`; wersja i strona (Fabric `environment`) z pliku w lockfile.
+- `blopctl pack import-mrpack`: pliki z `github.com`, `raw.githubusercontent.com`, `gitlab.com` (sha1 z indeksu) i jary
+  z `*/mods` w overrides dodawane jako pliki z serwera (`blop-core::mrpack` ma `external`; launcher bez zmian).
+- Panel: `POST|PUT /api/packs/{id}/mod-file`, „Wgraj plik…”, upuszczanie na listę, „Podmień plik…”, „Według pliku moda”;
+  sprawdzone na `panel-local.py` (wgranie, ostrzeżenie o loaderze, zła nazwa, podmiana → changelog „1.1 → 1.2”, wydanie,
+  `pack verify`).
+- CurseForge usunięty: `Source::Curseforge` (blop-core, blopctl), schematy (`manifest`, `pack-source` bez `replaces`),
+  przykłady (przykładowy katalog podpisany nowym jednorazowym kluczem `ec01d510b5dd71a8`), launcher (ModsList, Tauri),
+  CI (krok `cf:123` → test `add-file`/`replace-file` przez sudo), wiki (strona `curseforge-api` usunięta), CLAUDE.md.
+  Historia w CHANGES zostaje.
+- Testy: `cargo test` blopctl (76) i blop-core, `npm test` + `check` w `app/` i `server/panel/`, `schemas.py check`,
+  `wiki.py check`, `gh_wiki.py gen`. Opis wydania `docs/release-notes/1.0.5.md`.
+- Otwarte: zgoda właściciela na wydanie 1.0.5; test z prawdziwym modem po wydaniu.
+
 ## 2026-12-17 · Zamknięcie sesji, narzędzia do podglądu
 - `server/scripts/panel-local.py`: panel na atrapie Drasla w folderze tymczasowym (wypisuje ciasteczko sesji i `BLOP_ROOT`).
 - `tools/ui-check/launcher.js`: interfejs launchera w przeglądarce na danych przykładowych (Playwright). Oba były dotąd tylko w `/tmp`.

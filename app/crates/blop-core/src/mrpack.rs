@@ -16,6 +16,13 @@ use crate::packs::{self, Loader, LoaderType};
 
 pub const INDEX: &str = "modrinth.index.json";
 pub const CDN: &str = "https://cdn.modrinth.com/";
+/// Other download hosts the `.mrpack` format allows. The launcher still skips these files; `blopctl` downloads
+/// them to the server (ADR-0021).
+pub const EXTERNAL_HOSTS: [&str; 3] = [
+    "https://github.com/",
+    "https://raw.githubusercontent.com/",
+    "https://gitlab.com/",
+];
 /// `modrinth.index.json` larger than this is refused.
 pub const MAX_INDEX: u64 = 16 * 1024 * 1024;
 pub const MAX_FILES: usize = 5000;
@@ -123,6 +130,8 @@ pub struct Mrpack {
     pub loader: Option<Loader>,
     pub files: Vec<PackFile>,
     pub skipped: Vec<Skipped>,
+    /// Files from [`EXTERNAL_HOSTS`] (also named in `skipped` as [`SkipReason::NotModrinth`]); `url` is that address.
+    pub external: Vec<PackFile>,
 }
 
 impl Mrpack {
@@ -234,6 +243,7 @@ pub fn parse_index(json: &[u8]) -> Result<Mrpack> {
     }
     let (minecraft, loader) = loader_of(&raw.dependencies)?;
     let mut files: Vec<PackFile> = vec![];
+    let mut external: Vec<PackFile> = vec![];
     let mut skipped = vec![];
     for f in raw.files {
         packs::check_rel_path(&f.path).map_err(|_| bad(format!("path {:?}", f.path)))?;
@@ -241,25 +251,37 @@ pub fn parse_index(json: &[u8]) -> Result<Mrpack> {
             return Err(bad(format!("path {:?}", f.path)));
         }
         let name = f.path.rsplit('/').next().unwrap_or(&f.path).to_string();
-        let Some(url) = f.downloads.iter().find(|u| u.starts_with(CDN)).cloned() else {
+        let cdn = f.downloads.iter().find(|u| u.starts_with(CDN)).cloned();
+        let other = f
+            .downloads
+            .iter()
+            .find(|u| EXTERNAL_HOSTS.iter().any(|h| u.starts_with(h)))
+            .cloned();
+        if cdn.is_none() {
             skipped.push(Skipped {
-                name,
+                name: name.clone(),
                 reason: SkipReason::NotModrinth,
             });
-            continue;
-        };
+            if other.is_none() {
+                continue;
+            }
+        }
         let Some(kind) = kind_of(&f.path) else {
-            skipped.push(Skipped {
-                name,
-                reason: SkipReason::Folder,
-            });
+            if cdn.is_some() {
+                skipped.push(Skipped {
+                    name,
+                    reason: SkipReason::Folder,
+                });
+            }
             continue;
         };
         if !kind.allowed(loader.as_ref().map(|l| l.kind)) {
-            skipped.push(Skipped {
-                name,
-                reason: SkipReason::NotAllowed,
-            });
+            if cdn.is_some() {
+                skipped.push(Skipped {
+                    name,
+                    reason: SkipReason::NotAllowed,
+                });
+            }
             continue;
         }
         let sha1 = f
@@ -276,23 +298,28 @@ pub fn parse_index(json: &[u8]) -> Result<Mrpack> {
             .get("sha512")
             .map(|h| h.to_lowercase())
             .filter(|h| is_hex(h, 128));
-        if files.iter().any(|o| o.path == f.path) {
+        if files.iter().chain(&external).any(|o| o.path == f.path) {
             return Err(bad(format!("duplicate {:?}", f.path)));
         }
         let (client, server) = f
             .env
             .map(|e| (e.client, e.server))
             .unwrap_or((Side::Required, Side::Required));
-        files.push(PackFile {
+        let file = PackFile {
             path: f.path,
             kind,
-            url,
+            url: cdn.clone().or(other).unwrap_or_default(),
             sha1,
             sha512,
             size: f.file_size,
             client,
             server,
-        });
+        };
+        if cdn.is_some() {
+            files.push(file);
+        } else {
+            external.push(file);
+        }
     }
     let name: String = raw.name.trim().chars().take(64).collect();
     Ok(Mrpack {
@@ -307,6 +334,7 @@ pub fn parse_index(json: &[u8]) -> Result<Mrpack> {
         loader,
         files,
         skipped,
+        external,
     })
 }
 

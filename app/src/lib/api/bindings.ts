@@ -717,9 +717,9 @@ export type ModView_Deserialize = {
 	file: string,
 	/**  mods | resourcepacks | shaderpacks | other (from the path) */
 	kind: string,
-	/**  modrinth | curseforge | direct */
+	/**  modrinth | direct */
 	source: string,
-	/**  Project page on Modrinth / CurseForge (only built from safe ids). */
+	/**  Project page on Modrinth (only built from safe ids). */
 	pageUrl?: string | null,
 	size: number | null,
 	optional: boolean,
@@ -732,9 +732,9 @@ export type ModView_Serialize = {
 	file: string,
 	/**  mods | resourcepacks | shaderpacks | other (from the path) */
 	kind: string,
-	/**  modrinth | curseforge | direct */
+	/**  modrinth | direct */
 	source: string,
-	/**  Project page on Modrinth / CurseForge (only built from safe ids). */
+	/**  Project page on Modrinth (only built from safe ids). */
 	pageUrl: string | null,
 	size: number | null,
 	optional: boolean,

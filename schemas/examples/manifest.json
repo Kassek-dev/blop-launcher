@@ -62,14 +62,12 @@
       "size": 494727
     },
     {
-      "path": "mods/jei-1.21.4-fabric-20.1.0.jar",
-      "name": "JEI",
+      "path": "mods/blop-tweaks-2.1.0.jar",
+      "name": "Blop Tweaks",
       "source": {
-        "type": "curseforge",
-        "projectId": 238222,
-        "fileId": 6075247
+        "type": "direct"
       },
-      "url": "https://edge.forgecdn.net/files/6075/247/jei-1.21.4-fabric-20.1.0.jar",
+      "url": "https://packs.example.com/packs/survival-2027/files/3f5d7285806e15ea/blop-tweaks-2.1.0.jar",
       "hashes": {
         "sha1": "3f5d7285806e15ea36b1a57dddfb3988250a7be2",
         "sha512": "d74e4a1ac389c30afb5cbac645810ea26b154a14579baf474999d4b65cffeb193076c65ad2f17a0f5ecec9b67d4b95d6c03c953d91be3cfc9194459a0fec4e31"
@@ -123,7 +121,7 @@
       "source": {
         "type": "direct"
       },
-      "url": "https://packs.example.com/packs/survival-2027/files/blop-welcome-1.0.0.jar",
+      "url": "https://packs.example.com/packs/survival-2027/files/5a0e9b04a2bc503a/blop-welcome-1.0.0.jar",
       "hashes": {
         "sha1": "5a0e9b04a2bc503a34390eaac59c606ccb674658",
         "sha512": "7e44d9acaf1e918762b13bfc6e34b5188382ed9db2a460566163267886f4a4dd39141fb76bdfac416a754171029f72d4df01d75a029a5120e6b4c88c0e6d2b8c"

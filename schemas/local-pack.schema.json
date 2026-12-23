@@ -83,7 +83,7 @@
             },
             {
               "type": "object",
-              "description": "Plik skopiowany z paczki serwera spoza Modrinth (CurseForge, VPS); bez aktualizacji.",
+              "description": "Plik skopiowany z paczki serwera spoza Modrinth (wgrany na serwer Blop); bez aktualizacji.",
               "properties": { "type": { "const": "file" } },
               "required": ["type"],
               "additionalProperties": false

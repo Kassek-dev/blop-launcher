@@ -384,8 +384,12 @@ Usage: blopctl pack <COMMAND>
 Commands:
   list           Lista paczek (folderów z pack.toml)
   init           Nowa paczka: folder ze wzorem pack.toml
-  add            Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo
-                 direct:files/<nazwa>.jar
+  add            Dodaj mod z Modrinth: modrinth:<slug>[@wersja] (z wymaganymi zależnościami); plik z
+                 dysku: add-file
+  add-file       Dodaj plik moda z dysku (.jar, albo .zip z resourcepackiem/shaderem): trafia na
+                 serwer, gracze pobierają go stamtąd
+  replace-file   Podmień plik moda dodanego z dysku na nowszy; ustawienia (strona, opcjonalny)
+                 zostają
   set            Zmień ustawienia moda z paczki: strona (gracze / serwer gry) i opcjonalność;
                  publikacja: release
   remove         Usuń mod po kluczu (np. sodium, modrinth:sodium, direct:files/x.jar)
@@ -446,13 +450,13 @@ Options:
 ### `blopctl pack add`
 
 ```
-Dodaj mod: modrinth:<slug>[@wersja] (z wymaganymi zależnościami) albo direct:files/<nazwa>.jar
+Dodaj mod z Modrinth: modrinth:<slug>[@wersja] (z wymaganymi zależnościami); plik z dysku: add-file
 
 Usage: blopctl pack add [OPTIONS] <ID> <MOD>
 
 Arguments:
   <ID>   Id paczki (nazwa folderu w packs-src)
-  <MOD>  modrinth:<slug>[@wersja], <slug> albo direct:files/<plik>
+  <MOD>  modrinth:<slug>[@wersja] albo <slug> (direct:files/<plik> — plik już włożony do files/)
 
 Options:
       --optional                   Gracz może go wyłączyć w ustawieniach paczki
@@ -468,6 +472,47 @@ Options:
                                    Modrinth — automatycznie
       --both-sides                 Gracze i serwer gry, niezależnie od tego, co mówi Modrinth
   -h, --help                       Print help
+```
+
+### `blopctl pack add-file`
+
+```
+Dodaj plik moda z dysku (.jar, albo .zip z resourcepackiem/shaderem): trafia na serwer, gracze
+pobierają go stamtąd
+
+Usage: blopctl pack add-file [OPTIONS] <ID> <FILE>
+
+Arguments:
+  <ID>    Id paczki (nazwa folderu w packs-src)
+  <FILE>  Plik .jar lub .zip
+
+Options:
+      --optional                   Gracz może go wyłączyć w ustawieniach paczki
+      --off                        Z --optional: domyślnie wyłączony
+      --description <DESCRIPTION>  Z --optional: opis dla graczy
+      --path <PATH>                Folder docelowy, np. shaderpacks/ (domyślnie wg zawartości pliku)
+      --name <NAME>                Nazwa wyświetlana (domyślnie z pliku moda)
+      --server-only                Tylko serwer gry (gracze go nie pobierają)
+      --client-only                Tylko gracze (serwer gry go pomija); mody Fabric oznaczone jako
+                                   klienckie — automatycznie
+      --both-sides                 Gracze i serwer gry, niezależnie od tego, co mówi plik
+  -h, --help                       Print help
+```
+
+### `blopctl pack replace-file`
+
+```
+Podmień plik moda dodanego z dysku na nowszy; ustawienia (strona, opcjonalny) zostają
+
+Usage: blopctl pack replace-file <ID> <MOD> <FILE>
+
+Arguments:
+  <ID>    Id paczki (nazwa folderu w packs-src)
+  <MOD>   Klucz moda, np. direct:create (pokazuje go add-file i panel)
+  <FILE>  Nowy plik .jar lub .zip
+
+Options:
+  -h, --help     Print help
 ```
 
 ### `blopctl pack set`

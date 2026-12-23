@@ -74,8 +74,8 @@
   let modOff = $state(false);
   let modDesc = $state("");
   let modBusy = $state(false);
-  /** Modrinth's side; null for files of the admin's own, which have no such information. */
-  const autoSide = (m: any): string | null => (m.canPin ? (m.autoSide ?? "both") : null);
+  /** Modrinth's side, or what an uploaded file says (Fabric `environment`); null when nothing is known. */
+  const autoSide = (m: any): string | null => (m.canPin ? (m.autoSide ?? "both") : (m.autoSide ?? null));
   const savedSide = (m: any): string => m.ownSide ?? (autoSide(m) ? "" : "both");
   function openMod(m: any) {
     mod = m;
@@ -115,6 +115,49 @@
       toast(notes.length ? `Zapisano; ${notes.join("; ")}` : "Zapisano — gracze dostaną zmianę po wydaniu");
     }
     reload();
+  }
+
+  // ---- Files from the admin's computer (ADR-0021) ----
+  let uploading = $state("");
+  let dragging = $state(false);
+  const MOD_FILE = /\.(jar|zip)$/i;
+  async function uploadMods(files: FileList | File[] | null | undefined) {
+    const list = [...(files ?? [])];
+    if (!list.length) return;
+    const bad = list.filter((f) => !MOD_FILE.test(f.name));
+    if (bad.length) toast(`Pominięto ${bad.map((f) => f.name).join(", ")} — tylko pliki .jar i .zip`, true);
+    const added: string[] = [];
+    const warnings: string[] = [];
+    for (const f of list.filter((f) => MOD_FILE.test(f.name))) {
+      uploading = f.name;
+      const r = await act(() => upload("POST", `/packs/${enc(id!)}/mod-file?name=${enc(f.name)}`, f));
+      if (r) {
+        added.push(r.name);
+        warnings.push(...(r.warnings ?? []));
+      }
+    }
+    uploading = "";
+    if (warnings.length) toast(`Uwaga: ${warnings.join(" · ")}`, true);
+    else if (added.length) toast(`Dodano: ${added.join(", ")} — gracze dostaną po wydaniu`);
+    if (added.length) reload();
+  }
+  function dropMods(e: DragEvent) {
+    e.preventDefault();
+    dragging = false;
+    uploadMods(e.dataTransfer?.files);
+  }
+  async function replaceMod(files: FileList | null) {
+    const f = files?.[0];
+    if (!f || !mod) return;
+    if (!MOD_FILE.test(f.name)) return toast("Tylko pliki .jar i .zip", true);
+    modBusy = true;
+    const r = await act(() => upload("PUT", `/packs/${enc(id!)}/mod-file?key=${enc(mod.key)}&name=${enc(f.name)}`, f));
+    modBusy = false;
+    if (r) {
+      modOpen = false;
+      toast(r.warnings?.length ? `Podmieniono; uwaga: ${r.warnings.join(" · ")}` : `Podmieniono plik ${r.name} — gracze dostaną po wydaniu`, !!r.warnings?.length);
+      reload();
+    }
   }
 
   // ---- Game server address ----
@@ -243,6 +286,9 @@
     {#if current === "zawartosc"}
       <div class="row" style="margin-bottom: 16px">
         <button class="btn primary" onclick={() => setTab("dodaj")}>+ Dodaj mody, resourcepacki, shadery…</button>
+        <label class="btn" title="Plik moda z Twojego komputera (.jar) albo resourcepack/shader (.zip); gracze pobiorą go z serwera">
+          {uploading ? `Wgrywam ${uploading}…` : "Wgraj plik…"}<input type="file" accept=".jar,.zip" multiple hidden disabled={!!uploading} onchange={(e) => { const t = e.target as HTMLInputElement; uploadMods(t.files).then(() => (t.value = "")); }} />
+        </label>
         <span class="grow"></span>
         <button class="btn" onclick={checkUpdates} disabled={checking}>{checking ? "Sprawdzam…" : "Sprawdź aktualizacje"}</button>
       </div>
@@ -258,7 +304,11 @@
           {#if updates.loader}<p class="small muted" style="margin: 8px 0 0">Loader: {updates.loader.from} → {updates.loader.to} (zmienia się przy aktualizacji wszystkiego).</p>{/if}
         </div>
       {/if}
-      <div class="card" style="padding: 8px 12px">
+      <div class="card drop" class:dragging style="padding: 8px 12px" role="region" aria-label="Zawartość paczki — upuść tu pliki .jar"
+        ondragover={(e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); dragging = true; } }}
+        ondragleave={(e) => { if (e.currentTarget === e.target) dragging = false; }}
+        ondrop={dropMods}>
+        {#if dragging}<div class="dropnote">Upuść pliki .jar / .zip — trafią do paczki</div>{/if}
         <table class="t">
           <thead><tr><th>Nazwa</th><th class="hide-m">Wersja</th><th class="hide-m">Gdzie</th><th>Uwagi</th><th></th></tr></thead>
           <tbody>
@@ -267,7 +317,7 @@
                 <th scope="row">
                   <div class="modname">
                     {@render modIcon(m.key, m.name)}
-                    <div><b>{m.version ? m.name : (icons[m.key]?.title ?? m.name)}</b>{#if m.source?.type !== "modrinth"}<div class="small faint">{m.source?.type}</div>{/if}<div class="mono small faint only-m">{m.version ?? ""}</div></div>
+                    <div><b>{m.version ? m.name : (icons[m.key]?.title ?? m.name)}</b>{#if m.file}<div class="small faint" title={m.file}>plik z serwera</div>{/if}<div class="mono small faint only-m">{m.version ?? ""}</div></div>
                   </div>
                 </th>
                 <td class="mono small hide-m">{m.version ?? "—"}{#if m.pinned}<span class="faint"> (przypięta)</span>{/if}</td>
@@ -377,7 +427,16 @@
   <form class="stack" onsubmit={saveMod}>
     {#if mod && modOpen}
       {#if mod.canPin}<VersionSelect id="mver" pack={id!} project={mod.project} bind:value={modVersion} />{/if}
-      <ModSettings id="mside" auto={autoSide(mod)} bind:side={modSide} bind:optional={modOptional} bind:off={modOff} bind:description={modDesc} />
+      {#if mod.file}
+        <div class="field">
+          <span class="label">Plik</span>
+          <div class="row"><code class="grow" style="overflow-wrap: anywhere">{mod.file}</code>
+            <label class="btn sm" class:disabled={modBusy}>Podmień plik…<input type="file" accept=".jar,.zip" hidden disabled={modBusy} onchange={(e) => replaceMod((e.target as HTMLInputElement).files)} /></label>
+          </div>
+          <span class="small muted">Nowsza wersja tego moda; ustawienia niżej zostają.</span>
+        </div>
+      {/if}
+      <ModSettings id="mside" auto={autoSide(mod)} autoFrom={mod.canPin ? "Modrinth" : "pliku moda"} bind:side={modSide} bind:optional={modOptional} bind:off={modOff} bind:description={modDesc} />
     {/if}
     <p class="small muted" style="margin: 0">{#if mod?.version}Teraz w paczce: <span class="mono">{mod.version}</span>.{" "}{/if}Zmiany trafią do graczy po wydaniu.</p>
     <div class="row"><button class="btn primary" disabled={modBusy || !(versionChanged || settingsChanged)}>{modBusy ? "Zapisuję…" : "Zapisz"}</button><button type="button" class="btn" onclick={() => (modOpen = false)}>Anuluj</button></div>
@@ -435,6 +494,24 @@
     background: var(--color-bg-elevated);
     color: var(--color-text-secondary);
     font-weight: 600;
+  }
+  .drop {
+    position: relative;
+  }
+  .drop.dragging {
+    outline: 2px dashed var(--color-accent-500);
+    outline-offset: 2px;
+  }
+  .dropnote {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--color-bg-surface) 85%, transparent);
+    font-weight: 600;
+    z-index: 1;
+    pointer-events: none;
   }
   .dangerzone {
     border-color: #5a2a2a;

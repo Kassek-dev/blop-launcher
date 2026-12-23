@@ -23,7 +23,7 @@
       },
       "required": ["sha1"],
       "additionalProperties": false,
-      "description": "sha1 zawsze (Modrinth i CurseForge go podają); sha512 gdy dostępny — launcher weryfikuje najsilniejszy."
+      "description": "sha1 zawsze (Modrinth go podaje, blopctl liczy dla plików z serwera); sha512 gdy dostępny — launcher weryfikuje najsilniejszy."
     },
     "loader": {
       "type": "object",
