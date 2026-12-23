@@ -157,6 +157,17 @@ async fn players(State(app): State<Shared>, a: Admin) -> ApiResult<Json<Value>> 
         .await
         .map(|j| j.0)
         .unwrap_or(Value::Null);
+    // F-66: name history from the hub, by player id.
+    let names = ag(&app, &a, "hub", hub_args("names", None))
+        .await
+        .map(|j| j.0)
+        .unwrap_or(Value::Null);
+    let mut history: std::collections::HashMap<String, Vec<Value>> = Default::default();
+    for h in names["history"].as_array().into_iter().flatten() {
+        if let Some(id) = h["playerId"].as_str() {
+            history.entry(id.to_string()).or_default().push(h.clone());
+        }
+    }
     let presence: std::collections::HashMap<String, Value> = hub["players"]
         .as_array()
         .cloned()
@@ -178,6 +189,13 @@ async fn players(State(app): State<Shared>, a: Admin) -> ApiResult<Json<Value>> 
                 .collect();
             let p = names.iter().find_map(|n| presence.get(n)).cloned();
             u["presence"] = p.unwrap_or(Value::Null);
+            u["names"] = json!(
+                u["playerId"]
+                    .as_str()
+                    .and_then(|id| history.get(id))
+                    .cloned()
+                    .unwrap_or_default()
+            );
             u
         })
         .collect();
@@ -188,6 +206,8 @@ async fn players(State(app): State<Shared>, a: Admin) -> ApiResult<Json<Value>> 
 #[serde(default)]
 struct Confirm {
     password: String,
+    /// "rename": the new player name (F-66).
+    name: String,
 }
 
 async fn player_action(
@@ -203,6 +223,16 @@ async fn player_action(
         "delete" => {
             confirm_password(&app, &a, &body.map(|b| b.0.password).unwrap_or_default()).await?;
             "user.delete"
+        }
+        "rename" => {
+            let new = body.map(|b| b.0.name).unwrap_or_default();
+            return ag(
+                &app,
+                &a,
+                "user.rename",
+                json!({ "name": name, "newName": new }),
+            )
+            .await;
         }
         _ => return Err(ApiError::bad("nieznana akcja")),
     };

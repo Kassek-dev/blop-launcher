@@ -1,6 +1,7 @@
 // SQLite storage (node:sqlite): players, presence, friendships, play invites, crash reports, game server state,
 // shared local packs and proposals (ADR-0017).
 import { DatabaseSync } from "node:sqlite";
+import { schema as namesSchema } from "./names.ts";
 
 export type Db = DatabaseSync;
 
@@ -106,6 +107,7 @@ export function open(path: string): Db {
     fingerprint: "TEXT", // sha256 of the local pack's mod set, for "Join"
   });
   addColumns(db, "reports", { local: "INTEGER NOT NULL DEFAULT 0", pack_name: "TEXT" });
+  namesSchema(db);
   return db;
 }
 

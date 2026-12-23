@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { type Drasl, NAME, type Player, TokenCache } from "./auth.ts";
 import type { Db } from "./db.ts";
 import * as hub from "./hub.ts";
+import * as names from "./names.ts";
 import * as shares from "./shares.ts";
 
 export interface Deps {
@@ -13,6 +14,8 @@ export interface Deps {
   reportsDir: string;
   /** Config zips of shared packs and proposals (ADR-0017). */
   sharesDir: string;
+  /** Rename requests for blop-agent (F-66). */
+  renamesDir?: string;
   /** Shared secret of game server machines (`<data>/game-token`, written by blopctl); null = reports refused. */
   gameToken?: () => string | null;
   now?: () => number;
@@ -81,6 +84,17 @@ export function createHandler(deps: Deps) {
     if (++w.n > PER_MINUTE) throw new hub.HubError(429, "rate_limited");
   }
 
+  // Rename attempts (each checks a password with Drasl): 10 an hour per player.
+  const renames = new Map<string, number[]>();
+  function renameLimit(p: Player) {
+    const t = now();
+    const list = (renames.get(p.id) ?? []).filter((x) => x > t - 3_600_000);
+    if (list.length >= 10) throw new hub.HubError(429, "rate_limited");
+    list.push(t);
+    if (renames.size > 10_000) renames.clear();
+    renames.set(p.id, list);
+  }
+
   const bearer = (req: IncomingMessage) => {
     const h = req.headers.authorization ?? "";
     return h.startsWith("Bearer ") ? h.slice(7).trim() : "";
@@ -134,6 +148,24 @@ export function createHandler(deps: Deps) {
         hub.goOffline(db, p);
         cache.forget(bearer(req));
         return send(res, 204);
+      }
+      if (seg[0] === "account") {
+        if (m === "GET" && seg.length === 1) return send(res, 200, names.account(db, p, t));
+        if (m === "POST" && seg[1] === "name-check" && seg.length === 2) {
+          const b = (await readJson(req, SMALL_BODY)) as { name?: unknown };
+          try {
+            return send(res, 200, await names.check(db, deps.drasl, p, String(b.name ?? ""), t));
+          } catch (e) {
+            if (e instanceof hub.HubError) throw e;
+            throw new hub.HubError(502, "auth_unavailable");
+          }
+        }
+        if (m === "POST" && seg[1] === "rename" && seg.length === 2) {
+          if (!deps.renamesDir) throw new hub.HubError(503, "rename_unavailable");
+          renameLimit(p);
+          return send(res, 202, await names.request(db, deps.drasl, deps.renamesDir, p, bearer(req), await readJson(req, SMALL_BODY), t));
+        }
+        if (m === "GET" && seg[1] === "rename" && seg.length === 3) return send(res, 200, names.requestState(db, p, seg[2], t));
       }
       if (m === "GET" && path === "/v1/friends") return send(res, 200, hub.friends(db, p, t));
       if (m === "GET" && path === "/v1/online") return send(res, 200, { players: hub.online(db, p, t) });

@@ -31,6 +31,9 @@ pub struct User {
 #[derive(Debug, Deserialize)]
 pub struct Player {
     pub name: String,
+    /// With dashes.
+    #[serde(default)]
+    pub uuid: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -224,6 +227,41 @@ impl Drasl {
         }
         self.update_user(&u.uuid, patch)?;
         Ok(reset)
+    }
+
+    /// F-66: a new player name (admin token; Drasl refuses a taken name).
+    pub fn rename_player(&self, player_uuid: &str, name: &str) -> Result<()> {
+        if player_uuid.is_empty() {
+            bail!("brak id gracza");
+        }
+        Self::check(
+            self.req(
+                self.http
+                    .patch(format!("{}/players/{player_uuid}", self.base)),
+            )
+            .json(&json!({ "name": name }))
+            .send()?,
+        )?;
+        Ok(())
+    }
+
+    /// Player id (32 hex, no dashes) of a player's access token, as the hub checks it.
+    pub fn profile_of_token(&self, token: &str) -> Result<String> {
+        let root = self.base.trim_end_matches("/drasl/api/v3");
+        let v: serde_json::Value = Self::check(
+            self.http
+                .get(format!(
+                    "{root}/authlib-injector/minecraftservices/minecraft/profile"
+                ))
+                .bearer_auth(token)
+                .send()?,
+        )?
+        .json()?;
+        Ok(v["id"]
+            .as_str()
+            .unwrap_or_default()
+            .replace('-', "")
+            .to_lowercase())
     }
 
     pub fn delete_user(&self, uuid: &str) -> Result<()> {

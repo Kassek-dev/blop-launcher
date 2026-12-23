@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { type GalleryItemView, type SkinView, skins } from "../api/client";
   import CapePanel from "../components/CapePanel.svelte";
+  import NameDialog from "../components/NameDialog.svelte";
   import PasswordDialog from "../components/PasswordDialog.svelte";
   import SkinPreview from "../components/SkinPreview.svelte";
   import { t } from "../i18n";
@@ -18,6 +19,8 @@
   let input: HTMLInputElement;
   let changing = $state(false);
   let passwordDone = $state(false);
+  let renaming = $state(false);
+  let nameDone = $state(false);
 
   onMount(() => {
     skins
@@ -134,6 +137,13 @@
         </div>
         <div class="line">
           <div>
+            <div>{t("name.label")}</div>
+            {#if nameDone}<div class="ok" role="status">{t("name.done")}</div>{:else}<div class="hint">{t("name.hint")}</div>{/if}
+          </div>
+          <button class="btn sm" disabled={app.session?.offline} onclick={() => ((renaming = true), (nameDone = false))}>{t("name.open")}</button>
+        </div>
+        <div class="line">
+          <div>
             <div>{t("account.password")}</div>
             {#if passwordDone}<div class="ok" role="status">{t("password.done")}</div>{:else}<div class="hint">{t("password.hint")}</div>{/if}
           </div>
@@ -151,6 +161,9 @@
   </div>
 </div>
 
+{#if renaming}
+  <NameDialog onClose={() => (renaming = false)} onDone={() => ((renaming = false), (nameDone = true))} />
+{/if}
 {#if changing}
   <PasswordDialog onClose={() => (changing = false)} onDone={() => ((changing = false), (passwordDone = true))} />
 {/if}

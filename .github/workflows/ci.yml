@@ -350,6 +350,31 @@ jobs:
           sudo sh -c 'cat /var/lib/blop/audit/*.jsonl' | grep -q 'blopctl panel enable'
           sudo blopctl doctor | tee doctor.txt || true
           grep -q 'panel działa' doctor.txt
+      - name: Name change (F-66) through the hub and blop-agent
+        run: |
+          set -x
+          auth() { curl -s -X POST http://127.0.0.1:25585/auth/authenticate -H 'Content-Type: application/json' \
+            -d "{\"agent\":{\"name\":\"Minecraft\",\"version\":1},\"username\":\"$1\",\"password\":\"ci-player-pass\"}"; }
+          hub() { curl -sk --resolve hub.ci.localhost:443:127.0.0.1 -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' "$@"; }
+          # Drasl itself refuses the player's own change (AllowChangingPlayerName = false).
+          api=$(curl -s -X POST http://127.0.0.1:25585/drasl/api/v3/login -H 'Content-Type: application/json' -d '{"username":"CiPlayer","password":"ci-player-pass"}' | jq -r .apiToken)
+          pid=$(curl -s -H "Authorization: Bearer $api" http://127.0.0.1:25585/drasl/api/v3/user | jq -r '.players[0].uuid')
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H "Authorization: Bearer $api" -H 'Content-Type: application/json' -d '{"name":"CiSelf"}' http://127.0.0.1:25585/drasl/api/v3/players/$pid)" = 400
+          tok=$(auth CiPlayer | jq -r .accessToken)
+          test "$(hub -o /dev/null -w '%{http_code}' -X POST https://hub.ci.localhost/v1/account/rename -d '{"login":"CiPlayer","password":"zle-haslo","name":"CiSelf"}')" = 403
+          id=$(hub -X POST https://hub.ci.localhost/v1/account/rename -d '{"login":"CiPlayer","password":"ci-player-pass","name":"CiSelf"}' | jq -r .id)
+          st=pending
+          for i in $(seq 30); do st=$(hub "https://hub.ci.localhost/v1/account/rename/$id" | jq -r .state); [ "$st" = pending ] || [ "$st" = running ] || break; sleep 2; done
+          test "$st" = done
+          # Signing in works with the new name; the hub knows the login and the limit.
+          auth CiSelf | jq -e '.selectedProfile.name == "CiSelf"'
+          tok=$(auth CiSelf | jq -r .accessToken)
+          hub https://hub.ci.localhost/v1/account | jq -e '.login == "CiPlayer" and .nextRenameAt != null'
+          hub -X POST https://hub.ci.localhost/v1/account/name-check -d '{"name":"CiOther"}' | jq -e '.reason == "cooldown"'
+          sudo sh -c 'cat /var/lib/blop/audit/*.jsonl' | grep -q 'Zmiana nicku CiPlayer → CiSelf'
+          # The admin has no limit (and puts the name back for the steps after this).
+          sudo blopctl user rename CiSelf CiPlayer
+          auth CiPlayer | jq -e '.selectedProfile.name == "CiPlayer"'
       - name: Backup → uninstall --purge → setup --restore
         run: |
           set -x

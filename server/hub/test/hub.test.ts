@@ -22,6 +22,9 @@ const drasl: Drasl = {
     draslCalls++;
     return players[token] ?? null;
   },
+  async authenticate() {
+    return null;
+  },
   async byName(name) {
     return Object.values(players).find((p) => p.name.toLowerCase() === name.toLowerCase()) ?? null;
   },

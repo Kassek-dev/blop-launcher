@@ -21,7 +21,8 @@ const gameToken = () => {
     return null;
   }
 };
-const handler = createHandler({ db, drasl: draslClient(process.env.HUB_DRASL_URL ?? "http://drasl:25585"), reportsDir, sharesDir, gameToken });
+const renamesDir = join(data, "renames");
+const handler = createHandler({ db, drasl: draslClient(process.env.HUB_DRASL_URL ?? "http://drasl:25585"), reportsDir, sharesDir, renamesDir, gameToken });
 
 const prune = () => {
   const n = pruneReports(db, reportsDir, Date.now());

@@ -17,6 +17,7 @@ import { gunzipSync } from "node:zlib";
 import { open } from "./db.ts";
 import { gameReport, gameServers, HubError, PACK_ID, playersOverview, pruneReports, removeGameServer, removeReport, reportsList, stats } from "./hub.ts";
 import { proposal, proposals, removeProposal } from "./shares.ts";
+import { allHistory, claim as renameClaim, done as renameDone, record as renameRecord } from "./names.ts";
 
 /** Reports are player-supplied text: strip terminal control characters (keeps \n and \t). */
 const clean = (s: unknown) => String(s).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "?");
@@ -100,8 +101,31 @@ if (cmd === "reports") {
       process.exitCode = 1;
     }
   }
+} else if (cmd === "rename-claim" && arg) {
+  // blop-agent (F-66): exit 0 = rename now, 1 = too late (the request timed out), drop it.
+  if (!renameClaim(db, join(data, "renames"), arg, Date.now())) process.exitCode = 1;
+} else if (cmd === "rename-done" && arg) {
+  // blop-agent (F-66): rename-done <id> ok | rename-done <id> failed <message>
+  const [, , state, ...msg] = process.argv.slice(2);
+  try {
+    console.log(JSON.stringify(renameDone(db, join(data, "renames"), arg, state === "ok", msg.join(" ") || null, Date.now())));
+  } catch (e) {
+    console.error(e instanceof HubError ? e.code : String(e));
+    process.exitCode = 1;
+  }
+} else if (cmd === "rename-record" && arg) {
+  // Admin rename (panel, blopctl user rename): rename-record <player id> <old name> <new name> [login]
+  const [, , oldName, newName, login] = process.argv.slice(2);
+  try {
+    renameRecord(db, arg, oldName ?? "", newName ?? "", "admin", login ?? null, Date.now());
+  } catch (e) {
+    console.error(e instanceof HubError ? e.code : String(e));
+    process.exitCode = 1;
+  }
+} else if (cmd === "names") {
+  console.log(JSON.stringify({ history: allHistory(db) }));
 } else {
-  console.error("usage: cli.ts reports [limit] | reports-json [limit] | report <CODE> | report-remove <CODE> | players | prune | game-servers | game-report <pack> | game-remove <pack> | proposals | proposal <nr> | proposal-remove <nr> | stats");
+  console.error("usage: cli.ts reports [limit] | reports-json [limit] | report <CODE> | report-remove <CODE> | players | prune | game-servers | game-report <pack> | game-remove <pack> | proposals | proposal <nr> | proposal-remove <nr> | stats | names | rename-claim <id> | rename-done <id> ok|failed [msg] | rename-record <id> <old> <new> [login]");
   process.exitCode = 2;
 }
 db.close();

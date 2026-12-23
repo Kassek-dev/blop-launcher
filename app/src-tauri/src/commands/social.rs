@@ -125,6 +125,8 @@ pub struct FriendView {
     pub server: Option<String>,
     /// Id of my local pack with the same mods, Minecraft and loader ("Join" works only then).
     pub matching_local: Option<String>,
+    /// F-66: the name before a change in the last 14 days.
+    pub former_name: Option<String>,
 }
 
 /// "Play with me" from a friend (ADR-0013).
@@ -239,6 +241,7 @@ pub async fn social_get(state: State<'_, AppState>) -> Result<Option<Social>, Ap
                     .and_then(|f| mine.get(f).cloned()),
                 local: x.local,
                 server: x.server,
+                former_name: x.former_name,
             })
             .collect(),
         play_invites: f

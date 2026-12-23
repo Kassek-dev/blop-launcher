@@ -11,6 +11,8 @@ export interface Drasl {
   profile(token: string): Promise<Player | null>;
   /** Player by exact name, or null. */
   byName(name: string): Promise<Player | null>;
+  /** Player id (32 hex) signed in by this login and password (Yggdrasil), or null when wrong (F-66). */
+  authenticate(login: string, password: string): Promise<string | null>;
 }
 
 const ID = /^[0-9a-f]{32}$/;
@@ -33,6 +35,27 @@ export function draslClient(base: string, timeoutMs = 5000): Drasl {
       if (res.status === 401 || res.status === 403 || res.status === 404) return null;
       if (!res.ok) throw new Error(`drasl profile: HTTP ${res.status}`);
       return player(await res.json());
+    },
+    async authenticate(login, password) {
+      const res = await fetch(`${root}/auth/authenticate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ agent: { name: "Minecraft", version: 1 }, username: login, password }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.status === 401 || res.status === 403 || res.status === 404) return null;
+      if (!res.ok) throw new Error(`drasl authenticate: HTTP ${res.status}`);
+      const j = (await res.json()) as { selectedProfile?: unknown; accessToken?: unknown };
+      // The token Drasl just made is not needed: sign it out again.
+      if (typeof j.accessToken === "string") {
+        void fetch(`${root}/auth/invalidate`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ accessToken: j.accessToken }),
+          signal: AbortSignal.timeout(timeoutMs),
+        }).catch(() => {});
+      }
+      return player(j.selectedProfile)?.id ?? null;
     },
     async byName(name) {
       if (!NAME.test(name)) return null;

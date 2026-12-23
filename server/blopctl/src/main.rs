@@ -16,6 +16,7 @@ mod packimg;
 mod panel;
 mod paths;
 mod release;
+mod rename;
 mod render;
 mod report;
 mod service;
@@ -258,6 +259,13 @@ enum UserCmd {
         /// Hasło z pliku (bez pytania)
         #[arg(long, value_name = "PLIK")]
         password_file: Option<PathBuf>,
+    },
+    /// Zmień nick gracza (login konta zostaje; gracz loguje się nowym nickiem); bez limitu 30 dni
+    Rename {
+        /// Obecny nick albo login
+        name: String,
+        /// Nowy nick (3–16 znaków: litery, cyfry, _)
+        new_name: String,
     },
     /// Usuń konto razem z graczem (nieodwracalne)
     Delete {
@@ -1717,6 +1725,12 @@ fn user(cfg: &Config, paths: &Paths, c: UserCmd) -> Result<()> {
                     "jeśli ktoś mógł poznać stare hasło, wymień też token: blopctl admin rotate-token",
                 );
             }
+        }
+        UserCmd::Rename { name, new_name } => {
+            let (old, new) = rename::admin_rename(cfg, paths, &name, &new_name)?;
+            ui::ok(&format!(
+                "{old} → {new}; gracz loguje się nowym nickiem albo starym loginem"
+            ));
         }
         UserCmd::Delete { name, yes } => {
             let u = d.user_by_name(&name)?;

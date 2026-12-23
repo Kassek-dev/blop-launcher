@@ -227,6 +227,10 @@ export const account = {
   login: (username: string, password: string) => call(commands.authLogin(username, password)),
   register: (username: string, password: string, invite: string) => call(commands.authRegister(username, password, invite)),
   changePassword: (current: string, next: string) => call(commands.authChangePassword(current, next)),
+  /** F-66 */
+  info: () => call(commands.accountGet()),
+  nameCheck: (name: string) => call(commands.accountNameCheck(name)),
+  rename: (password: string, name: string) => call(commands.accountRename(password, name)),
   logout: () => call(commands.authLogout()),
 };
 

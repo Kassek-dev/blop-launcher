@@ -39,6 +39,60 @@ pub struct Friend {
     /// Local pack's mod-set fingerprint ("Join" needs a pack with the same one).
     #[serde(default)]
     pub fingerprint: Option<String>,
+    /// F-66: the name before a change in the last 14 days.
+    #[serde(default)]
+    pub former_name: Option<String>,
+}
+
+/// F-66: the account as the hub knows it (name changes).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Account {
+    pub name: String,
+    /// The account login when the player renamed (Drasl's API needs it); None = the same as the first name.
+    #[serde(default)]
+    pub login: Option<String>,
+    /// unix ms
+    #[serde(default)]
+    pub next_rename_at: Option<f64>,
+    #[serde(default)]
+    pub pending: Option<PendingRename>,
+    #[serde(default)]
+    pub history: Vec<NameChange>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PendingRename {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NameChange {
+    pub from: String,
+    pub to: String,
+    /// unix ms
+    pub at: f64,
+    /// player | admin
+    pub by: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NameCheck {
+    pub ok: bool,
+    /// rules | same | taken | reserved | cooldown | pending
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RenameState {
+    pub id: String,
+    /// pending | running | done | failed
+    pub state: String,
+    pub name: String,
+    #[serde(default)]
+    pub message: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -209,6 +263,13 @@ fn hub_code(code: &str, status: u16) -> &'static str {
         "not_on_server" => "hub.not_on_server",
         "local_no_server" => "hub.local_no_server",
         "unauthorized" => "auth.expired",
+        "bad_password" => "hub.bad_password",
+        "rules" | "same" => "hub.bad_name",
+        "taken" => "hub.name_taken",
+        "reserved" => "hub.name_reserved",
+        "cooldown" => "hub.name_cooldown",
+        "pending" => "hub.name_pending",
+        "rename_unavailable" => "hub.rename_unavailable",
         _ if status >= 500 => "network",
         _ => "hub.error",
     }
@@ -282,6 +343,45 @@ impl HubClient {
             return Err(Error::Hub(hub_code(&code, status.as_u16())));
         }
         Ok(resp)
+    }
+
+    /// F-66.
+    pub async fn account(&self) -> Result<Account> {
+        self.call(reqwest::Method::GET, "account", None)
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))
+    }
+
+    pub async fn name_check(&self, name: &str) -> Result<NameCheck> {
+        self.call(
+            reqwest::Method::POST,
+            "account/name-check",
+            Some(&json!({ "name": name })),
+        )
+        .await?
+        .ok_or_else(|| Error::Invalid("empty hub response".into()))
+    }
+
+    /// Queues a name change (the hub checks the password with Drasl); returns the request id.
+    pub async fn rename(&self, login: &str, password: &str, name: &str) -> Result<String> {
+        let body = json!({ "login": login, "password": password, "name": name });
+        let v: Value = self
+            .call(reqwest::Method::POST, "account/rename", Some(&body))
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))?;
+        v["id"]
+            .as_str()
+            .map(String::from)
+            .ok_or_else(|| Error::Invalid("hub: no request id".into()))
+    }
+
+    pub async fn rename_state(&self, id: &str) -> Result<RenameState> {
+        if id.len() != 32 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(Error::Invalid("bad request id".into()));
+        }
+        self.call(reqwest::Method::GET, &format!("account/rename/{id}"), None)
+            .await?
+            .ok_or_else(|| Error::Invalid("empty hub response".into()))
     }
 
     pub async fn me(&self) -> Result<Me> {

@@ -143,7 +143,7 @@
             <div class="person" class:off={f.status === "offline"}>
               <span class="av"><Avatar size={32} id={f.id} /><span class="dot {f.status}"></span></span>
               <div class="who">
-                <div class="nm">{f.name}</div>
+                <div class="nm">{f.name}{#if f.formerName}<span class="former"> · {t("friends.formerly", { name: f.formerName })}</span>{/if}</div>
                 <div class="st">{status(f)}</div>
               </div>
               <JoinButton friend={f} />
@@ -211,6 +211,11 @@
 {/if}
 
 <style>
+  .former {
+    font-weight: 400;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
   .person.share {
     min-height: 48px;
   }

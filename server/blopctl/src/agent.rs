@@ -96,6 +96,18 @@ pub fn serve(paths: &Paths) -> Result<()> {
         std::os::unix::fs::chown(&sock, Some(0), Some(APP_UID))?;
     }
     eprintln!("blop-agent: {}", sock.display());
+    // F-66: players' name changes queued by the hub.
+    {
+        let paths = paths.clone();
+        std::thread::spawn(move || {
+            loop {
+                if let Ok(cfg) = Config::load(&paths) {
+                    crate::rename::process_queue(&cfg, &paths);
+                }
+                std::thread::sleep(std::time::Duration::from_secs(2));
+            }
+        });
+    }
     let jobs: Jobs = Arc::default();
     for conn in listener.incoming() {
         let Ok(conn) = conn else { continue };
@@ -327,6 +339,7 @@ fn dispatch(cfg: &Config, paths: &Paths, jobs: &Jobs, req: &Request) -> Result<V
                         "uuid": u.uuid,
                         "username": u.username,
                         "players": u.players.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+                        "playerId": u.players.first().map(|p| p.uuid.replace('-', "")),
                         "admin": u.is_admin,
                         "locked": u.is_locked,
                         "protected": u.username.eq_ignore_ascii_case(&cfg.admin),
@@ -335,6 +348,16 @@ fn dispatch(cfg: &Config, paths: &Paths, jobs: &Jobs, req: &Request) -> Result<V
             ))
         }
         "user.ban" | "user.unban" | "user.delete" | "user.password" => user_op(cfg, paths, req),
+        "user.rename" => {
+            let (name, new) = (arg(req, "name")?, arg(req, "newName")?);
+            let r = crate::rename::admin_rename(cfg, paths, name, new);
+            let text = match &r {
+                Ok((old, new)) => format!("Zmiana nicku {old} → {new}"),
+                Err(e) => format!("Zmiana nicku {name} → {new}: {e:#}"),
+            };
+            audit(paths, req, "players", &text, r.is_ok());
+            r.map(|(old, new)| json!({ "old": old, "new": new }))
+        }
         "invites" => {
             let d = drasl::Drasl::admin(cfg, paths)?;
             Ok(json!(
@@ -672,7 +695,8 @@ fn hub(paths: &Paths, req: &Request) -> Result<Value> {
         a.filter(|a| f(a)).context("nieprawidłowy argument")
     }
     let args: Vec<String> = match cmd {
-        "stats" | "reports" | "reports-json" | "players" | "game-servers" | "proposals" => {
+        "stats" | "reports" | "reports-json" | "players" | "game-servers" | "proposals"
+        | "names" => {
             vec![cmd.into()]
         }
         "report" | "report-remove" => {

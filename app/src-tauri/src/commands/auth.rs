@@ -3,6 +3,7 @@
 use blop_core::{
     Error,
     auth::{AuthClient, AuthKind, Freshness, Session, password, store},
+    hub::HubClient,
     packs,
 };
 use serde::Serialize;
@@ -106,9 +107,184 @@ pub async fn auth_login(
 ) -> Result<SessionInfo, AppError> {
     let (paths, http) = deps(&state)?;
     let server = auth_server(&state, &http).await?;
-    let s = AuthClient::new(&http, &server)
+    let mut s = AuthClient::new(&http, &server)
         .login(username.trim(), &password)
         .await?;
+    // F-66: a renamed player signs in with the new name; Drasl's own API (capes, password) wants the account login,
+    // which the hub knows. Without the hub the typed name stays (it is the login for anyone who never renamed).
+    let hub = match super::social::hub_url(&state) {
+        Some(u) => Some(u),
+        None => packs::load_catalog(&http, &paths, state.catalog_url, &state.trusted_keys)
+            .await
+            .ok()
+            .and_then(|(c, _)| c.hub_server),
+    };
+    if let Some(url) = hub
+        && let Ok(a) = HubClient::new(http.clone(), &url, s.access_token.clone())
+            .account()
+            .await
+        && let Some(login) = a.login
+    {
+        s.username = login;
+    }
+    store::save(&paths, &s).await?;
+    social.kick.notify_one();
+    Ok(info(&s, false))
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountView {
+    pub name: String,
+    /// Account login (sign-in also works with the name).
+    pub login: String,
+    /// Unix seconds from when the player may rename again; None = now.
+    pub next_rename_at: Option<f64>,
+    pub history: Vec<NameChangeView>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NameChangeView {
+    pub from: String,
+    pub to: String,
+    /// Unix seconds.
+    pub at: f64,
+    pub by_admin: bool,
+}
+
+/// F-66: "Konto" — the name, the login, when a new change is possible, the history.
+#[tauri::command]
+pub async fn account_get(state: State<'_, AppState>) -> Result<AccountView, AppError> {
+    let (paths, _) = deps(&state)?;
+    let s = store::load(&paths).await?.ok_or(Error::Auth {
+        kind: AuthKind::Expired,
+        message: "not signed in".into(),
+    })?;
+    let a = super::social::with_hub(&state, |h| async move { h.account().await }).await?;
+    Ok(AccountView {
+        name: a.name,
+        login: a.login.unwrap_or(s.username),
+        next_rename_at: a
+            .next_rename_at
+            .map(|ms| (ms / 1000.0).floor())
+            .filter(|t| *t * 1000.0 > now_ms()),
+        history: a
+            .history
+            .into_iter()
+            .map(|h| NameChangeView {
+                from: h.from,
+                to: h.to,
+                at: (h.at / 1000.0).floor(),
+                by_admin: h.by == "admin",
+            })
+            .collect(),
+    })
+}
+
+fn now_ms() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_millis() as f64)
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NameCheckView {
+    pub ok: bool,
+    /// rules | same | taken | reserved | cooldown | pending
+    pub reason: Option<String>,
+}
+
+/// F-66: is this name free for me?
+#[tauri::command]
+pub async fn account_name_check(
+    state: State<'_, AppState>,
+    name: String,
+) -> Result<NameCheckView, AppError> {
+    let name: String = name.trim().chars().take(32).collect();
+    super::social::with_hub(&state, move |h| {
+        let name = name.clone();
+        async move { h.name_check(&name).await }
+    })
+    .await
+    .map(|c| NameCheckView {
+        ok: c.ok,
+        reason: c.reason,
+    })
+}
+
+/// F-66: a new name. The hub checks the password and queues it, the server's agent renames within seconds; then a
+/// new session (its profile carries the new name). Refused while the game runs or starts.
+#[tauri::command]
+pub async fn account_rename(
+    state: State<'_, AppState>,
+    social: State<'_, super::social::SocialState>,
+    password: String,
+    name: String,
+) -> Result<SessionInfo, AppError> {
+    let (paths, http) = deps(&state)?;
+    if social.playing.lock().unwrap().is_some() || state.job.lock().unwrap().is_some() {
+        return Err(AppError::new("busy", "the game is running or starting"));
+    }
+    let s = store::load(&paths).await?.ok_or(Error::Auth {
+        kind: AuthKind::Expired,
+        message: "not signed in".into(),
+    })?;
+    let name = name.trim().to_string();
+    let login = s.username.clone();
+    let (pw, nm) = (password.clone(), name.clone());
+    let id = super::social::with_hub(&state, move |h| {
+        let (login, pw, nm) = (login.clone(), pw.clone(), nm.clone());
+        async move { h.rename(&login, &pw, &nm).await }
+    })
+    .await?;
+    let started = std::time::Instant::now();
+    loop {
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        let id = id.clone();
+        let r = super::social::with_hub(&state, move |h| {
+            let id = id.clone();
+            async move { h.rename_state(&id).await }
+        })
+        .await?;
+        match r.state.as_str() {
+            "done" => break,
+            "failed" => {
+                return Err(AppError::new(
+                    if r.message.as_deref() == Some("timeout") {
+                        "hub.rename_unavailable"
+                    } else {
+                        "hub.rename_failed"
+                    },
+                    r.message.unwrap_or_default(),
+                ));
+            }
+            _ if started.elapsed() > std::time::Duration::from_secs(90) => {
+                return Err(AppError::new(
+                    "hub.rename_unavailable",
+                    "no answer from the server",
+                ));
+            }
+            _ => {}
+        }
+    }
+    // Sign in again: the new session's profile has the new name (for the game and friends).
+    let fresh = AuthClient::new(&http, &s.auth_server)
+        .login(&s.username, &password)
+        .await;
+    let s = match fresh {
+        Ok(mut f) => {
+            f.username = s.username.clone();
+            f
+        }
+        Err(e) => {
+            tracing::warn!("signing in after the rename failed: {e}");
+            let mut old = s;
+            old.profile_name = name.clone();
+            old
+        }
+    };
     store::save(&paths, &s).await?;
     social.kick.notify_one();
     Ok(info(&s, false))

@@ -13,6 +13,15 @@ export const commands = {
 	/** Restores the stored session and refreshes its token; `None` = show the sign-in screen. */
 	sessionGet: (options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo | null>("session_get", undefined, options),
 	authLogin: (username: string, password: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_login", { username, password }, options),
+	/** F-66: "Konto" — the name, the login, when a new change is possible, the history. */
+	accountGet: (options?: InvokeOptions) => __TAURI_INVOKE<AccountView_Serialize>("account_get", undefined, options),
+	/** F-66: is this name free for me? */
+	accountNameCheck: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<NameCheckView_Serialize>("account_name_check", { name }, options),
+	/**
+	 * F-66: a new name. The hub checks the password and queues it, the server's agent renames within seconds; then a
+	 * new session (its profile carries the new name). Refused while the game runs or starts.
+	 */
+	accountRename: (password: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("account_rename", { password, name }, options),
 	/** Registration with an invite code or link; signs in on success. */
 	authRegister: (username: string, password: string, invite: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionInfo>("auth_register", { username, password, invite }, options),
 	/**
@@ -204,6 +213,26 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type AccountView = AccountView_Serialize | AccountView_Deserialize;
+
+export type AccountView_Deserialize = {
+	name: string,
+	/**  Account login (sign-in also works with the name). */
+	login: string,
+	/**  Unix seconds from when the player may rename again; None = now. */
+	nextRenameAt?: number | null,
+	history: NameChangeView[],
+};
+
+export type AccountView_Serialize = {
+	name: string,
+	/**  Account login (sign-in also works with the name). */
+	login: string,
+	/**  Unix seconds from when the player may rename again; None = now. */
+	nextRenameAt: number | null,
+	history: NameChangeView[],
+};
+
 export type AddResult = {
 	/**  Names of everything added (the project first, then dependencies). */
 	added: string[],
@@ -399,6 +428,8 @@ export type FriendView_Deserialize = {
 	server?: string | null,
 	/**  Id of my local pack with the same mods, Minecraft and loader ("Join" works only then). */
 	matchingLocal?: string | null,
+	/**  F-66: the name before a change in the last 14 days. */
+	formerName?: string | null,
 };
 
 export type FriendView_Serialize = {
@@ -417,6 +448,8 @@ export type FriendView_Serialize = {
 	server: string | null,
 	/**  Id of my local pack with the same mods, Minecraft and loader ("Join" works only then). */
 	matchingLocal: string | null,
+	/**  F-66: the name before a change in the last 14 days. */
+	formerName: string | null,
 };
 
 /**  Friends data changed in the background (play invite, friend request, accepted request): the UI refreshes it. */
@@ -842,6 +875,28 @@ export type ModpackVersionView = {
 	size: number | null,
 	/**  release | beta | alpha */
 	kind: string,
+};
+
+export type NameChangeView = {
+	from: string,
+	to: string,
+	/**  Unix seconds. */
+	at: number | null,
+	byAdmin: boolean,
+};
+
+export type NameCheckView = NameCheckView_Serialize | NameCheckView_Deserialize;
+
+export type NameCheckView_Deserialize = {
+	ok: boolean,
+	/**  rules | same | taken | reserved | cooldown | pending */
+	reason?: string | null,
+};
+
+export type NameCheckView_Serialize = {
+	ok: boolean,
+	/**  rules | same | taken | reserved | cooldown | pending */
+	reason: string | null,
 };
 
 export type OnlineView = OnlineView_Serialize | OnlineView_Deserialize;

@@ -1,5 +1,6 @@
 // Hub logic over SQLite: presence, friends, online list, crash reports, game servers. Pure functions of (db, now) for tests.
 import { randomInt } from "node:crypto";
+import { formerName } from "./names.ts";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -212,6 +213,8 @@ export function friends(db: Db, p: Player, now: number) {
       fingerprint: local ? str(r.fingerprint) : null,
       lastSeen: Number(r.last_seen) || null,
       since: Number(r.since),
+      // F-66: the name before a change in the last 14 days.
+      formerName: formerName(db, String(r.id), now),
     };
   });
   const rank = { playing: 0, online: 1, offline: 2 } as const;

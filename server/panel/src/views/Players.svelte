@@ -19,6 +19,32 @@
   let delPassword = $state("");
   let delError = $state("");
 
+  // ---- F-66: player name ----
+  let renOpen = $state(false);
+  let renUser: any = $state(null);
+  let renName = $state("");
+  let renBusy = $state(false);
+  const NICK = /^[A-Za-z0-9_]{3,16}$/;
+  const nick = (u: any): string => u.players?.[0] ?? u.username;
+  function openRename(u: any) {
+    menu = null;
+    renUser = u;
+    renName = nick(u);
+    renOpen = true;
+  }
+  async function rename(e: SubmitEvent) {
+    e.preventDefault();
+    renBusy = true;
+    const r = await act(() => post(`/players/${enc(renUser.username)}/rename`, { name: renName }));
+    renBusy = false;
+    if (r) {
+      toast(`${r.old} → ${r.new}. Gracz loguje się nowym nickiem albo dotychczasowym loginem.`);
+      renOpen = false;
+      load();
+    }
+  }
+  const formerOf = (u: any) => (u.names ?? []).find((h: any) => Date.now() - h.at < 14 * 86_400_000)?.from ?? null;
+
   async function load() {
     try {
       [users, invites] = await Promise.all([get("/players"), get("/invites")]);
@@ -99,7 +125,15 @@
         <tbody>
           {#each users as u (u.uuid)}
             <tr>
-              <th scope="row"><span class="row" style="flex-wrap: nowrap"><Head name={u.username} /><b>{u.username}</b></span></th>
+              <th scope="row">
+                <span class="row" style="flex-wrap: nowrap"><Head name={nick(u)} /><span>
+                  <b>{nick(u)}</b>
+                  {#if nick(u).toLowerCase() !== u.username.toLowerCase()}<span class="small faint"> · login {u.username}</span>{/if}
+                  {#if formerOf(u)}<span class="small faint"> · dawniej {formerOf(u)}</span>{/if}
+                  {#if u.names?.length}<details class="hist"><summary class="small muted">Historia nicków ({u.names.length})</summary>
+                    <ul class="small muted">{#each u.names as h}<li>{h.from} → {h.to} · {when(h.at)}{h.by === "admin" ? " (admin)" : ""}</li>{/each}</ul></details>{/if}
+                </span></span>
+              </th>
               <td>
                 {#if u.presence?.state === "playing" || u.presence?.state === "online"}<span class="dotc ok"></span>{/if}
                 {now(u)}
@@ -112,10 +146,11 @@
                 {:else}<span class="tag">aktywne</span>{/if}
               </td>
               <td class="r" style="position: relative">
-                {#if !u.admin && !u.protected}
                   <button class="btn sm icon" aria-label="Akcje: {u.username}" aria-expanded={menu === u.uuid} onclick={(e) => (e.stopPropagation(), (menu = menu === u.uuid ? null : u.uuid))}>⋯</button>
                   {#if menu === u.uuid}
                     <div class="menu" role="menu">
+                      <button role="menuitem" onclick={() => openRename(u)}>Zmień nick…</button>
+                      {#if !u.admin && !u.protected}
                       <button role="menuitem" onclick={() => action(u, "password")}>Ustaw nowe hasło…</button>
                       {#if u.locked}
                         <button role="menuitem" onclick={() => action(u, "unban")}>Odblokuj</button>
@@ -123,9 +158,9 @@
                         <button role="menuitem" onclick={() => action(u, "ban")}>Zablokuj…</button>
                       {/if}
                       <button role="menuitem" class="danger" onclick={() => ((menu = null), (delUser = u.username), (delError = ""), (delOpen = true))}>Usuń konto…</button>
+                      {/if}
                     </div>
                   {/if}
-                {/if}
               </td>
             </tr>
           {:else}
@@ -187,7 +222,26 @@
   </form>
 </Dialog>
 
+<Dialog bind:open={renOpen} title="Zmień nick: {renUser ? nick(renUser) : ''}">
+  <form class="stack" onsubmit={rename}>
+    <div class="field">
+      <label for="rn">Nowy nick</label>
+      <input id="rn" class="input mono" bind:value={renName} required pattern="[A-Za-z0-9_]{'{'}3,16{'}'}" autocomplete="off" spellcheck="false" />
+      <span class="hint">3–16 znaków: litery, cyfry i _. Login konta ({renUser?.username}) się nie zmienia; gracz zaloguje się nowym nickiem albo loginem. Znajomi przez 14 dni widzą „dawniej: …”. Bez limitu 30 dni, który ma gracz.</span>
+    </div>
+    <div class="row"><button class="btn primary" disabled={renBusy || !NICK.test(renName) || renName === (renUser ? nick(renUser) : "")}>{renBusy ? "Zmieniam…" : "Zmień nick"}</button><button type="button" class="btn" onclick={() => (renOpen = false)}>Anuluj</button></div>
+  </form>
+</Dialog>
+
 <style>
+  .hist summary {
+    cursor: pointer;
+    margin-top: 2px;
+  }
+  .hist ul {
+    margin: 4px 0 0;
+    padding-left: 16px;
+  }
   .menu {
     position: absolute;
     right: 0;
